@@ -118,7 +118,8 @@ export const componentGuides: Record<string, ComponentGuide> = {
     },
     tips: [
       "`CodeBlock` always renders a block; use `Code` for inline literals or automatic block selection.",
-      "Collapsed listings still copy the full original source, without line numbers or visual emphasis.",
+      "Use a filename as the title to detect the language. Numbered excerpts can supply the path and line numbers in the source string.",
+      "Copy always writes the original string, including any path and line prefixes supplied in that string.",
       "Use `title` to name the scroll region and localize copy feedback through shared props. `code.css` supplies shared styles and `codeblock.css` keeps untitled toolbar actions in normal flow.",
     ],
     accessibility: accessibilityGuides.CodeBlock,

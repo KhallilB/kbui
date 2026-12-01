@@ -12,7 +12,15 @@ import {
 } from "react";
 import { type ClassNames, kb } from "../../utils/kb";
 import { type CopyFeedbackProps, useClipboard } from "../../utils/useClipboard";
-import { type CodeLanguage, type CodeToken, formatCodeLanguage, tokenizeCode } from "./tokenize";
+import { Heading } from "../Heading/Heading";
+import { languageForFile, parseFileExcerpt } from "./fileSource";
+import {
+  analyzeMarkdown,
+  type CodeLanguage,
+  type CodeToken,
+  formatCodeLanguage,
+  tokenizeCode,
+} from "./tokenize";
 
 export {
   type CodeLanguage,
@@ -62,6 +70,7 @@ function renderLineTokens(
   lineText: string,
   lineStart: number,
   tokens: readonly CodeToken[],
+  inlineMarkdown: boolean,
 ): ReactNode {
   if (!lineText || tokens.length === 0) return lineText;
   const lineEnd = lineStart + lineText.length;
@@ -77,10 +86,17 @@ function renderLineTokens(
       nodes.push(lineText.slice(cursor, start));
     }
     if (end > start) {
+      const text = lineText.slice(start, end);
       nodes.push(
-        <span key={start} data-syntax={kind}>
-          {lineText.slice(start, end)}
-        </span>,
+        inlineMarkdown && kind === "string" ? (
+          <code key={start} {...kb("code")}>
+            {text.slice(1, -1)}
+          </code>
+        ) : (
+          <span key={start} data-syntax={kind}>
+            {text}
+          </span>
+        ),
       );
       cursor = end;
     }
@@ -109,7 +125,7 @@ export function Code({
   copyErrorLabel = "Copy failed",
   successMessage = "Code copied to clipboard",
   errorMessage = "Failed to copy code. Select and copy the text manually.",
-  lineNumbers = false,
+  lineNumbers: lineNumbersProp,
   startLine = 1,
   highlightLines,
   minLines,
@@ -132,7 +148,7 @@ export function Code({
   const clipboard = useClipboard(rawCode, { disabled, feedbackDuration, onCopy, onCopyError });
   const copyState = clipboard.state;
   const [expandedHeight, setExpandedHeight] = useState<number | undefined>(undefined);
-  const preRef = useRef<HTMLPreElement | null>(null);
+  const preRef = useRef<HTMLElement | null>(null);
 
   const resolvedMinLines =
     minLines !== undefined && minLines > 0 ? Math.floor(minLines) : undefined;
@@ -143,9 +159,33 @@ export function Code({
         ? resolvedMinLines
         : undefined;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Re-measure when resolvedMinLines changes in non-ResizeObserver environments.
+  const hasBlockProps =
+    language !== undefined ||
+    title !== undefined ||
+    copyable !== undefined ||
+    lineNumbersProp ||
+    (highlightLines !== undefined && highlightLines.length > 0) ||
+    resolvedMinLines !== undefined ||
+    collapsible ||
+    resolvedCollapsedLines !== undefined ||
+    maxHeight !== undefined ||
+    tokens !== undefined;
+  const isMultilineString = typeof children === "string" && children.includes("\n");
+  const isBlock = block ?? (hasBlockProps || isMultilineString);
+  const sourceLines = isBlock && typeof children === "string" ? rawCode.split("\n") : [];
+  const excerpt = tokens === undefined ? parseFileExcerpt(sourceLines) : undefined;
+  const inferredLanguage =
+    tokens === undefined && typeof children === "string"
+      ? (excerpt?.language ?? languageForFile(title))
+      : undefined;
+  const displayLanguage = language ?? inferredLanguage;
+  const isDocument =
+    excerpt !== undefined && (displayLanguage === "md" || displayLanguage === "markdown");
+  const Frame = isDocument ? "div" : "pre";
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Re-measure on frame or line count changes.
   useEffect(() => {
-    if (!collapsible) return;
+    if (!collapsible || !isBlock) return;
     const element = preRef.current;
     if (!element) return;
     const measure = () => {
@@ -157,21 +197,7 @@ export function Code({
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [collapsible, resolvedMinLines]);
-
-  const hasBlockProps =
-    language !== undefined ||
-    title !== undefined ||
-    copyable !== undefined ||
-    lineNumbers ||
-    (highlightLines !== undefined && highlightLines.length > 0) ||
-    resolvedMinLines !== undefined ||
-    collapsible ||
-    resolvedCollapsedLines !== undefined ||
-    maxHeight !== undefined ||
-    tokens !== undefined;
-  const isMultilineString = typeof children === "string" && children.includes("\n");
-  const isBlock = block ?? (hasBlockProps || isMultilineString);
+  }, [collapsible, Frame, isBlock, resolvedMinLines]);
 
   if (!isBlock) {
     return (
@@ -189,14 +215,23 @@ export function Code({
 
   const isCollapsed = collapsible ? (collapsedProp ?? uncontrolledCollapsed) : false;
   const showCopy = copyable ?? true;
-  const languageLabel = formatCodeLanguage(language);
-  const hasMeta = Boolean(title || languageLabel);
+  const displayTitle = title ?? excerpt?.title;
+  const languageLabel = formatCodeLanguage(displayLanguage);
+  const lineNumbers = lineNumbersProp ?? Boolean(excerpt);
+  const hasMeta = Boolean(displayTitle || languageLabel);
   const hasActions = Boolean(collapsible || showCopy);
   const showHeader = hasMeta || hasActions;
 
+  const lines = excerpt?.lines ?? sourceLines;
+  const Content = isDocument ? "div" : "code";
+  const Line = isDocument ? "div" : "span";
+  const markdown = isDocument ? analyzeMarkdown(lines) : undefined;
   const resolvedTokens =
-    typeof children === "string" ? (tokens ?? tokenizeCode(rawCode, language ?? "tsx")) : [];
-  const lines = typeof children === "string" ? rawCode.split("\n") : [];
+    typeof children === "string"
+      ? (tokens ??
+        markdown?.tokens ??
+        tokenizeCode(excerpt ? lines.join("\n") : rawCode, displayLanguage))
+      : [];
   const highlightSet =
     highlightLines && highlightLines.length > 0 ? new Set(highlightLines) : undefined;
   const extraLineCount =
@@ -207,6 +242,7 @@ export function Code({
       : 0;
 
   const hasCustomVars =
+    (excerpt !== undefined && lineNumbers) ||
     maxHeight !== undefined ||
     resolvedMinLines !== undefined ||
     resolvedCollapsedLines !== undefined ||
@@ -214,6 +250,9 @@ export function Code({
   const blockStyle: CSSProperties | undefined = hasCustomVars
     ? ({
         ...style,
+        ...(excerpt && lineNumbers
+          ? { "--_code-gutter-digits": String(excerpt.numbers.at(-1)).length }
+          : null),
         ...(maxHeight !== undefined
           ? { "--_code-max-height": typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight }
           : null),
@@ -268,7 +307,9 @@ export function Code({
           collapsible: collapsible || undefined,
           collapsed: isCollapsed || undefined,
           "collapsed-lines": resolvedCollapsedLines !== undefined || undefined,
-          language: language || undefined,
+          language: displayLanguage || undefined,
+          excerpt: excerpt ? true : undefined,
+          document: isDocument || undefined,
         },
         className,
       )}
@@ -277,8 +318,8 @@ export function Code({
         <div className={clsx("kb-code-header", classNames?.header)}>
           {hasMeta ? (
             <div className={clsx("kb-code-meta", classNames?.meta)}>
-              {title ? (
-                <span className={clsx("kb-code-title", classNames?.title)}>{title}</span>
+              {displayTitle ? (
+                <span className={clsx("kb-code-title", classNames?.title)}>{displayTitle}</span>
               ) : null}
               {languageLabel ? (
                 <span className={clsx("kb-code-language", classNames?.language)}>
@@ -349,45 +390,67 @@ export function Code({
       ) : null}
       <section
         id={viewportId}
-        aria-label={title || "Code"}
+        aria-label={displayTitle || "Code"}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: Scrollable source needs keyboard access.
         tabIndex={0}
         className={clsx("kb-code-viewport", classNames?.viewport)}
       >
-        <pre ref={preRef} className={clsx("kb-code-pre", classNames?.pre)}>
-          <code className={clsx("kb-code-content", classNames?.content)}>
+        <Frame
+          ref={(element: HTMLElement | null) => {
+            preRef.current = element;
+          }}
+          className={clsx("kb-code-pre", classNames?.pre)}
+        >
+          <Content className={clsx("kb-code-content", classNames?.content)}>
             {typeof children === "string" ? (
               <>
                 {lines.map((lineText, idx) => {
                   const lineStart = offset;
                   offset += lineText.length + 1;
-                  const lineNumber = startLine + idx;
-                  const isHighlighted = highlightSet?.has(lineNumber) ?? false;
+                  const lineNumber = excerpt ? excerpt.numbers[idx] : startLine + idx;
+                  const isHighlighted = lineNumber !== undefined && highlightSet?.has(lineNumber);
+                  const row = markdown?.rows.get(idx);
+                  const contentStart = row?.kind === "heading" ? row.contentStart : 0;
+                  const content = renderLineTokens(
+                    lineText.slice(contentStart),
+                    lineStart + contentStart,
+                    resolvedTokens,
+                    isDocument,
+                  );
                   return (
-                    <Fragment key={lineNumber}>
+                    <Fragment key={lineNumber ?? "trailing-newline"}>
                       {idx > 0 ? "\n" : null}
-                      <span
+                      <Line
                         className={clsx("kb-code-line", classNames?.line)}
                         data-highlighted={isHighlighted ? "" : undefined}
                       >
                         {lineNumbers ? (
                           <span
                             className={clsx("kb-code-line-number", classNames?.lineNumber)}
-                            data-line-number={String(lineNumber)}
+                            data-line-number={lineNumber}
                             aria-hidden="true"
                           />
                         ) : null}
-                        <span className={clsx("kb-code-line-text", classNames?.lineText)}>
-                          {renderLineTokens(lineText, lineStart, resolvedTokens)}
-                        </span>
-                      </span>
+                        <Line
+                          className={clsx("kb-code-line-text", classNames?.lineText)}
+                          data-document-line={row?.kind}
+                        >
+                          {row?.kind === "heading" ? (
+                            <Heading level={row.level} size={row.level === 1 ? "md" : "sm"}>
+                              {content}
+                            </Heading>
+                          ) : (
+                            content
+                          )}
+                        </Line>
+                      </Line>
                     </Fragment>
                   );
                 })}
                 {extraLineCount > 0
                   ? Array.from({ length: extraLineCount }, (_, extraOffset) => {
                       const lineNumber = startLine + lines.length + extraOffset;
-                      const isHighlighted = highlightSet?.has(lineNumber) ?? false;
+                      const isHighlighted = !excerpt && highlightSet?.has(lineNumber);
                       return (
                         <span
                           key={`pad-${lineNumber}`}
@@ -398,7 +461,7 @@ export function Code({
                           {lineNumbers ? (
                             <span
                               className={clsx("kb-code-line-number", classNames?.lineNumber)}
-                              data-line-number={String(lineNumber)}
+                              data-line-number={excerpt ? undefined : lineNumber}
                               aria-hidden="true"
                             />
                           ) : null}
@@ -411,8 +474,8 @@ export function Code({
             ) : (
               children
             )}
-          </code>
-        </pre>
+          </Content>
+        </Frame>
       </section>
     </div>
   );

@@ -1,4 +1,4 @@
-/* Anatomy: .kb-code [data-block] [data-line-numbers] [data-min-lines] [data-collapsible] [data-collapsed] [data-collapsed-lines] > .kb-code-header > .kb-code-meta > .kb-code-title, .kb-code-language; .kb-code-actions > .kb-code-toggle, .kb-code-copy [data-copy-state=idle|pending|copied|failed]; .kb-code-feedback; .kb-code-viewport > .kb-code-pre > .kb-code-content > .kb-code-line [data-highlighted] > .kb-code-line-number, .kb-code-line-text; .kb-sr-only hides non-error feedback */
+/* Anatomy: .kb-code [data-block] [data-language] [data-excerpt] [data-document] [data-line-numbers] [data-min-lines] [data-collapsible] [data-collapsed] [data-collapsed-lines] > .kb-code-header > .kb-code-meta > .kb-code-title, .kb-code-language; .kb-code-actions > .kb-code-toggle, .kb-code-copy [data-copy-state=idle|pending|copied|failed]; .kb-code-feedback; .kb-code-viewport > .kb-code-pre > .kb-code-content > .kb-code-line [data-highlighted] > .kb-code-line-number, .kb-code-line-text [data-document-line=heading|literal] > .kb-heading, .kb-code; .kb-sr-only hides non-error feedback */
 .kb-code {
   padding: 0.1em var(--kb-space-1);
   border: 1px solid var(--kb-code-border);
@@ -65,6 +65,10 @@
   line-height: var(--kb-text-leading-control);
 }
 
+.kb-code[data-excerpt] .kb-code-header {
+  justify-content: flex-start;
+}
+
 /* Float copy control in top-end corner when block has no header metadata or collapse toggle. */
 .kb-code[data-block]:not([data-collapsible]):not(:has(.kb-code-meta)) .kb-code-header {
   position: absolute;
@@ -83,6 +87,10 @@
   flex-wrap: wrap;
   gap: var(--kb-space-2);
   min-inline-size: 0;
+}
+
+.kb-code[data-excerpt] .kb-code-meta {
+  display: contents;
 }
 
 .kb-code-title {
@@ -371,6 +379,13 @@
     border-color var(--kb-motion-duration-fast) var(--kb-motion-easing-standard);
 }
 
+.kb-code[data-excerpt] .kb-code-line-number {
+  inline-size: max(
+    var(--kb-code-gutter-width),
+    calc(var(--_code-gutter-digits, 1) * 1ch + var(--kb-space-2) + 1px)
+  );
+}
+
 .kb-code-line[data-highlighted] .kb-code-line-number {
   border-inline-end-color: color-mix(
     in srgb,
@@ -392,6 +407,44 @@
 .kb-code-line-text {
   flex: 1;
   white-space: pre;
+}
+
+.kb-code[data-excerpt] .kb-code-title::before {
+  content: none;
+}
+
+.kb-code[data-excerpt] .kb-code-language {
+  box-shadow: none;
+}
+
+.kb-code:is([data-language="md"], [data-language="markdown"]):not([data-collapsed]) .kb-code-pre {
+  inline-size: 100%;
+}
+
+.kb-code:is([data-language="md"], [data-language="markdown"]):not([data-collapsed])
+  .kb-code-line-text {
+  min-inline-size: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.kb-code[data-document] .kb-code-line-text:not([data-document-line="literal"]) {
+  font-family: var(--kb-font-sans);
+}
+
+.kb-code[data-document] [data-document-line="literal"] {
+  color: var(--kb-color-muted);
+}
+
+.kb-code[data-document]:not([data-collapsed])
+  .kb-code-line
+  ~ .kb-code-line:has([data-document-line="heading"]) {
+  padding-block-start: var(--kb-space-2);
+}
+
+.kb-code[data-document][data-collapsed] .kb-heading {
+  font-size: inherit;
+  line-height: inherit;
 }
 
 .kb-code [data-syntax="keyword"] {

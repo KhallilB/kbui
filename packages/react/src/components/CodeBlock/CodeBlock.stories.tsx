@@ -30,10 +30,49 @@ export function RequestReference() {
 export const Configuration: Story = {
   args: {
     title: "webhook.json",
-    language: "json",
+    language: undefined,
     lineNumbers: true,
     children:
       '{\n  "event": "deployment.ready",\n  "environment": "production",\n  "url": "https://example.com/hooks/deployments"\n}',
+  },
+};
+export const DocumentExcerpt: Story = {
+  args: {
+    title: undefined,
+    language: undefined,
+    children: [
+      "docs/context-harness-design.md",
+      "8| # Native Token-Efficient Context Harness",
+      "14| Read the context you need without loading the whole repository.",
+      "28| ## Design principles",
+      "36| Keep source references exact and use `maxTokens` to bound each excerpt.",
+      "62| ## Core specification",
+      "64| 1. Zero-dependency code outliner (`src/tasks/code-outliner.ts`)",
+      "79| 2. Heading-targeted section slicer (`src/docs/section-slicer.ts`)",
+      "88| 3. Deterministic budget allocator",
+    ].join("\n"),
+  },
+  play: async ({ canvasElement }) => {
+    const viewport = within(canvasElement).getByRole("region", {
+      name: "docs/context-harness-design.md",
+    });
+    const root = canvasElement.querySelector<HTMLElement>(".kb-codeblock");
+    if (!root) throw new Error("Missing code block");
+    await expect(within(root).getByText("Markdown")).toBeVisible();
+    await expect(
+      within(viewport).getByRole("heading", { name: "Design principles" }),
+    ).toBeVisible();
+    await expect(within(viewport).getByText("maxTokens", { selector: "code" })).toBeVisible();
+    const width = root.style.inlineSize;
+    try {
+      for (const size of [288, 640]) {
+        root.style.inlineSize = `${size}px`;
+        expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
+        expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.clientWidth);
+      }
+    } finally {
+      root.style.inlineSize = width;
+    }
   },
 };
 export const Collapsible: Story = {

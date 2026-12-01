@@ -19,7 +19,13 @@ export function Example() {
 }
 ```
 
-`children` must be the exact source string. Copy excludes line numbers, syntax markup, highlighted-line decoration and display padding. Collapsed blocks copy the full source. Empty strings disable copying. `CodeBlock` always renders a block, including single-line commands. It uses `.kb-codeblock.kb-code[data-block]`; shared `.kb-code-*` parts and `--kb-code-*` tokens remain compatible with `Code`.
+`children` must be the exact source string. Copy writes that string even when the block is collapsed. Empty strings disable copying. `CodeBlock` always renders a block, including single-line commands. It uses `.kb-codeblock.kb-code[data-block]` and shares `.kb-code-*` parts and `--kb-code-*` tokens with `Code`.
+
+Use a filename or path as `title` to infer the language from its extension. Supported extensions cover Markdown, TypeScript, JavaScript, CSS, HTML, JSON and shell scripts. Other file extensions use plain text. Set `language` to choose the grammar yourself.
+
+An excerpt can start with a file path followed by increasing source line numbers, with each line in the form `28| Design principles`. The path appears in the header unless you supply a title. The original numbers appear in the gutter and work with `highlightLines`.
+
+Markdown excerpts use kbui headings for lines marked with `#` and inline `Code` styling for backticked text. Fenced lines remain literal. Expanded Markdown wraps, and the copy button writes the entire input, including the path, line prefixes and Markdown markers. To show raw Markdown source, pass the source without the excerpt's path and line prefixes. Supplying `tokens` also keeps the listing literal and skips automatic detection.
 
 Clipboard feedback appears after the actual write resolves. Pending writes suppress repeat activation and preserve button focus. Errors stay visible with manual selection instructions until retry or source change. Success resets after `feedbackDuration` (two seconds by default, zero retains it). Changes to source or disabled state invalidate outstanding feedback; unmounted instances ignore completion. Already-issued operating-system writes cannot be cancelled.
 
@@ -32,6 +38,7 @@ Override `--kb-code-syntax-*` through `style` or a class to change individual sy
 - [Colorful](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--colorful): customize individual syntax roles with theme colors.
 - [Source](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--source): highlighted TSX with line numbers and emphasis.
 - [Configuration](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--configuration): JSON payload.
+- [Document excerpt](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--document-excerpt): inferred Markdown with source line numbers and wrapping.
 - [Collapsible](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--collapsible): bounded long listings with full-source copy.
 - [Long command](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--long-command): keyboard scrolling without page overflow.
 - [Copy feedback](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--copy-feedback): exact clipboard text and retained focus.
@@ -45,7 +52,7 @@ Override `--kb-code-syntax-*` through `style` or a class to change individual sy
 | --- | --- | --- | --- |
 | `children` | `string` | required | Exact source, including whitespace and trailing newlines |
 | `title` | `string` | unset | Header text and accessible viewport name |
-| `language` | `CodeLanguage` | unset | `tsx`, `ts`, `jsx`, `js`, `css`, `html`, `json`, `bash` and aliases; `plain` disables syntax coloring |
+| `language` | `CodeLanguage` | inferred for filenames | `tsx`, `ts`, `jsx`, `js`, `css`, `html`, `json`, `bash`, `markdown` and aliases. `plain` disables syntax coloring. |
 | `copyable` | `boolean` | `true` | Show copy action and status region |
 | `disabled` | `boolean` | `false` | Disable copy while retaining source and collapse interaction |
 | `copyLabel`, `copyingLabel`, `copiedLabel`, `copyErrorLabel` | `string` | `"Copy code"`, `"Copying…"`, `"Copied"`, `"Copy failed"` | Visible button names; failed action retries |
@@ -54,7 +61,7 @@ Override `--kb-code-syntax-*` through `style` or a class to change individual sy
 | `feedbackDuration` | `number` | `2000` | Success reset in milliseconds; zero retains feedback, invalid or negative uses default |
 | `onCopy` | `(source: string) => void` | unset | Current clipboard write succeeded; replaces native clipboard event prop |
 | `onCopyError` | `(error: unknown) => void` | unset | Current write failed or API unavailable |
-| `lineNumbers` | `boolean` | `false` | Decorative line gutter |
+| `lineNumbers` | `boolean` | true for numbered excerpts | Decorative line gutter |
 | `startLine` | `number` | `1` | First displayed line number |
 | `highlightLines` | `readonly number[]` | unset | Emphasized display line numbers, accounting for `startLine` |
 | `minLines` | `number` | unset | Minimum displayed lines without altering source |
@@ -68,7 +75,7 @@ Override `--kb-code-syntax-*` through `style` or a class to change individual sy
 | `classNames` | `Partial<Record<CodePart, string>>` | unset | Shared `Code` slots including `copy`, `feedback`, `viewport`, `line`, `lineNumber`, `lineText` |
 | `className`, `ref`, other props | Native root props | unset | Root `div`; ref typed as HTMLDivElement |
 
-No syntax dependency is added. Supported languages use `Code`'s small tokenizer; external highlighting can supply tokens. When loading standalone CSS parts, import both `code.css` and `codeblock.css` in that order. The bundled stylesheet includes both.
+Supported languages use `Code`'s tokenizer. You can supply tokens from an external highlighter. When loading standalone CSS parts, import `code.css` before `codeblock.css` and include `heading.css` for Markdown excerpts. The bundled stylesheet includes all three.
 
 Automated checks exercise exact copies, controlled collapse, keyboard activation, scrolling and accessibility scans. Verify real clipboard permission behavior and human screen-reader announcements in the consuming application. See [shared copy guidance](https://github.com/KhallilB/kbui/blob/main/docs/guides/copyable-content.md).
 
