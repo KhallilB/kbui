@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.2](https://github.com/KhallilB/kbui/compare/v0.14.1...v0.14.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **react:** format Markdown file excerpts ([18952ec](https://github.com/KhallilB/kbui/commit/18952ec46acfa788cd09d6e8b1380fa4d637270d))
+
 ## [0.14.1](https://github.com/KhallilB/kbui/compare/v0.14.0...v0.14.1) (2026-11-28)
 
 
