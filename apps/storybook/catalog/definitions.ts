@@ -57,7 +57,7 @@ export const definitions: Record<string, Definition> = {
     examples: {
       Default: "Default",
       Source: "Source",
-      Colorful: "Colorful",
+      DocumentExcerpt: "Document Excerpt",
       Collapsible: "Collapsible",
       LongCommand: "Long Command",
     },

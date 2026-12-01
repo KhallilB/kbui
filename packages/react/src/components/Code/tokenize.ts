@@ -1,3 +1,5 @@
+import type { HeadingLevel } from "../Heading/Heading";
+
 export type CodeLanguage =
   | "tsx"
   | "ts"
@@ -8,6 +10,8 @@ export type CodeLanguage =
   | "css"
   | "html"
   | "json"
+  | "md"
+  | "markdown"
   | "bash"
   | "sh"
   | "shell"
@@ -39,6 +43,8 @@ const LANGUAGE_LABELS: Record<CodeLanguage, string | undefined> = {
   css: "CSS",
   html: "HTML",
   json: "JSON",
+  md: "Markdown",
+  markdown: "Markdown",
   bash: "Shell",
   sh: "Shell",
   shell: "Shell",
@@ -927,6 +933,58 @@ function tokenizeShell(code: string): CodeToken[] {
   return tokens;
 }
 
+type MarkdownRow =
+  | { kind: "heading"; level: HeadingLevel; contentStart: number }
+  | { kind: "literal" };
+
+export function analyzeMarkdown(lines: readonly string[]) {
+  const tokens: CodeToken[] = [];
+  const rows = new Map<number, MarkdownRow>();
+  let offset = 0;
+  let fence: string | undefined;
+
+  for (const [index, line] of lines.entries()) {
+    const start = offset;
+    offset += line.length + 1;
+    const delimiter = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+
+    if (!fence && delimiter) {
+      fence = delimiter;
+      rows.set(index, { kind: "literal" });
+      tokens.push([start, start + line.length, "keyword"]);
+      continue;
+    }
+    if (fence) {
+      rows.set(index, { kind: "literal" });
+      if (delimiter?.startsWith(fence) && line.trim() === delimiter) {
+        fence = undefined;
+        tokens.push([start, start + line.length, "keyword"]);
+      }
+      continue;
+    }
+
+    const heading = /^ {0,3}#{1,6}(?=\s|$)/.exec(line)?.[0];
+    const marker = /^[ \t]*(?:[-+*>]|\d+[.)])(?=\s)/.exec(line)?.[0];
+    if (heading) {
+      tokens.push([start, start + heading.length, "keyword"]);
+      const body = line.slice(heading.length).trimStart();
+      if (body.trim())
+        rows.set(index, {
+          kind: "heading",
+          level: heading.trim().length as HeadingLevel,
+          contentStart: line.length - body.length,
+        });
+    } else if (marker) {
+      tokens.push([start, start + marker.length, "operator"]);
+    }
+
+    for (const span of line.matchAll(/(?<![`\\])`[^`\r\n]+`(?!`)/g)) {
+      tokens.push([start + span.index, start + span.index + span[0].length, "string"]);
+    }
+  }
+  return { tokens, rows };
+}
+
 export function tokenizeCode(code: string, language: CodeLanguage = "tsx"): CodeToken[] {
   if (!code || language === "plain" || language === "text") return [];
   switch (language) {
@@ -936,6 +994,9 @@ export function tokenizeCode(code: string, language: CodeLanguage = "tsx"): Code
       return tokenizeHtml(code);
     case "json":
       return tokenizeJson(code);
+    case "md":
+    case "markdown":
+      return analyzeMarkdown(code.split("\n")).tokens;
     case "bash":
     case "sh":
     case "shell":
