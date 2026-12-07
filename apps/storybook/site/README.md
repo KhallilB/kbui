@@ -15,7 +15,7 @@ bun run --filter @kb.ui/storybook preview:site
 
 Serve the combined `apps/storybook/dist/` directory as one site. The home lives at `/`, the playground at `/playground/`, recipes at `/recipes/` (`/examples/` redirects there), the component catalog at `/components/`, legacy catalog redirect at `/components/qa/`, the settings/operations workspace at `/compare/`, installation at `/setup/`, theme guidance at `/setup/themes/`, release notes at `/changelog/`, and Storybook at `/storybook/`. The site routes are separate built HTML entries, so direct loads need no application fallback. Relative asset and documentation paths support hosting under a subdirectory. Deploying only the landing bundle breaks documentation links.
 
-Embed `/playground/?embed=compact` for an interactive button and a picker covering every catalog component. The picker loads the selected component’s default Storybook example. Link to `/playground/#playground` for the full controls and code.
+Embed `/playground/?embed=compact` for an interactive button and a picker covering every catalog component. Search by name, category or description, then use Example to switch between the same examples shown in the catalog. Link to `/playground/#playground` for the full controls and code.
 
 After building the site, run `bun run --filter @kb.ui/storybook verify:previews -g "compact picker"` to check every component in the small embed.
 

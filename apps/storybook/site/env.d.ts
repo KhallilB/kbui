@@ -19,7 +19,10 @@ declare module "virtual:kbui-catalog" {
 }
 
 declare module "virtual:kbui-compact-components" {
-  const entries: Pick<import("../catalog/types").CatalogEntry, "id" | "name" | "defaultStoryId">[];
+  type Entry = import("../catalog/types").CatalogEntry;
+  const entries: (Pick<Entry, "id" | "name" | "group" | "description" | "defaultStoryId"> & {
+    examples: NonNullable<Entry["examples"]>;
+  })[];
   export default entries;
 }
 

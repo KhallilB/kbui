@@ -814,17 +814,24 @@ test("compact picker opens every catalog component", async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 304, height: 263 });
   await page.goto(`${origin}/playground/?embed=compact`);
-  const picker = page.getByRole("combobox", { name: "Component", exact: true });
-  await expect(picker).toHaveValue("button", { timeout: 5000 });
+  const browse = page.getByRole("button", { name: /Browse components/ });
+  const search = page.getByRole("searchbox", { name: "Search components" });
+  const example = page.getByRole("combobox", { name: "Example", exact: true });
   const entries = loadCatalogSources();
-  expect(
-    await picker
-      .locator("option")
-      .evaluateAll((options) => options.map((option) => option.textContent)),
-  ).toEqual(entries.map((entry) => entry.name));
   for (const entry of entries) {
     await test.step(entry.name, async () => {
-      await picker.selectOption(entry.id);
+      await browse.click();
+      await expect(search).toBeFocused();
+      await search.fill(entry.name);
+      await page.getByRole("button", { name: entry.name, exact: true }).click();
+      await expect(browse).toBeFocused();
+      await expect(
+        page.getByRole("paragraph").filter({ hasText: entry.description }),
+      ).toBeVisible();
+      expect(await example.locator("option").allTextContents()).toEqual(
+        entry.examples?.map(({ name }) => name),
+      );
+      await expect(example).toHaveValue(entry.defaultStoryId);
       if (entry.id === "button") {
         await expect(page.getByRole("button", { name: "Save changes" })).toBeVisible();
       } else {
@@ -848,4 +855,30 @@ test("compact picker opens every catalog component", async ({ page }) => {
       ).toBe(true);
     });
   }
+});
+
+test("compact picker searches descriptions and switches live examples", async ({ page }) => {
+  await page.setViewportSize({ width: 304, height: 263 });
+  await page.goto(`${origin}/playground/?embed=compact`);
+  const browse = page.getByRole("button", { name: /Browse components/ });
+  await browse.click();
+  const dialog = page.getByRole("dialog", { name: "Browse components" });
+  const search = dialog.getByRole("searchbox", { name: "Search components" });
+  await search.fill("zzzzzz");
+  await expect(dialog.getByText("No matching components.")).toBeVisible();
+  await search.fill("collect text");
+  await expect(dialog.getByRole("button", { name: "Input", exact: true })).toBeVisible();
+  await search.press("Escape");
+  await expect(browse).toBeFocused();
+  await browse.click();
+  await expect(search).toHaveValue("");
+  await search.fill("collect text");
+  await search.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const example = page.getByRole("combobox", { name: "Example", exact: true });
+  await example.selectOption({ label: "With Error" });
+  const input = page.frameLocator('iframe[title="Input example"]').getByRole("textbox").first();
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await input.fill("Test message");
+  await expect(input).toHaveValue("Test message");
 });

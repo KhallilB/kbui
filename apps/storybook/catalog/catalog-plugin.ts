@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
+import { browsableStories } from "../site/catalog-model.ts";
 import { parseChangelog } from "../site/changelog-model.ts";
 import {
   firstComponent,
@@ -84,10 +85,13 @@ export function catalogPlugin(): Plugin {
       }
       if (id === resolvedSampleId) return `export default ${JSON.stringify(loadSiteSamples())};`;
       if (id === compactId) {
-        const components = loadCatalogSources().map(({ id, name, defaultStoryId }) => ({
-          id,
-          name,
-          defaultStoryId,
+        const components = loadCatalogSources().map((entry) => ({
+          id: entry.id,
+          name: entry.name,
+          description: entry.description,
+          group: entry.group,
+          defaultStoryId: entry.defaultStoryId,
+          examples: browsableStories(entry).map(({ id, name }) => ({ id, name })),
         }));
         return `export default ${JSON.stringify(components)};`;
       }

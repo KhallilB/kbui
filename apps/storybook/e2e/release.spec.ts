@@ -25,7 +25,7 @@ const check = (
 check("compact playground", async (page) => {
   await page.setViewportSize({ width: 304, height: 263 });
   await page.goto(`${origin}/playground/?embed=compact`);
-  const style = page.getByRole("combobox", { name: "Button style" });
+  const style = page.getByRole("combobox", { name: "Example", exact: true });
   const button = page.getByRole("button", { name: "Save changes" });
   const feedback = page.getByRole("status");
   await style.waitFor();
@@ -38,7 +38,7 @@ check("compact playground", async (page) => {
     });
   assert.equal(await fits(), true);
   for (const variant of ["danger", "secondary", "ghost", "primary"]) {
-    await style.selectOption(variant);
+    await style.selectOption(`components-button--${variant}`);
     assert.equal(await button.getAttribute("data-variant"), variant);
     assert.match(await feedback.innerText(), /press the button/i);
     await button.click();
