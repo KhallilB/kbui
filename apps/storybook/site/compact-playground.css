@@ -1,8 +1,9 @@
 .compact-playground {
+  --inset: clamp(8px, 3vmin, 32px);
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  padding: clamp(8px, 3vmin, 32px);
+  padding: var(--inset);
 }
 
 .compact-panel {
@@ -12,26 +13,72 @@
   border-radius: 16px;
 }
 
-.compact-picker {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  padding: 8px 16px;
+.compact-panel[data-canvas="story"] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(100%, 64rem);
+  height: calc(100svh - 2 * var(--inset));
+}
+
+.compact-panel iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0 0 15px 15px;
+}
+
+.compact-controls {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 12px;
+  padding: 12px;
   border-bottom: 1px solid var(--review-line);
+}
+
+@media (max-width: 320px) {
+  [data-canvas="button"] .compact-controls {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+}
+
+.compact-picker {
+  display: grid;
+  gap: 4px;
+  font-size: var(--kb-text-small-size);
   font-weight: 600;
 }
 
-.compact-picker select {
+.compact-select {
+  position: relative;
+}
+
+.compact-select select {
+  box-sizing: border-box;
+  width: 100%;
   min-height: 44px;
-  max-width: 100%;
-  padding-inline: 8px;
+  appearance: none;
+  padding-inline: 12px 32px;
   border: 1px solid var(--review-control);
   border-radius: 8px;
   background: var(--kb-color-bg);
   color: var(--kb-color-fg);
   font: inherit;
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+
+.compact-select::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 13px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
 }
 
 .compact-preview {

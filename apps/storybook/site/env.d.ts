@@ -18,6 +18,11 @@ declare module "virtual:kbui-catalog" {
   export default entries;
 }
 
+declare module "virtual:kbui-compact-components" {
+  const entries: Pick<import("../catalog/types").CatalogEntry, "id" | "name" | "defaultStoryId">[];
+  export default entries;
+}
+
 declare module "virtual:kbui-site-samples" {
   const samples: { playground: Record<string, import("../catalog/types").CodeSample> };
   export default samples;

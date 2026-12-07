@@ -809,3 +809,43 @@ for (const width of [320, 1280]) {
     });
   });
 }
+
+test("compact picker opens every catalog component", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 304, height: 263 });
+  await page.goto(`${origin}/playground/?embed=compact`);
+  const picker = page.getByRole("combobox", { name: "Component", exact: true });
+  await expect(picker).toHaveValue("button", { timeout: 5000 });
+  const entries = loadCatalogSources();
+  expect(
+    await picker
+      .locator("option")
+      .evaluateAll((options) => options.map((option) => option.textContent)),
+  ).toEqual(entries.map((entry) => entry.name));
+  for (const entry of entries) {
+    await test.step(entry.name, async () => {
+      await picker.selectOption(entry.id);
+      if (entry.id === "button") {
+        await expect(page.getByRole("button", { name: "Save changes" })).toBeVisible();
+      } else {
+        const frame = page.frameLocator(`iframe[title="${entry.name} example"]`);
+        await expect(frame.locator("#storybook-root > *, [role=dialog]").first()).toBeAttached();
+        expect(
+          await frame.locator("html").evaluate(() => new URL(location.href).searchParams.get("id")),
+        ).toBe(entry.defaultStoryId);
+        if (entry.id === "input") {
+          const input = frame.getByRole("textbox").first();
+          await input.fill("Try kbui");
+          await expect(input).toHaveValue("Try kbui");
+        }
+      }
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollHeight <= innerHeight &&
+            document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    });
+  }
+});
