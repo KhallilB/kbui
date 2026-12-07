@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.15.0](https://github.com/KhallilB/kbui/compare/v0.14.2...v0.15.0) (2026-12-07)
+
+
+### Features
+
+* **site:** add a compact button playground for embeds ([af26e9c](https://github.com/KhallilB/kbui/commit/af26e9c840338677c99e659c8e06e51cc5902776))
+* **site:** add a searchable component playground for embeds ([23b0ba0](https://github.com/KhallilB/kbui/commit/23b0ba0f0bbc0e31065011b4c9f886a14c2cd390))
+* **site:** let visitors try every catalog component in the embed ([7dfcca6](https://github.com/KhallilB/kbui/commit/7dfcca675bd2c5acf6744bf54bf9920560717b4d))
+* **site:** search components and switch examples in the compact playground ([a8099a6](https://github.com/KhallilB/kbui/commit/a8099a656ac1c4cc8c3a6e571974d333bf888832))
+
 ## [0.14.2](https://github.com/KhallilB/kbui/compare/v0.14.1...v0.14.2) (2026-12-01)
 
 
