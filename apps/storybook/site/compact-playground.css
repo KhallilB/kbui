@@ -1,0 +1,52 @@
+.compact-playground {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: clamp(8px, 3vmin, 32px);
+}
+
+.compact-panel {
+  width: min(100%, 28rem);
+  background: var(--kb-color-surface);
+  border: 1px solid var(--review-line);
+  border-radius: 16px;
+}
+
+.compact-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--review-line);
+  font-weight: 600;
+}
+
+.compact-picker select {
+  min-height: 44px;
+  max-width: 100%;
+  padding-inline: 8px;
+  border: 1px solid var(--review-control);
+  border-radius: 8px;
+  background: var(--kb-color-bg);
+  color: var(--kb-color-fg);
+  font: inherit;
+}
+
+.compact-preview {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: clamp(12px, 6vmin, 40px) 12px;
+  text-align: center;
+}
+
+.compact-preview button {
+  min-height: 44px;
+}
+
+.compact-preview p {
+  color: var(--muted);
+  font-size: var(--kb-text-small-size);
+}

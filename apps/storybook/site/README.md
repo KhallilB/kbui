@@ -15,6 +15,8 @@ bun run --filter @kb.ui/storybook preview:site
 
 Serve the combined `apps/storybook/dist/` directory as one site. The home lives at `/`, the playground at `/playground/`, recipes at `/recipes/` (`/examples/` redirects there), the component catalog at `/components/`, legacy catalog redirect at `/components/qa/`, the settings/operations workspace at `/compare/`, installation at `/setup/`, theme guidance at `/setup/themes/`, release notes at `/changelog/`, and Storybook at `/storybook/`. The site routes are separate built HTML entries, so direct loads need no application fallback. Relative asset and documentation paths support hosting under a subdirectory. Deploying only the landing bundle breaks documentation links.
 
+Embed `/playground/?embed=compact` to let visitors change a button’s style and press it in place. Link to `/playground/#playground` for the full controls and code.
+
 For fast home edits, use `bun run --filter @kb.ui/storybook dev:site`. Live catalog previews and documentation links require the combined static preview; the Vite development server does not serve Storybook.
 
 ## Maintain the examples
