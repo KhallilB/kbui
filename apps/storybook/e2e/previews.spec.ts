@@ -809,3 +809,76 @@ for (const width of [320, 1280]) {
     });
   });
 }
+
+test("compact picker opens every catalog component", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 304, height: 263 });
+  await page.goto(`${origin}/playground/?embed=compact`);
+  const browse = page.getByRole("button", { name: /Browse components/ });
+  const search = page.getByRole("searchbox", { name: "Search components" });
+  const example = page.getByRole("combobox", { name: "Example", exact: true });
+  const entries = loadCatalogSources();
+  for (const entry of entries) {
+    await test.step(entry.name, async () => {
+      await browse.click();
+      await expect(search).toBeFocused();
+      await search.fill(entry.name);
+      await page.getByRole("button", { name: entry.name, exact: true }).click();
+      await expect(browse).toBeFocused();
+      await expect(
+        page.getByRole("paragraph").filter({ hasText: entry.description }),
+      ).toBeVisible();
+      expect(await example.locator("option").allTextContents()).toEqual(
+        entry.examples?.map(({ name }) => name),
+      );
+      await expect(example).toHaveValue(entry.defaultStoryId);
+      if (entry.id === "button") {
+        await expect(page.getByRole("button", { name: "Save changes" })).toBeVisible();
+      } else {
+        const frame = page.frameLocator(`iframe[title="${entry.name} example"]`);
+        await expect(frame.locator("#storybook-root > *, [role=dialog]").first()).toBeAttached();
+        expect(
+          await frame.locator("html").evaluate(() => new URL(location.href).searchParams.get("id")),
+        ).toBe(entry.defaultStoryId);
+        if (entry.id === "input") {
+          const input = frame.getByRole("textbox").first();
+          await input.fill("Try kbui");
+          await expect(input).toHaveValue("Try kbui");
+        }
+      }
+      expect(
+        await page.evaluate(
+          () =>
+            document.documentElement.scrollHeight <= innerHeight &&
+            document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    });
+  }
+});
+
+test("compact picker searches descriptions and switches live examples", async ({ page }) => {
+  await page.setViewportSize({ width: 304, height: 263 });
+  await page.goto(`${origin}/playground/?embed=compact`);
+  const browse = page.getByRole("button", { name: /Browse components/ });
+  await browse.click();
+  const dialog = page.getByRole("dialog", { name: "Browse components" });
+  const search = dialog.getByRole("searchbox", { name: "Search components" });
+  await search.fill("zzzzzz");
+  await expect(dialog.getByText("No matching components.")).toBeVisible();
+  await search.fill("collect text");
+  await expect(dialog.getByRole("button", { name: "Input", exact: true })).toBeVisible();
+  await search.press("Escape");
+  await expect(browse).toBeFocused();
+  await browse.click();
+  await expect(search).toHaveValue("");
+  await search.fill("collect text");
+  await search.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const example = page.getByRole("combobox", { name: "Example", exact: true });
+  await example.selectOption({ label: "With Error" });
+  const input = page.frameLocator('iframe[title="Input example"]').getByRole("textbox").first();
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  await input.fill("Test message");
+  await expect(input).toHaveValue("Test message");
+});

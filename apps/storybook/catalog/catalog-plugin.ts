@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
+import { browsableStories } from "../site/catalog-model.ts";
 import { parseChangelog } from "../site/changelog-model.ts";
 import {
   firstComponent,
@@ -26,6 +27,7 @@ const setupPath = fileURLToPath(new URL("../site/setup-model.ts", import.meta.ur
 const changelogPath = fileURLToPath(new URL("../../../CHANGELOG.md", import.meta.url));
 const changelogId = "\0virtual:kbui-changelog";
 const virtualId = "virtual:kbui-catalog";
+const compactId = "\0virtual:kbui-compact-components";
 const sampleId = "virtual:kbui-site-samples";
 const resolvedSampleId = "\0virtual:kbui-site-samples";
 const resolvedId = `\0${virtualId}`;
@@ -52,6 +54,7 @@ export function catalogPlugin(): Plugin {
       if (id === "virtual:kbui-system") return systemId;
       if (id === "virtual:kbui-reference") return referenceId;
       if (id === "virtual:kbui-setup-samples") return "\0virtual:kbui-setup-samples";
+      if (id === "virtual:kbui-compact-components") return compactId;
       if (id === virtualId) return resolvedId;
       if (id === "virtual:kbui-changelog") return changelogId;
       if (id === sampleId) return resolvedSampleId;
@@ -81,6 +84,17 @@ export function catalogPlugin(): Plugin {
         })};`;
       }
       if (id === resolvedSampleId) return `export default ${JSON.stringify(loadSiteSamples())};`;
+      if (id === compactId) {
+        const components = loadCatalogSources().map((entry) => ({
+          id: entry.id,
+          name: entry.name,
+          description: entry.description,
+          group: entry.group,
+          defaultStoryId: entry.defaultStoryId,
+          examples: browsableStories(entry).map(({ id, name }) => ({ id, name })),
+        }));
+        return `export default ${JSON.stringify(components)};`;
+      }
       if (id === resolvedId) return `export default ${JSON.stringify(loadCatalogSources())};`;
       if (id === changelogId)
         return `export default ${JSON.stringify(parseChangelog(readFileSync(changelogPath, "utf8"), Object.keys(definitions)))};`;
@@ -108,6 +122,8 @@ export function catalogPlugin(): Plugin {
       )
         return;
       const module = server.moduleGraph.getModuleById(resolvedId);
+      const compact = server.moduleGraph.getModuleById(compactId);
+      if (compact) server.moduleGraph.invalidateModule(compact);
       const system = server.moduleGraph.getModuleById(systemId);
       if (system) server.moduleGraph.invalidateModule(system);
       if (module) server.moduleGraph.invalidateModule(module);

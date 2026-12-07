@@ -3,6 +3,7 @@ import "@kb.ui/css/styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Changelog } from "./Changelog";
+import { CompactPlayground } from "./CompactPlayground";
 import { Home } from "./Home";
 import { Recipes } from "./Recipes";
 import { Setup } from "./Setup";
@@ -23,7 +24,11 @@ createRoot(root).render(
     ) : root.dataset.page === "compare" ? (
       <SkinComparison />
     ) : root.dataset.page === "playground" ? (
-      <Workbench />
+      new URLSearchParams(window.location.search).get("embed") === "compact" ? (
+        <CompactPlayground />
+      ) : (
+        <Workbench />
+      )
     ) : root.dataset.page === "recipes" ? (
       <Recipes search={window.location.search} hash={window.location.hash} />
     ) : root.dataset.page === "changelog" ? (

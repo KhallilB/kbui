@@ -22,6 +22,33 @@ const check = (
     await run(page, profile);
   });
 };
+check("compact playground", async (page) => {
+  await page.setViewportSize({ width: 304, height: 263 });
+  await page.goto(`${origin}/playground/?embed=compact`);
+  const style = page.getByRole("combobox", { name: "Example", exact: true });
+  const button = page.getByRole("button", { name: "Save changes" });
+  const feedback = page.getByRole("status");
+  await style.waitFor();
+  const fits = () =>
+    page.evaluate(() => {
+      const root = document.documentElement;
+      return (
+        root.scrollWidth <= innerWidth && root.scrollHeight <= innerHeight && !scrollX && !scrollY
+      );
+    });
+  assert.equal(await fits(), true);
+  for (const variant of ["danger", "secondary", "ghost", "primary"]) {
+    await style.selectOption(`components-button--${variant}`);
+    assert.equal(await button.getAttribute("data-variant"), variant);
+    assert.match(await feedback.innerText(), /press the button/i);
+    await button.click();
+    assert.match(await feedback.innerText(), new RegExp(`${variant} button pressed once`, "i"));
+    await button.click();
+    assert.match(await feedback.innerText(), /pressed 2 times/);
+    assert.equal(await fits(), true);
+  }
+});
+
 check("history", async (page) => {
   await page.goto(
     `${origin}/components/?component=input&state=components-input--with-description#main`,
