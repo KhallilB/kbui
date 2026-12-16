@@ -5,7 +5,7 @@ Load the kbui CSS bundle, then set `data-kb-surface` on the element you want to
 paint. The CSS supplies its fill, text color, border and shadow.
 
 ```html
-<section data-kb-surface="flush">
+<section data-kb-surface="flat">
   <h2>Delivery details</h2>
   <div data-kb-surface="recessed">Tracking number pending</div>
 </section>
@@ -18,15 +18,15 @@ visual. Use the HTML element and accessible name that fit the content.
 
 | Level | Appearance | Use it for |
 | --- | --- | --- |
-| `recessed` | An inward shadow and a well fill | Fields, tracks and inset regions |
-| `flat` | The page fill and a border, with no shadow | Bounded regions at page level |
-| `flush` | A distinct fill and border, with no shadow | Inline cards and sections that sit on the surrounding plane |
-| `raised` | A raised fill and a short outward shadow | Controls and other elements that lift off the surrounding plane |
-| `floating` | A surface fill and a broad outward shadow | Popups, menus and overlays |
-| `ghost` | Inherited text on the surrounding surface | Layout wrappers and visually quiet affordances |
+| `recessed` | Matte inset well with an inward shadow | Fields, tracks and inset regions |
+| `flat` | Matte ground at page level | Reading surfaces, layout and data views |
+| `flush` | Inlaid satin resin | Secondary actions and selection controls |
+| `raised` | Cast resin above the surrounding plane | Primary and destructive actions |
+| `floating` | Frosted glass with a broad shadow | Popups, menus and overlays |
+| `ghost` | Clear at rest with a resin tint on hover | Quiet links, disclosure triggers and icon actions |
 
-`ghost` adds no paint or border. Interactive elements still need a visible
-focus indicator and a clear cue for states such as selection or error.
+Keep focus and states such as selection or error visible independently of the
+surface paint.
 
 ## Set the depth
 
@@ -34,12 +34,16 @@ Use `data-kb-depth` on any ancestor, including `<html>`, or on the surface
 itself. The closest setting wins. You can set `standard` inside a region to
 restore the default.
 
-| Depth | Effect on recessed, raised and floating surfaces |
-| --- | --- |
-| `subtle` | Shorter or softer shading |
-| `standard` | Default shading |
-| `expressive` | Stronger shading for the same level |
-| `off` | No shadow. Fill, text and border still identify the surface. |
+| Depth | Lift scale | Wave energy | Dispersion |
+| --- | ---: | ---: | ---: |
+| `subtle` | 0.77 | 0.55 | 0.16 |
+| `standard` | 1 | 1 | 0.28 |
+| `expressive` | 1.38 | 1.25 | 0.40 |
+| `off` | 0 | 0 | 0 |
+
+The CSS baseline uses the lift scale and adjusts shadow strength.
+Wave energy and dispersion are hooks for the upcoming compositor.
+`off`, reduced motion and forced colors use static fills and borders.
 
 ```html
 <div data-kb-depth="subtle">
@@ -50,20 +54,29 @@ restore the default.
 
 ## Customize a surface
 
-Each painted level exposes `--kb-surface-<level>-bg`, `-fg`, `-border` and
-`-shadow`. Recessed, raised and floating also have `-shadow-subtle` and
-`-shadow-expressive` variants. Override those variants on the element that owns
-`data-kb-depth`. If you use the tokens directly in your own CSS, apply the
-matching foreground and background together.
+Use the matching `--kb-surface-<level>-bg`, `-fg`, and `-border` for painted
+surfaces. `ghost` uses `-bg-hover` and `-border-hover` with inherited text.
+Surface colors follow light and dark theme scopes. Forced colors use the
+visitor's `Canvas` and `CanvasText` colors.
 
-The tokens follow the light and dark theme, including inside a nested
-`data-theme` scope. In forced colors the painted levels use `Canvas` for their
-fill and `CanvasText` for text and borders, with shadows removed at every
-depth. If you override colors, test the actual foreground and fill in both
-themes and keep system colors available in forced-colors mode.
+With the CSS baseline, native buttons marked `flush` or `raised` lift and
+press using [motion tokens](motion.md). Floating surfaces use blur where the
+browser supports it, with a solid fill as the fallback. These styles work
+without JavaScript or WebGL. The shared WebGL compositor is upcoming.
 
-When authoring a kbui component, choose one level and use the surface and
-[motion tokens](motion.md) where applicable. The CSS baseline is available for
-opt-in markup. Existing kbui components migrate to these levels separately and
-continue to support their [component tokens](restyling.md). WebGL surface
-rendering is upcoming.
+## Component lookup
+
+Use this lookup for the 67 existing components as they migrate to the new
+default. Each component appears under its main surface level. Compound controls
+can use different levels for their parts, such as a recessed Switch track with
+a raised bead or a recessed Tabs tray with a raised active pill. Button variants
+use raised for primary and danger, flush for secondary and ghost for quiet actions.
+
+| Primary level | Components |
+| --- | --- |
+| `recessed` | `CodeBlock`, `Combobox`, `FileInput`, `Input`, `MultiSelect`, `NumberField`, `Progress`, `ScrollArea`, `Select`, `Switch`, `Tabs`, `Textarea` |
+| `flat` | `Avatar`, `Badge`, `Callout`, `Card`, `Code`, `Collection`, `CollectionList`, `CollectionRow`, `Container`, `Dashboard`, `DescriptionList`, `EmptyState`, `ErrorSummary`, `Fieldset`, `Form`, `FormActions`, `FormSection`, `Gallery`, `Grid`, `Heading`, `Image`, `Inline`, `PageHeader`, `Panel`, `Separator`, `Settings`, `Skeleton`, `Spinner`, `Split`, `Stack`, `Stat`, `StatsRow`, `Status`, `SupportingPane`, `Table`, `Text`, `Thumbnail`, `Toolbar`, `TreeList` |
+| `flush` | `Checkbox`, `FilterChip`, `RadioGroup`, `ToggleButton`, `ToggleGroup` |
+| `raised` | `Button`, `ConfirmAction` |
+| `floating` | `Dialog`, `Menu`, `Popover`, `Toast`, `Tooltip` |
+| `ghost` | `Accordion`, `CopyableText`, `Disclosure`, `Link` |

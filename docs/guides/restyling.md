@@ -149,14 +149,15 @@ Set `--kb-color-bg` for the page canvas and `--kb-material-surface-bg` for eleva
 
 ## Style a new surface or transition
 
-Apply a [surface level](surfaces.md) to your own markup when it needs a themed
-fill, border or shadow. Set `data-kb-depth` on a wrapper to tune the shadow for
-each surface in that region. Keep using component tokens when restyling an
-existing control.
+Apply a [surface level](surfaces.md) to your markup for a themed fill, border
+and shadow. Set `data-kb-depth` on `<html>`, a region or the surface itself.
+Use `subtle` for softer depth, `expressive` for stronger depth, `standard` to
+restore the default or `off` for static paint. The closest setting wins.
 
-Use the [motion tokens](motion.md) to tune timing and easing. If you add a
-transition, enable it only when the visitor allows motion and keep the final
-state readable in forced colors.
+For custom transitions, pair the `--kb-motion-easing-spring-<name>` token with
+its matching duration. Use the [motion guide](motion.md) for browser fallbacks
+and reduced-motion handling. Existing kbui components use the component tokens
+listed in the [token reference](../tokens.md).
 
 ## Check a restyle
 

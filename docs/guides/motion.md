@@ -1,45 +1,55 @@
 # Motion
 
-Use a motion duration and easing together for transitions that respond to a
-user action. Put optional motion inside `prefers-reduced-motion: no-preference`
+Pair a spring duration with its easing when you want a control to respond to
+touch. Keep optional motion inside `prefers-reduced-motion: no-preference`
 so the same state change is immediate when the visitor asks for less motion.
 
-## Choose an easing
+## CSS spring curves
 
-| Easing | Use it for |
-| --- | --- |
-| `--kb-motion-easing-standard` | Everyday state changes |
-| `--kb-motion-easing-enter` and `--kb-motion-easing-exit` | Entering and leaving |
-| `--kb-motion-easing-smooth` | Theme changes and gradual fades |
-| `--kb-motion-easing-press` | A fast press with no overshoot |
-| `--kb-motion-easing-settle` | A release or return with a small overshoot |
+The spring model uses **response** to set how quickly the spring reacts and
+**damping** to control how much it overshoots. The CSS curves sample a spring
+integrated at 120 Hz. The browser plays those samples through `linear()`.
 
-Pair press with `--kb-motion-duration-fast` and start with
-`--kb-motion-duration-base` for settle. Keep transitions to the properties that
-communicate the change. For color and opacity, use a regular easing so the
-property stays within its intended range.
+| Spring | Duration | Use |
+| --- | ---: | --- |
+| `spring-engage` | 360 ms | Lift as the pointer enters |
+| `spring-press` | 320 ms | Compress on press |
+| `spring-exhale` | 640 ms | Settle after the pointer leaves |
+| `spring-snap` | 400 ms | Return with a firmer stop |
+
+Use `--kb-motion-duration-<spring>` with `--kb-motion-easing-<spring>`.
+Set a regular easing first to support browsers that lack `linear()`.
 
 ```css
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .my-control {
-    transition: transform var(--kb-motion-duration-base) var(--kb-motion-easing-settle);
+    transition: translate var(--kb-motion-duration-spring-exhale) var(--kb-motion-easing-exit);
   }
 
-  .my-control:active {
-    transition-timing-function: var(--kb-motion-easing-press);
-    transition-duration: var(--kb-motion-duration-fast);
+  @supports (transition-timing-function: linear(0, 1)) {
+    .my-control {
+      transition-timing-function: var(--kb-motion-easing-spring-exhale);
+    }
   }
 }
 ```
 
-With the kbui CSS bundle, `press` and `settle` use the
-`--kb-motion-easing-spring-press` and `--kb-motion-easing-spring-settle` curves
-where the browser supports `linear()`. They use `standard` and `enter`
-respectively in older browsers. If you import only the tokens package, set a
-regular easing first and use the raw spring token inside
-`@supports (transition-timing-function: linear(0, 1))`.
+Keep focus, selected, checked and error states visible with motion disabled.
+The [surface baseline](surfaces.md) disables lift and transitions under reduced
+motion, in forced colors and in `data-kb-depth="off"` regions.
 
-Keep focus, selected, checked and error states understandable when a
-transition is skipped. In forced colors, use visible borders or outlines for
-state changes that normally depend on a shadow. Timing alone should never
-carry the state.
+## Touch and pointer response
+
+Use `touch-action: pan-y pinch-zoom` on tap controls in vertical scrolling
+regions. It preserves scrolling and zoom while tolerating slight sideways
+thumb drift. The Button, Switch and native surface buttons use it today.
+
+The upcoming WebGL renderer uses a single solitary crest that travels across
+the surface and wraps down the raised wall. Its strength depends on the gesture.
+
+| Gesture | Wave response |
+| --- | --- |
+| Pointer enter or leave | Faint crest at 0.18 on enter and 0.12 on leave |
+| Quick click under 220 ms | Contact dip at 0.22 and one release crest at 0.82 |
+| Hold and drag | Rolling dent at 0.78×, with a wake at 0.14 every 240 ms |
+| Long-hold release | Settling crest at 0.36 |

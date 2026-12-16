@@ -222,6 +222,18 @@ describe("tokens.json", () => {
     },
   );
 
+  test("ghost hover preserves text and border contrast", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const background = hex("surface.ghost.bg-hover", theme);
+      const border = hex("surface.ghost.border-hover", theme);
+      expect(contrast(hex("color.fg", theme), background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(border, background)).toBeGreaterThanOrEqual(3);
+      expect(contrast(border, hex("color.bg", theme))).toBeGreaterThanOrEqual(3);
+    }
+    expect(node("surface.ghost.bg-hover").$extensions?.["kb.forced"]).toBe("Canvas");
+    expect(node("surface.ghost.border-hover").$extensions?.["kb.forced"]).toBe("CanvasText");
+  });
+
   describe("visualization roles", () => {
     const roles = ["current", "visited", "changed", "error", "discarded", "frontier", "path"];
 

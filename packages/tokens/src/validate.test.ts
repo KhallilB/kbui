@@ -127,7 +127,7 @@ describe("validateTokenCycles", () => {
 });
 
 describe("validateTokenValuesAndTypes", () => {
-  test.each(["linear(0, 1)", "linear(-.2, +1.08 55% 60%, 1e0)", "linear(0, 40% 1, 1)"])(
+  test.each(["linear(0, 1)", "linear(-.2, +1.08 55% 60%, 1e0)", "linear(0, 1 -2.5% 40%, 1)"])(
     "preserves the easing %s in generated CSS",
     ($value) => {
       const { css } = buildTokens({ easing: { $type: "cubicBezier", $value } });
@@ -139,6 +139,11 @@ describe("validateTokenValuesAndTypes", () => {
     "linear()",
     "linear(1)",
     "linear(0,)",
+    "linear(0, bad)",
+    "linear(0, 1,)",
+    "linear(0, 1",
+    "linear(0, 40% 1, 1)",
+    "linear(0, 1 +40%)",
     "linear(0, 100%)",
     "linear(0, 1px)",
     "linear(0, 1 20% 30% 40%)",

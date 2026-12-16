@@ -19,6 +19,7 @@
   font-weight: var(--kb-font-weight-strong);
   line-height: 1;
   cursor: pointer;
+  touch-action: pan-y pinch-zoom;
   text-decoration: none;
   letter-spacing: -0.01em;
 }
