@@ -147,6 +147,17 @@ Without `data-theme`, an alias such as `--kb-panel-background` keeps the value r
 
 Set `--kb-color-bg` for the page canvas and `--kb-material-surface-bg` for elevated content such as Cards, Panels, Dialogs and popups. The default light theme separates white content surfaces from the chalk canvas; a theme that wants one shared fill can set both roles.
 
+## Style a new surface or transition
+
+Apply a [surface level](surfaces.md) to your own markup when it needs a themed
+fill, border or shadow. Set `data-kb-depth` on a wrapper to tune the shadow for
+each surface in that region. Keep using component tokens when restyling an
+existing control.
+
+Use the [motion tokens](motion.md) to tune timing and easing. If you add a
+transition, enable it only when the visitor allows motion and keep the final
+state readable in forced colors.
+
 ## Check a restyle
 
 1. Run `bun run storybook` and open a component story.

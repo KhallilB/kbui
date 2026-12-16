@@ -105,6 +105,91 @@ body {
   line-height: inherit;
 }
 
+/* Resolve spring curves only where the browser can use them. */
+:root {
+  --kb-motion-easing-press: var(--kb-motion-easing-standard);
+  --kb-motion-easing-settle: var(--kb-motion-easing-enter);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --kb-motion-easing-press: var(--kb-motion-easing-spring-press);
+    --kb-motion-easing-settle: var(--kb-motion-easing-spring-settle);
+  }
+}
+
+:where([data-kb-depth="subtle"]) {
+  --kb-surface-depth-recessed-shadow: var(--kb-surface-recessed-shadow-subtle);
+  --kb-surface-depth-raised-shadow: var(--kb-surface-raised-shadow-subtle);
+  --kb-surface-depth-floating-shadow: var(--kb-surface-floating-shadow-subtle);
+}
+
+:where([data-kb-depth="standard"]) {
+  --kb-surface-depth-recessed-shadow: initial;
+  --kb-surface-depth-raised-shadow: initial;
+  --kb-surface-depth-floating-shadow: initial;
+}
+
+:where([data-kb-depth="expressive"]) {
+  --kb-surface-depth-recessed-shadow: var(--kb-surface-recessed-shadow-expressive);
+  --kb-surface-depth-raised-shadow: var(--kb-surface-raised-shadow-expressive);
+  --kb-surface-depth-floating-shadow: var(--kb-surface-floating-shadow-expressive);
+}
+
+:where([data-kb-depth="off"]) {
+  --kb-surface-depth-recessed-shadow: none;
+  --kb-surface-depth-raised-shadow: none;
+  --kb-surface-depth-floating-shadow: none;
+}
+
+:where(
+  [data-kb-surface="recessed"],
+  [data-kb-surface="flat"],
+  [data-kb-surface="flush"],
+  [data-kb-surface="raised"],
+  [data-kb-surface="floating"]
+) {
+  background-color: var(--kb-surface-bg);
+  color: var(--kb-surface-fg);
+  border: 1px solid var(--kb-surface-border);
+  box-shadow: var(--kb-surface-shadow);
+}
+
+:where([data-kb-surface="recessed"]) {
+  --kb-surface-bg: var(--kb-surface-recessed-bg);
+  --kb-surface-fg: var(--kb-surface-recessed-fg);
+  --kb-surface-border: var(--kb-surface-recessed-border);
+  --kb-surface-shadow: var(--kb-surface-depth-recessed-shadow, var(--kb-surface-recessed-shadow));
+}
+
+:where([data-kb-surface="flat"]) {
+  --kb-surface-bg: var(--kb-surface-flat-bg);
+  --kb-surface-fg: var(--kb-surface-flat-fg);
+  --kb-surface-border: var(--kb-surface-flat-border);
+  --kb-surface-shadow: var(--kb-surface-flat-shadow);
+}
+
+:where([data-kb-surface="flush"]) {
+  --kb-surface-bg: var(--kb-surface-flush-bg);
+  --kb-surface-fg: var(--kb-surface-flush-fg);
+  --kb-surface-border: var(--kb-surface-flush-border);
+  --kb-surface-shadow: var(--kb-surface-flush-shadow);
+}
+
+:where([data-kb-surface="raised"]) {
+  --kb-surface-bg: var(--kb-surface-raised-bg);
+  --kb-surface-fg: var(--kb-surface-raised-fg);
+  --kb-surface-border: var(--kb-surface-raised-border);
+  --kb-surface-shadow: var(--kb-surface-depth-raised-shadow, var(--kb-surface-raised-shadow));
+}
+
+:where([data-kb-surface="floating"]) {
+  --kb-surface-bg: var(--kb-surface-floating-bg);
+  --kb-surface-fg: var(--kb-surface-floating-fg);
+  --kb-surface-border: var(--kb-surface-floating-border);
+  --kb-surface-shadow: var(--kb-surface-depth-floating-shadow, var(--kb-surface-floating-shadow));
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html,
   body,

@@ -200,6 +200,28 @@ describe("tokens.json", () => {
     return (hi + 0.05) / (lo + 0.05);
   };
 
+  test.each(["recessed", "flat", "flush", "raised", "floating"])(
+    "%s has readable colors and an explicit forced-colors mapping",
+    (level) => {
+      const surface = `surface.${level}`;
+      const forced = css.slice(css.indexOf("@media (forced-colors: active)"));
+      for (const [part, systemColor] of [
+        ["bg", "Canvas"],
+        ["fg", "CanvasText"],
+        ["border", "CanvasText"],
+      ] as const) {
+        expect(node(`${surface}.${part}`).$extensions?.["kb.dark"]).toBeDefined();
+        expect(forced).toContain(`--kb-surface-${level}-${part}: ${systemColor};`);
+      }
+      for (const theme of ["light", "dark"] as const) {
+        expect(
+          contrast(hex(`${surface}.fg`, theme), hex(`${surface}.bg`, theme)),
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(forced).toContain(`--kb-surface-${level}-shadow: none;`);
+    },
+  );
+
   describe("visualization roles", () => {
     const roles = ["current", "visited", "changed", "error", "discarded", "frontier", "path"];
 

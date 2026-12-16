@@ -146,6 +146,19 @@ function isValidColorValue(value: string): boolean {
   return true;
 }
 
+const CSS_NUMBER = String.raw`[+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?`;
+const CSS_SPACE = String.raw`[\t\n\f\r ]+`;
+const LINEAR_STOP = new RegExp(
+  `^(?:${CSS_NUMBER}(?:${CSS_SPACE}${CSS_NUMBER}%){0,2}|(?:${CSS_NUMBER}%${CSS_SPACE}){1,2}${CSS_NUMBER})$`,
+);
+
+function isValidLinearEasing(value: string): boolean {
+  const match = /^linear\(([\s\S]*)\)$/i.exec(value);
+  if (!match?.[1]) return false;
+  const stops = match[1].split(",");
+  return stops.length >= 2 && stops.every((stop) => LINEAR_STOP.test(stop.trim()));
+}
+
 function isValidValueForType(type: string, rawValue: string): boolean {
   const value = rawValue.trim();
   if (!value || !hasBalancedParens(value)) return false;
@@ -167,6 +180,7 @@ function isValidValueForType(type: string, rawValue: string): boolean {
     case "fontFamily":
       return !/[;{}]/.test(value) && (value.match(/"/g)?.length ?? 0) % 2 === 0;
     case "cubicBezier": {
+      if (isValidLinearEasing(value)) return true;
       if (/^(?:linear|ease|ease-in|ease-out|ease-in-out|step-start|step-end)$/.test(value)) {
         return true;
       }

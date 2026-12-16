@@ -34,6 +34,19 @@ describe("buildCss", () => {
     for (const root of await anatomyRoots(src)) expect(css).toContain(root);
   });
 
+  test("retains spring easing in the minified consumer bundle", async () => {
+    const css = await readFile(join(dist, "styles.css"), "utf8");
+    expect(css).toMatch(/--kb-motion-easing-spring-press:\s*linear\(/);
+    expect(css).toMatch(/--kb-motion-easing-spring-settle:\s*linear\(/);
+  });
+
+  test("switch input preserves vertical pan and pinch zoom", async () => {
+    const css = await readFile(join(dist, "components", "switch.css"), "utf8");
+    expect(css.match(/\.kb-switch-control\{[^}]+\}/)?.[0]).toContain(
+      "touch-action:pan-y pinch-zoom",
+    );
+  });
+
   test("puts every kbui rule in a kbui cascade layer", async () => {
     const css = await readFile(join(dist, "styles.css"), "utf8");
     expect(css).toStartWith("@layer kbui.tokens{");
