@@ -15,7 +15,8 @@ Published defaults use chalk and graphite surfaces with persimmon accents. `colo
 | Control size | `--kb-control-height-md`, `--kb-control-padding-sm`, `--kb-control-text-lg`, `--kb-control-icon-md`, `--kb-control-touch-min` | Shared sizes for buttons, fields and related actions. See [Control sizes](#control-sizes). |
 | Semantic color | `--kb-color-bg`, `--kb-color-fg`, `--kb-color-accent`, `--kb-color-danger`, `--kb-color-info`, `--kb-color-success`, `--kb-color-warning` | Components and apps. These are the values that change in dark mode. Each status color has a matching `-fg` for text placed on it. |
 | Visualization | `--kb-viz-current`, `--kb-viz-current-bg`, `--kb-viz-current-fg`, `--kb-viz-visited`, `--kb-viz-changed` | Apps that draw data structures or algorithm state. See [Visualization roles](#visualization-roles). |
-| Motion | `--kb-motion-duration-fast`, `--kb-motion-duration-base`, `--kb-motion-duration-slow`, `--kb-motion-duration-theme`, `--kb-motion-easing-standard`, `--kb-motion-easing-enter`, `--kb-motion-easing-exit`, `--kb-motion-easing-smooth` | Transitions that respond to a user action. Nothing in kbui animates on its own, and every transition is disabled under `prefers-reduced-motion`. |
+| Surface | `--kb-surface-recessed-bg`, `--kb-surface-raised-shadow`, `--kb-surface-floating-border` | Shared fills, text, borders and shadows for the [six surface levels](guides/surfaces.md). |
+| Motion | `--kb-motion-duration-fast`, `--kb-motion-duration-base`, `--kb-motion-duration-slow`, `--kb-motion-duration-theme`, `--kb-motion-easing-standard`, `--kb-motion-easing-enter`, `--kb-motion-easing-exit`, `--kb-motion-easing-smooth` | Transitions that respond to a user action. Pair `--kb-motion-easing-spring-<name>` with `--kb-motion-duration-spring-<name>`. See [Motion](guides/motion.md) for curves and reduced-motion examples. |
 | Component | `--kb-button-height-md`, `--kb-input-height-md`, `--kb-dialog-width`, `--kb-panel-radius`, `--kb-status-running` | One component each. Override one to adjust that component without affecting others. [Restyling kbui](guides/restyling.md) lists the groups a restyle usually sets. |
 
 ## Control sizes
@@ -72,9 +73,11 @@ A token can name a system color in a `kb.forced` extension next to `kb.dark`:
 "current": { "$type": "color", "$value": "#2f5fa8", "$extensions": { "kb.dark": "#8fb4f0", "kb.forced": "Highlight" } }
 ```
 
-The build writes these values in one `@media (forced-colors: active)` block on `:where(:root, [data-theme])`, after the theme blocks, so they replace light, dark and container values. The `viz` and `code.syntax` token groups use it today. Components keep their own forced-colors rules in their stylesheets.
+The build writes these values in one `@media (forced-colors: active)` block on `:where(:root, [data-theme])`, after the theme blocks, so they replace light, dark and container values. The `surface`, `viz` and `code.syntax` token groups use it today. Components keep their own forced-colors rules in their stylesheets.
 
 ## Surface theming
+
+Use the [surface levels and depth settings](guides/surfaces.md) for new surfaces. The existing component tokens below still support direct overrides.
 
 `Dialog`, `Disclosure`, `Accordion`, `Button` and popup (`Popover`, `Menu`, `Tooltip`) expose material, typography and motion tokens. Defaults reproduce the shipped design; override them on `:root` or a themed container.
 

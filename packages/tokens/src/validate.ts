@@ -146,6 +146,12 @@ function isValidColorValue(value: string): boolean {
   return true;
 }
 
+const CSS_NUMBER = String.raw`[+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?`;
+const LINEAR_STOP = `${CSS_NUMBER}(?:\\s+-?\\d+(?:\\.\\d+)?%){0,2}`;
+const LINEAR_EASING = new RegExp(
+  `^linear\\(\\s*${LINEAR_STOP}(?:\\s*,\\s*${LINEAR_STOP})+\\s*\\)$`,
+);
+
 function isValidValueForType(type: string, rawValue: string): boolean {
   const value = rawValue.trim();
   if (!value || !hasBalancedParens(value)) return false;
@@ -167,6 +173,7 @@ function isValidValueForType(type: string, rawValue: string): boolean {
     case "fontFamily":
       return !/[;{}]/.test(value) && (value.match(/"/g)?.length ?? 0) % 2 === 0;
     case "cubicBezier": {
+      if (LINEAR_EASING.test(value)) return true;
       if (/^(?:linear|ease|ease-in|ease-out|ease-in-out|step-start|step-end)$/.test(value)) {
         return true;
       }

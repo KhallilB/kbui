@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import tokens from "../../tokens/tokens.json";
 import { anatomyRoots, buildCss, paletteRefs, rawStyleValues } from "./build";
 
 const src = new URL("./", import.meta.url).pathname;
@@ -32,6 +33,25 @@ describe("buildCss", () => {
     expect(css).toContain("--kb-color-bg:");
     expect(css).toContain(".kb-sr-only");
     for (const root of await anatomyRoots(src)) expect(css).toContain(root);
+  });
+
+  test("retains spring easing in the minified consumer bundle", async () => {
+    const css = await readFile(join(dist, "styles.css"), "utf8");
+    for (const spring of ["engage", "press", "exhale", "snap"] as const) {
+      const name = `spring-${spring}` as const;
+      const curve = tokens.motion.easing[name].$value;
+      const stops = (linear: string) => linear.slice(7, -1).split(",").map(Number);
+      const compiled = css.match(new RegExp(`--kb-motion-easing-${name}:\\s*(linear\\([^)]*\\))`));
+      expect(compiled?.[1]).toBeDefined();
+      expect(stops(compiled?.[1] ?? "")).toEqual(stops(curve));
+    }
+  });
+
+  test("switch input preserves vertical pan and pinch zoom", async () => {
+    const css = await readFile(join(dist, "components", "switch.css"), "utf8");
+    expect(css.match(/\.kb-switch-control\{[^}]+\}/)?.[0]).toContain(
+      "touch-action:pan-y pinch-zoom",
+    );
   });
 
   test("puts every kbui rule in a kbui cascade layer", async () => {

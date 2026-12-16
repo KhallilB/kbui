@@ -147,6 +147,18 @@ Without `data-theme`, an alias such as `--kb-panel-background` keeps the value r
 
 Set `--kb-color-bg` for the page canvas and `--kb-material-surface-bg` for elevated content such as Cards, Panels, Dialogs and popups. The default light theme separates white content surfaces from the chalk canvas; a theme that wants one shared fill can set both roles.
 
+## Style a new surface or transition
+
+Apply a [surface level](surfaces.md) to your markup for a themed fill, border
+and shadow. Set `data-kb-depth` on `<html>`, a region or the surface itself.
+Use `subtle` for softer depth, `expressive` for stronger depth, `standard` to
+restore the default or `off` for static paint. The closest setting wins.
+
+For custom transitions, pair the `--kb-motion-easing-spring-<name>` token with
+its matching duration. Use the [motion guide](motion.md) for browser fallbacks
+and reduced-motion handling. Existing kbui components use the component tokens
+listed in the [token reference](../tokens.md).
+
 ## Check a restyle
 
 1. Run `bun run storybook` and open a component story.

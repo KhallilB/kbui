@@ -200,6 +200,40 @@ describe("tokens.json", () => {
     return (hi + 0.05) / (lo + 0.05);
   };
 
+  test.each(["recessed", "flat", "flush", "raised", "floating"])(
+    "%s has readable colors and an explicit forced-colors mapping",
+    (level) => {
+      const surface = `surface.${level}`;
+      const forced = css.slice(css.indexOf("@media (forced-colors: active)"));
+      for (const [part, systemColor] of [
+        ["bg", "Canvas"],
+        ["fg", "CanvasText"],
+        ["border", "CanvasText"],
+      ] as const) {
+        expect(node(`${surface}.${part}`).$extensions?.["kb.dark"]).toBeDefined();
+        expect(forced).toContain(`--kb-surface-${level}-${part}: ${systemColor};`);
+      }
+      for (const theme of ["light", "dark"] as const) {
+        expect(
+          contrast(hex(`${surface}.fg`, theme), hex(`${surface}.bg`, theme)),
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(forced).toContain(`--kb-surface-${level}-shadow: none;`);
+    },
+  );
+
+  test("ghost hover preserves text and border contrast", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const background = hex("surface.ghost.bg-hover", theme);
+      const border = hex("surface.ghost.border-hover", theme);
+      expect(contrast(hex("color.fg", theme), background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(border, background)).toBeGreaterThanOrEqual(3);
+      expect(contrast(border, hex("color.bg", theme))).toBeGreaterThanOrEqual(3);
+    }
+    expect(node("surface.ghost.bg-hover").$extensions?.["kb.forced"]).toBe("Canvas");
+    expect(node("surface.ghost.border-hover").$extensions?.["kb.forced"]).toBe("CanvasText");
+  });
+
   describe("visualization roles", () => {
     const roles = ["current", "visited", "changed", "error", "discarded", "frontier", "path"];
 
