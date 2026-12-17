@@ -77,7 +77,7 @@ function measureClip(
     const clips = /^(auto|clip|hidden|scroll)$/;
     const clipX = clips.test(style.overflowX || style.overflow);
     const clipY = clips.test(style.overflowY || style.overflow);
-    if ((!clipX && !clipY) || style.display === "contents") continue;
+    if ((!clipX && !clipY) || style.display === "contents" || style.display === "inline") continue;
     ancestors.add(parent);
     const bounds = parent.getBoundingClientRect();
     const scaleX = parent.offsetWidth ? bounds.width / parent.offsetWidth : 1;
