@@ -291,7 +291,7 @@ export const TokenOverrides: Story = {
       expect(style.backgroundColor).toBe("rgb(1, 2, 3)");
     } else {
       expect(style.backgroundColor).toMatch(
-        /^(rgba\(1, 2, 3, 0\.78\)|color\(srgb 0\.0039\d* 0\.0078\d* 0\.0117\d* \/ 0\.78\))$/,
+        /^(rgba\(1, 2, 3, 0\.72\)|color\(srgb 0\.0039\d* 0\.0078\d* 0\.0117\d* \/ 0\.72\))$/,
       );
     }
     expect(style.color).toBe("rgb(250, 250, 250)");
