@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { hitTest, rubberBand, startGesture, trailingSlope } from "./gesture";
 import { advanceSprings, createSpring, LIFT_EXHALE, LIFT_PRESS, setSpringTuning } from "./spring";
 
-test("substeps a delayed frame and goes to sleep once settled", () => {
+test("advances a delayed frame and goes to sleep once settled", () => {
   const spring = createSpring(0, LIFT_PRESS);
   spring.target = 1;
   advanceSprings([spring], 0.5, false);

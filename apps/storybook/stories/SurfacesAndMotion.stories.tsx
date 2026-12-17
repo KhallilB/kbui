@@ -163,7 +163,7 @@ function SurfacesShowcase() {
               </Tabs.Panel>
               <Tabs.Panel value="tokens">
                 <CodeBlock language="css">
-                  {`:root {\n  --kb-surface-raised-lift-rest: 2.6px;\n  --kb-motion-easing-spring-engage: linear(0, 0.1513, 0.4146, ...);\n}`}
+                  {`:root {\n  --kb-surface-raised-lift-rest: 2.6px;\n  --kb-motion-easing-spring-engage: linear(0, 0.1449, 0.4064, ...);\n}`}
                 </CodeBlock>
               </Tabs.Panel>
               <Tabs.Panel value="motion">
