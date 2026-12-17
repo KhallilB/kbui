@@ -24,6 +24,8 @@ interface Binding {
 }
 
 const center = [0.5, 0.5] as const;
+const isDisabled = (element: HTMLElement) =>
+  element.matches(":disabled,[aria-disabled=true],[data-disabled]");
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 function position(rect: DOMRectReadOnly, event: Pick<PointerEvent, "clientX" | "clientY">) {
@@ -105,7 +107,7 @@ export function useResinSurface<T extends HTMLElement>(
     if (
       binding?.surface.mode !== "webgl" ||
       options.disabled ||
-      binding.surface.element.matches(":disabled,[aria-disabled=true],[data-disabled]")
+      isDisabled(binding.surface.element)
     )
       return null;
     return binding;
@@ -142,9 +144,13 @@ export function useResinSurface<T extends HTMLElement>(
       const started = event.timeStamp;
       const pointInside = (pointer: PointerEvent) =>
         hitTest(surface.rect, pointer.clientX, pointer.clientY);
+      const disabledChanges = new view.MutationObserver(() => {
+        if (isDisabled(surface.element)) blur();
+      });
       function move(pointer: PointerEvent) {
         const current = held.current;
         if (current?.id !== pointer.pointerId) return;
+        if (isDisabled(surface.element)) return blur();
         const inside = pointInside(pointer);
         const at = position(surface.rect, pointer);
         surface.pointer(at, inside, inside);
@@ -156,6 +162,7 @@ export function useResinSurface<T extends HTMLElement>(
       }
       function finish(pointer: PointerEvent) {
         if (held.current?.id !== pointer.pointerId) return;
+        if (isDisabled(surface.element)) return blur();
         stop();
         const at = position(surface.rect, pointer);
         const withinTarget = pointer.type === "pointerup" && pointInside(pointer);
@@ -165,6 +172,7 @@ export function useResinSurface<T extends HTMLElement>(
       }
       function stop() {
         held.current = null;
+        disabledChanges.disconnect();
         view?.removeEventListener("pointermove", move, true);
         view?.removeEventListener("pointerup", finish, true);
         view?.removeEventListener("pointercancel", finish, true);
@@ -176,6 +184,13 @@ export function useResinSurface<T extends HTMLElement>(
         wake();
       }
       held.current = { id, lastWake: started, stop };
+      disabledChanges.observe(surface.element, {
+        attributeFilter: ["disabled", "aria-disabled", "data-disabled"],
+      });
+      for (let parent = surface.element.parentElement; parent; parent = parent.parentElement) {
+        if (parent.matches("fieldset"))
+          disabledChanges.observe(parent, { attributeFilter: ["disabled"] });
+      }
       view.addEventListener("pointermove", move, { capture: true, passive: true });
       view.addEventListener("pointerup", finish, true);
       view.addEventListener("pointercancel", finish, true);

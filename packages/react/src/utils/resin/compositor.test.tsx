@@ -277,3 +277,35 @@ test("clips paint at an overflow ancestor without shrinking the shader viewport"
   expect(scissor).toHaveBeenCalledWith(36, window.innerHeight - 106, 48, 60);
   expect(gl.viewport).toHaveBeenCalledWith(26, window.innerHeight - 106, 108, 60);
 });
+
+test.each(["disabled", "aria-disabled", "data-disabled", "fieldset"])(
+  "releases held motion when %s changes without a pointer event",
+  async (attribute) => {
+    render(
+      <fieldset data-testid="control-group">
+        <Surface />
+      </fieldset>,
+    );
+    frame(16);
+    const button = screen.getByRole("button", { name: "webgl" });
+    const label = screen.getByText("webgl");
+    fireEvent.pointerDown(button, {
+      pointerId: 1,
+      pointerType: "mouse",
+      isPrimary: true,
+      button: 0,
+      clientX: 60,
+      clientY: 70,
+    });
+    frame(32);
+    frame(500);
+    expect(label.style.transform).toContain("scale(0.9920)");
+    await act(async () => {
+      if (attribute === "fieldset")
+        screen.getByTestId("control-group").setAttribute("disabled", "");
+      else button.setAttribute(attribute, "true");
+    });
+    frame(1500);
+    expect(label.style.transform).toContain("scale(1.0000)");
+  },
+);
