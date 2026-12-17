@@ -1,0 +1,203 @@
+import {
+  advanceSprings,
+  CONTACT_SPRING,
+  createSpring,
+  LIFT_ENGAGE,
+  LIFT_EXHALE,
+  LIFT_PRESS,
+  PRESS_SPRING,
+  setSpringTuning,
+  THEME_MELT,
+  TRACK_ACTIVE,
+  TRACK_RELAX,
+} from "../motion/spring";
+import type { ResinPaint } from "./renderer";
+import type { ResinMaterial } from "./shaders";
+
+export type ResinMode = "css" | "webgl";
+export interface ResinSurfaceOptions {
+  material: ResinMaterial;
+  radius?: number | undefined;
+  core?: readonly [red: number, green: number, blue: number] | undefined;
+  dockOffset?: readonly [x: number, y: number] | undefined;
+  disabled?: boolean | undefined;
+}
+
+type Point = readonly [number, number];
+interface Wave {
+  point: Point;
+  age: number;
+  energy: number;
+}
+
+const depths = {
+  subtle: { lifts: [2, 2.5, 0.5], dispersion: 0.16, energy: 0.55, persist: 1.7 },
+  standard: { lifts: [2.6, 3.4, 0.6], dispersion: 0.28, energy: 1, persist: 2.2 },
+  expressive: { lifts: [3.6, 4.5, 0.8], dispersion: 0.4, energy: 1.25, persist: 2.6 },
+} as const;
+
+const center: Point = [0.5, 0.5];
+
+export function createSurface(
+  element: HTMLElement,
+  initial: ResinSurfaceOptions,
+  label: (transform: string | undefined) => void,
+) {
+  let options = initial;
+  let depth: (typeof depths)[keyof typeof depths] = depths.standard;
+  let rect: DOMRectReadOnly = element.getBoundingClientRect();
+  let radius = 0;
+  let mode: ResinMode = "css";
+  let hovered = false;
+  let focused = false;
+  let pressed = false;
+  let pointer = center;
+  let lastLabel: string | undefined;
+  const physical = () => options.material === "raised" || options.material === "dock";
+  const lift = createSpring(0, LIFT_ENGAGE);
+  const press = createSpring(0, PRESS_SPRING);
+  const hover = createSpring(0, LIFT_ENGAGE);
+  const dark = createSpring(0, THEME_MELT);
+  const trackX = createSpring(0.5, TRACK_ACTIVE);
+  const trackY = createSpring(0.5, TRACK_ACTIVE);
+  const contactX = createSpring(0.5, CONTACT_SPRING);
+  const contactY = createSpring(0.5, CONTACT_SPRING);
+  const springs = [lift, press, hover, dark, trackX, trackY, contactX, contactY];
+  const waves: Wave[] = [];
+  const waveUniforms = new Float32Array(16);
+  let initialized = false;
+
+  function updateTargets() {
+    const engaged = hovered || focused;
+    const liftTuning = pressed ? LIFT_PRESS : engaged ? LIFT_ENGAGE : LIFT_EXHALE;
+    setSpringTuning(lift, liftTuning);
+    setSpringTuning(hover, liftTuning);
+    setSpringTuning(trackX, engaged ? TRACK_ACTIVE : TRACK_RELAX);
+    setSpringTuning(trackY, engaged ? TRACK_ACTIVE : TRACK_RELAX);
+    const [rest, up, down] = physical()
+      ? depth.lifts
+      : options.material === "flush"
+        ? [0, 1.3, -1]
+        : [0, 0, 0];
+    lift.target = pressed ? down : engaged ? up : rest;
+    hover.target = engaged ? 1 : 0;
+    press.target = pressed ? 1 : 0;
+    [trackX.target, trackY.target] = hovered ? pointer : center;
+    if (pressed) [contactX.target, contactY.target] = pointer;
+  }
+
+  function updateLabel(transform: string | undefined) {
+    if (transform === lastLabel) return;
+    lastLabel = transform;
+    label(transform);
+  }
+
+  return {
+    element,
+    get rect() {
+      return rect;
+    },
+    get mode() {
+      return mode;
+    },
+    configure(next: ResinSurfaceOptions) {
+      options = next;
+      if (options.disabled) {
+        hovered = false;
+        focused = false;
+        pressed = false;
+        waves.length = 0;
+      }
+      updateTargets();
+    },
+    measure(style: CSSStyleDeclaration) {
+      rect = element.getBoundingClientRect();
+      const value = element.closest("[data-kb-depth]")?.getAttribute("data-kb-depth");
+      depth = value === "subtle" || value === "expressive" ? depths[value] : depths.standard;
+      radius = options.radius ?? (Number.parseFloat(style.borderTopLeftRadius) || 0);
+      dark.target =
+        (element.closest("[data-theme]")?.getAttribute("data-theme") ?? style.colorScheme) ===
+        "dark"
+          ? 1
+          : 0;
+      updateTargets();
+      if (!initialized) {
+        advanceSprings(springs, 0, true);
+        initialized = true;
+      }
+      return value !== "off";
+    },
+    setMode(next: ResinMode) {
+      mode = next;
+      if (next === "css") {
+        waves.length = 0;
+        pressed = false;
+        hovered = false;
+        pointer = center;
+        updateTargets();
+        advanceSprings(springs, 0, true);
+        updateLabel(undefined);
+      }
+    },
+    pointer(at: Point, over: boolean, down: boolean) {
+      pointer = at;
+      hovered = over;
+      pressed = down;
+      updateTargets();
+    },
+    focus(value: boolean) {
+      focused = value;
+      updateTargets();
+    },
+    wave(point: Point, energy: number) {
+      if (mode !== "webgl") return;
+      if (waves.length === 4) waves.shift();
+      waves.push({ point, age: 0, energy });
+    },
+    step(seconds: number, visible: boolean) {
+      const moving = advanceSprings(springs, seconds, !visible);
+      if (!visible) {
+        waves.length = 0;
+        updateLabel(undefined);
+        return false;
+      }
+      for (const wave of waves) wave.age += seconds;
+      while (waves[0] && waves[0].age >= depth.persist * 1.45) waves.shift();
+      const y = (physical() ? 1.4 : 0) - lift.x;
+      if (options.material !== "ghost") {
+        updateLabel(
+          `translate3d(0, ${y.toFixed(2)}px, 0) scale(${(1 - 0.008 * press.x).toFixed(4)})`,
+        );
+      } else {
+        updateLabel(undefined);
+      }
+      return moving || waves.length > 0;
+    },
+    paint(): ResinPaint {
+      waveUniforms.fill(0);
+      waves.forEach(({ point, age, energy }, index) => {
+        waveUniforms.set([point[0], point[1], age, energy * depth.energy], index * 4);
+      });
+      const light = options.material === "raised" ? 0.91 : 0.83;
+      const base = light + (0.21 - light) * dark.x;
+      return {
+        material: options.material,
+        rect,
+        radius,
+        lift: lift.x,
+        hover: hover.x,
+        press: press.x,
+        dark: dark.x,
+        persist: depth.persist,
+        dispersion: depth.dispersion,
+        core: options.core ? [...options.core] : [base, base, base],
+        tracks: [trackX.x, trackY.x],
+        contact: [contactX.x, contactY.x],
+        dockOffset: options.dockOffset ?? [0, 0],
+        waves: waveUniforms,
+      };
+    },
+  };
+}
+
+export type Surface = ReturnType<typeof createSurface>;
