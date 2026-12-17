@@ -32,12 +32,20 @@
   border: var(--kb-dialog-border-width) solid var(--kb-dialog-border);
   border-radius: var(--kb-dialog-radius);
   background: var(--kb-dialog-background);
-  background-image: linear-gradient(
-    168deg,
-    color-mix(in oklab, var(--kb-panel-sheen) 65%, transparent) 0%,
-    transparent 28%,
-    color-mix(in oklab, var(--kb-dialog-color) 2.5%, transparent) 100%
-  );
+  background-image:
+    radial-gradient(
+      460px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, white calc(14% * var(--_kb-rim-active, 0)), transparent) 0%,
+      transparent 62%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, white 34%, transparent) 0%,
+      color-mix(in oklab, white 10%, transparent) 16%,
+      transparent 38%,
+      transparent 56%,
+      color-mix(in oklab, var(--kb-dialog-color) 4.5%, transparent) 100%
+    );
   color: var(--kb-dialog-color);
   transform: translate(-50%, -50%) scale(1);
   opacity: 1;
@@ -58,18 +66,18 @@
   pointer-events: none;
   background:
     radial-gradient(
-      200px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
-      color-mix(in oklab, white calc(56% * var(--_kb-rim-active, 0)), transparent) 0%,
-      color-mix(in oklab, var(--kb-color-accent) calc(32% * var(--_kb-rim-active, 0)), transparent)
-        34%,
-      transparent 70%
+      220px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, white calc(72% * var(--_kb-rim-active, 0)), transparent) 0%,
+      color-mix(in oklab, var(--kb-panel-rim-top) calc(38% * var(--_kb-rim-active, 0)), transparent)
+        40%,
+      transparent 72%
     ),
     linear-gradient(
       168deg,
-      color-mix(in oklab, var(--kb-panel-rim-top) 62%, white) 0%,
-      color-mix(in oklab, var(--kb-color-accent) 12%, var(--kb-dialog-border)) 28%,
-      color-mix(in oklab, var(--kb-dialog-border) 32%, transparent) 58%,
-      color-mix(in oklab, var(--kb-dialog-color) 14%, var(--kb-dialog-border)) 100%
+      color-mix(in oklab, white 76%, var(--kb-panel-rim-top)) 0%,
+      color-mix(in oklab, var(--kb-dialog-color) 14%, var(--kb-dialog-border)) 30%,
+      color-mix(in oklab, var(--kb-dialog-border) 36%, transparent) 58%,
+      color-mix(in oklab, var(--kb-dialog-color) 22%, var(--kb-dialog-border)) 100%
     );
   -webkit-mask:
     linear-gradient(currentColor 0 0) content-box,
@@ -79,6 +87,18 @@
     linear-gradient(currentColor 0 0) content-box,
     linear-gradient(currentColor 0 0);
   mask-composite: exclude;
+}
+
+.kb-dialog-popup::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: 1;
+  border-radius: calc(var(--kb-dialog-radius) - 2px);
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 68%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, var(--kb-dialog-color) 10%, transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
@@ -177,6 +197,9 @@
     opacity var(--kb-motion-duration-base) var(--kb-motion-easing-standard),
     transform var(--kb-dialog-drawer-motion-duration) var(--kb-dialog-drawer-motion-easing);
 }
+.kb-dialog-popup[data-layout="drawer"]::after {
+  border-radius: 0;
+}
 .kb-dialog-popup[data-layout="drawer"]:dir(rtl) {
   --_kb-dialog-drawer-slide: translateX(calc(-1 * var(--kb-space-8)));
 }
@@ -222,6 +245,9 @@
 
 @media (max-width: 550px) {
   .kb-dialog-popup[data-layout="drawer"],
+  .kb-dialog-popup[data-layout="drawer"]::after {
+    border-radius: 0;
+  }
   .kb-dialog-popup[data-layout="drawer"]:dir(rtl) {
     --_kb-dialog-drawer-slide: translateY(var(--kb-space-6));
   }
@@ -246,13 +272,13 @@
   .kb-dialog-popup[data-layout="drawer"]::after {
     content: "";
     position: absolute;
-    top: var(--kb-space-2);
-    left: 50%;
+    inset: var(--kb-space-2) auto auto 50%;
     transform: translateX(-50%);
     inline-size: var(--kb-space-8);
     block-size: 2px;
     border-radius: var(--kb-radius-full);
     background: color-mix(in oklab, var(--kb-dialog-color) 28%, transparent);
+    box-shadow: none;
     pointer-events: none;
   }
   .kb-dialog-popup[data-layout="drawer"] > .kb-dialog-header {
