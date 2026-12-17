@@ -194,6 +194,30 @@ function createCompositor(document: Document, view: View) {
   });
   const scheme = view.matchMedia?.("(prefers-color-scheme: dark)");
   scheme?.addEventListener("change", invalidate);
+  const PROXIMITY_RANGE = 52;
+  function updateProximity(event: PointerEvent) {
+    if (event.pointerType === "touch") return;
+    let changed = false;
+    for (const entry of entries.values()) {
+      if (entry.surface.mode !== "webgl" || !entry.intersects) continue;
+      const { left, right, top, bottom } = entry.surface.rect;
+      const dx = Math.max(left - event.clientX, 0, event.clientX - right);
+      const dy = Math.max(top - event.clientY, 0, event.clientY - bottom);
+      const dist = Math.hypot(dx, dy);
+      const strength = dist < PROXIMITY_RANGE ? (1 - dist / PROXIMITY_RANGE) ** 2 : 0;
+      if (entry.surface.proximity(strength)) changed = true;
+    }
+    if (changed) wake();
+  }
+  function clearProximity() {
+    let changed = false;
+    for (const entry of entries.values()) {
+      if (entry.surface.proximity(0)) changed = true;
+    }
+    if (changed) wake();
+  }
+  view.addEventListener("pointermove", updateProximity, { passive: true });
+  document.documentElement.addEventListener("pointerleave", clearProximity, { passive: true });
   view.addEventListener("scroll", invalidate, { capture: true, passive: true });
   view.addEventListener("resize", invalidate, { passive: true });
   document.addEventListener("transitionend", invalidate, true);
@@ -335,6 +359,8 @@ function createCompositor(document: Document, view: View) {
         clipResize?.disconnect();
         intersections?.disconnect();
         scheme?.removeEventListener("change", invalidate);
+        view.removeEventListener("pointermove", updateProximity);
+        document.documentElement.removeEventListener("pointerleave", clearProximity);
         view.removeEventListener("scroll", invalidate, true);
         view.removeEventListener("resize", invalidate);
         document.removeEventListener("transitionend", invalidate, true);

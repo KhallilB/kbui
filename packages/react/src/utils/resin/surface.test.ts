@@ -60,18 +60,33 @@ describe("resin surface core color resolution", () => {
 });
 
 describe("resin shader optical craft contracts", () => {
-  test("raised shader includes studio key ribbon, concentric core radius, crystal pillars, hover lift, shoulder, wave shimmer, and light-surface contour", () => {
+  test("raised shader includes studio key ribbon, concentric core radius, crystal pillars, magnetic proximity, hover lift, shoulder, wave shimmer, and light-surface contour", () => {
     const src = fragmentSource("raised");
     expect(src).toContain("smoothTanh");
     expect(src).toContain("keyRibbon");
     expect(src).toContain("coreRadius");
     expect(src).toContain("coreMask");
     expect(src).toContain("cornerPillar");
+    expect(src).toContain("u_prox");
+    expect(src).toContain("rimEnergy");
+    expect(src).toContain("rimGlowDir");
     expect(src).toContain("hoverLift");
     expect(src).toContain("r3D");
     expect(src).toContain("shoulderRim");
     expect(src).toContain("waveShimmer");
     expect(src).toContain("isLight");
+  });
+
+  test("proximity spring advances smoothly and resets when disabled", () => {
+    const el = document.createElement("button");
+    const surface = createSurface(el, { material: "raised" }, vi.fn());
+    expect(surface.proximity(0.75)).toBe(true);
+    expect(surface.proximity(0.75)).toBe(false);
+    surface.step(0.12, true);
+    expect(surface.paint().prox).toBeGreaterThan(0.1);
+    surface.configure({ material: "raised", disabled: true });
+    surface.step(1.0, true);
+    expect(surface.paint().prox).toBe(0);
   });
 
   test("flush shader keeps its milled pocket inside the footprint with recessed press occlusion", () => {

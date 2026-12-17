@@ -309,3 +309,19 @@ test.each(["disabled", "aria-disabled", "data-disabled", "fieldset"])(
     expect(label.style.transform).toContain("scale(1.0000)");
   },
 );
+
+test("magnetic proximity wakes the compositor within 52px and sleeps after settling", () => {
+  render(<Surface />);
+  frame(16);
+  expect(frames.size).toBe(0);
+  // Button rect is (40..120, 60..92); pointer at (20, 76) is 20px away (< 52px).
+  fireEvent.pointerMove(window, { clientX: 20, clientY: 76, pointerType: "mouse" });
+  expect(frames.size).toBe(1);
+  for (let time = 32; frames.size && time < 4000; time += 16) frame(time);
+  expect(frames.size).toBe(0);
+  // Moving far away clears proximity and settles back to idle.
+  fireEvent.pointerMove(window, { clientX: 400, clientY: 400, pointerType: "mouse" });
+  expect(frames.size).toBe(1);
+  for (let time = 4016; frames.size && time < 8000; time += 16) frame(time);
+  expect(frames.size).toBe(0);
+});

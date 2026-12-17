@@ -6,6 +6,7 @@ import {
   LIFT_EXHALE,
   LIFT_PRESS,
   PRESS_SPRING,
+  PROXIMITY_SPRING,
   setSpringTuning,
   THEME_MELT,
   TRACK_ACTIVE,
@@ -93,12 +94,13 @@ export function createSurface(
   const lift = createSpring(0, LIFT_ENGAGE);
   const press = createSpring(0, PRESS_SPRING);
   const hover = createSpring(0, LIFT_ENGAGE);
+  const prox = createSpring(0, PROXIMITY_SPRING);
   const dark = createSpring(0, THEME_MELT);
   const trackX = createSpring(0.5, TRACK_ACTIVE);
   const trackY = createSpring(0.5, TRACK_ACTIVE);
   const contactX = createSpring(0.5, CONTACT_SPRING);
   const contactY = createSpring(0.5, CONTACT_SPRING);
-  const springs = [lift, press, hover, dark, trackX, trackY, contactX, contactY];
+  const springs = [lift, press, hover, prox, dark, trackX, trackY, contactX, contactY];
   const waves: Wave[] = [];
   const waveUniforms = new Float32Array(16);
   let initialized = false;
@@ -142,6 +144,7 @@ export function createSurface(
         hovered = false;
         focused = false;
         pressed = false;
+        prox.target = 0;
         waves.length = 0;
       }
       updateTargets();
@@ -176,6 +179,7 @@ export function createSurface(
         waves.length = 0;
         pressed = false;
         hovered = false;
+        prox.target = 0;
         pointer = center;
         updateTargets();
         advanceSprings(springs, 0, true);
@@ -191,6 +195,12 @@ export function createSurface(
     focus(value: boolean) {
       focused = value;
       updateTargets();
+    },
+    proximity(value: number) {
+      const next = options.disabled ? 0 : Math.min(1, Math.max(0, value));
+      if (Math.abs(prox.target - next) < 1e-3) return false;
+      prox.target = next;
+      return true;
     },
     wave(point: Point, energy: number) {
       if (mode !== "webgl") return;
@@ -230,6 +240,7 @@ export function createSurface(
         radius,
         lift: lift.x,
         hover: hover.x,
+        prox: prox.x,
         press: press.x,
         dark: dark.x,
         persist: depth.persist,

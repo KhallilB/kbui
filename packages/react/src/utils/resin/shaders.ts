@@ -15,7 +15,7 @@ precision highp float;
 #define ${material.toUpperCase()}
 varying vec2 v_uv;
 uniform vec2 u_size, u_drawSize, u_hoverPos, u_contact, u_dockOffset;
-uniform float u_radius, u_lift, u_hover, u_press, u_dark, u_persist, u_dispersion;
+uniform float u_radius, u_lift, u_hover, u_prox, u_press, u_dark, u_persist, u_dispersion;
 uniform vec3 u_core;
 uniform vec4 u_waves[4];
 
@@ -235,8 +235,11 @@ void main() {
     if (isLight > 0.5) {
       jacketCol = mix(vec3(0.85, 0.88, 0.93), vec3(0.97, 0.985, 1.0), clamp(0.5 - normal.y * 0.5, 0.0, 1.0));
     }
+    float rimEnergy = max(u_hover, u_prox * 0.60);
+    vec2 hoverPt = (u_hoverPos - 0.5) * u_size;
+    float rimGlowDir = mix(1.0, 0.65 + 0.35 * clamp(dot(normalize(top + vec2(0.001)), normalize(hoverPt + vec2(0.001))), -1.0, 1.0), u_hover);
     vec3 body = mix(jacketCol, coreCol, coreMask);
-    body += mix(bounceTint, vec3(1.0), 0.55) * coreRim * mix(0.28, 0.16, isLight) * (0.74 + 0.38 * u_hover);
+    body += mix(bounceTint, vec3(1.0), 0.55) * coreRim * mix(0.28, 0.16, isLight) * (0.72 + 0.48 * rimEnergy);
     float coatStrength = mix(0.80, 0.58, isLight) * (1.0 - roughness * 0.32);
     vec3 coat = mix(body, env, clamp(fresnel * coatStrength, 0.0, 0.86));
 #ifdef FLUSH
@@ -246,7 +249,9 @@ void main() {
     }
 #endif
     float rimBand = (1.0 - coreMask) * smoothstep(-0.2, -2.5, d);
-    coat += mix(vec3(1.0, 0.985, 0.96), bounceTint, 0.42) * rimBand * u_hover * mix(0.24, 0.14, isLight);
+    vec3 causticCol = mix(vec3(1.0, 0.985, 0.96), bounceTint, 0.42);
+    coat += causticCol * rimBand * rimEnergy * rimGlowDir * mix(0.28, 0.16, isLight);
+    coat += causticCol * coreRim * u_hover * rimGlowDir * mix(0.20, 0.12, isLight);
     float localWave = waves(top, 0.0);
     float waveShimmer = max(0.0, localWave) * 1.85;
     coat += mix(bounceTint, vec3(1.0), 0.35) * waveShimmer * mix(0.42, 0.18, isLight) * (1.0 - roughness * 0.35);
