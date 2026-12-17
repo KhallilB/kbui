@@ -4,7 +4,7 @@
 
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-confirmaction--docs)
 
-The default danger trigger uses raised resin. Pass `render={<Button variant="secondary" />}` for a flush trigger. The trigger engages as the confirmation opens, and the dialog springs into view.
+The default danger trigger uses raised resin. Pass `render={<Button variant="secondary" />}` for a flush trigger. The trigger engages as the floating confirmation panel springs into view. The panel keeps the consequence text together and gives the action row a separate gap.
 
 ## Usage
 

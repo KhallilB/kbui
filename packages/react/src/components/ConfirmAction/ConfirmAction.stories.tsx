@@ -2,9 +2,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../Button/Button";
-import { Card } from "../Card/Card";
 import { CollectionList } from "../CollectionList/CollectionList";
 import { CollectionRow } from "../CollectionRow/CollectionRow";
+import { Heading } from "../Heading/Heading";
+import { Stack } from "../Stack/Stack";
+import { Text } from "../Text/Text";
 import { ConfirmAction } from "./ConfirmAction";
 
 const meta = {
@@ -28,9 +30,15 @@ function DangerZone({ fail = false }: { fail?: boolean }) {
   const [deleted, setDeleted] = useState(false);
   const attempts = useRef(0);
   return (
-    <Card>
-      <h2>Danger zone</h2>
-      <p role="status">{deleted ? "Project deleted." : "Project remains active."}</p>
+    <Stack align="start">
+      <Stack gap="sm">
+        <Heading level={2} size="md">
+          Danger zone
+        </Heading>
+        <Text role="status" tone="muted">
+          {deleted ? "Project deleted." : "Project remains active."}
+        </Text>
+      </Stack>
       <ConfirmAction
         title="Delete project?"
         description="This permanently removes the project and its data."
@@ -46,7 +54,7 @@ function DangerZone({ fail = false }: { fail?: boolean }) {
       >
         Delete project
       </ConfirmAction>
-    </Card>
+    </Stack>
   );
 }
 

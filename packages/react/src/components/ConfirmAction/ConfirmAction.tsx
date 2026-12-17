@@ -152,6 +152,7 @@ export function ConfirmAction({
         {children}
       </Dialog.Trigger>
       <Dialog.Content
+        data-kb-surface="floating"
         data-kb-overlay-surface=""
         title={title}
         description={description}

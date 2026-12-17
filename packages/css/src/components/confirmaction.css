@@ -3,33 +3,80 @@
   touch-action: pan-y pinch-zoom;
 }
 
+.kb-confirmaction[data-kb-surface="floating"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kb-space-2);
+  overflow-wrap: anywhere;
+  background-color: revert-layer;
+  color: revert-layer;
+  border-color: revert-layer;
+  box-shadow: revert-layer;
+}
+
+.kb-confirmaction > :is(.kb-dialog-title, .kb-dialog-description, .kb-confirmaction-error) {
+  margin-block: 0;
+}
+
+.kb-confirmaction > .kb-dialog-actions {
+  margin-block-start: var(--kb-space-2);
+}
+
+@media (max-width: 550px) {
+  .kb-confirmaction[data-kb-surface="floating"] {
+    padding: min(var(--kb-dialog-padding), var(--kb-space-4));
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .kb-confirmaction[data-open] {
-    transition-duration: calc(
-      var(--kb-motion-duration-spring-engage) *
-      var(--kb-surface-depth-motion)
+  .kb-confirmaction[data-kb-surface="floating"] {
+    --_confirmaction-duration: var(--kb-motion-duration-spring-snap);
+    --_confirmaction-easing: var(--kb-motion-easing-exit);
+
+    border-block-start-color: color-mix(
+      in srgb,
+      var(--kb-surface-floating-border),
+      var(--kb-material-fill-highlight) calc(35% * var(--kb-surface-depth-motion))
     );
-    transition-timing-function: var(--kb-motion-easing-enter);
+    transition-duration: calc(var(--_confirmaction-duration) * var(--kb-surface-depth-motion));
+    transition-timing-function: var(--_confirmaction-easing);
+  }
+
+  .kb-confirmaction[data-open]:not([data-ending-style]) {
+    --_confirmaction-duration: var(--kb-motion-duration-spring-engage);
+    --_confirmaction-easing: var(--kb-motion-easing-enter);
   }
 
   @supports (transition-timing-function: linear(0, 1)) {
-    .kb-confirmaction[data-open] {
-      transition-timing-function: var(--kb-motion-easing-spring-engage);
+    .kb-confirmaction[data-kb-surface="floating"] {
+      --_confirmaction-easing: var(--kb-motion-easing-spring-snap);
     }
+
+    .kb-confirmaction[data-open]:not([data-ending-style]) {
+      --_confirmaction-easing: var(--kb-motion-easing-spring-engage);
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  .kb-confirmaction[data-kb-surface="floating"] {
+    border-color: CanvasText;
+    transition: none;
   }
 }
 
 .kb-confirmaction[data-pending] {
   cursor: progress;
 }
+
 .kb-confirmaction-details {
   display: grid;
   gap: var(--kb-space-2);
-  margin-block-end: var(--kb-space-4);
   color: var(--kb-color-fg);
   font-size: var(--kb-text-control-size);
   line-height: 1.6;
 }
+
 .kb-confirmaction-details > * {
   margin-block: 0;
 }

@@ -78,14 +78,22 @@ for (const theme of ["light", "dark"]) {
 test.describe("confirmation overlay", () => {
   test.use({ reducedMotion: "no-preference" });
 
-  test("keeps the title and focused actions in view when it opens", async ({ page }) => {
+  test("uses floating glass and keeps the title and focused actions in view", async ({ page }) => {
     await page.goto(
       `${origin}/storybook/iframe.html?id=components-confirmaction--default&viewMode=story`,
     );
     const trigger = page.getByRole("button", { name: "Delete project" });
+    await expect(trigger).toHaveAttribute("data-kb-surface", "raised");
+    await expect(trigger).toHaveAttribute("data-kb-resin-mode", "webgl");
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: "Delete project?" });
+    await expect(dialog).toHaveAttribute("data-kb-surface", "floating");
+    await expect(dialog).toHaveCSS("backdrop-filter", "blur(12px)");
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await expect(dialog.getByRole("button", { name: "Delete project" })).toHaveAttribute(
+      "data-kb-resin-mode",
+      "webgl",
+    );
     await expect(dialog.getByRole("heading")).toBeInViewport();
     await expect(dialog.getByRole("heading")).toHaveText("Delete project?");
     await expect
@@ -97,6 +105,35 @@ test.describe("confirmation overlay", () => {
         })),
       )
       .toEqual({ scrollX: 0, scrollY: 0, scrollTop: 0 });
+  });
+
+  test("keeps copy close and actions visible on a narrow screen with reduced motion", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(
+      `${origin}/storybook/iframe.html?id=components-confirmaction--default&viewMode=story&globals=previewTheme:dark`,
+    );
+    await page.getByRole("button", { name: "Delete project" }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Delete project?" });
+    await expect(dialog).toHaveCSS("backdrop-filter", "none");
+    await expect(dialog).toHaveCSS("transition-duration", "0s");
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await expect(dialog.getByRole("button", { name: "Delete project" })).toBeInViewport();
+    const spacing = await dialog.evaluate((node) => {
+      const description = node.querySelector(".kb-dialog-description")?.getBoundingClientRect();
+      const details = node.querySelector(".kb-confirmaction-details")?.getBoundingClientRect();
+      const actions = node.querySelector(".kb-dialog-actions")?.getBoundingClientRect();
+      if (!description || !details || !actions) throw new Error("Missing confirmation content");
+      return {
+        copy: Math.round(details.top - description.bottom),
+        actions: Math.round(actions.top - details.bottom),
+        horizontalOverflow: node.scrollWidth - node.clientWidth,
+      };
+    });
+    expect(spacing).toEqual({ copy: 8, actions: 16, horizontalOverflow: 0 });
   });
 });
 
