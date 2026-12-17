@@ -1,0 +1,279 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { useRef } from "react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { useResinSurface } from "./useResinSurface";
+
+const frames = new Map<number, FrameRequestCallback>();
+let serial = 0;
+const clear = vi.fn();
+const draw = vi.fn();
+const copy = vi.fn();
+const scissor = vi.fn();
+const surfaceKeys = Array.from({ length: 24 }, (_, index) => `surface-${index}`);
+const gl = {
+  createShader: () => ({}),
+  createProgram: () => ({}),
+  createBuffer: () => ({}),
+  getShaderParameter: () => true,
+  getProgramParameter: () => true,
+  getUniformLocation: () => ({}),
+  getAttribLocation: () => 0,
+  shaderSource: vi.fn(),
+  compileShader: vi.fn(),
+  attachShader: vi.fn(),
+  linkProgram: vi.fn(),
+  deleteShader: vi.fn(),
+  deleteProgram: vi.fn(),
+  deleteBuffer: vi.fn(),
+  bindBuffer: vi.fn(),
+  bufferData: vi.fn(),
+  enableVertexAttribArray: vi.fn(),
+  vertexAttribPointer: vi.fn(),
+  enable: vi.fn(),
+  disable: vi.fn(),
+  blendFunc: vi.fn(),
+  clearColor: vi.fn(),
+  clear,
+  viewport: vi.fn(),
+  scissor,
+  drawArrays: draw,
+  useProgram: vi.fn(),
+  uniform1f: vi.fn(),
+  uniform2f: vi.fn(),
+  uniform3fv: vi.fn(),
+  uniform4fv: vi.fn(),
+  getExtension: vi.fn(),
+  isContextLost: () => false,
+};
+let context: HTMLCanvasElement | undefined;
+let available = true;
+let media: Map<string, EventTarget & { matches: boolean }>;
+const webgl = vi.fn((canvas: HTMLCanvasElement) => {
+  context = canvas;
+  return available ? gl : null;
+});
+function frame(time: number) {
+  const callbacks = [...frames.values()];
+  frames.clear();
+  act(() => {
+    for (const callback of callbacks) callback(time);
+  });
+}
+
+function Surface() {
+  const ref = useRef<HTMLButtonElement>(null);
+  const { handlers, activeMode, labelStyle } = useResinSurface(ref, { material: "raised" });
+  return (
+    <button {...handlers} ref={ref} type="button">
+      <span style={labelStyle}>{activeMode}</span>
+    </button>
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  available = true;
+  media = new Map();
+  vi.stubGlobal("matchMedia", (query: string) => {
+    if (!media.has(query)) media.set(query, Object.assign(new EventTarget(), { matches: false }));
+    return media.get(query);
+  });
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    DOMRect.fromRect({ x: 40, y: 60, width: 80, height: 32 }),
+  );
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+    frames.set(++serial, callback);
+    return serial;
+  });
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+    frames.delete(id);
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (
+    this: HTMLCanvasElement,
+    type: string,
+  ) {
+    return (type === "2d"
+      ? { clearRect: vi.fn(), drawImage: copy }
+      : webgl(this)) as unknown as RenderingContext;
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  frames.clear();
+});
+
+test("25 surfaces across two planes allocate one WebGL context and release both canvases", () => {
+  const { unmount, rerender } = render(
+    <>
+      <main>
+        {surfaceKeys.map((key) => (
+          <Surface key={key} />
+        ))}
+      </main>
+      <aside data-kb-overlay-surface>
+        <Surface />
+      </aside>
+    </>,
+  );
+  frame(16);
+  expect(screen.getAllByRole("button", { name: "webgl" })).toHaveLength(25);
+  expect(webgl).toHaveBeenCalledTimes(1);
+  expect(document.querySelectorAll("[data-kb-resin-compositor]")).toHaveLength(2);
+  expect(scissor).toHaveBeenCalledWith(26, window.innerHeight - 106, 108, 60);
+  expect(draw).toHaveBeenCalledTimes(25);
+  expect(copy).toHaveBeenCalledTimes(2);
+  rerender(
+    <main>
+      <Surface key={surfaceKeys[0]} />
+    </main>,
+  );
+  expect(document.querySelector('[data-kb-resin-compositor="overlay"]')).toBeNull();
+  unmount();
+  expect(document.querySelector("[data-kb-resin-compositor]")).toBeNull();
+  expect(frames.size).toBe(0);
+});
+
+test("sleeps after one static paint and wakes on focus", () => {
+  render(<Surface />);
+  frame(16);
+  expect(frames.size).toBe(0);
+  act(() => screen.getByRole("button").focus());
+  expect(frames.size).toBe(1);
+  for (let time = 32; frames.size && time < 6000; time += 16) frame(time);
+  expect(frames.size).toBe(0);
+});
+
+test.each(["(prefers-reduced-motion: reduce)", "(forced-colors: active)"])(
+  "falls back and wakes on preference changes for %s",
+  (query) => {
+    const preference = window.matchMedia(query) as unknown as EventTarget & { matches: boolean };
+    preference.matches = true;
+    render(<Surface />);
+    expect(screen.getByRole("button", { name: "css" })).toHaveAttribute(
+      "data-kb-resin-mode",
+      "css",
+    );
+    expect(webgl).not.toHaveBeenCalled();
+    act(() => {
+      preference.matches = false;
+      preference.dispatchEvent(new Event("change"));
+    });
+    frame(16);
+    expect(screen.getByRole("button", { name: "webgl" })).toBeInTheDocument();
+  },
+);
+
+test("falls back for missing WebGL and an off depth scope", () => {
+  available = false;
+  const { unmount } = render(<Surface />);
+  frame(16);
+  expect(screen.getByRole("button", { name: "css" })).toBeInTheDocument();
+  unmount();
+  webgl.mockClear();
+  render(
+    <div data-kb-depth="off">
+      <Surface />
+    </div>,
+  );
+  frame(32);
+  expect(screen.getByRole("button", { name: "css" })).toBeInTheDocument();
+  expect(webgl).not.toHaveBeenCalled();
+});
+
+test("falls back on context loss and restores the same context", () => {
+  render(<Surface />);
+  frame(16);
+  const event = new Event("webglcontextlost", { cancelable: true });
+  act(() => {
+    context?.dispatchEvent(event);
+  });
+  expect(event.defaultPrevented).toBe(true);
+  expect(screen.getByRole("button", { name: "css" })).toBeInTheDocument();
+  act(() => {
+    context?.dispatchEvent(new Event("webglcontextrestored"));
+  });
+  frame(32);
+  expect(screen.getByRole("button", { name: "webgl" })).toBeInTheDocument();
+  expect(webgl).toHaveBeenCalledTimes(1);
+});
+
+test("only the front portal paints, then hands the plane back without creating a context", () => {
+  function Portals({ front }: { front: boolean }) {
+    return (
+      <>
+        <aside aria-label="back" data-kb-overlay-surface>
+          <Surface />
+        </aside>
+        {front && (
+          <aside aria-label="front" data-kb-overlay-surface>
+            <Surface />
+          </aside>
+        )}
+      </>
+    );
+  }
+  const { rerender } = render(<Portals front />);
+  frame(16);
+  const front = screen.getByRole("complementary", { name: "front" });
+  const back = screen.getByRole("complementary", { name: "back" });
+  const overlay = '[data-kb-resin-compositor="overlay"]';
+  expect(front.querySelector(overlay)).toBeInTheDocument();
+  expect(within(back).getByRole("button", { name: "css" })).toBeInTheDocument();
+  rerender(<Portals front={false} />);
+  frame(32);
+  expect(back.querySelector(overlay)).toBeInTheDocument();
+  expect(within(back).getByRole("button", { name: "webgl" })).toBeInTheDocument();
+  expect(webgl).toHaveBeenCalledTimes(1);
+});
+
+test("press re-engages on re-entry and the release wave keeps the frame loop awake", () => {
+  render(<Surface />);
+  frame(16);
+  const button = screen.getByRole("button", { name: "webgl" });
+  const label = screen.getByText("webgl");
+  const pointer = {
+    pointerId: 1,
+    pointerType: "mouse",
+    isPrimary: true,
+    button: 0,
+    clientX: 60,
+    clientY: 70,
+  };
+  fireEvent.pointerDown(button, pointer);
+  frame(32);
+  frame(500);
+  expect(label.style.transform).toMatch(/^translate3d\(0, .+px, 0\) scale\(0\.992/);
+  fireEvent.pointerMove(window, { ...pointer, clientX: 180 });
+  frame(1000);
+  expect(label.style.transform).toContain("scale(1.0000)");
+  fireEvent.pointerMove(window, pointer);
+  frame(1500);
+  expect(label.style.transform).toContain("scale(0.9920)");
+  fireEvent.pointerUp(window, pointer);
+  frame(2400);
+  expect(label.style.transform).toContain("scale(1.0000)");
+  expect(frames.size).toBe(1);
+  frame(6000);
+  expect(frames.size).toBe(0);
+});
+
+test("clips paint at an overflow ancestor without shrinking the shader viewport", () => {
+  render(
+    <div data-testid="clip" style={{ overflowX: "hidden", overflowY: "hidden" }}>
+      <Surface />
+    </div>,
+  );
+  const clip = screen.getByTestId("clip");
+  Object.defineProperties(clip, {
+    clientWidth: { value: 48 },
+    clientHeight: { value: 120 },
+  });
+  Object.defineProperty(clip, "getBoundingClientRect", {
+    value: () => DOMRect.fromRect({ x: 36, y: 20, width: 48, height: 120 }),
+  });
+  frame(16);
+  expect(scissor).toHaveBeenCalledWith(36, window.innerHeight - 106, 48, 60);
+  expect(gl.viewport).toHaveBeenCalledWith(26, window.innerHeight - 106, 108, 60);
+});

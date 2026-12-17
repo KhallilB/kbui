@@ -339,6 +339,18 @@ body {
   }
 }
 
+[data-kb-resin-mode="webgl"]:where(
+  [data-kb-surface="raised"],
+  [data-kb-surface="flush"],
+  [data-kb-surface="ghost"]
+) {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  translate: none;
+  transition: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html,
   body,

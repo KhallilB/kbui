@@ -389,4 +389,7 @@ export { Tooltip, type TooltipProps } from "./components/Tooltip/Tooltip";
 export { TreeList, type TreeListItem, type TreeListProps } from "./components/TreeList/TreeList";
 export { type ClassNames, kb } from "./utils/kb";
 export type { LayoutAlign, LayoutGap } from "./utils/layout";
+export type { ResinMaterial } from "./utils/resin/shaders";
+export type { ResinMode, ResinSurfaceOptions } from "./utils/resin/surface";
+export { useResinSurface } from "./utils/resin/useResinSurface";
 export type { CopyFeedbackProps, CopyState } from "./utils/useClipboard";
