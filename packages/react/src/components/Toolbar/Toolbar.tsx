@@ -1,6 +1,7 @@
 import { Toolbar as Base } from "@base-ui/react/toolbar";
 import { clsx } from "clsx";
 import { createContext } from "react";
+import { kb } from "../../utils/kb";
 import { Button, type ButtonVariant } from "../Button/Button";
 
 export const ToolbarFocusContext = createContext(false);
@@ -8,7 +9,9 @@ export const ToolbarFocusContext = createContext(false);
 /** One tab stop for a row of actions; arrow keys move between them. Name it with aria-label. */
 export type ToolbarProps = Omit<Base.Root.Props, "className"> & {
   /** Plain class string; Base UI's function form is not supported. */
-  className?: string;
+  className?: string | undefined;
+  /** Recessed tray or flat strip. */
+  appearance?: "recessed" | "flat" | undefined;
 };
 export type ToolbarGroupProps = Omit<Base.Group.Props, "className"> & {
   /** Plain class string; Base UI's function form is not supported. */
@@ -25,10 +28,10 @@ export type ToolbarSeparatorProps = Omit<Base.Separator.Props, "className"> & {
   className?: string;
 };
 
-function ToolbarRoot({ className, ...props }: ToolbarProps) {
+function ToolbarRoot({ appearance = "recessed", className, ...props }: ToolbarProps) {
   return (
     <ToolbarFocusContext.Provider value={true}>
-      <Base.Root {...props} className={clsx("kb-toolbar", className)} />
+      <Base.Root {...props} {...kb("toolbar", { "kb-surface": appearance }, className)} />
     </ToolbarFocusContext.Provider>
   );
 }

@@ -135,6 +135,20 @@ test("25 surfaces across two planes allocate one WebGL context and release both 
   expect(frames.size).toBe(0);
 });
 
+test("keeps a surface visible when a positioned ancestor paints over the base canvas", () => {
+  render(
+    <>
+      <main style={{ position: "relative", background: "#fff" }}>
+        <Surface />
+      </main>
+      <Surface />
+    </>,
+  );
+  frame(16);
+  expect(screen.getByRole("button", { name: "css" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "webgl" })).toBeVisible();
+});
+
 test("sleeps after one static paint and wakes on focus", () => {
   render(<Surface />);
   frame(16);

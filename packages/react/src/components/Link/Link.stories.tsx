@@ -32,11 +32,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {
+  args: { appearance: "standalone" },
   play: async ({ canvasElement }) => {
     const link = within(canvasElement).getByRole("link");
     link.focus();
     await userEvent.keyboard("{Tab}{Shift>}{Tab}{/Shift}");
     expect(link).toHaveFocus();
+    expect(link).toHaveAttribute("data-kb-surface", "ghost");
     expect(link.matches(":focus-visible")).toBe(true);
     const style = getComputedStyle(link);
     expect(style.textDecorationLine).toContain("underline");

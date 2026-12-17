@@ -4,6 +4,8 @@ Copy identifiers, commands and references with explicit feedback. Values remain 
 
 [All components](../../README.md#components) · [Usage](#usage) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-copyabletext--docs)
 
+The field appearance uses a recessed surface. The copy action uses a ghost surface in both field and plain appearances.
+
 ## Usage
 
 ```tsx

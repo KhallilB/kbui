@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
-import { type ComponentProps, useEffect, useId, useState } from "react";
+import { type ComponentProps, useEffect, useId, useRef, useState } from "react";
 import { type ClassNames, kb } from "../../utils/kb";
+import { useResinSurface } from "../../utils/resin/useResinSurface";
 import { type CopyFeedbackProps, useClipboard } from "../../utils/useClipboard";
 import type { CodeLanguage } from "../Code/tokenize";
 import { detectCopyableLanguage, renderCopyableContent } from "./content";
@@ -98,6 +99,11 @@ export function CopyableText({
       onCopyError?.(error);
     },
   });
+  const copy = useRef<HTMLButtonElement>(null);
+  const { handlers } = useResinSurface(copy, {
+    material: "ghost",
+    disabled: clipboard.disabled || clipboard.state === "pending",
+  });
   const buttonLabel = {
     idle: copyLabel,
     pending: copyingLabel,
@@ -111,6 +117,7 @@ export function CopyableText({
         "copyabletext",
         {
           appearance,
+          "kb-surface": appearance === "field" ? "recessed" : undefined,
           format: codeLanguage ? "code" : "text",
           size,
           mono,
@@ -145,6 +152,7 @@ export function CopyableText({
           <button
             type="button"
             className={clsx("kb-copyabletext-toggle", classNames?.toggle)}
+            data-kb-surface="ghost"
             aria-expanded={expanded}
             aria-controls={valueId}
             onClick={() => setDisclosure({ value, open: !expanded })}
@@ -154,6 +162,9 @@ export function CopyableText({
         ) : null}
         <button
           type="button"
+          {...handlers}
+          ref={copy}
+          data-kb-surface="ghost"
           className={clsx("kb-copyabletext-copy", classNames?.copy)}
           data-size={copySize}
           disabled={clipboard.disabled}

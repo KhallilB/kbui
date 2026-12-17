@@ -4,6 +4,8 @@ Group independently pressed buttons under one accessible name. Each button keeps
 
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-togglegroup--docs)
 
+The group forms a recessed tray. Its toggles sit flush when off and rise when pressed.
+
 ## Usage
 
 ```tsx

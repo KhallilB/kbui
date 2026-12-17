@@ -1,6 +1,9 @@
+import { mergeProps } from "@base-ui/react/merge-props";
 import { Toggle as Base } from "@base-ui/react/toggle";
-import type { Ref } from "react";
+import { type ComponentProps, type Ref, useRef } from "react";
 import { kb } from "../../utils/kb";
+import { useResinSurface } from "../../utils/resin/useResinSurface";
+import { useMergeRefs } from "../../utils/useMergeRefs";
 
 export type ToggleButtonSize = "sm" | "md" | "lg";
 
@@ -40,7 +43,29 @@ export function ToggleButton<Value extends string = string>({
       hidden={hidden}
       disabled={disabled || hidden}
       {...kb("togglebutton", { size }, className)}
-    >
+      render={(elementProps, state) => (
+        <ToggleSurface {...elementProps} {...state}>
+          {children}
+        </ToggleSurface>
+      )}
+    />
+  );
+}
+
+function ToggleSurface({
+  pressed,
+  children,
+  ref,
+  ...props
+}: ComponentProps<"button"> & {
+  pressed: boolean;
+}) {
+  const root = useRef<HTMLButtonElement>(null);
+  const mergedRef = useMergeRefs(root, ref);
+  const material = pressed ? "raised" : "flush";
+  const { handlers, labelStyle } = useResinSurface(root, { material, disabled: props.disabled });
+  return (
+    <button {...mergeProps<"button">(handlers, props)} ref={mergedRef} data-kb-surface={material}>
       <span className="kb-togglebutton-indicator">
         <svg
           aria-hidden="true"
@@ -52,7 +77,9 @@ export function ToggleButton<Value extends string = string>({
           <path d="m3 8 3 3 7-7" />
         </svg>
       </span>
-      <span className="kb-togglebutton-label">{children}</span>
-    </Base>
+      <span className="kb-togglebutton-label" style={labelStyle}>
+        {children}
+      </span>
+    </button>
   );
 }

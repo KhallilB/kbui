@@ -4,6 +4,8 @@ Native anchor for navigation, with persistent underline and visible keyboard foc
 
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-link--docs)
 
+Links default to inline text. Use `appearance="standalone"` to give a standalone link a subtle resin halo on hover.
+
 ## Usage
 
 ```tsx
@@ -24,6 +26,7 @@ export function Example() {
 
 | Prop                                        | Type                | Default  | Notes                            |
 | ------------------------------------------- | ------------------- | -------- | -------------------------------- |
+| `appearance` | `"inline" \| "standalone"` | `"inline"` | Adds a hover halo for standalone links |
 | `href`                                      | `string`            | required | Navigation destination           |
 | `target`, `rel`, `download`, `aria-current` | Native anchor props | unset    | Passed through without rewriting |
 | `className`, `ref`                          | Native anchor props | unset    | Ref targets anchor               |

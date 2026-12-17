@@ -1,14 +1,16 @@
 /* Anatomy: .kb-togglegroup [data-orientation=horizontal|vertical] [data-disabled] [hidden] */
 .kb-togglegroup {
   display: inline-flex;
+  touch-action: pan-y pinch-zoom;
   flex-wrap: wrap;
   align-items: start;
   gap: var(--kb-togglegroup-gap);
   max-inline-size: 100%;
   padding: var(--kb-space-1);
-  border: 1px solid var(--kb-color-border);
+  border: 1px solid var(--kb-surface-recessed-border);
   border-radius: var(--kb-radius-lg);
-  background: var(--kb-material-recessed-face);
+  background: var(--kb-surface-recessed-bg);
+  box-shadow: var(--kb-surface-depth-recessed-shadow, var(--kb-surface-recessed-shadow));
 }
 
 .kb-togglegroup[hidden] {
@@ -19,14 +21,6 @@
   flex-direction: column;
   flex-wrap: nowrap;
   align-items: stretch;
-}
-
-@media (forced-colors: none) {
-  :where(.kb-togglegroup) > .kb-togglebutton:where(:not([aria-pressed="true"])) {
-    border-color: transparent;
-    background-color: transparent;
-    box-shadow: none;
-  }
 }
 
 @media (forced-colors: active) {

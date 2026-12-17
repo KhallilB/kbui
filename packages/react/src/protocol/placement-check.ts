@@ -49,7 +49,9 @@ function edges(el: Element): Box {
 }
 
 function children(el: Element) {
-  return [...el.children].filter(shown);
+  return [...el.children].filter(
+    (child) => !child.matches("canvas[data-kb-resin-compositor]") && shown(child),
+  );
 }
 
 // b sits after a: below it, or on the same row and further along.

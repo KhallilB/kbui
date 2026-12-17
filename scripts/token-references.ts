@@ -4,6 +4,12 @@ import { buildTokens, type TokenTree } from "../packages/tokens/src/build";
 
 export const RUNTIME_KB_VARS: ReadonlySet<string> = new Set([
   "--kb-panel-size",
+  "--kb-surface-depth-motion",
+  "--kb-surface-depth-flush-shadow",
+  "--kb-surface-depth-raised-shadow",
+  "--kb-surface-depth-recessed-shadow",
+  "--kb-surface-transition-duration",
+  "--kb-surface-transition-easing",
   "--kb-switch-off-color",
   "--kb-switch-on-color",
 ]);

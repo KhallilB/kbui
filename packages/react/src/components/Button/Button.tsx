@@ -1,4 +1,5 @@
 import { Button as Base } from "@base-ui/react/button";
+import { mergeProps } from "@base-ui/react/merge-props";
 import {
   Children,
   cloneElement,
@@ -6,18 +7,22 @@ import {
   type MouseEvent,
   type ReactElement,
   type ReactNode,
+  useRef,
 } from "react";
 import { kb } from "../../utils/kb";
+import { useResinSurface } from "../../utils/resin/useResinSurface";
+import { useMergeRefs } from "../../utils/useMergeRefs";
 import { Spinner } from "../Spinner/Spinner";
+import { useTouchRelease } from "./useTouchRelease";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 type ButtonBaseProps = Omit<Base.Props, "className"> & {
   /** Plain class string; Base UI's function form is not supported. */
-  className?: string;
+  className?: string | undefined;
   /** Action emphasis: primary main, secondary supporting, ghost quiet, danger destructive. */
-  variant?: ButtonVariant;
+  variant?: ButtonVariant | undefined;
   /** Shows progress and blocks activation while preserving the action name and focus. */
   loading?: boolean | undefined;
 };
@@ -27,7 +32,7 @@ export type ButtonProps = ButtonBaseProps &
   (
     | {
         /** Height and padding scale; icon is a square for a lone icon. */
-        size?: Exclude<ButtonSize, "icon">;
+        size?: Exclude<ButtonSize, "icon"> | undefined;
       }
     | { size: "icon"; "aria-label": string }
   );
@@ -67,10 +72,50 @@ export function Button({
   size = "md",
   className,
   loading = false,
+  ref,
   ...props
 }: ButtonProps) {
-  const styleProps = kb("button", { variant, size, loading }, className);
-  if (!loading) return <Base {...props} {...styleProps} />;
+  const root = useRef<HTMLElement>(null);
+  const mergedRef = useMergeRefs(root, ref);
+  const material = variant === "secondary" ? "flush" : variant === "ghost" ? "ghost" : "raised";
+  const { handlers, labelStyle } = useResinSurface(root, {
+    material,
+    disabled: loading || props.disabled,
+  });
+  const touch = useTouchRelease(material === "raised" && !loading && !props.disabled);
+  const styleProps = kb("button", { variant, size, loading, "kb-surface": material }, className);
+  if (!loading) {
+    const { children, onClickCapture, render, style, ...baseProps } = props;
+    const label = (content: ReactNode) =>
+      content == null || props.dangerouslySetInnerHTML ? (
+        content
+      ) : (
+        <span className="kb-button-label" style={labelStyle}>
+          {content}
+        </span>
+      );
+    const labelRender: Base.Props["render"] =
+      isValidElement<Base.Props>(render) &&
+      render.props.children !== undefined &&
+      !render.props.dangerouslySetInnerHTML
+        ? cloneElement(render, { children: label(render.props.children) })
+        : render;
+    return (
+      <Base
+        {...mergeProps<"button">(handlers, touch, baseProps)}
+        onClickCapture={(event) => {
+          touch.onClickCapture(event);
+          if (!event.isPropagationStopped()) onClickCapture?.(event);
+        }}
+        {...styleProps}
+        ref={mergedRef}
+        style={style}
+        render={labelRender}
+      >
+        {label(children)}
+      </Base>
+    );
+  }
 
   const { children, disabled, focusableWhenDisabled, render, ...baseProps } = props;
   const loadingRender: Base.Props["render"] =
@@ -82,6 +127,7 @@ export function Button({
     <Base
       {...baseProps}
       {...styleProps}
+      ref={mergedRef}
       {...busyState}
       disabled
       focusableWhenDisabled={!disabled || focusableWhenDisabled}

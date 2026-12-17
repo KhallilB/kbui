@@ -1,4 +1,24 @@
-/* Anatomy: .kb-confirmaction [data-pending] > .kb-confirmaction-details, .kb-confirmaction-error */
+/* Anatomy: .kb-confirmaction-trigger; .kb-confirmaction [data-pending] > .kb-confirmaction-details, .kb-confirmaction-error */
+.kb-confirmaction-trigger {
+  touch-action: pan-y pinch-zoom;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-confirmaction[data-open] {
+    transition-duration: calc(
+      var(--kb-motion-duration-spring-engage) *
+      var(--kb-surface-depth-motion)
+    );
+    transition-timing-function: var(--kb-motion-easing-enter);
+  }
+
+  @supports (transition-timing-function: linear(0, 1)) {
+    .kb-confirmaction[data-open] {
+      transition-timing-function: var(--kb-motion-easing-spring-engage);
+    }
+  }
+}
+
 .kb-confirmaction[data-pending] {
   cursor: progress;
 }

@@ -11,8 +11,8 @@
   padding: var(--kb-copyabletext-padding);
   border: 1px solid var(--kb-copyabletext-border);
   border-radius: var(--kb-copyabletext-radius);
-  background: var(--kb-copyabletext-background);
-  box-shadow: var(--kb-material-field-shadow);
+  background: var(--kb-surface-recessed-bg);
+  box-shadow: var(--kb-surface-depth-recessed-shadow, var(--kb-surface-recessed-shadow));
   color: var(--kb-color-fg);
   font-family: var(--kb-font-sans);
   font-size: var(--kb-text-body-size);
@@ -77,6 +77,7 @@
   text-underline-offset: 0.2em;
   overflow-wrap: anywhere;
   cursor: pointer;
+  touch-action: pan-y pinch-zoom;
 }
 .kb-copyabletext-toggle:hover {
   color: var(--kb-color-fg);
@@ -102,7 +103,7 @@
 }
 .kb-copyabletext:where([data-tone]:not([data-tone="neutral"]):not([data-appearance="plain"])) {
   border-color: color-mix(in srgb, var(--_copyabletext-ink) 35%, var(--kb-copyabletext-border));
-  background: color-mix(in srgb, var(--_copyabletext-ink) 4%, var(--kb-copyabletext-background));
+  background: color-mix(in srgb, var(--_copyabletext-ink) 4%, var(--kb-surface-recessed-bg));
 }
 .kb-copyabletext-copy {
   --_copyabletext-copy-height: var(--kb-copyabletext-target-size);
@@ -114,10 +115,9 @@
   min-block-size: var(--_copyabletext-copy-height);
   max-inline-size: 100%;
   padding: calc(var(--kb-space-1) / 2) var(--kb-control-padding-md);
-  border: 1px solid var(--kb-material-control-border);
+  border: 1px solid transparent;
   border-radius: var(--kb-radius-md);
-  background: var(--kb-material-raised-face);
-  box-shadow: var(--kb-material-raised-shadow);
+  background: transparent;
   color: var(--kb-color-fg);
   font-family: var(--kb-font-sans);
   font-size: var(--kb-control-text-md);
@@ -126,10 +126,21 @@
   white-space: normal;
   overflow-wrap: anywhere;
   cursor: pointer;
-  transition: background-color var(--kb-motion-duration-fast) var(--kb-motion-easing-standard);
+  touch-action: pan-y pinch-zoom;
+  transition: background-color
+    calc(var(--kb-motion-duration-spring-exhale) * var(--kb-surface-depth-motion))
+    var(--kb-motion-easing-exit);
 }
 .kb-copyabletext-copy:not(:disabled):not([aria-disabled="true"]):hover {
-  background: var(--kb-material-raised-top);
+  background-color: var(--kb-surface-ghost-bg-hover);
+  transition-duration: calc(
+    var(--kb-motion-duration-spring-engage) *
+    var(--kb-surface-depth-motion)
+  );
+}
+.kb-copyabletext-copy[data-kb-resin-mode="webgl"]:not(:disabled):not([aria-disabled="true"]) {
+  background: transparent;
+  transition: none;
 }
 .kb-copyabletext-copy:focus-visible {
   outline: 2px solid var(--kb-color-ring);
