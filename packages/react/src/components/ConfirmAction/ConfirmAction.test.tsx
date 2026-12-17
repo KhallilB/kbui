@@ -97,6 +97,31 @@ describe("ConfirmAction", () => {
     );
   });
 
+  test("shows completion before closing and prevents duplicate confirmation", async () => {
+    const operation = deferred();
+    const onConfirm = vi.fn(() => operation.promise);
+    const onConfirmed = vi.fn();
+    render(<Example onConfirm={onConfirm} onConfirmed={onConfirmed} pendingLabel="Deleting…" />);
+    const dialog = await open();
+    await userEvent.click(confirmIn(dialog));
+    await act(async () => operation.resolve());
+
+    const done = within(dialog).getByRole("button", { name: "Done" });
+    expect(dialog).toHaveAttribute("data-open");
+    expect(dialog).not.toHaveAttribute("aria-busy");
+    expect(done).toHaveAttribute("aria-disabled", "true");
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Done");
+    expect(onConfirmed).not.toHaveBeenCalled();
+    fireEvent.click(done);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(onConfirmed).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Delete project" })).toHaveFocus(),
+    );
+  });
+
   test("while pending, blocks dismissal and repeated confirmation", async () => {
     const op = deferred();
     const onConfirm = vi.fn(() => op.promise);
@@ -206,6 +231,23 @@ describe("ConfirmAction", () => {
     await userEvent.click(confirmIn(dialog));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(changes).toEqual([true, false]);
+  });
+
+  test("Escape can request a controlled close again after the success hold", async () => {
+    const onOpenChange = vi.fn();
+    const onConfirmed = vi.fn();
+    const props = { onOpenChange, onConfirmed, onConfirm: async () => undefined };
+    const { rerender } = render(<Example {...props} open />);
+    const dialog = await screen.findByRole("dialog");
+
+    await userEvent.click(confirmIn(dialog));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false));
+    expect(onConfirmed).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledTimes(2);
+    rerender(<Example {...props} open={false} />);
+    await waitFor(() => expect(onConfirmed).toHaveBeenCalledTimes(1));
   });
 
   test("onConfirmed runs once after a successful close, so removing the trigger keeps focus", async () => {

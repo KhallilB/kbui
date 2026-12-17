@@ -1,4 +1,4 @@
-/* Anatomy: .kb-confirmaction-trigger; .kb-confirmaction [data-pending] > .kb-confirmaction-details, .kb-confirmaction-error */
+/* Anatomy: .kb-confirmaction-trigger; .kb-confirmaction [data-pending] [data-confirmed] > .kb-confirmaction-details, .kb-confirmaction-error */
 .kb-confirmaction-trigger {
   touch-action: pan-y pinch-zoom;
 }
@@ -46,8 +46,16 @@
 }
 
 @media (forced-colors: none) {
-  .kb-confirmaction[data-pending] .kb-dialog-actions > .kb-button[data-variant="danger"] {
+  .kb-confirmaction:is([data-pending], [data-confirmed])
+    .kb-dialog-actions
+    > .kb-button[data-variant="danger"] {
     opacity: 1;
+  }
+
+  .kb-confirmaction[data-confirmed] .kb-dialog-actions > .kb-button[data-variant="danger"] {
+    --_kb-resin-core: var(--kb-color-success);
+    --_confirmaction-ring: var(--kb-color-success);
+    color: var(--kb-color-success-fg);
   }
 }
 

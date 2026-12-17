@@ -74,6 +74,7 @@ export const Default: Story = {
     await userEvent.keyboard("{Escape}");
     await expect(popup).toHaveAttribute("data-open");
     await expect(popup).not.toHaveAttribute("data-ending-style");
+    await expect(await within(popup).findByRole("button", { name: "Done" })).toBeVisible();
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
     await expect(canvas.getByRole("status")).toHaveTextContent("Project deleted.");
     await waitFor(() => expect(trigger).toHaveFocus());
@@ -93,6 +94,7 @@ export const FailureAndRetry: Story = {
       "Project remains active.",
     );
     await userEvent.click(within(popup).getByRole("button", { name: "Delete project" }));
+    await expect(await within(popup).findByRole("button", { name: "Done" })).toBeVisible();
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
     await expect(canvas.getByRole("status")).toHaveTextContent("Project deleted.");
   },
@@ -152,6 +154,7 @@ export const RowAction: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Revoke Laptop" }));
     const popup = await page.findByRole("dialog", { name: "Revoke Laptop?" });
     await userEvent.click(within(popup).getByRole("button", { name: "Revoke key" }));
+    await expect(await within(popup).findByRole("button", { name: "Done" })).toBeVisible();
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("Laptop revoked."));
     await expect(canvas.queryByRole("button", { name: "Revoke Laptop" })).toBeNull();

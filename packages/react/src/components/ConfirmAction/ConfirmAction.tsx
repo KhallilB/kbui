@@ -30,6 +30,8 @@ export type ConfirmActionProps = Omit<
   confirmLabel?: ReactNode | undefined;
   /** Confirm button text while the action runs; defaults to confirmLabel. */
   pendingLabel?: ReactNode | undefined;
+  /** Confirm button text briefly shown after success. */
+  confirmedLabel?: string | undefined;
   /** Cancel button text. */
   cancelLabel?: ReactNode | undefined;
   /** Alert shown after a failure; a function receives the thrown reason. */
@@ -48,6 +50,9 @@ export type ConfirmActionProps = Omit<
   classNames?: ClassNames<ConfirmActionSlot> | undefined;
 };
 
+type Phase = "ready" | "pending" | "confirmed";
+
+const CONFIRMATION_HOLD_MS = 320;
 const DEFAULT_ERROR = "The action did not complete. Try again.";
 
 export function ConfirmAction({
@@ -58,6 +63,7 @@ export function ConfirmAction({
   onConfirmed,
   confirmLabel,
   pendingLabel,
+  confirmedLabel = "Done",
   cancelLabel = "Cancel",
   errorMessage = DEFAULT_ERROR,
   open,
@@ -72,12 +78,15 @@ export function ConfirmAction({
   ...props
 }: ConfirmActionProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const [pending, setPending] = useState(false);
+  const [phase, setPhase] = useState<Phase>("ready");
+  const pending = phase === "pending";
+  const confirmed = phase === "confirmed";
   const [failure, setFailure] = useState<{ reason: unknown } | null>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const action = useRef<HTMLButtonElement>(null);
-  const nextResize = useRef<{ from: string; pending: boolean } | undefined>(undefined);
-  // Guards repeat activation before React commits `pending`.
+  const nextResize = useRef<{ from: string; phase: Phase } | undefined>(undefined);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Blocks activation and dismissal through the success hold.
   const submitting = useRef(false);
   const succeeded = useRef(false);
   const mounted = useRef(true);
@@ -93,6 +102,7 @@ export function ConfirmAction({
     mounted.current = true;
     return () => {
       mounted.current = false;
+      clearTimeout(closeTimer.current);
     };
   }, []);
   // An effect, so the popup has unmounted before the caller removes the trigger.
@@ -101,18 +111,19 @@ export function ConfirmAction({
   }, [confirmedCount]);
 
   const confirmText = confirmLabel ?? children;
+  const pendingText = pendingLabel ?? confirmText;
 
-  function captureActionWidth(nextPending: boolean) {
+  function captureActionWidth(nextPhase: Phase) {
     const button = action.current;
-    if (!button || pendingLabel == null || pendingLabel === confirmText) return;
+    if (!button || (nextPhase !== "confirmed" && pendingText === confirmText)) return;
     const from = button.ownerDocument.defaultView?.getComputedStyle(button).inlineSize;
-    if (from) nextResize.current = { from, pending: nextPending };
+    if (from) nextResize.current = { from, phase: nextPhase };
   }
 
   useLayoutEffect(() => {
     const resizeState = nextResize.current;
     nextResize.current = undefined;
-    if (!resizeState || resizeState.pending !== pending || !isOpen) return;
+    if (!resizeState || resizeState.phase !== phase || !isOpen) return;
     const { from } = resizeState;
     const button = action.current;
     const view = button?.ownerDocument.defaultView;
@@ -120,19 +131,25 @@ export function ConfirmAction({
 
     const style = view.getComputedStyle(button);
     const to = style.inlineSize;
-    if (from === to || style.getPropertyValue("--kb-surface-depth-motion").trim() === "0") return;
+    if (style.getPropertyValue("--kb-surface-depth-motion").trim() === "0") return;
 
-    const time = style.getPropertyValue("--kb-motion-duration-spring-snap").trim();
+    const time = style.getPropertyValue("--kb-motion-duration-slow").trim();
     const duration = Number.parseFloat(time) * (time.endsWith("ms") ? 1 : 1000);
     if (!(duration > 0)) return;
 
-    const spring = style.getPropertyValue("--kb-motion-easing-spring-snap").trim();
-    const easing = view.CSS.supports("animation-timing-function", spring)
-      ? spring
-      : style.getPropertyValue("--kb-motion-easing-exit").trim();
-    const resize = button.animate([{ inlineSize: from }, { inlineSize: to }], { duration, easing });
-    return () => resize.cancel();
-  }, [isOpen, pending]);
+    const easing = style.getPropertyValue("--kb-motion-easing-enter").trim();
+    const resize =
+      from === to
+        ? undefined
+        : button.animate([{ inlineSize: from }, { inlineSize: to }], { duration, easing });
+    const label = button
+      .querySelector(".kb-button-label")
+      ?.animate([{ opacity: 0.65 }, { opacity: 1 }], { duration, easing });
+    return () => {
+      resize?.cancel();
+      label?.cancel();
+    };
+  }, [isOpen, phase]);
 
   function change(next: boolean) {
     if (open === undefined) setUncontrolledOpen(next);
@@ -140,29 +157,37 @@ export function ConfirmAction({
   }
 
   async function confirm() {
-    if (submitting.current) return;
+    if (submitting.current || succeeded.current) return;
     submitting.current = true;
-    captureActionWidth(true);
-    setPending(true);
+    captureActionWidth("pending");
+    setPhase("pending");
     setFailure(null);
     try {
       await onConfirm();
-      if (!mounted.current) return;
-      if (openNow.current) {
-        succeeded.current = true;
-        change(false);
-      } else {
-        setConfirmedCount((n) => n + 1);
-      }
     } catch (reason) {
-      if (mounted.current) setFailure({ reason });
-    } finally {
+      if (!mounted.current) return;
       submitting.current = false;
-      if (mounted.current) {
-        captureActionWidth(false);
-        setPending(false);
-      }
+      captureActionWidth("ready");
+      setPhase("ready");
+      setFailure({ reason });
+      return;
     }
+
+    if (!mounted.current) return;
+    if (!openNow.current) {
+      submitting.current = false;
+      setPhase("ready");
+      setConfirmedCount((n) => n + 1);
+      return;
+    }
+
+    succeeded.current = true;
+    captureActionWidth("confirmed");
+    setPhase("confirmed");
+    closeTimer.current = setTimeout(() => {
+      submitting.current = false;
+      if (openNow.current) change(false);
+    }, CONFIRMATION_HOLD_MS);
   }
 
   const message =
@@ -177,14 +202,16 @@ export function ConfirmAction({
           eventDetails.cancel();
           return;
         }
-        succeeded.current = false;
         setFailure(null);
         change(next);
       }}
       onOpenChangeComplete={(next) => {
-        if (!succeeded.current) return;
+        if (next || !succeeded.current) return;
+        clearTimeout(closeTimer.current);
+        submitting.current = false;
         succeeded.current = false;
-        if (!next) setConfirmedCount((n) => n + 1);
+        setPhase("ready");
+        setConfirmedCount((n) => n + 1);
       }}
     >
       <Dialog.Trigger {...props} {...kb("confirmaction-trigger", {}, className)} render={render}>
@@ -200,7 +227,7 @@ export function ConfirmAction({
         {...(finalFocus === undefined ? {} : { finalFocus })}
         {...(container === undefined ? {} : { container })}
         {...(classNames?.backdrop ? { classNames: { backdrop: classNames.backdrop } } : {})}
-        {...kb("confirmaction", { pending }, classNames?.popup)}
+        {...kb("confirmaction", { pending, confirmed }, classNames?.popup)}
       >
         {details != null ? (
           <div className={clsx("kb-confirmaction-details", classNames?.details)}>{details}</div>
@@ -214,21 +241,26 @@ export function ConfirmAction({
             {message}
           </Callout>
         ) : null}
+        <span role="status" className="kb-sr-only">
+          {confirmed ? confirmedLabel : ""}
+        </span>
         <Dialog.Actions>
           <Dialog.Close
             ref={cancel}
-            render={<Button variant="ghost" disabled={pending} focusableWhenDisabled />}
+            render={
+              <Button variant="ghost" disabled={pending || confirmed} focusableWhenDisabled />
+            }
           >
             {cancelLabel}
           </Dialog.Close>
           <Button
             ref={action}
             variant="danger"
-            disabled={pending}
+            disabled={pending || confirmed}
             focusableWhenDisabled
             onClick={() => void confirm()}
           >
-            {pending ? (pendingLabel ?? confirmText) : confirmText}
+            {confirmed ? confirmedLabel : pending ? pendingText : confirmText}
           </Button>
         </Dialog.Actions>
       </Dialog.Content>
