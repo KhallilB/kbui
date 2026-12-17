@@ -35,16 +35,20 @@ float smin(float a, float b, float k) {
   return min(a, b) - h * h * k * 0.25;
 }
 
-float face(vec2 p, vec2 halfBox) {
-  float distance = box(p, halfBox, u_radius);
+float faceAt(vec2 p, vec2 halfBox, float radius) {
+  float distance = box(p, halfBox, radius);
 #ifdef DOCK
   if (length(u_dockOffset) > 0.01) {
     vec2 shift = clamp(u_dockOffset, -halfBox, halfBox) * 0.5;
     vec2 lobe = max(halfBox - abs(shift), vec2(0.5));
-    distance = smin(box(p + shift, lobe, u_radius), box(p - shift, lobe * 0.92, u_radius), 8.0);
+    distance = smin(box(p + shift, lobe, radius), box(p - shift, lobe * 0.92, radius), 8.0);
   }
 #endif
   return distance;
+}
+
+float face(vec2 p, vec2 halfBox) {
+  return faceAt(p, halfBox, u_radius);
 }
 
 vec3 studio(vec3 ray, vec3 bounceTint, float roughness) {
@@ -83,7 +87,7 @@ float waves(vec2 surface, float zDown) {
 float heightAt(vec2 p, vec2 halfBox) {
   float d = face(p, halfBox);
   float inside = max(0.0, -d);
-  float bevel = min(6.8, min(u_size.x, u_size.y) * 0.42);
+  float bevel = min(6.8, min(u_size.x, u_size.y) * 0.36);
   float plateau = smoothTanh(inside / max(bevel, 1.0));
   vec2 normP = p / max(halfBox, vec2(1.0));
   float crown = (1.0 - dot(normP, normP) * 0.09) * 0.075 * plateau;
@@ -96,7 +100,7 @@ float heightAt(vec2 p, vec2 halfBox) {
 }
 
 float coverage(float d) {
-  return 1.0 - smoothstep(-0.75, 0.75, d);
+  return 1.0 - smoothstep(-0.55, 0.55, d);
 }
 
 vec4 over(vec4 below, vec3 color, float alpha) {
@@ -149,11 +153,11 @@ void main() {
 #endif
 
 #ifdef FLUSH
-  float pocket = coverage(dDesk - 0.8);
+  float pocket = coverage(dDesk);
   if (pocket > 0.0) {
     float cavity = smoothstep(-halfBox.y, halfBox.y, pBase.y);
-    vec3 pocketShade = mix(deepColor * (0.86 - 0.08 * u_press), mix(u_core, vec3(1.0), 0.16), cavity);
-    color = over(color, pocketShade, pocket * 0.72);
+    vec3 pocketShade = mix(deepColor * (0.86 - 0.08 * u_press), mix(u_core, vec3(1.0), 0.14), cavity);
+    color = over(color, pocketShade, pocket * 0.78);
   }
 #endif
 
@@ -189,7 +193,7 @@ void main() {
       heightAt(top - vec2(1.0, 0.0), halfBox) - heightAt(top + vec2(1.0, 0.0), halfBox),
       heightAt(top - vec2(0.0, 1.0), halfBox) - heightAt(top + vec2(0.0, 1.0), halfBox)
     );
-    vec2 hoverTilt = (u_hoverPos - 0.5) * u_hover * (1.0 - u_press) * 0.22;
+    vec2 hoverTilt = (u_hoverPos - 0.5) * u_hover * (1.0 - u_press) * 0.26;
     vec3 normal = normalize(vec3(gradient * 3.8 + hoverTilt, 1.0));
     vec3 view = vec3(0.0, 0.0, 1.0);
     vec3 ray = reflect(-view, normal);
@@ -215,14 +219,17 @@ void main() {
     float filmAlpha = alpha * clamp(u_hover, 0.0, 1.0) * (0.20 + condense * 0.16 + 0.56 * fresnel + meniscus * 0.42 + u_press * 0.20);
     color = over(color, coat, clamp(filmAlpha, 0.0, 0.90));
 #else
-    float jacket = min(4.2, min(halfBox.x, halfBox.y) * 0.30);
+    float jacket = min(4.2, min(halfBox.x, halfBox.y) * 0.28);
+    float coreRadius = max(1.5, u_radius - jacket * 0.78);
     vec2 pCore = top + rInt.xy * mix(8.5, 4.0, roughness);
-    float dCore = face(pCore, max(halfBox - jacket, vec2(0.5)));
+    float dCore = faceAt(pCore, max(halfBox - jacket, vec2(0.5)), coreRadius);
     float coreBlur = 1.2 + roughness * 4.5;
     float coreMask = smoothstep(coreBlur, -coreBlur, dCore);
     float coreRim = exp(-pow(dCore * (0.75 / (1.0 + roughness * 1.4)), 2.0)) * (1.0 - roughness * 0.55);
     float vGrad = clamp((top.y / max(u_size.y, 1.0)) + 0.5 + rInt.y * 0.14, 0.0, 1.0);
+    float hoverLift = u_hover * (1.0 - u_press * 0.5);
     vec3 coreCol = mix(u_core, deepColor, vGrad * 0.34);
+    coreCol = mix(coreCol, coreCol * 1.06 + vec3(0.02), hoverLift * (1.0 - isLight * 0.55));
     coreCol *= mix(mix(0.94, 0.97, isLight), mix(1.06, 1.02, isLight), clamp(0.5 - normal.y * 0.5, 0.0, 1.0));
     vec3 jacketCol = mix(deepColor * 0.85, bounceTint * 0.92 + vec3(0.08), mix(0.42, 0.25, u_dark));
     if (isLight > 0.5) {
@@ -246,7 +253,8 @@ void main() {
     coat *= (1.0 - max(0.0, -localWave) * 0.85 * mix(0.22, 0.12, isLight));
     float shoulderRim = smoothstep(-1.4, -0.25, d);
     float lowerLip = smoothstep(-2.0, -0.5, d) * smoothstep(0.0, 0.8, normal.y);
-    coat = mix(coat, borderColor, shoulderRim * mix(0.45, 0.72, isLight));
+    vec3 glassEdge = mix(borderColor, mix(u_core, vec3(1.0), 0.35), 0.35);
+    coat = mix(coat, glassEdge, shoulderRim * mix(0.22, 0.42, isLight));
     coat += mix(vec3(1.0), bounceTint, 0.4) * lowerLip * mix(0.30, 0.18, isLight) * (1.0 - roughness * 0.5);
     color = over(color, coat, alpha);
 #endif
