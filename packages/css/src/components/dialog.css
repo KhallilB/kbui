@@ -32,18 +32,12 @@
   border: var(--kb-dialog-border-width) solid var(--kb-dialog-border);
   border-radius: var(--kb-dialog-radius);
   background: var(--kb-dialog-background);
-  background-image:
-    radial-gradient(
-      380px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
-      color-mix(in oklab, var(--kb-color-accent) calc(9% * var(--_kb-rim-active, 0)), transparent),
-      transparent 68%
-    ),
-    linear-gradient(
-      168deg,
-      color-mix(in oklab, var(--kb-color-accent) 7%, var(--kb-panel-sheen)) 0%,
-      transparent 34%,
-      color-mix(in oklab, var(--kb-dialog-color) 5%, transparent) 100%
-    );
+  background-image: linear-gradient(
+    168deg,
+    color-mix(in oklab, var(--kb-panel-sheen) 65%, transparent) 0%,
+    transparent 28%,
+    color-mix(in oklab, var(--kb-dialog-color) 2.5%, transparent) 100%
+  );
   color: var(--kb-dialog-color);
   transform: translate(-50%, -50%) scale(1);
   opacity: 1;
@@ -64,18 +58,18 @@
   pointer-events: none;
   background:
     radial-gradient(
-      260px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
-      color-mix(in oklab, var(--kb-color-accent) calc(84% * var(--_kb-rim-active, 0)), transparent)
-        0%,
-      color-mix(in oklab, white calc(68% * var(--_kb-rim-active, 0)), transparent) 38%,
-      transparent 72%
+      200px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, white calc(56% * var(--_kb-rim-active, 0)), transparent) 0%,
+      color-mix(in oklab, var(--kb-color-accent) calc(32% * var(--_kb-rim-active, 0)), transparent)
+        34%,
+      transparent 70%
     ),
     linear-gradient(
       168deg,
-      color-mix(in oklab, var(--kb-panel-rim-top) 80%, white) 0%,
-      color-mix(in oklab, var(--kb-color-accent) 28%, var(--kb-dialog-border)) 32%,
-      color-mix(in oklab, var(--kb-dialog-border) 55%, transparent) 60%,
-      color-mix(in oklab, var(--kb-dialog-color) 26%, var(--kb-dialog-border)) 100%
+      color-mix(in oklab, var(--kb-panel-rim-top) 62%, white) 0%,
+      color-mix(in oklab, var(--kb-color-accent) 12%, var(--kb-dialog-border)) 28%,
+      color-mix(in oklab, var(--kb-dialog-border) 32%, transparent) 58%,
+      color-mix(in oklab, var(--kb-dialog-color) 14%, var(--kb-dialog-border)) 100%
     );
   -webkit-mask:
     linear-gradient(currentColor 0 0) content-box,
