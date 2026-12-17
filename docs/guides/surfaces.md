@@ -98,15 +98,31 @@ light, dark and forced colors feel like one coherent system:
 3. **Fixed hit area in CSS fallback:** In `data-kb-resin-mode="css"`, keep the
    interactive element's hit box stationary and translate its inner content so
    hovering the bottom edge never jitters or overlaps nearby toolbar controls.
-4. **One studio room across materials:** `raised` renders a crisp top specular
+4. **One studio room across materials:** `raised` renders a precision `2.2px`
+   clear optical bevel (zero frosted white wash), crisp `1px` top specular
    shoulder, translucent side-wall gradient with a subtle bottom desk meniscus,
    top-face wave shimmer, and dark-horizon contour definition on light fills.
-   `flush` renders an inlaid satin lens inside a milled pocket cavity rather
-   than a flat dark border. `ghost` condenses from the pointer with a thin
-   refractive perimeter rim and clear center behind text.
+   `flush` renders an inlaid satin lens inside a milled pocket cavity strictly
+   within its footprint (no outer fringe). `ghost` condenses from the pointer
+   with a thin refractive perimeter rim and clear center behind text.
 5. **Contained 3D waves:** Solitary waves glide across the top face and cascade
    90° down the extruded side-wall within the surface footprint — never a 2D
    rim bulge spilling outward into adjacent `4px`-spaced controls.
+
+## Extending across component families
+
+Keep one visual rule across all components: **quiet matte stone for reading,
+alive optical resin for touch, frosted glass for overlays.** Optical resin
+stands out only when surrounding containers stay calm and matte.
+
+| Family | Surface role | How it stays cohesive without noise |
+| --- | --- | --- |
+| **Containers & data** (`Card`, `Panel`, `Table`, `TreeList`, `Stat`, layout) | `flat` (pure CSS) | Zero WebGL. Share the 10° overhead softbox direction via a quiet border and matte ground so interactive resin reads immediately. |
+| **Fields & tracks** (`Input`, `Textarea`, `Select`, `Combobox`, `CodeBlock`, `Tabs` tray, `Switch`/`Progress` tracks) | `recessed` (pure CSS) | Milled negative well with a soft top inner cavity shadow and crisp bottom catch-light hairline, giving resin beads and active pills a physical seat. |
+| **Small tactile beads & active pills** (`Switch` thumb, `Tabs` active pill, checked `Checkbox`/`Radio`) | `raised` / `dock` (WebGL) | Scale `jacket` and `bevel` proportionally to `min(width, height)` so small circles (`16–22px`) look like polished cast jewels rather than pinched rectangles. |
+| **Secondary & unselected controls** (`Button` secondary, `ToggleButton`, `FilterChip`) | `flush` (WebGL) | Flush inlaid satin lens seated cleanly inside its footprint that rises `+1.3px` on hover and recesses `-1.0px` with top-edge cavity occlusion on press. |
+| **Quiet & high-density actions** (`Button` ghost, `Accordion`/`Disclosure` headers, `CopyableText` copy button, standalone `Link`, `Menu` rows) | `ghost` (WebGL) | Zero visual mass at rest; pointer-centered condensing meniscus on hover or focus with a `0.48s` asymmetric exhale. |
+| **Overlays** (`Dialog`, `Drawer`, `Popover`, `Menu`, `Toast`, `Tooltip`) | `floating` (CSS frost + spring kernel) | Translucent frosted glass with `backdrop-filter: blur(12px)` and spring enter/exit; controls *inside* mount on the compositor's `overlay` plane above the backdrop. |
 
 ## Component lookup
 

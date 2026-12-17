@@ -55,6 +55,23 @@ control's 3D footprint. Its strength depends on the gesture.
 | Hold and drag | Rolling dent at 0.78×, with a wake at 0.14 every 240 ms |
 | Long-hold release | Settling crest at 0.36 |
 
-Interactive labels and indicators ride only the vertical cap travel
-(`translate3d(0, topY, 0)` with subtle press scale). Never add horizontal
-label parallax or full-width diagonal hover sheen sweeps.
+Interactive labels and indicators ride the vertical cap travel
+(`translate3d(0, topY, 0)` with subtle press scale) plus a composed,
+oil-damped 3D hover tilt (`TRACK_ACTIVE` at `0.28s` / `0.90` damping, up to
+`±3.75° / ±4.25°`, flattening smoothly on press and exhaling over `0.58s` on
+leave). Within `52px`, magnetic proximity (`PROXIMITY_SPRING`) gently wakes
+the glass rim before pointer entry. Never add horizontal label parallax or
+full-width diagonal hover sheen sweeps.
+
+## Tactile interactions beyond ripples
+
+Ripples are only one gesture in the system. Every component family pairs its
+surface plane with a restrained, hardware-grade physical interaction:
+
+| Interaction | Surface & components | Physical feel |
+| --- | --- | --- |
+| **Liquid `smin` bridge** | `dock` (`Tabs`, segmented trays, active indicators) | Switching selection stretches the `raised` pill across the gap via smooth-minimum (`smin`) while the inner pigment core trails with brief inertia, then snaps cleanly into place. |
+| **Magnetic detent snap & viscous scrub** | `recessed` track + `raised` bead (`Switch`, range sliders, steppers) | Dragging or toggling stretches the resin bead slightly across the midpoint before snapping into the opposite milled detent with a subtle settling crest (`0.36`). |
+| **Momentum pull & rubber-band edges** | `floating` (`Dialog` drawers, `Toast`, `ScrollArea`) | Tracks touch 1:1 after `scrollTop === 0`, resists past resting stops with logarithmic `rubberBand(offset, dim, 0.55)`, and projects release velocity (`trailingSlope`) to dismiss or snap back. |
+| **Shared-plane depth breathing** | `floating` overlays + `overlay` plane controls (`Dialog`, `Popover`, floating bars) | Overlays enter on `spring-engage` with a crisp `1px` top specular hairline while controls inside mount on the compositor's `overlay` plane above the frosted backdrop. |
+| **Meniscus glide** | `ghost` (`Menu`, `Accordion`, `Disclosure`, `TreeList`, quiet actions) | Hovering or arrow-keying glides a clear-resin condensing meniscus smoothly from row to row on `spring-snap` instead of hard-blinking a flat gray box. |
