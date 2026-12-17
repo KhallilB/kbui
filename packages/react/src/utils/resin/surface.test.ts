@@ -99,7 +99,7 @@ describe("resin shader optical craft contracts", () => {
     surface.setMode("webgl");
     surface.pointer([0.9, 0.15], true, false);
     surface.step(0.15, true);
-    expect(lastTransform).toContain("perspective(600px) rotateX(");
+    expect(lastTransform).toContain("perspective(480px) rotateX(");
     expect(lastTransform).toContain("rotateY(");
 
     surface.pointer([0.5, 0.5], false, false);
