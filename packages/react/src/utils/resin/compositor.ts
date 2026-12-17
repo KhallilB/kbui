@@ -1,0 +1,311 @@
+import { BLEED, createRenderer } from "./renderer";
+import type { ResinMode, Surface } from "./surface";
+
+type Plane = "base" | "overlay";
+type View = Window & typeof globalThis;
+interface Layer {
+  canvas: HTMLCanvasElement;
+  context: CanvasRenderingContext2D;
+  host: HTMLElement;
+  remove: () => void;
+}
+interface Registration {
+  surface: Surface;
+  onMode: (mode: ResinMode) => void;
+  plane: Plane;
+  intersects: boolean;
+  host: HTMLElement;
+  enabled: boolean;
+}
+
+const compositors = new WeakMap<Document, ReturnType<typeof createCompositor>>();
+
+function makeLayer(host: HTMLElement, plane: Plane): Layer | null {
+  const document = host.ownerDocument;
+  const canvas = document.createElement("canvas");
+  canvas.setAttribute("aria-hidden", "true");
+  canvas.setAttribute("data-kb-resin-compositor", plane);
+  Object.assign(canvas.style, {
+    position: "fixed",
+    inset: "0",
+    width: "100%",
+    height: "100%",
+    pointerEvents: "none",
+    zIndex: plane === "base" ? "0" : "-1",
+    transformOrigin: "top left",
+  });
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  const isolation = host.style.getPropertyValue("isolation");
+  const priority = host.style.getPropertyPriority("isolation");
+  if (plane === "overlay") host.style.setProperty("isolation", "isolate");
+  host.prepend(canvas);
+  return {
+    canvas,
+    context,
+    host,
+    remove() {
+      canvas.remove();
+      if (plane === "overlay" && host.style.isolation === "isolate") {
+        host.style.setProperty("isolation", isolation, priority);
+      }
+    },
+  };
+}
+
+function sizeCanvas(canvas: HTMLCanvasElement, width: number, height: number) {
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+}
+
+function createCompositor(document: Document, view: View) {
+  const entries = new Map<HTMLElement, Registration>();
+  const layers = new Map<Plane, Layer>();
+  const unavailablePlanes = new WeakSet<HTMLElement>();
+  let backing: HTMLCanvasElement | undefined;
+  let gl: WebGLRenderingContext | null = null;
+  let renderer: ReturnType<typeof createRenderer> = null;
+  let lost = false;
+  let frame: number | undefined;
+  let last: number | undefined;
+  let dirty = true;
+
+  function wake() {
+    if (frame === undefined) frame = view.requestAnimationFrame(paint);
+  }
+  function invalidate() {
+    dirty = true;
+    wake();
+  }
+  function setMode(entry: Registration, mode: ResinMode) {
+    if (entry.surface.mode === mode) return false;
+    entry.surface.setMode(mode);
+    entry.onMode(mode);
+    return true;
+  }
+  function removeLayer(plane: Plane) {
+    layers.get(plane)?.remove();
+    layers.delete(plane);
+  }
+  function cancelFrame() {
+    if (frame !== undefined) view.cancelAnimationFrame(frame);
+    frame = undefined;
+    last = undefined;
+  }
+  function contextLost(event: Event) {
+    event.preventDefault();
+    lost = true;
+    renderer = null;
+    cancelFrame();
+    for (const entry of entries.values()) setMode(entry, "css");
+    for (const plane of layers.keys()) removeLayer(plane);
+  }
+  function contextRestored() {
+    lost = false;
+    renderer = gl && createRenderer(gl);
+    invalidate();
+  }
+  function ensureRenderer() {
+    if (backing) return renderer;
+    backing = document.createElement("canvas");
+    backing.addEventListener("webglcontextlost", contextLost);
+    backing.addEventListener("webglcontextrestored", contextRestored);
+    gl = backing.getContext("webgl", {
+      alpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+    });
+    renderer = gl && createRenderer(gl);
+    return renderer;
+  }
+
+  const resize =
+    typeof view.ResizeObserver === "function" ? new view.ResizeObserver(invalidate) : undefined;
+  const intersections =
+    typeof view.IntersectionObserver === "function"
+      ? new view.IntersectionObserver(
+          (updates) => {
+            for (const change of updates) {
+              const entry = entries.get(change.target as HTMLElement);
+              if (entry) entry.intersects = change.isIntersecting;
+            }
+            invalidate();
+          },
+          { rootMargin: `${BLEED}px` },
+        )
+      : undefined;
+  const mutations = new view.MutationObserver((records) => {
+    for (const element of entries.keys()) {
+      if (records.some(({ target }) => target.contains(element))) {
+        invalidate();
+        return;
+      }
+    }
+  });
+  mutations.observe(document.documentElement, {
+    attributes: true,
+    subtree: true,
+    attributeFilter: ["data-kb-depth", "data-kb-overlay-surface", "data-theme", "class", "style"],
+  });
+  const scheme = view.matchMedia?.("(prefers-color-scheme: dark)");
+  scheme?.addEventListener("change", invalidate);
+  view.addEventListener("scroll", invalidate, { capture: true, passive: true });
+  view.addEventListener("resize", invalidate, { passive: true });
+  document.addEventListener("transitionend", invalidate, true);
+
+  function updateLayers() {
+    const wanted = new Map<Plane, HTMLElement>();
+    for (const entry of entries.values()) {
+      const element = entry.surface.element;
+      const portal = element.closest<HTMLElement>("[data-kb-overlay-surface]");
+      entry.plane = portal ? "overlay" : "base";
+      entry.host = portal ?? document.body;
+      entry.enabled = element.isConnected && entry.surface.measure(view.getComputedStyle(element));
+      const current = wanted.get(entry.plane);
+      if (
+        entry.enabled &&
+        (!current ||
+          current.compareDocumentPosition(entry.host) & view.Node.DOCUMENT_POSITION_FOLLOWING)
+      ) {
+        wanted.set(entry.plane, entry.host);
+      }
+    }
+    for (const [plane, layer] of layers) {
+      if (wanted.get(plane) !== layer.host) removeLayer(plane);
+    }
+    if (wanted.size && !lost && ensureRenderer()) {
+      for (const [plane, host] of wanted) {
+        if (layers.has(plane) || unavailablePlanes.has(host)) continue;
+        const layer = makeLayer(host, plane);
+        if (layer) layers.set(plane, layer);
+        else unavailablePlanes.add(host);
+      }
+    }
+    const overlay = layers.get("overlay");
+    if (overlay) alignOverlay(overlay.canvas);
+    for (const entry of entries.values()) {
+      const mode = entry.enabled && layers.get(entry.plane)?.host === entry.host ? "webgl" : "css";
+      if (setMode(entry, mode) && mode === "webgl") {
+        entry.surface.measure(view.getComputedStyle(entry.surface.element));
+      }
+    }
+  }
+
+  function alignOverlay(canvas: HTMLCanvasElement) {
+    // A translated or scaled popup can become the canvas's fixed containing block.
+    canvas.style.transform = "none";
+    canvas.style.width = `${view.innerWidth}px`;
+    canvas.style.height = `${view.innerHeight}px`;
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const scaleX = view.innerWidth / bounds.width;
+    const scaleY = view.innerHeight / bounds.height;
+    if (bounds.left || bounds.top || scaleX !== 1 || scaleY !== 1) {
+      canvas.style.transform = `translate(${-bounds.left * scaleX}px, ${-bounds.top * scaleY}px) scale(${scaleX}, ${scaleY})`;
+    }
+  }
+
+  function paint(now: number) {
+    frame = undefined;
+    const seconds = last === undefined ? 0 : Math.max(0, (now - last) / 1000);
+    last = now;
+    if (dirty) {
+      dirty = false;
+      updateLayers();
+    }
+    if (!renderer || !backing || !layers.size) {
+      last = undefined;
+      return;
+    }
+    const pixelRatio = Math.min(view.devicePixelRatio || 1, 2);
+    const width = Math.max(1, Math.round(view.innerWidth * pixelRatio));
+    const height = Math.max(1, Math.round(view.innerHeight * pixelRatio));
+    sizeCanvas(backing, width, height);
+    let moving = false;
+    for (const [plane, layer] of layers) {
+      sizeCanvas(layer.canvas, width, height);
+      renderer.clear();
+      for (const { surface, plane: target, intersects } of entries.values()) {
+        if (plane !== target || surface.mode !== "webgl") continue;
+        const { rect } = surface;
+        const visible =
+          intersects &&
+          rect.width > 0 &&
+          rect.height > 0 &&
+          rect.right + BLEED > 0 &&
+          rect.bottom + BLEED > 0 &&
+          rect.left - BLEED < view.innerWidth &&
+          rect.top - BLEED < view.innerHeight;
+        moving = surface.step(seconds, visible) || moving;
+        if (visible) renderer.draw(surface.paint(), width, height, pixelRatio);
+      }
+      layer.context.clearRect(0, 0, width, height);
+      layer.context.drawImage(backing, 0, 0);
+    }
+    if (moving) wake();
+    else last = undefined;
+  }
+
+  return {
+    register(surface: Surface, onMode: Registration["onMode"]) {
+      const { element } = surface;
+      const portal = element.closest<HTMLElement>("[data-kb-overlay-surface]");
+      const plane = portal ? "overlay" : "base";
+      entries.set(element, {
+        surface,
+        onMode,
+        plane,
+        host: portal ?? document.body,
+        intersects: true,
+        enabled: false,
+      });
+      resize?.observe(element);
+      intersections?.observe(element);
+      invalidate();
+      return () => {
+        resize?.unobserve(element);
+        intersections?.unobserve(element);
+        entries.delete(element);
+        for (const [plane, layer] of layers) {
+          if (![...entries.values()].some((entry) => entry.host === layer.host)) removeLayer(plane);
+        }
+        if (entries.size) {
+          invalidate();
+          return;
+        }
+        cancelFrame();
+        mutations.disconnect();
+        resize?.disconnect();
+        intersections?.disconnect();
+        scheme?.removeEventListener("change", invalidate);
+        view.removeEventListener("scroll", invalidate, true);
+        view.removeEventListener("resize", invalidate);
+        document.removeEventListener("transitionend", invalidate, true);
+        backing?.removeEventListener("webglcontextlost", contextLost);
+        backing?.removeEventListener("webglcontextrestored", contextRestored);
+        renderer?.dispose();
+        gl?.getExtension("WEBGL_lose_context")?.loseContext();
+        compositors.delete(document);
+      };
+    },
+    wake,
+    invalidate,
+  };
+}
+
+export function registerSurface(surface: Surface, onMode: Registration["onMode"]) {
+  const document = surface.element.ownerDocument;
+  const view = document.defaultView;
+  if (!view) return undefined;
+  let compositor = compositors.get(document);
+  if (!compositor) {
+    compositor = createCompositor(document, view);
+    compositors.set(document, compositor);
+  }
+  return {
+    wake: compositor.wake,
+    invalidate: compositor.invalidate,
+    dispose: compositor.register(surface, onMode),
+  };
+}
