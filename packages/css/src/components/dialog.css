@@ -6,7 +6,7 @@
   opacity: calc(1 - var(--_kb-drag-progress, 0) * 0.85);
   transition: opacity var(--kb-dialog-motion-duration) var(--kb-dialog-motion-easing);
 
-  backdrop-filter: blur(calc(8px * (1 - var(--_kb-drag-progress, 0)))) saturate(125%);
+  backdrop-filter: blur(calc(5px * (1 - var(--_kb-drag-progress, 0)))) saturate(120%);
 }
 
 .kb-dialog-backdrop[data-dragging] {
@@ -34,17 +34,17 @@
   background: var(--kb-dialog-background);
   background-image:
     radial-gradient(
-      460px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
-      color-mix(in oklab, white calc(14% * var(--_kb-rim-active, 0)), transparent) 0%,
-      transparent 62%
+      320px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, white calc(4.5% * var(--_kb-rim-active, 0)), transparent) 0%,
+      transparent 60%
     ),
     linear-gradient(
       180deg,
-      color-mix(in oklab, white 34%, transparent) 0%,
-      color-mix(in oklab, white 10%, transparent) 16%,
-      transparent 38%,
-      transparent 56%,
-      color-mix(in oklab, var(--kb-dialog-color) 4.5%, transparent) 100%
+      color-mix(in oklab, white 26%, transparent) 0%,
+      color-mix(in oklab, white 7%, transparent) 18%,
+      transparent 40%,
+      transparent 62%,
+      color-mix(in oklab, var(--kb-dialog-color) 3.5%, transparent) 100%
     );
   color: var(--kb-dialog-color);
   transform: translate(-50%, -50%) scale(1);
@@ -66,18 +66,18 @@
   pointer-events: none;
   background:
     radial-gradient(
-      220px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
-      color-mix(in oklab, white calc(72% * var(--_kb-rim-active, 0)), transparent) 0%,
-      color-mix(in oklab, var(--kb-panel-rim-top) calc(38% * var(--_kb-rim-active, 0)), transparent)
-        40%,
+      160px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, white calc(36% * var(--_kb-rim-active, 0)), transparent) 0%,
+      color-mix(in oklab, var(--kb-panel-rim-top) calc(16% * var(--_kb-rim-active, 0)), transparent)
+        42%,
       transparent 72%
     ),
     linear-gradient(
       168deg,
-      color-mix(in oklab, white 76%, var(--kb-panel-rim-top)) 0%,
-      color-mix(in oklab, var(--kb-dialog-color) 14%, var(--kb-dialog-border)) 30%,
-      color-mix(in oklab, var(--kb-dialog-border) 36%, transparent) 58%,
-      color-mix(in oklab, var(--kb-dialog-color) 22%, var(--kb-dialog-border)) 100%
+      color-mix(in oklab, white 72%, var(--kb-panel-rim-top)) 0%,
+      color-mix(in oklab, var(--kb-dialog-color) 12%, var(--kb-dialog-border)) 30%,
+      color-mix(in oklab, var(--kb-dialog-border) 30%, transparent) 58%,
+      color-mix(in oklab, var(--kb-dialog-color) 18%, var(--kb-dialog-border)) 100%
     );
   -webkit-mask:
     linear-gradient(currentColor 0 0) content-box,
@@ -97,15 +97,20 @@
   border-radius: calc(var(--kb-dialog-radius) - 2px);
   pointer-events: none;
   box-shadow:
-    inset 0 1px 0 color-mix(in oklab, white 68%, transparent),
-    inset 0 -1px 0 color-mix(in oklab, var(--kb-dialog-color) 10%, transparent);
+    inset 0 1px 0 color-mix(in oklab, white 58%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, var(--kb-dialog-color) 8%, transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  @supports (backdrop-filter: blur(1px)) {
+  @supports (backdrop-filter: blur(1px)) and
+    (background-color: color-mix(in srgb, white, transparent)) {
     .kb-dialog-popup {
-      backdrop-filter: blur(calc(var(--kb-surface-floating-blur) * var(--kb-surface-depth-motion)))
-        saturate(150%);
+      background-color: color-mix(
+        in srgb,
+        var(--kb-dialog-background) calc(100% - 22% * var(--kb-surface-depth-motion)),
+        transparent
+      );
+      backdrop-filter: blur(calc(20px * var(--kb-surface-depth-motion))) saturate(175%);
     }
   }
 
