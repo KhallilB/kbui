@@ -6,7 +6,7 @@
 
 The default danger trigger uses raised resin. Pass `render={<Button variant="secondary" />}` for a flush trigger. The trigger engages as the floating confirmation panel springs into view. The panel keeps the consequence text together and gives the action row a separate gap.
 
-When the pending label changes the confirm button's width, the button resizes with the snap spring. Reduced motion, forced colors, and depth off use an immediate resize. Keyboard focus is marked outside the resin face.
+When the pending label changes the confirm button's width, the button resizes with the snap spring. Reduced motion, forced colors, and depth off use an immediate resize. Keyboard focus is marked outside the resin face in the button’s own color. Forced colors use the system highlight.
 
 ## Usage
 

@@ -143,28 +143,38 @@ test.describe("confirmation overlay", () => {
     });
   }
 
-  test("shows keyboard focus around the action without painting over the cap", async ({ page }) => {
-    await page.goto(
-      `${origin}/storybook/iframe.html?id=components-confirmaction--default&viewMode=story&embed=true`,
-    );
-    const trigger = page.locator("#storybook-root").getByRole("button", { name: "Delete project" });
-    await expect(trigger).toBeVisible();
-    await page.keyboard.press("Tab");
-    await expect(trigger).toBeFocused();
-    await expect(trigger).toHaveCSS("outline-offset", "2px");
-    await page.keyboard.press("Enter");
-    const dialog = page.getByRole("dialog", { name: "Delete project?" });
-    const cancel = dialog.getByRole("button", { name: "Cancel" });
-    await expect(cancel).toBeFocused();
-    await expect(cancel).toHaveCSS("outline-style", "solid");
-    await page.keyboard.press("Tab");
-    const action = dialog.getByRole("button", { name: "Delete project" });
-    await expect(action).toBeFocused();
-    await expect(action).toHaveCSS("outline-offset", "2px");
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-    await expect(trigger).toBeFocused();
-  });
+  for (const theme of ["light", "dark"]) {
+    test(`shows component-colored keyboard focus outside the cap in ${theme}`, async ({ page }) => {
+      await page.goto(
+        `${origin}/storybook/iframe.html?id=components-confirmaction--default&viewMode=story&globals=previewTheme:${theme}&embed=true`,
+      );
+      const trigger = page
+        .locator("#storybook-root")
+        .getByRole("button", { name: "Delete project" });
+      await expect(trigger).toBeVisible();
+      await page.keyboard.press("Tab");
+      await expect(trigger).toBeFocused();
+      await expect(trigger).toHaveCSS("outline-offset", "2px");
+      const triggerColor = await trigger.evaluate((node) => getComputedStyle(node).backgroundColor);
+      await expect(trigger).toHaveCSS("outline-color", triggerColor);
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog", { name: "Delete project?" });
+      const cancel = dialog.getByRole("button", { name: "Cancel" });
+      await expect(cancel).toBeFocused();
+      await expect(cancel).toHaveCSS("outline-style", "solid");
+      const cancelColor = await cancel.evaluate((node) => getComputedStyle(node).color);
+      await expect(cancel).toHaveCSS("outline-color", cancelColor);
+      await page.keyboard.press("Tab");
+      const action = dialog.getByRole("button", { name: "Delete project" });
+      await expect(action).toBeFocused();
+      await expect(action).toHaveCSS("outline-offset", "2px");
+      const dangerColor = await action.evaluate((node) => getComputedStyle(node).backgroundColor);
+      await expect(action).toHaveCSS("outline-color", dangerColor);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+    });
+  }
 
   test("keeps copy close and actions visible on a narrow screen with reduced motion", async ({
     page,

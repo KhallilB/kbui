@@ -24,8 +24,17 @@
 
 .kb-confirmaction-trigger.kb-button:focus-visible,
 .kb-confirmaction .kb-dialog-actions > .kb-button:focus-visible {
-  outline-color: var(--kb-color-ring);
+  outline-color: var(--_confirmaction-ring, currentColor);
   outline-offset: 2px;
+}
+
+.kb-confirmaction-trigger.kb-button[data-variant="primary"] {
+  --_confirmaction-ring: var(--kb-color-action);
+}
+
+.kb-confirmaction-trigger.kb-button[data-variant="danger"],
+.kb-confirmaction .kb-dialog-actions > .kb-button[data-variant="danger"] {
+  --_confirmaction-ring: var(--kb-color-danger);
 }
 
 .kb-confirmaction .kb-dialog-actions > .kb-button[data-variant="danger"] {
