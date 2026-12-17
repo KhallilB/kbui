@@ -65,9 +65,11 @@
   text-align: start;
 }
 
-.kb-filterchip:has(> .kb-filterchip-select:only-child) {
-  background: transparent;
-  border-color: transparent;
+@media (forced-colors: none) {
+  .kb-filterchip:has(> .kb-filterchip-select:only-child) {
+    background: transparent;
+    border-color: transparent;
+  }
 }
 
 .kb-filterchip > .kb-filterchip-select {
@@ -177,6 +179,11 @@
 
   .kb-filterchip[data-selected] {
     border-color: Highlight;
+  }
+
+  .kb-filterchip > .kb-filterchip-select,
+  .kb-filterchip[data-selected] > .kb-filterchip-select {
+    border-color: transparent;
   }
 
   .kb-filterchip-indicator {

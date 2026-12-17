@@ -138,19 +138,26 @@ export const MotionTokens: Story = {
   tags: ["!dev", "!autodocs"],
   args: { variant: "secondary" },
   render: (args) => (
-    <div style={{ "--kb-button-motion-duration": "300ms" } as CSSProperties}>
+    <div
+      style={
+        {
+          "--kb-button-motion-duration": "300ms",
+          backgroundColor: "var(--kb-color-bg)",
+          position: "relative",
+        } as CSSProperties
+      }
+    >
       <Button {...args} />
     </div>
   ),
   play: async ({ canvasElement }) => {
     if (!window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
     const button = within(canvasElement).getByRole("button", { name: "Save changes" });
-    const durations = getComputedStyle(button).transitionDuration.split(", ");
-    if (button.getAttribute("data-kb-resin-mode") === "webgl") {
-      expect(durations).toEqual(["0s"]);
-    } else {
-      expect(durations.slice(0, 4)).toEqual(["0.3s", "0.3s", "0.3s", "0.3s"]);
-      expect(getComputedStyle(button).transitionProperty).toContain("translate");
-    }
+    expect(button).toHaveAttribute("data-kb-resin-mode", "css");
+    const buttonStyle = getComputedStyle(button);
+    expect(buttonStyle.translate).toBe("none");
+    expect(buttonStyle.transitionDuration.split(", ")).toEqual(["0.3s", "0.3s", "0.3s", "0.3s"]);
+    const label = within(button).getByText("Save changes");
+    expect(getComputedStyle(label).transitionProperty).toBe("translate");
   },
 };

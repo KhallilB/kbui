@@ -234,7 +234,10 @@ export const PreviewLocalStyling: Story = {
     await choose("Corners", "Sharp");
     await waitFor(() => expectBackground(first.action, "rgb(33, 99, 122)"));
     expect(getComputedStyle(first.action).borderRadius).toBe("0px");
-    if (!forced) expect(getComputedStyle(first.action).boxShadow).not.toBe("none");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const shadow = getComputedStyle(first.action).boxShadow;
+    if (forced || reduced) expect(shadow).toBe("none");
+    else expect(shadow).not.toBe("none");
     const portalAction = first.doc.querySelector<HTMLButtonElement>('[role="dialog"] button');
     if (!portalAction) throw new Error("Missing body portal control");
     expectBackground(portalAction, "rgb(33, 99, 122)");

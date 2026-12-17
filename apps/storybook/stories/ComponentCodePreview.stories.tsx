@@ -125,8 +125,9 @@ export const TrustedParentOnly: Story = {
     const page = within(canvasElement);
     await userEvent.click(page.getByRole("button", { name: "Wrong origin" }));
     await userEvent.click(page.getByRole("button", { name: "Wrong sender" }));
-    expect(page.getByText("Original")).toBeVisible();
-    expect(page.queryByText("Wrong origin", { exact: true, selector: "span" })).toBeNull();
-    expect(page.queryByText("Wrong sender", { exact: true, selector: "span" })).toBeNull();
+    const output = within(page.getByRole("region", { name: "Runtime output" }));
+    expect(output.getByText("Original")).toBeVisible();
+    expect(output.queryByText("Wrong origin")).toBeNull();
+    expect(output.queryByText("Wrong sender")).toBeNull();
   },
 };
