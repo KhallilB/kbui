@@ -24,8 +24,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const DEMO_PENDING_MS = 900;
-const TRANSITION_TIMEOUT = { timeout: 2500 };
+const DEMO_PENDING_MS = 2000;
+const TRANSITION_TIMEOUT = { timeout: 3500 };
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
