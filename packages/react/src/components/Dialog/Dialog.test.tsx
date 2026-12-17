@@ -201,6 +201,7 @@ test("marks dialog popup as a floating overlay surface", async () => {
   );
   const dialog = await screen.findByRole("dialog", { name: "Floating check" });
   expect(dialog).toHaveAttribute("data-kb-surface", "floating");
+  expect(dialog).toHaveAttribute("data-kb-overlay-surface");
 
   vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue(
     DOMRect.fromRect({ x: 100, y: 50, width: 400, height: 300 }),

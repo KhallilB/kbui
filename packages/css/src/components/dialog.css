@@ -117,21 +117,6 @@
       backdrop-filter: blur(calc(var(--kb-surface-floating-blur) * var(--kb-surface-depth-motion)));
     }
   }
-
-  @supports (transition-timing-function: linear(0, 1)) {
-    .kb-dialog-popup {
-      --_dialog-easing: var(--kb-motion-easing-spring-snap);
-    }
-
-    .kb-dialog-popup[data-open]:not([data-ending-style]) {
-      --_dialog-easing: var(--kb-motion-easing-spring-engage);
-    }
-
-    .kb-dialog-popup[data-layout="drawer"] {
-      transition-timing-function:
-        var(--kb-motion-easing-standard), var(--kb-motion-easing-spring-snap);
-    }
-  }
 }
 
 .kb-dialog-popup[data-dragging] {
