@@ -60,22 +60,58 @@ describe("resin surface core color resolution", () => {
 });
 
 describe("resin shader optical craft contracts", () => {
-  test("raised shader includes studio key ribbon, encapsulated core, crystal pillars, shoulder, wave shimmer, and light-surface contour", () => {
+  test("raised shader includes studio key ribbon, concentric core radius, crystal pillars, magnetic proximity, hover lift, shoulder, wave shimmer, and light-surface contour", () => {
     const src = fragmentSource("raised");
     expect(src).toContain("smoothTanh");
     expect(src).toContain("keyRibbon");
+    expect(src).toContain("coreRadius");
     expect(src).toContain("coreMask");
     expect(src).toContain("cornerPillar");
+    expect(src).toContain("u_prox");
+    expect(src).toContain("rimEnergy");
+    expect(src).toContain("rimGlowDir");
+    expect(src).toContain("tiltLift");
+    expect(src).toContain("hoverLift");
     expect(src).toContain("r3D");
     expect(src).toContain("shoulderRim");
     expect(src).toContain("waveShimmer");
     expect(src).toContain("isLight");
   });
 
-  test("flush shader includes milled pocket cavity and recessed press occlusion", () => {
+  test("proximity spring advances smoothly and resets when disabled", () => {
+    const el = document.createElement("button");
+    const surface = createSurface(el, { material: "raised" }, vi.fn());
+    expect(surface.proximity(0.75)).toBe(true);
+    expect(surface.proximity(0.75)).toBe(false);
+    surface.step(0.12, true);
+    expect(surface.paint().prox).toBeGreaterThan(0.1);
+    surface.configure({ material: "raised", disabled: true });
+    surface.step(1.0, true);
+    expect(surface.paint().prox).toBe(0);
+  });
+
+  test("hovering off-center tilts the label smoothly and settles flat on leave", () => {
+    const el = document.createElement("button");
+    let lastTransform: string | undefined;
+    const surface = createSurface(el, { material: "raised" }, (t) => {
+      lastTransform = t;
+    });
+    surface.setMode("webgl");
+    surface.pointer([0.9, 0.15], true, false);
+    surface.step(0.15, true);
+    expect(lastTransform).toContain("perspective(600px) rotateX(");
+    expect(lastTransform).toContain("rotateY(");
+
+    surface.pointer([0.5, 0.5], false, false);
+    for (let i = 0; i < 60; i++) surface.step(0.05, true);
+    expect(lastTransform).not.toContain("rotateX(");
+  });
+
+  test("flush shader keeps its milled pocket inside the footprint with recessed press occlusion", () => {
     const src = fragmentSource("flush");
     expect(src).toContain("cavity");
     expect(src).toContain("insetShadow");
+    expect(src).not.toContain("dDesk - 0.8");
   });
 
   test("ghost shader condenses around the pointer with a perimeter meniscus", () => {
