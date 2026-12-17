@@ -65,6 +65,9 @@ float waves(vec2 surface, float zDown) {
     vec4 w = u_waves[i];
     if (w.w > 0.001) {
       vec2 origin = (w.xy - 0.5) * u_size;
+#ifdef RAISED
+      origin.y += u_lift - 1.4;
+#endif
       float r3D = length(surface - origin) + zDown * 2.4;
       float phase = (r3D - w.z * 185.0) * 0.085;
       float fade = exp(-w.z * 2.1 / max(u_persist, 0.4)) * exp(-r3D * 0.004);
@@ -106,10 +109,20 @@ void main() {
   float dDesk = face(p - vec2(0.0, deskY), halfBox);
   vec4 color = vec4(0.0);
 
+#ifdef RAISED
+  float wave = waves(top, 0.0);
+  vec3 waveTint = wave > 0.0 ? mix(u_core, vec3(1.0), 0.65) : u_core * 0.46;
+#endif
+
 #if defined(RAISED) || defined(DOCK)
   float shadow = exp(-max(dDesk,0.0) / (2.5 + u_lift)) * mix(0.25, 0.53, u_dark);
   shadow *= 1.0 - smoothstep(6.0, 10.0, dDesk);
   color = over(color, vec3(0.04, 0.06, 0.10), shadow);
+#ifdef RAISED
+  float outside = min(d, dDesk);
+  float spill = smoothstep(0.0, 1.5, outside) * (1.0 - smoothstep(3.0, 13.0, outside));
+  color = over(color, waveTint, min(abs(wave) * 4.0, 0.48) * spill);
+#endif
   float column = face(p - vec2(0.0, (topY + deskY) * 0.5), halfBox + vec2(0.0, u_lift * 0.5));
   float wall = coverage(column);
   if (wall > 0.0) {
@@ -142,6 +155,9 @@ void main() {
     vec3 blue = studio(ray - vec3(0.045,-0.024,0.0));
     env = mix(env, vec3(red.r, env.g, blue.b), graze * graze * u_dispersion);
     vec3 coat = mix(u_core, env, fresnel);
+#ifdef RAISED
+    coat = mix(coat, waveTint, min(abs(wave) * 2.8, 0.45));
+#endif
 #ifdef FLUSH
     coat = mix(coat, studio(normal), graze * 0.09);
 #endif

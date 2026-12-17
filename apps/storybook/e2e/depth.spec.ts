@@ -142,3 +142,71 @@ test.describe("raised touch release", () => {
     await expect(button).toHaveAttribute("data-activations", "2");
   });
 });
+
+test.describe("raised ripple overflow", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  for (const side of ["left", "right", "top", "bottom"] as const) {
+    test(`spills over the ${side} edge nearest the press`, async ({ page }) => {
+      await page.clock.install();
+      await page.goto(
+        `${origin}/storybook/iframe.html?id=components-button--primary&viewMode=story`,
+      );
+      const button = page.getByRole("button", { name: "Save changes" });
+      await expect(button).toHaveAttribute("data-kb-resin-mode", "webgl");
+      const bounds = await button.boundingBox();
+      if (!bounds) throw new Error("Missing ripple target");
+      const { x, y, width, height } = bounds;
+      const centerX = x + width / 2;
+      const centerY = y + height / 2;
+      const press = (
+        {
+          left: [x + 4, centerY],
+          right: [x + width - 4, centerY],
+          top: [centerX, y + 4],
+          bottom: [centerX, y + height - 4],
+        } as const
+      )[side];
+      const outside = {
+        left: [x - 11, centerY],
+        right: [x + width + 11, centerY],
+        top: [centerX, y - 11],
+        bottom: [centerX, y + height + 11],
+      } as const;
+      const opposite = { left: "right", right: "left", top: "bottom", bottom: "top" } as const;
+      const canvas = page.locator('canvas[data-kb-resin-compositor="base"]');
+      function sampleAlpha(point: readonly [number, number]) {
+        return canvas.evaluate((node: HTMLCanvasElement, [px, py]) => {
+          const context = node.getContext("2d");
+          if (!context) throw new Error("Missing compositor canvas context");
+          const dx = Math.round(px * (node.width / window.innerWidth));
+          const dy = Math.round(py * (node.height / window.innerHeight));
+          const { data } = context.getImageData(dx - 1, dy - 1, 3, 3);
+          let alpha = 0;
+          for (let i = 3; i < data.length; i += 4) alpha = Math.max(alpha, data[i] ?? 0);
+          return alpha;
+        }, point);
+      }
+      expect(await sampleAlpha(outside[side])).toBe(0);
+
+      const pointer = {
+        clientX: press[0],
+        clientY: press[1],
+        pointerType: "mouse",
+        pointerId: 1,
+        isPrimary: true,
+      };
+      await page.clock.pauseAt(new Date(Date.now() + 1000));
+      await button.dispatchEvent("pointerdown", pointer);
+      await button.dispatchEvent("pointerup", pointer);
+      let nearAlpha = 0;
+      let farAlpha = 0;
+      for (let i = 0; i < 6; i++) {
+        await page.clock.runFor(16);
+        nearAlpha = Math.max(nearAlpha, await sampleAlpha(outside[side]));
+        farAlpha = Math.max(farAlpha, await sampleAlpha(outside[opposite[side]]));
+      }
+      expect(nearAlpha - farAlpha).toBeGreaterThan(5);
+    });
+  }
+});
