@@ -2,6 +2,7 @@ import { Popover as Base } from "@base-ui/react/popover";
 import { clsx } from "clsx";
 import type { ComponentProps, ReactNode } from "react";
 import { type ClassNames, kb } from "../../utils/kb";
+import { clearFloatingRim, updateFloatingRim } from "../../utils/motion/floatingRim";
 
 export type PopoverProps = Base.Root.Props;
 export type PopoverTriggerProps = Base.Trigger.Props;
@@ -73,6 +74,8 @@ function PopoverContent({
   classNames,
   className,
   children,
+  onPointerMove,
+  onPointerLeave,
   ...props
 }: PopoverContentProps) {
   const hasTitle = title != null && title !== "";
@@ -86,7 +89,20 @@ function PopoverContent({
         sideOffset={sideOffset}
         className={clsx("kb-popover-positioner", classNames?.positioner)}
       >
-        <Base.Popup {...props} {...kb("popover", {}, className)}>
+        <Base.Popup
+          {...props}
+          data-kb-surface="floating"
+          data-kb-overlay-surface=""
+          onPointerMove={(event) => {
+            updateFloatingRim(event);
+            onPointerMove?.(event);
+          }}
+          onPointerLeave={(event) => {
+            clearFloatingRim(event);
+            onPointerLeave?.(event);
+          }}
+          {...kb("popover", {}, className)}
+        >
           {hasTitle || hasDescription ? (
             <PopoverHeader>
               {hasTitle ? <PopoverTitle>{title}</PopoverTitle> : null}

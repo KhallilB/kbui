@@ -2,6 +2,7 @@ import { Menu as Base } from "@base-ui/react/menu";
 import { Separator } from "@base-ui/react/separator";
 import { clsx } from "clsx";
 import { createContext, useContext, useEffect, useState } from "react";
+import { clearFloatingRim, updateFloatingRim } from "../../utils/motion/floatingRim";
 
 const PointerFocus = createContext(false);
 
@@ -67,12 +68,26 @@ function MenuContent({
   align = "start",
   className,
   container,
+  onPointerMove,
+  onPointerLeave,
   ...props
 }: MenuContentProps) {
   return (
     <Base.Portal container={container}>
       <Base.Positioner side={side} align={align} sideOffset={6}>
-        <Base.Popup {...props} className={clsx("kb-menu", className)} />
+        <Base.Popup
+          {...props}
+          data-kb-surface="floating"
+          onPointerMove={(event) => {
+            updateFloatingRim(event);
+            onPointerMove?.(event);
+          }}
+          onPointerLeave={(event) => {
+            clearFloatingRim(event);
+            onPointerLeave?.(event);
+          }}
+          className={clsx("kb-menu", className)}
+        />
       </Base.Positioner>
     </Base.Portal>
   );

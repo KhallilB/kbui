@@ -62,9 +62,14 @@ export const NestedTheme: Story = {
     await userEvent.hover(within(canvasElement).getByRole("button", { name: "Stop" }));
     const hint = await within(canvasElement).findByText("Stop worker");
     await waitFor(() => expect(hint).toBeVisible());
-    await expect(getComputedStyle(hint).backgroundColor).toBe("rgb(255, 242, 223)");
-    await expect(getComputedStyle(hint).transitionDuration).toBe(
-      matchMedia("(prefers-reduced-motion: reduce)").matches ? "0s" : "0.18s",
-    );
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      await expect(getComputedStyle(hint).backgroundColor).toBe("rgb(255, 242, 223)");
+    } else {
+      await expect(getComputedStyle(hint).backgroundColor).toMatch(
+        /^(rgba\(255, 242, 223, 0\.76\)|color\(srgb 1 0\.9490\d* 0\.8745\d* \/ 0\.76\))$/,
+      );
+    }
+    await expect(getComputedStyle(hint).transitionDuration).toBe(reducedMotion ? "0s" : "0.18s");
   },
 };

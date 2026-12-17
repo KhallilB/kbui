@@ -10,6 +10,7 @@ import {
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 import { type ClassNames, kb } from "../../utils/kb";
+import { clearFloatingRim, updateFloatingRim } from "../../utils/motion/floatingRim";
 
 export type ToastTone = "neutral" | "info" | "success" | "warning" | "danger";
 export type ToastPlacement = "top-start" | "top-end" | "bottom-start" | "bottom-end" | "inline";
@@ -126,10 +127,25 @@ function ToastRoot<Data extends object = Record<string, unknown>>({
   classNames,
   className,
   children,
+  onPointerMove,
+  onPointerLeave,
   ...props
 }: ToastProps<Data>) {
   return (
-    <Base.Root {...props} toast={toast} {...kb("toast", { tone }, className)}>
+    <Base.Root
+      {...props}
+      toast={toast}
+      data-kb-surface="floating"
+      onPointerMove={(event) => {
+        updateFloatingRim(event);
+        onPointerMove?.(event);
+      }}
+      onPointerLeave={(event) => {
+        clearFloatingRim(event);
+        onPointerLeave?.(event);
+      }}
+      {...kb("toast", { tone }, className)}
+    >
       {children === undefined ? (
         <>
           <ToastContent className={classNames?.content}>

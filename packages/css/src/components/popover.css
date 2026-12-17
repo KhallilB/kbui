@@ -4,6 +4,7 @@
   isolation: isolate;
 }
 .kb-popover {
+  position: relative;
   box-sizing: border-box;
   inline-size: var(--kb-popover-width);
   max-inline-size: min(var(--available-width), calc(100vw - var(--kb-space-4)));
@@ -15,6 +16,21 @@
   border: 1px solid var(--kb-popover-border);
   border-radius: var(--kb-popover-radius);
   background: var(--kb-popover-background);
+  background-image:
+    radial-gradient(
+      240px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, var(--kb-popover-color) calc(2% * var(--_kb-rim-active, 0)), transparent)
+        0%,
+      transparent 58%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, white 18%, transparent) 0%,
+      color-mix(in oklab, white 4%, transparent) 18%,
+      transparent 38%,
+      transparent 64%,
+      color-mix(in oklab, var(--kb-popover-color) 3%, transparent) 100%
+    );
   color: var(--kb-popover-color);
   box-shadow: var(--kb-popover-shadow);
   font-size: var(--kb-text-body-size);
@@ -26,6 +42,62 @@
   transition:
     opacity var(--kb-popover-motion-duration) var(--kb-popover-motion-easing),
     transform var(--kb-popover-motion-duration) var(--kb-popover-motion-easing);
+}
+.kb-popover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      150px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, var(--kb-popover-color) calc(22% * var(--_kb-rim-active, 0)), transparent)
+        0%,
+      color-mix(in oklab, white calc(20% * var(--_kb-rim-active, 0)), transparent) 38%,
+      transparent 72%
+    ),
+    linear-gradient(
+      168deg,
+      color-mix(in oklab, white 52%, var(--kb-panel-rim-top)) 0%,
+      color-mix(in oklab, var(--kb-popover-color) 11%, transparent) 32%,
+      color-mix(in oklab, var(--kb-popover-color) 6%, transparent) 60%,
+      color-mix(in oklab, var(--kb-popover-color) 18%, transparent) 100%
+    );
+  -webkit-mask:
+    linear-gradient(currentColor 0 0) content-box,
+    linear-gradient(currentColor 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(currentColor 0 0) content-box,
+    linear-gradient(currentColor 0 0);
+  mask-composite: exclude;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-popover {
+    --_popover-easing: var(--kb-motion-easing-exit);
+    border-block-start-color: color-mix(
+      in srgb,
+      var(--kb-popover-border),
+      var(--kb-material-fill-highlight) calc(35% * var(--kb-surface-depth-motion))
+    );
+    transition-timing-function: var(--kb-motion-easing-standard), var(--_popover-easing);
+  }
+  .kb-popover[data-open]:not([data-ending-style]) {
+    --_popover-easing: var(--kb-motion-easing-enter);
+  }
+  @supports (backdrop-filter: blur(1px)) and
+    (background-color: color-mix(in srgb, white, transparent)) {
+    .kb-popover {
+      background-color: color-mix(
+        in srgb,
+        var(--kb-popover-background) calc(100% - 24% * var(--kb-surface-depth-motion)),
+        transparent
+      );
+      backdrop-filter: blur(calc(var(--kb-surface-floating-blur) * var(--kb-surface-depth-motion)));
+    }
+  }
 }
 .kb-popover:focus-visible {
   outline: 2px solid var(--kb-color-ring);
@@ -58,7 +130,17 @@
   gap: var(--kb-space-2);
   margin-block-start: var(--kb-space-3);
   padding-block-start: var(--kb-space-3);
-  border-block-start: 1px solid var(--kb-popover-border);
+  border-block-start: 1px solid color-mix(in oklab, var(--kb-popover-border) 65%, transparent);
+}
+.kb-popover-footer > .kb-button:focus-visible {
+  outline-color: var(--_popover-action-ring, currentColor);
+  outline-offset: 2px;
+}
+.kb-popover-footer > .kb-button[data-variant="primary"] {
+  --_popover-action-ring: var(--kb-color-action);
+}
+.kb-popover-footer > .kb-button[data-variant="danger"] {
+  --_popover-action-ring: var(--kb-button-danger-bg);
 }
 .kb-popover[data-starting-style],
 .kb-popover[data-ending-style] {
@@ -112,6 +194,10 @@
 @media (forced-colors: active) {
   .kb-popover {
     border-color: CanvasText;
+    background-image: none;
+  }
+  .kb-popover::before {
+    display: none;
   }
   .kb-popover:focus-visible,
   .kb-popover-body:focus-visible {

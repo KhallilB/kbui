@@ -87,10 +87,15 @@ export const NestedTheme: Story = {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Workspace actions" }));
     const menu = await within(canvasElement).findByRole("menu");
     await waitFor(() => expect(menu).toBeVisible());
-    await expect(getComputedStyle(menu).backgroundColor).toBe("rgb(21, 43, 43)");
-    await expect(getComputedStyle(menu).transitionDuration).toBe(
-      matchMedia("(prefers-reduced-motion: reduce)").matches ? "0s" : "0.14s",
-    );
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      await expect(getComputedStyle(menu).backgroundColor).toBe("rgb(21, 43, 43)");
+    } else {
+      await expect(getComputedStyle(menu).backgroundColor).toMatch(
+        /^(rgba\(21, 43, 43, 0\.76\)|color\(srgb 0\.0823\d* 0\.1686\d* 0\.1686\d* \/ 0\.76\))$/,
+      );
+    }
+    await expect(getComputedStyle(menu).transitionDuration).toBe(reducedMotion ? "0s" : "0.14s");
     await userEvent.keyboard("{Escape}");
     await waitFor(() =>
       expect(

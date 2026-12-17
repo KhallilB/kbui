@@ -1,5 +1,6 @@
 /* Anatomy: .kb-menu [data-open] [data-side=top|bottom|left|right] [data-starting-style] [data-ending-style] > .kb-menu-item [data-highlighted] [data-disabled], .kb-menu-separator; [data-kb-menu-trigger][data-pointer-focus] */
 .kb-menu {
+  position: relative;
   min-width: var(--kb-menu-min-width);
   padding: var(--kb-space-1);
   border-radius: var(--kb-popup-radius);
@@ -12,11 +13,73 @@
 
   border: 1px solid var(--kb-popup-border);
 
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--kb-material-raised-top) 25%, transparent),
-    transparent
-  );
+  background-image:
+    radial-gradient(
+      220px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, var(--kb-color-fg) calc(2% * var(--_kb-rim-active, 0)), transparent) 0%,
+      transparent 58%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, white 18%, transparent) 0%,
+      color-mix(in oklab, white 4%, transparent) 18%,
+      transparent 38%,
+      transparent 64%,
+      color-mix(in oklab, var(--kb-color-fg) 3%, transparent) 100%
+    );
+}
+
+.kb-menu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      140px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, var(--kb-color-fg) calc(22% * var(--_kb-rim-active, 0)), transparent) 0%,
+      color-mix(in oklab, white calc(20% * var(--_kb-rim-active, 0)), transparent) 38%,
+      transparent 72%
+    ),
+    linear-gradient(
+      168deg,
+      color-mix(in oklab, white 52%, var(--kb-panel-rim-top)) 0%,
+      color-mix(in oklab, var(--kb-color-fg) 11%, transparent) 32%,
+      color-mix(in oklab, var(--kb-color-fg) 6%, transparent) 60%,
+      color-mix(in oklab, var(--kb-color-fg) 18%, transparent) 100%
+    );
+  -webkit-mask:
+    linear-gradient(currentColor 0 0) content-box,
+    linear-gradient(currentColor 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(currentColor 0 0) content-box,
+    linear-gradient(currentColor 0 0);
+  mask-composite: exclude;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-menu {
+    border-block-start-color: color-mix(
+      in srgb,
+      var(--kb-popup-border),
+      var(--kb-material-fill-highlight) calc(35% * var(--kb-surface-depth-motion))
+    );
+  }
+
+  @supports (backdrop-filter: blur(1px)) and
+    (background-color: color-mix(in srgb, white, transparent)) {
+    .kb-menu {
+      background-color: color-mix(
+        in srgb,
+        var(--kb-popup-background) calc(100% - 24% * var(--kb-surface-depth-motion)),
+        transparent
+      );
+      backdrop-filter: blur(calc(var(--kb-surface-floating-blur) * var(--kb-surface-depth-motion)));
+    }
+  }
 }
 
 .kb-menu[data-starting-style],
@@ -76,6 +139,10 @@
 @media (forced-colors: active) {
   .kb-menu {
     border: 1px solid CanvasText;
+    background-image: none;
+  }
+  .kb-menu::before {
+    display: none;
   }
   .kb-menu-item:focus-visible {
     outline-color: Highlight;
