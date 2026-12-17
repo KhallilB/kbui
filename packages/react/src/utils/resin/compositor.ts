@@ -1,4 +1,4 @@
-import { BLEED, createRenderer } from "./renderer";
+import { BLEED, createRenderer, type ResinClip } from "./renderer";
 import type { ResinMode, Surface } from "./surface";
 
 type Plane = "base" | "overlay";
@@ -16,6 +16,7 @@ interface Registration {
   intersects: boolean;
   host: HTMLElement;
   enabled: boolean;
+  clip?: ResinClip | undefined;
 }
 
 const compositors = new WeakMap<Document, ReturnType<typeof createCompositor>>();
@@ -56,6 +57,41 @@ function makeLayer(host: HTMLElement, plane: Plane): Layer | null {
 function sizeCanvas(canvas: HTMLCanvasElement, width: number, height: number) {
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
+}
+
+function measureClip(
+  view: View,
+  element: HTMLElement,
+  host: HTMLElement,
+  ancestors: Set<HTMLElement>,
+): ResinClip {
+  const clip = { left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight };
+  for (
+    let parent = element.parentElement;
+    parent && parent !== host;
+    parent = parent.parentElement
+  ) {
+    const style = view.getComputedStyle(parent);
+    const clips = /^(auto|clip|hidden|scroll)$/;
+    const clipX = clips.test(style.overflowX || style.overflow);
+    const clipY = clips.test(style.overflowY || style.overflow);
+    if ((!clipX && !clipY) || style.display === "contents") continue;
+    ancestors.add(parent);
+    const bounds = parent.getBoundingClientRect();
+    const scaleX = parent.offsetWidth ? bounds.width / parent.offsetWidth : 1;
+    const scaleY = parent.offsetHeight ? bounds.height / parent.offsetHeight : 1;
+    const left = bounds.left + parent.clientLeft * scaleX;
+    const top = bounds.top + parent.clientTop * scaleY;
+    if (clipX) {
+      clip.left = Math.max(clip.left, left);
+      clip.right = Math.min(clip.right, left + parent.clientWidth * scaleX);
+    }
+    if (clipY) {
+      clip.top = Math.max(clip.top, top);
+      clip.bottom = Math.min(clip.bottom, top + parent.clientHeight * scaleY);
+    }
+  }
+  return clip;
 }
 
 function createCompositor(document: Document, view: View) {
@@ -122,6 +158,9 @@ function createCompositor(document: Document, view: View) {
 
   const resize =
     typeof view.ResizeObserver === "function" ? new view.ResizeObserver(invalidate) : undefined;
+  const clipResize =
+    typeof view.ResizeObserver === "function" ? new view.ResizeObserver(invalidate) : undefined;
+  let clipAncestors = new Set<HTMLElement>();
   const intersections =
     typeof view.IntersectionObserver === "function"
       ? new view.IntersectionObserver(
@@ -156,12 +195,16 @@ function createCompositor(document: Document, view: View) {
 
   function updateLayers() {
     const wanted = new Map<Plane, HTMLElement>();
+    const nextAncestors = new Set<HTMLElement>();
     for (const entry of entries.values()) {
       const element = entry.surface.element;
       const portal = element.closest<HTMLElement>("[data-kb-overlay-surface]");
       entry.plane = portal ? "overlay" : "base";
       entry.host = portal ?? document.body;
       entry.enabled = element.isConnected && entry.surface.measure(view.getComputedStyle(element));
+      entry.clip = entry.enabled
+        ? measureClip(view, element, entry.host, nextAncestors)
+        : undefined;
       const current = wanted.get(entry.plane);
       if (
         entry.enabled &&
@@ -171,6 +214,13 @@ function createCompositor(document: Document, view: View) {
         wanted.set(entry.plane, entry.host);
       }
     }
+    for (const ancestor of clipAncestors) {
+      if (!nextAncestors.has(ancestor)) clipResize?.unobserve(ancestor);
+    }
+    for (const ancestor of nextAncestors) {
+      if (!clipAncestors.has(ancestor)) clipResize?.observe(ancestor);
+    }
+    clipAncestors = nextAncestors;
     for (const [plane, layer] of layers) {
       if (wanted.get(plane) !== layer.host) removeLayer(plane);
     }
@@ -226,7 +276,7 @@ function createCompositor(document: Document, view: View) {
     for (const [plane, layer] of layers) {
       sizeCanvas(layer.canvas, width, height);
       renderer.clear();
-      for (const { surface, plane: target, intersects } of entries.values()) {
+      for (const { surface, plane: target, intersects, clip } of entries.values()) {
         if (plane !== target || surface.mode !== "webgl") continue;
         const { rect } = surface;
         const visible =
@@ -238,7 +288,7 @@ function createCompositor(document: Document, view: View) {
           rect.left - BLEED < view.innerWidth &&
           rect.top - BLEED < view.innerHeight;
         moving = surface.step(seconds, visible) || moving;
-        if (visible) renderer.draw(surface.paint(), width, height, pixelRatio);
+        if (visible) renderer.draw(surface.paint(), width, height, pixelRatio, clip);
       }
       layer.context.clearRect(0, 0, width, height);
       layer.context.drawImage(backing, 0, 0);
@@ -277,6 +327,7 @@ function createCompositor(document: Document, view: View) {
         cancelFrame();
         mutations.disconnect();
         resize?.disconnect();
+        clipResize?.disconnect();
         intersections?.disconnect();
         scheme?.removeEventListener("change", invalidate);
         view.removeEventListener("scroll", invalidate, true);
