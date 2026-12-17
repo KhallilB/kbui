@@ -1,6 +1,7 @@
 /* Anatomy: .kb-toolbar [data-orientation=horizontal|vertical] > .kb-toolbar-group, .kb-toolbar-separator */
 .kb-toolbar {
   display: flex;
+  touch-action: pan-y pinch-zoom;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--kb-space-1);
@@ -15,9 +16,14 @@
 
   border-radius: var(--kb-toolbar-radius);
 
-  background: var(--kb-material-recessed-face);
+  background: var(--kb-surface-recessed-bg);
 
-  box-shadow: var(--kb-material-field-shadow);
+  box-shadow: var(--kb-surface-depth-recessed-shadow, var(--kb-surface-recessed-shadow));
+}
+
+.kb-toolbar[data-kb-surface="flat"] {
+  background: var(--kb-surface-flat-bg);
+  box-shadow: var(--kb-surface-flat-shadow);
 }
 
 .kb-toolbar[data-orientation="vertical"] {
@@ -27,6 +33,7 @@
 
 .kb-toolbar-group {
   display: flex;
+  min-inline-size: 0;
   align-items: center;
   gap: var(--kb-space-1);
 

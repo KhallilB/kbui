@@ -2,13 +2,11 @@
 .kb-filterchip {
   --_filterchip-hover: var(--kb-filterchip-hover-background);
 
-  position: relative;
-  isolation: isolate;
   align-items: stretch;
   max-inline-size: 100%;
-  border: 1px solid var(--kb-filterchip-border);
+  border: 1px solid var(--kb-surface-flush-border);
   border-radius: var(--kb-filterchip-radius);
-  background: var(--kb-filterchip-background);
+  background: var(--kb-surface-flush-bg);
   color: var(--kb-filterchip-foreground);
   font-family: var(--kb-font-sans);
   font-size: var(--kb-text-small-size);
@@ -24,27 +22,12 @@
   display: inline-flex;
 }
 
-.kb-filterchip::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--kb-filterchip-selected-background);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--kb-motion-duration-base) var(--kb-motion-easing-standard);
-}
-
 .kb-filterchip[data-selected] {
   --_filterchip-hover: var(--kb-filterchip-selected-hover-background);
 
+  background-color: var(--kb-filterchip-selected-background);
   border-color: var(--kb-filterchip-selected-border);
   color: var(--kb-filterchip-selected-foreground);
-}
-
-.kb-filterchip[data-selected]::before {
-  opacity: 1;
 }
 
 .kb-filterchip-label {
@@ -60,6 +43,7 @@
 .kb-filterchip-select,
 .kb-filterchip-remove {
   display: inline-flex;
+  touch-action: pan-y pinch-zoom;
   align-items: center;
   justify-content: center;
   min-block-size: var(--kb-filterchip-height);
@@ -73,10 +57,32 @@
 }
 
 .kb-filterchip-select {
+  --_kb-resin-core: var(--kb-surface-flush-bg);
+  translate: none;
+  box-shadow: var(--kb-surface-depth-flush-shadow, var(--kb-surface-flush-shadow));
   gap: var(--kb-space-1);
   min-inline-size: var(--kb-filterchip-height);
   padding: calc(var(--kb-space-1) / 2) var(--kb-filterchip-label-padding);
   text-align: start;
+}
+
+@media (forced-colors: none) {
+  .kb-filterchip:has(> .kb-filterchip-select:only-child) {
+    background: transparent;
+    border-color: transparent;
+  }
+}
+
+.kb-filterchip > .kb-filterchip-select {
+  background-color: var(--_kb-resin-core);
+  border: 1px solid var(--kb-surface-flush-border);
+}
+
+.kb-filterchip[data-selected] > .kb-filterchip-select {
+  --_kb-resin-core: var(--kb-filterchip-selected-background);
+  box-shadow: var(--kb-surface-depth-raised-shadow, var(--kb-surface-raised-shadow));
+  background-color: var(--_kb-resin-core);
+  border-color: var(--kb-filterchip-selected-border);
 }
 
 .kb-filterchip-remove {
@@ -105,18 +111,48 @@
   color: var(--kb-color-accent-ink);
   transition:
     opacity var(--kb-motion-duration-fast) var(--kb-motion-easing-standard),
-    transform var(--kb-motion-duration-base) var(--kb-motion-easing-standard);
+    scale var(--kb-motion-duration-base) var(--kb-motion-easing-standard),
+    var(--_filterchip-cap-transition, translate);
 }
 
 .kb-filterchip:not([data-selected]) .kb-filterchip-indicator {
   visibility: hidden;
   opacity: 0;
-  transform: scale(0.75);
+  scale: 0.75;
 }
 
 .kb-filterchip:not([data-disabled])
   :is(.kb-filterchip-select, .kb-filterchip-remove):hover:not(:disabled) {
   background-color: var(--_filterchip-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-filterchip-select[data-kb-resin-mode="css"]:not(:disabled, [aria-disabled="true"]) {
+    --_filterchip-cap-transition: translate
+      calc(
+        var(--kb-surface-transition-duration, var(--kb-motion-duration-spring-exhale)) *
+        var(--kb-surface-depth-motion)
+      )
+      var(--kb-surface-transition-easing, var(--kb-motion-easing-exit));
+  }
+
+  .kb-filterchip-select[data-kb-resin-mode="css"]:not(:disabled, [aria-disabled="true"])
+    > :is(.kb-filterchip-label, .kb-filterchip-indicator) {
+    translate: 0 calc(-1 * var(--kb-surface-lift) * var(--kb-depth-lift-scale));
+  }
+
+  .kb-filterchip-select[data-kb-resin-mode="css"]:not(:disabled, [aria-disabled="true"])
+    > .kb-filterchip-label {
+    transition: var(--_filterchip-cap-transition);
+  }
+}
+
+.kb-filterchip:not([data-disabled])
+  > .kb-filterchip-select[data-kb-resin-mode="webgl"]:not(:disabled) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  transition: none;
 }
 
 .kb-filterchip-select:focus-visible,
@@ -149,7 +185,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .kb-filterchip,
-  .kb-filterchip::before,
   .kb-filterchip-select,
   .kb-filterchip-remove,
   .kb-filterchip-indicator {
@@ -168,8 +203,9 @@
     border-color: Highlight;
   }
 
-  .kb-filterchip::before {
-    display: none;
+  .kb-filterchip > .kb-filterchip-select,
+  .kb-filterchip[data-selected] > .kb-filterchip-select {
+    border-color: transparent;
   }
 
   .kb-filterchip-indicator {

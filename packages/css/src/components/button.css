@@ -1,4 +1,4 @@
-/* Anatomy: .kb-button [data-variant=primary|secondary|ghost|danger] [data-size=sm|md|lg|icon] [data-disabled] [data-loading] > .kb-button-spinner */
+/* Anatomy: .kb-button [data-variant=primary|secondary|ghost|danger] [data-size=sm|md|lg|icon] [data-disabled] [data-loading] > .kb-button-label, .kb-button-spinner */
 @keyframes kb-button-spinner-enter {
   from {
     opacity: 0;
@@ -20,6 +20,7 @@
   line-height: 1;
   cursor: pointer;
   touch-action: pan-y pinch-zoom;
+  translate: none;
   text-decoration: none;
   letter-spacing: -0.01em;
 }
@@ -50,7 +51,8 @@
   padding: 0;
 }
 
-.kb-button[data-size="icon"] > svg {
+.kb-button[data-size="icon"] > svg,
+.kb-button[data-size="icon"] > .kb-button-label > svg {
   width: var(--kb-button-icon-size);
   height: var(--kb-button-icon-size);
 }
@@ -61,94 +63,120 @@
   font-size: var(--kb-control-text-lg);
 }
 
+.kb-button-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 0;
+  gap: inherit;
+}
+
 .kb-button[data-variant="primary"] {
-  background: var(--kb-color-action);
+  --_kb-resin-core: var(--kb-color-action);
+  --_button-hover: var(--kb-color-action-hover);
   color: var(--kb-color-action-fg);
 }
 
-.kb-button[data-variant="primary"]:hover:not([data-disabled]) {
-  background-color: var(--kb-color-action-hover);
-}
-
-.kb-button[data-variant="secondary"] {
-  background: var(--kb-material-raised-face);
-  border-color: var(--kb-material-raised-border);
-  color: var(--kb-color-fg);
-
-  box-shadow: var(--kb-material-raised-shadow);
-}
-
-.kb-button[data-variant="secondary"]:hover:not([data-disabled]) {
-  border-color: var(--kb-color-muted);
-}
-
-.kb-button[data-variant="ghost"] {
-  background: transparent;
-  color: var(--kb-color-muted);
-}
-
-.kb-button[data-variant="ghost"]:hover:not([data-disabled]) {
-  background: var(--kb-color-surface);
-}
-
 .kb-button[data-variant="danger"] {
-  background: var(--kb-color-danger);
+  --_kb-resin-core: var(--kb-color-danger);
+  --_button-hover: var(--kb-color-danger-hover);
   color: var(--kb-color-danger-fg);
-
-  border-color: color-mix(in srgb, var(--kb-color-danger) 85%, var(--kb-color-fg));
-}
-
-.kb-button[data-variant="danger"]:hover:not([data-disabled]) {
-  background-color: var(--kb-color-danger-hover);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kb-button {
-    transition: none;
-  }
 }
 
 .kb-button:is([data-variant="primary"], [data-variant="danger"]) {
+  background-color: var(--_kb-resin-core);
   background-image: linear-gradient(180deg, var(--kb-material-action-sheen), transparent);
-  border-color: color-mix(in srgb, var(--kb-color-action) 85%, var(--kb-color-fg));
-  box-shadow: var(--kb-material-accent-shadow);
+  border-color: color-mix(in srgb, var(--_kb-resin-core) 85%, var(--kb-color-fg));
+  box-shadow: var(--kb-surface-depth-raised-shadow, var(--kb-surface-raised-shadow));
 }
 
-.kb-button[data-variant="danger"] {
-  border-color: color-mix(in srgb, var(--kb-color-danger) 85%, var(--kb-color-fg));
+.kb-button[data-variant="secondary"] {
+  --_kb-resin-core: var(--kb-surface-flush-bg);
+  background-color: var(--_kb-resin-core);
+  border-color: var(--kb-surface-flush-border);
+  color: var(--kb-surface-flush-fg);
+  box-shadow: var(--kb-surface-depth-flush-shadow, var(--kb-surface-flush-shadow));
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .kb-button[data-variant="secondary"]:hover:not([data-disabled]) {
-    border-color: var(--kb-material-control-border);
+.kb-button[data-variant="ghost"] {
+  background-color: transparent;
+  color: var(--kb-color-muted);
+}
+
+@media (hover: hover) {
+  .kb-button:is([data-variant="primary"], [data-variant="danger"]):hover:not(
+    :disabled,
+    [data-disabled]
+  ) {
+    background-color: var(--_button-hover);
   }
-}
 
-@media (hover: hover) and (pointer: fine) {
-  .kb-button[data-variant="ghost"]:not([aria-pressed="true"]):hover:not([data-disabled]) {
-    background: color-mix(in srgb, var(--kb-color-accent) 7%, var(--kb-color-bg));
+  .kb-button[data-variant="ghost"]:hover:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+    background-color: var(--kb-surface-ghost-bg-hover);
+    border-color: var(--kb-surface-ghost-border-hover);
     color: var(--kb-color-fg);
   }
 }
 
-.kb-button:not([data-variant="ghost"]):active:not([data-disabled]) {
-  box-shadow: var(--kb-material-pressed-shadow);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .kb-button {
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-button:where(:not([data-variant="ghost"], :disabled, [data-disabled])) {
+    --_button-transition: calc(var(--kb-button-motion-duration) * var(--kb-surface-depth-motion))
+      var(--kb-button-motion-easing);
     transition:
-      background-color var(--kb-button-motion-duration) var(--kb-button-motion-easing),
-      border-color var(--kb-button-motion-duration) var(--kb-button-motion-easing),
-      box-shadow var(--kb-button-motion-duration) var(--kb-button-motion-easing),
-      color var(--kb-button-motion-duration) var(--kb-button-motion-easing);
+      background-color var(--_button-transition),
+      border-color var(--_button-transition),
+      box-shadow var(--_button-transition),
+      color var(--_button-transition);
+  }
+
+  .kb-button[data-kb-resin-mode="css"]:is(
+      [data-kb-surface="raised"],
+      [data-kb-surface="flush"]
+    ):not(:disabled, [data-disabled])
+    > .kb-button-label {
+    translate: 0 calc(-1 * var(--kb-surface-lift) * var(--kb-depth-lift-scale));
+    transition: translate
+      calc(
+        var(--kb-surface-transition-duration, var(--kb-motion-duration-spring-exhale)) *
+        var(--kb-surface-depth-motion)
+      )
+      var(--kb-surface-transition-easing, var(--kb-motion-easing-exit));
+  }
+
+  .kb-button[data-variant="ghost"] {
+    transition:
+      background-color
+      calc(var(--kb-motion-duration-spring-exhale) * var(--kb-surface-depth-motion))
+      var(--kb-motion-easing-exit),
+      border-color calc(var(--kb-motion-duration-spring-exhale) * var(--kb-surface-depth-motion))
+      var(--kb-motion-easing-exit);
+  }
+
+  .kb-button[data-variant="ghost"]:hover {
+    transition-duration: calc(
+      var(--kb-motion-duration-spring-engage) *
+      var(--kb-surface-depth-motion)
+    );
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .kb-button:active:not([data-disabled]) {
-    transform: translateY(var(--kb-button-press-offset));
-  }
+.kb-button[data-kb-resin-mode="webgl"][data-variant]:not([data-disabled], :disabled):where(
+  [data-kb-surface]
+) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  translate: none;
+  transition: none;
+}
+
+.kb-button[data-kb-resin-mode="webgl"]:is([data-variant="primary"], [data-variant="danger"]):not(
+  [data-disabled],
+  :disabled
+) {
+  /* Keep the text’s color pair available while the compositor paints the face. */
+  background-color: var(--_kb-resin-core);
+  background-clip: text;
 }
 
 @media (pointer: coarse), (max-width: 580px) {
@@ -196,12 +224,13 @@
   }
   /* Matches variant and hover specificity so system colors win. */
   .kb-button[data-variant],
-  .kb-button[data-variant]:hover:not([data-disabled]),
-  .kb-button[data-variant="ghost"]:not([aria-pressed="true"]):hover:not([data-disabled]) {
+  .kb-button[data-variant]:hover:not(:disabled, [data-disabled], [aria-disabled="true"]) {
     background: ButtonFace;
     background-image: none;
     color: ButtonText;
     border-color: ButtonText;
+    box-shadow: none;
+    transition: none;
   }
   .kb-button:focus-visible,
   .kb-button[data-variant]:focus-visible {

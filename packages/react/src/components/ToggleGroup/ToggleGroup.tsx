@@ -82,7 +82,7 @@ export function ToggleGroup<Value extends string = string>({
             }
       }
       render={<div ref={root} />}
-      {...kb("togglegroup", { orientation }, className)}
+      {...kb("togglegroup", { orientation, "kb-surface": "recessed" }, className)}
     />
   );
 

@@ -27,19 +27,33 @@ function makeLayer(host: HTMLElement, plane: Plane): Layer | null {
   canvas.setAttribute("aria-hidden", "true");
   canvas.setAttribute("data-kb-resin-compositor", plane);
   Object.assign(canvas.style, {
-    position: "fixed",
+    position: plane === "base" ? "fixed" : "absolute",
     inset: "0",
     width: "100%",
     height: "100%",
     pointerEvents: "none",
     zIndex: plane === "base" ? "0" : "-1",
-    transformOrigin: "top left",
   });
   const context = canvas.getContext("2d");
   if (!context) return null;
-  const isolation = host.style.getPropertyValue("isolation");
-  const priority = host.style.getPropertyPriority("isolation");
-  if (plane === "overlay") host.style.setProperty("isolation", "isolate");
+  const restore: (() => void)[] = [];
+  if (plane === "overlay") {
+    const position = document.defaultView?.getComputedStyle(host).position;
+    if (!position || position === "static") setHostStyle("position", "relative");
+    setHostStyle("isolation", "isolate");
+  }
+
+  function setHostStyle(property: string, value: string) {
+    const previous = host.style.getPropertyValue(property);
+    const priority = host.style.getPropertyPriority(property);
+    host.style.setProperty(property, value);
+    restore.push(() => {
+      if (host.style.getPropertyValue(property) === value) {
+        host.style.setProperty(property, previous, priority);
+      }
+    });
+  }
+
   host.prepend(canvas);
   return {
     canvas,
@@ -47,9 +61,7 @@ function makeLayer(host: HTMLElement, plane: Plane): Layer | null {
     host,
     remove() {
       canvas.remove();
-      if (plane === "overlay" && host.style.isolation === "isolate") {
-        host.style.setProperty("isolation", isolation, priority);
-      }
+      for (const reset of restore) reset();
     },
   };
 }
@@ -57,6 +69,41 @@ function makeLayer(host: HTMLElement, plane: Plane): Layer | null {
 function sizeCanvas(canvas: HTMLCanvasElement, width: number, height: number) {
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
+}
+
+function canPaintSurface(view: View, element: HTMLElement, host: HTMLElement, plane: Plane) {
+  for (
+    let parent = element.parentElement;
+    parent && parent !== host;
+    parent = parent.parentElement
+  ) {
+    const style = view.getComputedStyle(parent);
+    if (style.display === "contents") continue;
+
+    const positioned = Boolean(style.position && style.position !== "static");
+    const painted = [style.backgroundImage, style.backgroundColor].some(
+      (value) =>
+        value && value !== "none" && value !== "transparent" && value !== "rgba(0, 0, 0, 0)",
+    );
+    const layerEffect = [
+      style.transform,
+      style.perspective,
+      style.filter,
+      style.backdropFilter,
+    ].some((value) => value && value !== "none");
+    if (
+      ((positioned || plane === "overlay") && painted) ||
+      (style.zIndex && style.zIndex !== "auto") ||
+      style.position === "fixed" ||
+      style.position === "sticky" ||
+      style.isolation === "isolate" ||
+      Number(style.opacity || 1) < 1 ||
+      layerEffect
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function measureClip(
@@ -190,10 +237,43 @@ function createCompositor(document: Document, view: View) {
     attributes: true,
     childList: true,
     subtree: true,
-    attributeFilter: ["data-kb-depth", "data-kb-overlay-surface", "data-theme", "class", "style"],
+    attributeFilter: [
+      "data-kb-depth",
+      "data-kb-overlay-surface",
+      "data-theme",
+      "data-popup-open",
+      "class",
+      "style",
+    ],
   });
   const scheme = view.matchMedia?.("(prefers-color-scheme: dark)");
   scheme?.addEventListener("change", invalidate);
+  const forcedColors = view.matchMedia?.("(forced-colors: active)");
+  forcedColors?.addEventListener("change", invalidate);
+  const PROXIMITY_RANGE = 52;
+  function updateProximity(event: PointerEvent) {
+    if (event.pointerType === "touch") return;
+    let changed = false;
+    for (const entry of entries.values()) {
+      if (entry.surface.mode !== "webgl" || !entry.intersects) continue;
+      const { left, right, top, bottom } = entry.surface.rect;
+      const dx = Math.max(left - event.clientX, 0, event.clientX - right);
+      const dy = Math.max(top - event.clientY, 0, event.clientY - bottom);
+      const dist = Math.hypot(dx, dy);
+      const strength = dist < PROXIMITY_RANGE ? (1 - dist / PROXIMITY_RANGE) ** 2 : 0;
+      if (entry.surface.proximity(strength)) changed = true;
+    }
+    if (changed) wake();
+  }
+  function clearProximity() {
+    let changed = false;
+    for (const entry of entries.values()) {
+      if (entry.surface.proximity(0)) changed = true;
+    }
+    if (changed) wake();
+  }
+  view.addEventListener("pointermove", updateProximity, { passive: true });
+  document.documentElement.addEventListener("pointerleave", clearProximity, { passive: true });
   view.addEventListener("scroll", invalidate, { capture: true, passive: true });
   view.addEventListener("resize", invalidate, { passive: true });
   document.addEventListener("transitionend", invalidate, true);
@@ -206,7 +286,10 @@ function createCompositor(document: Document, view: View) {
       const portal = element.closest<HTMLElement>("[data-kb-overlay-surface]");
       entry.plane = portal ? "overlay" : "base";
       entry.host = portal ?? document.body;
-      entry.enabled = element.isConnected && entry.surface.measure(view.getComputedStyle(element));
+      entry.enabled =
+        element.isConnected &&
+        canPaintSurface(view, element, entry.host, entry.plane) &&
+        entry.surface.measure(view.getComputedStyle(element));
       entry.clip = entry.enabled
         ? measureClip(view, element, entry.host, nextAncestors)
         : undefined;
@@ -237,27 +320,11 @@ function createCompositor(document: Document, view: View) {
         else unavailablePlanes.add(host);
       }
     }
-    const overlay = layers.get("overlay");
-    if (overlay) alignOverlay(overlay.canvas);
     for (const entry of entries.values()) {
       const mode = entry.enabled && layers.get(entry.plane)?.host === entry.host ? "webgl" : "css";
       if (setMode(entry, mode) && mode === "webgl") {
         entry.surface.measure(view.getComputedStyle(entry.surface.element));
       }
-    }
-  }
-
-  function alignOverlay(canvas: HTMLCanvasElement) {
-    // A translated or scaled popup can become the canvas's fixed containing block.
-    canvas.style.transform = "none";
-    canvas.style.width = `${view.innerWidth}px`;
-    canvas.style.height = `${view.innerHeight}px`;
-    const bounds = canvas.getBoundingClientRect();
-    if (!bounds.width || !bounds.height) return;
-    const scaleX = view.innerWidth / bounds.width;
-    const scaleY = view.innerHeight / bounds.height;
-    if (bounds.left || bounds.top || scaleX !== 1 || scaleY !== 1) {
-      canvas.style.transform = `translate(${-bounds.left * scaleX}px, ${-bounds.top * scaleY}px) scale(${scaleX}, ${scaleY})`;
     }
   }
 
@@ -279,7 +346,10 @@ function createCompositor(document: Document, view: View) {
     sizeCanvas(backing, width, height);
     let moving = false;
     for (const [plane, layer] of layers) {
-      sizeCanvas(layer.canvas, width, height);
+      const bounds = plane === "overlay" ? layer.canvas.getBoundingClientRect() : undefined;
+      const layerWidth = bounds ? Math.max(1, Math.round(bounds.width * pixelRatio)) : width;
+      const layerHeight = bounds ? Math.max(1, Math.round(bounds.height * pixelRatio)) : height;
+      sizeCanvas(layer.canvas, layerWidth, layerHeight);
       renderer.clear();
       for (const { surface, plane: target, intersects, clip } of entries.values()) {
         if (plane !== target || surface.mode !== "webgl") continue;
@@ -295,8 +365,12 @@ function createCompositor(document: Document, view: View) {
         moving = surface.step(seconds, visible) || moving;
         if (visible) renderer.draw(surface.paint(), width, height, pixelRatio, clip);
       }
-      layer.context.clearRect(0, 0, width, height);
-      layer.context.drawImage(backing, 0, 0);
+      layer.context.clearRect(0, 0, layerWidth, layerHeight);
+      layer.context.drawImage(
+        backing,
+        bounds ? -bounds.left * pixelRatio : 0,
+        bounds ? -bounds.top * pixelRatio : 0,
+      );
     }
     if (moving) wake();
     else last = undefined;
@@ -335,6 +409,9 @@ function createCompositor(document: Document, view: View) {
         clipResize?.disconnect();
         intersections?.disconnect();
         scheme?.removeEventListener("change", invalidate);
+        forcedColors?.removeEventListener("change", invalidate);
+        view.removeEventListener("pointermove", updateProximity);
+        document.documentElement.removeEventListener("pointerleave", clearProximity);
         view.removeEventListener("scroll", invalidate, true);
         view.removeEventListener("resize", invalidate);
         document.removeEventListener("transitionend", invalidate, true);

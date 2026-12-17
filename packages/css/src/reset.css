@@ -270,7 +270,7 @@ body {
 
   @media (hover: hover) {
     :where(
-        button[data-kb-surface="flush"]:hover:not(
+        button[data-kb-surface="flush"]:is(:hover, [data-popup-open]):not(
           :disabled,
           [data-disabled],
           [aria-disabled="true"]
@@ -280,7 +280,7 @@ body {
     }
 
     :where(
-        button[data-kb-surface="raised"]:hover:not(
+        button[data-kb-surface="raised"]:is(:hover, [data-popup-open]):not(
           :disabled,
           [data-disabled],
           [aria-disabled="true"]
@@ -302,7 +302,7 @@ body {
     --kb-surface-lift: var(--kb-surface-raised-lift-press);
   }
 
-  :where(button[data-kb-surface]:hover) {
+  :where(button[data-kb-surface]:is(:hover, [data-popup-open])) {
     --kb-surface-transition-duration: var(--kb-motion-duration-spring-engage);
     --kb-surface-transition-easing: var(--kb-motion-easing-enter);
   }
@@ -317,7 +317,7 @@ body {
       --kb-surface-transition-easing: var(--kb-motion-easing-spring-exhale);
     }
 
-    :where(button[data-kb-surface]:hover) {
+    :where(button[data-kb-surface]:is(:hover, [data-popup-open])) {
       --kb-surface-transition-easing: var(--kb-motion-easing-spring-engage);
     }
 
@@ -344,6 +344,7 @@ body {
   [data-kb-surface="flush"],
   [data-kb-surface="ghost"]
 ) {
+  position: relative;
   background-color: transparent;
   border-color: transparent;
   box-shadow: none;

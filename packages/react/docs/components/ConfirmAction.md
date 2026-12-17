@@ -4,6 +4,8 @@
 
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-confirmaction--docs)
 
+The default danger trigger uses raised resin. Pass `render={<Button variant="secondary" />}` for a flush trigger. The trigger engages as the confirmation opens, and the dialog springs into view.
+
 ## Usage
 
 ```tsx

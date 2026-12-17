@@ -4,6 +4,8 @@ Show a filter the user can select, remove, or both. Keep its label short and sta
 
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-filterchip--docs)
 
+An unapplied filter sits flush. An applied filter rises and shows its check. The focus outline tracks the keyboard target independently of selection.
+
 ## Usage
 
 Pass `selected` and `onSelectedChange` to show a toggle button. Pass `onRemove` to show a remove button. The application owns which filters are selected or rendered. If removing a chip clears the focused control, move focus to a useful remaining control, such as the next filter or the control that adds filters.

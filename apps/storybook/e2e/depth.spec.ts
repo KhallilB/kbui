@@ -1,11 +1,11 @@
-import { test } from "playwright/test";
+import { expect, test } from "playwright/test";
 import { siteURL as origin } from "./urls.ts";
 
 const cases = [
   ["components-badge--default", ".kb-badge", "inlay"],
-  ["components-button--secondary", ".kb-button", "raised"],
-  ["components-button--primary", ".kb-button", "filled"],
-  ["components-button--danger", ".kb-button", "filled"],
+  ["components-button--secondary", ".kb-button", "flush"],
+  ["components-button--primary", ".kb-button", "raised"],
+  ["components-button--danger", ".kb-button", "raised"],
   ["components-button--disabled", ".kb-button", "disabled"],
   ["components-callout--default", ".kb-callout", "inlay"],
   ["components-card--default", ".kb-card", "surface"],
@@ -18,7 +18,7 @@ const cases = [
   ["components-scrollarea--default", ".kb-scrollarea", "recessed"],
   ["components-stat--default", ".kb-stat", "flat"],
   ["components-status--chip", '.kb-status[data-appearance="chip"]', "inlay"],
-  ["components-toolbar--default", ".kb-toolbar", "recessed"],
+  ["components-toolbar--default", ".kb-toolbar", "tray"],
   ["components-tooltip--on-hover", ".kb-tooltip", "surface"],
 ] as const;
 test.use({ viewport: { width: 640, height: 800 }, reducedMotion: "reduce" });
@@ -50,32 +50,191 @@ for (const theme of ["light", "dark"]) {
       const fail = (message: string) => {
         throw new Error(`${id} ${theme}: ${message}`);
       };
-      if (role === "flat" || role === "disabled") {
+      if (role === "raised" || role === "flush" || role === "tray") {
+        await expect(element).toHaveAttribute(
+          "data-kb-surface",
+          role === "tray" ? "recessed" : role,
+        );
+        if (role !== "tray") await expect(element).toHaveAttribute("data-kb-resin-mode", "css");
+        if (style.color === "rgba(0, 0, 0, 0)") fail("static surface lost its fill");
+        if (role === "raised" && style.face === "none")
+          fail("raised action lost its face gradient");
+      } else if (role === "flat" || role === "disabled") {
         if (style.shadow !== "none" || style.face !== "none")
           fail("intentionally flat state acquired depth");
       } else {
         if (style.shadow === "none" || !style.shadow.includes("inset"))
           fail("missing material edge light or inset shading");
-        if ((role === "raised" || role === "recessed") && style.face === "none")
-          fail("missing face gradient");
+        if (role === "recessed" && style.face === "none") fail("missing face gradient");
         if (role === "surface" && theme === "dark" && style.color === style.canvas)
           fail("elevated plane merges with dark canvas");
-      }
-      if (role === "filled" || role === "raised") {
-        await element.hover();
-        if ((await element.evaluate((node) => getComputedStyle(node).backgroundImage)) === "none")
-          fail("hover removes face gradient");
-        const resting = await element.evaluate((node) => getComputedStyle(node).boxShadow);
-        await page.mouse.down();
-        const pressed = await element.evaluate((node) => getComputedStyle(node).boxShadow);
-        await page.mouse.up();
-        const layers = pressed.replace(/rgba?\([^)]*\)/g, "color").split(",");
-        if (pressed === resting || layers.some((layer) => !layer.includes("inset"))) {
-          fail("pressed action retained raised outer shadow");
-        }
       }
       checked++;
     }
     console.log(`Depth contracts verified: ${checked} ${theme} cases.`);
   });
 }
+
+test.describe("confirmation overlay", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("keeps the title and focused actions in view when it opens", async ({ page }) => {
+    await page.goto(
+      `${origin}/storybook/iframe.html?id=components-confirmaction--default&viewMode=story`,
+    );
+    const trigger = page.getByRole("button", { name: "Delete project" });
+    await trigger.click();
+    const dialog = page.getByRole("dialog", { name: "Delete project?" });
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await expect(dialog.getByRole("heading")).toBeInViewport();
+    await expect(dialog.getByRole("heading")).toHaveText("Delete project?");
+    await expect
+      .poll(() =>
+        dialog.evaluate((node) => ({
+          scrollX: node.scrollWidth - node.clientWidth,
+          scrollY: node.scrollHeight - node.clientHeight,
+          scrollTop: node.scrollTop,
+        })),
+      )
+      .toEqual({ scrollX: 0, scrollY: 0, scrollTop: 0 });
+  });
+});
+
+test.describe("raised touch release", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 740 } });
+
+  test("activates once after returning and cancels release outside", async ({ page, context }) => {
+    await page.goto(`${origin}/storybook/iframe.html?id=components-button--primary&viewMode=story`);
+    const button = page.getByRole("button", { name: "Save changes" });
+    await expect(button).toBeVisible();
+    await button.evaluate((node) => {
+      node.dataset.activations = "0";
+      node.addEventListener("click", () => {
+        node.dataset.activations = String(Number(node.dataset.activations) + 1);
+      });
+    });
+    const bounds = await button.boundingBox();
+    if (!bounds) throw new Error("Missing touch target");
+    const inside = {
+      x: Math.round(bounds.x + bounds.width - 3),
+      y: Math.round(bounds.y + bounds.height / 2),
+    };
+    const outside = { ...inside, x: inside.x + 27 };
+    const cdp = await context.newCDPSession(page);
+    const start = () =>
+      cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [inside] });
+    const move = (point: typeof inside) =>
+      cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
+    const end = () => cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+
+    await start();
+    await move(outside);
+    await end();
+    await expect(button).toHaveAttribute("data-activations", "0");
+
+    await start();
+    await move(outside);
+    await move(inside);
+    await end();
+    await expect(button).toHaveAttribute("data-activations", "1");
+
+    await page.touchscreen.tap(inside.x, inside.y);
+    await expect(button).toHaveAttribute("data-activations", "2");
+  });
+});
+
+test.describe("accented trigger cap", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  const accents = [
+    ["components-togglebutton--controlled", "Pin activity", "togglebutton"],
+    ["components-filterchip--selected", "Assigned to me", "filterchip"],
+  ] as const;
+
+  for (const theme of ["light", "dark"]) {
+    for (const [story, name, component] of accents) {
+      test(`${component} keeps its ${theme} fill and moves its cap together`, async ({ page }) => {
+        await page.addInitScript(() => {
+          const context = WebGLRenderingContext.prototype;
+          const getUniformLocation = context.getUniformLocation;
+          const uniform3fv = context.uniform3fv;
+          const coreLocations = new WeakSet<WebGLUniformLocation>();
+          Object.defineProperty(window, "resinCore", { value: [] });
+          context.getUniformLocation = function (program, name) {
+            const location = getUniformLocation.call(this, program, name);
+            if (location && name === "u_core") coreLocations.add(location);
+            return location;
+          };
+          context.uniform3fv = function (location, values) {
+            if (location && coreLocations.has(location)) {
+              const core = (window as Window & { resinCore?: number[] }).resinCore;
+              core?.splice(
+                0,
+                core.length,
+                ...Array.from(values, (value) => Math.round(value * 255)),
+              );
+            }
+            uniform3fv.call(this, location, values);
+          };
+        });
+        await page.goto(
+          `${origin}/storybook/iframe.html?id=${story}&viewMode=story&globals=previewTheme:${theme}`,
+        );
+        const button = page.getByRole("button", { name, pressed: true, exact: true });
+        const label = button.locator(`.kb-${component}-label`);
+        const indicator = button.locator(`.kb-${component}-indicator`);
+        await expect(button).toHaveAttribute("data-kb-resin-mode", "webgl");
+        await expect
+          .poll(() => label.evaluate((node) => getComputedStyle(node).transform))
+          .not.toBe("none");
+        const capTransform = await label.evaluate((node) => getComputedStyle(node).transform);
+        await expect(indicator).toHaveCSS("transform", capTransform);
+        const renderedCore = await page.evaluate(
+          () => (window as Window & { resinCore?: number[] }).resinCore ?? [],
+        );
+
+        await page.locator(".component-preview-content").evaluate((node: HTMLElement) => {
+          node.style.isolation = "isolate";
+        });
+        await expect(button).toHaveAttribute("data-kb-resin-mode", "css");
+        expect(renderedCore).toHaveLength(3);
+        await expect
+          .poll(() =>
+            button.evaluate((node) => {
+              const canvas = document.createElement("canvas");
+              canvas.width = 1;
+              canvas.height = 1;
+              const pixel = canvas.getContext("2d", { willReadFrequently: true });
+              if (!pixel) throw new Error("Missing CSS color probe");
+              pixel.fillStyle = getComputedStyle(node).backgroundColor;
+              pixel.fillRect(0, 0, 1, 1);
+              return Array.from(pixel.getImageData(0, 0, 1, 1).data);
+            }),
+          )
+          .toEqual([...renderedCore, 255]);
+
+        const restingLift = await label.evaluate((node) => getComputedStyle(node).translate);
+        expect(restingLift).not.toBe("none");
+        const restingHitBox = await button.boundingBox();
+        await button.hover();
+        await expect
+          .poll(() => label.evaluate((node) => getComputedStyle(node).translate))
+          .not.toBe(restingLift);
+        await expect.poll(() => button.boundingBox()).toEqual(restingHitBox);
+        await expect
+          .poll(() =>
+            button.evaluate((node, component) => {
+              const label = node.querySelector(`.kb-${component}-label`);
+              const indicator = node.querySelector(`.kb-${component}-indicator`);
+              return (
+                label &&
+                indicator &&
+                getComputedStyle(label).translate === getComputedStyle(indicator).translate
+              );
+            }, component),
+          )
+          .toBe(true);
+      });
+    }
+  }
+});

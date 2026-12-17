@@ -75,6 +75,8 @@ export const Default: Story = {
   },
 };
 
+export const Selected: Story = { args: { label: assignmentLabel, selected: true } };
+
 export const Removable: Story = {
   render: () => <AppliedFilter label={regionLabel} />,
   play: async ({ canvasElement }) => {

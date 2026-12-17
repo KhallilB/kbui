@@ -4,6 +4,8 @@ Group related actions, such as editing or filtering controls. Give the row an ac
 
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-toolbar--docs)
 
+The default appearance is a recessed tray. Set `appearance="flat"` to use a flat strip. Groups and actions use the same 4 px gap.
+
 ## Usage
 
 ```tsx
@@ -27,7 +29,7 @@ export function Example() {
 
 | Part                | Props and responsibility                                                        |
 | ------------------- | ------------------------------------------------------------------------------- |
-| `Toolbar`           | Root; name with `aria-label`; Base UI orientation controls the keyboard direction |
+| `Toolbar`           | Root with `appearance="recessed"` or `appearance="flat"`. Name with `aria-label` and set `orientation` for keyboard direction. |
 | `Toolbar.Group`     | Groups related controls inside the toolbar                                      |
 | `Toolbar.Button`    | Action; variant accepts `Button` variants and defaults to ghost                   |
 | `Toolbar.Separator` | Visual division between groups                                                  |

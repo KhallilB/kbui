@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent as fileEvents, within } from "storybook/test";
+import { expect, userEvent as fileEvents, waitFor, within } from "storybook/test";
 import { RequestIntake } from "./RequestIntake";
 
 const meta = {
@@ -83,7 +83,9 @@ export const AssignmentKeyboard: Story = {
     const owner = canvas.getByRole("combobox", { name: "Owner" });
     await userEvent.click(owner);
     await userEvent.type(owner, "nobody");
-    await expect(canvas.getByText("No matching people. Try another name.")).toBeVisible();
+    await waitFor(() =>
+      expect(canvas.getByText("No matching people. Try another name.")).toBeVisible(),
+    );
     await userEvent.clear(owner);
     await userEvent.type(owner, "Ada");
     await userEvent.keyboard("{ArrowDown}{Enter}");
@@ -127,9 +129,11 @@ export const EmptyDirectory: Story = {
       "Waiting for directory",
     );
     await userEvent.click(canvas.getByRole("button", { name: "Toggle Owner options" }));
-    await expect(
-      await canvas.findByText("No people available. Ask your app to supply a directory."),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas.getByText("No people available. Ask your app to supply a directory."),
+      ).toBeVisible(),
+    );
     await userEvent.keyboard("{Escape}");
     await userEvent.click(canvas.getByRole("button", { name: "Prepare request" }));
     await expect(canvas.getByRole("alert")).toHaveFocus();

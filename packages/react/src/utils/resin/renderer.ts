@@ -11,6 +11,7 @@ const uniforms = [
   "radius",
   "lift",
   "hover",
+  "prox",
   "press",
   "dark",
   "persist",
@@ -28,6 +29,7 @@ export interface ResinPaint {
   radius: number;
   lift: number;
   hover: number;
+  prox: number;
   press: number;
   dark: number;
   persist: number;
@@ -146,6 +148,7 @@ export function createRenderer(gl: WebGLRenderingContext) {
       gl.uniform1f(u.radius, paint.radius);
       gl.uniform1f(u.lift, paint.lift);
       gl.uniform1f(u.hover, paint.hover);
+      gl.uniform1f(u.prox, paint.prox);
       gl.uniform1f(u.press, paint.press);
       gl.uniform1f(u.dark, paint.dark);
       gl.uniform1f(u.persist, paint.persist);

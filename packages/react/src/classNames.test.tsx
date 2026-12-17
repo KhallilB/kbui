@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { describe, expect, test } from "vitest";
 import {
   Avatar,
+  Button,
   Callout,
   Checkbox,
   Code,
@@ -25,6 +26,7 @@ import {
   Gallery,
   Image,
   Input,
+  Link,
   MultiSelect,
   NumberField,
   PageHeader,
@@ -47,6 +49,9 @@ import {
   Textarea,
   Thumbnail,
   Toast,
+  ToggleButton,
+  ToggleGroup,
+  Toolbar,
   TreeList,
 } from "./index";
 
@@ -589,4 +594,52 @@ describe("classNames", () => {
     view.unmount();
     host.remove();
   });
+});
+
+test("exposes tactile surface roles while preserving trigger classes", () => {
+  const { container, getByRole } = render(
+    <>
+      <Button className="custom" data-kb-surface="ghost">
+        Save
+      </Button>
+      <Button variant="secondary">Preview</Button>
+      <ConfirmAction title="Delete this?" onConfirm={() => {}}>
+        Delete
+      </ConfirmAction>
+      <ToggleGroup aria-label="Formatting">
+        <ToggleButton value="bold">Bold</ToggleButton>
+      </ToggleGroup>
+      <FilterChip label="Open" selected onSelectedChange={() => {}} />
+      <CopyableText value="example" />
+      <Link href="/help">Help in prose</Link>
+      <Link href="/docs" appearance="standalone">
+        Docs
+      </Link>
+      <Toolbar aria-label="Actions">
+        <Toolbar.Button>Cancel</Toolbar.Button>
+      </Toolbar>
+    </>,
+  );
+  expect(getByRole("button", { name: "Save" })).toHaveClass("custom");
+  expect(getByRole("button", { name: "Save" })).toHaveAttribute("data-kb-surface", "raised");
+  expect(getByRole("button", { name: "Preview" })).toHaveAttribute("data-kb-surface", "flush");
+  expect(getByRole("button", { name: "Delete" })).toHaveAttribute("data-kb-surface", "raised");
+  expect(getByRole("group", { name: "Formatting" })).toHaveAttribute("data-kb-surface", "recessed");
+  const toggle = getByRole("button", { name: "Bold" });
+  expect(toggle).toHaveAttribute("data-kb-surface", "flush");
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("data-kb-surface", "raised");
+  expect(getByRole("button", { name: "Open", pressed: true })).toHaveAttribute(
+    "data-kb-surface",
+    "raised",
+  );
+  expect(container.querySelector(".kb-copyabletext")).toHaveAttribute(
+    "data-kb-surface",
+    "recessed",
+  );
+  expect(getByRole("button", { name: "Copy" })).toHaveAttribute("data-kb-surface", "ghost");
+  expect(getByRole("link", { name: "Help in prose" })).not.toHaveAttribute("data-kb-surface");
+  expect(getByRole("link", { name: "Docs" })).toHaveAttribute("data-kb-surface", "ghost");
+  expect(getByRole("toolbar", { name: "Actions" })).toHaveAttribute("data-kb-surface", "recessed");
+  expect(getByRole("button", { name: "Cancel" })).toHaveAttribute("data-kb-surface", "ghost");
 });

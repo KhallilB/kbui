@@ -4,6 +4,10 @@ Use a `Button` for an action such as saving a form or opening a dialog. Choose a
 
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-button--docs)
 
+Primary and danger use raised resin. Secondary sits flush and ghost condenses a thin film on hover. Set `data-kb-depth` on an ancestor to tune the motion. Raised buttons can be touched, moved off, and moved back before release.
+
+Buttons use the CSS material when a containing layer covers the shared canvas.
+
 ## Usage
 
 ```tsx

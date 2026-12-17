@@ -148,10 +148,11 @@ export function ConfirmAction({
         if (!next) setConfirmedCount((n) => n + 1);
       }}
     >
-      <Dialog.Trigger {...props} render={render} className={className}>
+      <Dialog.Trigger {...props} {...kb("confirmaction-trigger", {}, className)} render={render}>
         {children}
       </Dialog.Trigger>
       <Dialog.Content
+        data-kb-overlay-surface=""
         title={title}
         description={description}
         initialFocus={cancel}

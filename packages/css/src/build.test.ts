@@ -376,4 +376,20 @@ describe("buildCss", () => {
       expect(css, file).toContain("@media (forced-colors: active)");
     }
   });
+  test("tactile trigger styles preserve vertical scrolling and pinch zoom", async () => {
+    for (const name of [
+      "button",
+      "confirmaction",
+      "togglebutton",
+      "togglegroup",
+      "filterchip",
+      "copyabletext",
+      "link",
+      "toolbar",
+    ]) {
+      const css = await readFile(join(import.meta.dir, "components", `${name}.css`), "utf8");
+      expect(css, name).toContain("touch-action: pan-y pinch-zoom");
+      expect(css, name).not.toContain("touch-action: manipulation");
+    }
+  });
 });

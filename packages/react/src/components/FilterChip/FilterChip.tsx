@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useRef } from "react";
 import { type ClassNames, kb } from "../../utils/kb";
+import { useResinSurface } from "../../utils/resin/useResinSurface";
 
 export type FilterChipSlot = "root" | "label" | "select" | "indicator" | "remove";
 
@@ -46,12 +47,29 @@ export function FilterChip({
   "aria-pressed": _ariaPressed,
   ...props
 }: FilterChipProps) {
-  const text = <span className={clsx("kb-filterchip-label", classNames?.label)}>{label}</span>;
+  const root = useRef<HTMLButtonElement>(null);
+  const material = selected ? "raised" : "flush";
+  const { handlers, labelStyle } = useResinSurface(root, { material, disabled });
+  const text = (
+    <span className={clsx("kb-filterchip-label", classNames?.label)} style={labelStyle}>
+      {label}
+    </span>
+  );
 
   return (
-    <span {...props} {...kb("filterchip", { selected, disabled }, classNames?.root ?? className)}>
+    <span
+      {...props}
+      {...kb(
+        "filterchip",
+        { selected, disabled, "kb-surface": onSelectedChange ? undefined : material },
+        classNames?.root ?? className,
+      )}
+    >
       {onSelectedChange ? (
         <button
+          {...handlers}
+          ref={root}
+          data-kb-surface={material}
           className={clsx("kb-filterchip-select", classNames?.select)}
           type="button"
           aria-pressed={selected}
@@ -61,6 +79,7 @@ export function FilterChip({
           <svg
             aria-hidden="true"
             className={clsx("kb-filterchip-indicator", classNames?.indicator)}
+            style={labelStyle}
             viewBox="0 0 16 16"
             fill="none"
             stroke="currentColor"
@@ -76,6 +95,7 @@ export function FilterChip({
       {onRemove ? (
         <button
           className={clsx("kb-filterchip-remove", classNames?.remove)}
+          data-kb-surface="ghost"
           type="button"
           aria-label={removeLabel}
           disabled={disabled}

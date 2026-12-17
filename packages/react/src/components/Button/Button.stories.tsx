@@ -21,6 +21,13 @@ export const Primary: Story = {
   play: async ({ canvasElement }) => {
     if (window.matchMedia("(forced-colors: active)").matches) return;
     const button = within(canvasElement).getByRole("button", { name: "Save changes" });
+    expect(button).toHaveAttribute("data-kb-surface", "raised");
+    if (button.getAttribute("data-kb-resin-mode") === "webgl") {
+      expect(
+        canvasElement.ownerDocument.querySelector("[data-kb-resin-compositor]"),
+      ).toBeInTheDocument();
+      return;
+    }
     const accent = document.createElement("span");
     accent.style.color = "var(--kb-color-action)";
     button.append(accent);
@@ -29,7 +36,9 @@ export const Primary: Story = {
     } finally {
       accent.remove();
     }
-    expect(getComputedStyle(button).boxShadow).not.toBe("none");
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      expect(getComputedStyle(button).boxShadow).not.toBe("none");
+    }
   },
 };
 export const Secondary: Story = { args: { variant: "secondary" } };
@@ -129,13 +138,26 @@ export const MotionTokens: Story = {
   tags: ["!dev", "!autodocs"],
   args: { variant: "secondary" },
   render: (args) => (
-    <div style={{ "--kb-button-motion-duration": "300ms" } as CSSProperties}>
+    <div
+      style={
+        {
+          "--kb-button-motion-duration": "300ms",
+          backgroundColor: "var(--kb-color-bg)",
+          position: "relative",
+        } as CSSProperties
+      }
+    >
       <Button {...args} />
     </div>
   ),
   play: async ({ canvasElement }) => {
     if (!window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
     const button = within(canvasElement).getByRole("button", { name: "Save changes" });
-    expect(getComputedStyle(button).transitionDuration).toBe("0.3s, 0.3s, 0.3s, 0.3s");
+    expect(button).toHaveAttribute("data-kb-resin-mode", "css");
+    const buttonStyle = getComputedStyle(button);
+    expect(buttonStyle.translate).toBe("none");
+    expect(buttonStyle.transitionDuration.split(", ")).toEqual(["0.3s", "0.3s", "0.3s", "0.3s"]);
+    const label = within(button).getByText("Save changes");
+    expect(getComputedStyle(label).transitionProperty).toBe("translate");
   },
 };

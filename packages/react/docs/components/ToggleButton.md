@@ -4,6 +4,8 @@ Use a pressed button for a view option or an action that stays active until the 
 
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-togglebutton--docs)
 
+An unpressed toggle sits flush. A pressed toggle rises and retains its check indicator.
+
 ## Usage
 
 ```tsx

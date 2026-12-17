@@ -9,20 +9,19 @@
   max-inline-size: 100%;
   min-block-size: var(--_togglebutton-height);
   padding: calc(var(--kb-space-1) / 2) var(--kb-togglebutton-padding-inline);
-  border: 1px solid var(--kb-color-muted);
+  border: 1px solid var(--kb-surface-flush-border);
   border-radius: var(--kb-togglebutton-radius);
-  background-color: var(--kb-material-raised-top);
-  box-shadow: var(--kb-material-raised-shadow);
-  color: var(--kb-color-fg);
+  --_kb-resin-core: var(--kb-surface-flush-bg);
+  background-color: var(--_kb-resin-core);
+  box-shadow: var(--kb-surface-depth-flush-shadow, var(--kb-surface-flush-shadow));
+  color: var(--kb-surface-flush-fg);
   font-family: inherit;
   font-size: var(--kb-control-text-md);
   font-weight: var(--kb-font-weight-strong);
   line-height: var(--kb-text-leading-control);
   cursor: pointer;
-  transition:
-    background-color var(--kb-motion-duration-base) var(--kb-motion-easing-standard),
-    border-color var(--kb-motion-duration-fast) var(--kb-motion-easing-standard),
-    box-shadow var(--kb-motion-duration-base) var(--kb-motion-easing-standard);
+  touch-action: pan-y pinch-zoom;
+  translate: none;
 }
 
 .kb-togglebutton[hidden] {
@@ -72,10 +71,11 @@
 
 .kb-togglebutton[aria-pressed="true"],
 .kb-togglebutton[aria-pressed="true"]:hover:not(:disabled, [data-disabled]) {
-  background-color: var(--kb-togglebutton-pressed-bg);
+  --_kb-resin-core: var(--kb-togglebutton-pressed-bg);
+  background-color: var(--_kb-resin-core);
   color: var(--kb-togglebutton-pressed-fg);
   border-color: var(--kb-color-accent-ink);
-  box-shadow: var(--kb-material-pressed-shadow);
+  box-shadow: var(--kb-surface-depth-raised-shadow, var(--kb-surface-raised-shadow));
 }
 
 .kb-togglebutton[aria-pressed="true"]:hover:not(:disabled, [data-disabled]) {
@@ -94,6 +94,26 @@
 .kb-togglebutton[aria-pressed="true"] > .kb-togglebutton-indicator svg {
   opacity: 1;
   transform: scale(1);
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-togglebutton[data-kb-resin-mode="css"]:not(:disabled, [data-disabled], [aria-disabled="true"])
+    > :is(.kb-togglebutton-label, .kb-togglebutton-indicator) {
+    translate: 0 calc(-1 * var(--kb-surface-lift) * var(--kb-depth-lift-scale));
+    transition: translate
+      calc(
+        var(--kb-surface-transition-duration, var(--kb-motion-duration-spring-exhale)) *
+        var(--kb-surface-depth-motion)
+      )
+      var(--kb-surface-transition-easing, var(--kb-motion-easing-exit));
+  }
+}
+
+.kb-togglebutton[data-kb-resin-mode="webgl"][aria-pressed]:not([data-disabled], :disabled) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  transition: none;
 }
 
 .kb-togglebutton:focus-visible {
