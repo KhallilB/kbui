@@ -70,6 +70,7 @@ describe("resin shader optical craft contracts", () => {
     expect(src).toContain("u_prox");
     expect(src).toContain("rimEnergy");
     expect(src).toContain("rimGlowDir");
+    expect(src).toContain("tiltLift");
     expect(src).toContain("hoverLift");
     expect(src).toContain("r3D");
     expect(src).toContain("shoulderRim");
@@ -87,6 +88,23 @@ describe("resin shader optical craft contracts", () => {
     surface.configure({ material: "raised", disabled: true });
     surface.step(1.0, true);
     expect(surface.paint().prox).toBe(0);
+  });
+
+  test("hovering off-center tilts the label smoothly and settles flat on leave", () => {
+    const el = document.createElement("button");
+    let lastTransform: string | undefined;
+    const surface = createSurface(el, { material: "raised" }, (t) => {
+      lastTransform = t;
+    });
+    surface.setMode("webgl");
+    surface.pointer([0.9, 0.15], true, false);
+    surface.step(0.15, true);
+    expect(lastTransform).toContain("perspective(600px) rotateX(");
+    expect(lastTransform).toContain("rotateY(");
+
+    surface.pointer([0.5, 0.5], false, false);
+    for (let i = 0; i < 60; i++) surface.step(0.05, true);
+    expect(lastTransform).not.toContain("rotateX(");
   });
 
   test("flush shader keeps its milled pocket inside the footprint with recessed press occlusion", () => {

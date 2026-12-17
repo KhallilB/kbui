@@ -118,9 +118,11 @@ void main() {
 #ifdef FLUSH
   roughness = 0.42;
 #endif
-  float localLift = u_lift;
+  vec2 tiltVec = (u_hoverPos - 0.5) * u_hover * (1.0 - u_press);
+  float tiltLift = dot(clamp(p / max(halfBox, vec2(1.0)), -1.0, 1.0), tiltVec) * 1.15;
+  float localLift = u_lift + tiltLift;
 #if defined(RAISED) || defined(DOCK)
-  localLift = max(0.4, u_lift);
+  localLift = max(0.4, u_lift + tiltLift);
 #endif
   float topY = deskY - localLift;
   vec2 pBase = p - vec2(0.0, deskY);
@@ -193,7 +195,7 @@ void main() {
       heightAt(top - vec2(1.0, 0.0), halfBox) - heightAt(top + vec2(1.0, 0.0), halfBox),
       heightAt(top - vec2(0.0, 1.0), halfBox) - heightAt(top + vec2(0.0, 1.0), halfBox)
     );
-    vec2 hoverTilt = (u_hoverPos - 0.5) * u_hover * (1.0 - u_press) * 0.26;
+    vec2 hoverTilt = tiltVec * 0.42;
     vec3 normal = normalize(vec3(gradient * 3.8 + hoverTilt, 1.0));
     vec3 view = vec3(0.0, 0.0, 1.0);
     vec3 ray = reflect(-view, normal);

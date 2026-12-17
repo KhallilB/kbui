@@ -218,9 +218,15 @@ export function createSurface(
       while (waves[0] && waves[0].age >= depth.persist * 1.45) waves.shift();
       const y = (physical() ? 1.4 : 0) - lift.x;
       if (options.material !== "ghost") {
-        updateLabel(
-          `translate3d(0, ${y.toFixed(2)}px, 0) scale(${(1 - 0.008 * press.x).toFixed(4)})`,
-        );
+        const tiltWeight = hover.x * (1 - press.x);
+        const rx = (0.5 - trackY.x) * tiltWeight * 4.5;
+        const ry = (trackX.x - 0.5) * tiltWeight * 5.0;
+        const base = `translate3d(0, ${y.toFixed(2)}px, 0) scale(${(1 - 0.008 * press.x).toFixed(4)})`;
+        const tilt =
+          Math.abs(rx) > 0.02 || Math.abs(ry) > 0.02
+            ? ` perspective(600px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`
+            : "";
+        updateLabel(base + tilt);
       } else {
         updateLabel(undefined);
       }
