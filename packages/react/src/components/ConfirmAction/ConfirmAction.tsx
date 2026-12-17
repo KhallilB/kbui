@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type ClassNames, kb } from "../../utils/kb";
 import { Button } from "../Button/Button";
 import { Callout } from "../Callout/Callout";
@@ -75,6 +75,8 @@ export function ConfirmAction({
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<{ reason: unknown } | null>(null);
   const cancel = useRef<HTMLButtonElement>(null);
+  const action = useRef<HTMLButtonElement>(null);
+  const nextResize = useRef<{ from: string; pending: boolean } | undefined>(undefined);
   // Guards repeat activation before React commits `pending`.
   const submitting = useRef(false);
   const succeeded = useRef(false);
@@ -98,6 +100,40 @@ export function ConfirmAction({
     if (confirmedCount > 0) latestConfirmed.current?.();
   }, [confirmedCount]);
 
+  const confirmText = confirmLabel ?? children;
+
+  function captureActionWidth(nextPending: boolean) {
+    const button = action.current;
+    if (!button || pendingLabel == null || pendingLabel === confirmText) return;
+    const from = button.ownerDocument.defaultView?.getComputedStyle(button).inlineSize;
+    if (from) nextResize.current = { from, pending: nextPending };
+  }
+
+  useLayoutEffect(() => {
+    const resizeState = nextResize.current;
+    nextResize.current = undefined;
+    if (!resizeState || resizeState.pending !== pending || !isOpen) return;
+    const { from } = resizeState;
+    const button = action.current;
+    const view = button?.ownerDocument.defaultView;
+    if (!button || !view || !button.animate) return;
+
+    const style = view.getComputedStyle(button);
+    const to = style.inlineSize;
+    if (from === to || style.getPropertyValue("--kb-surface-depth-motion").trim() === "0") return;
+
+    const time = style.getPropertyValue("--kb-motion-duration-spring-snap").trim();
+    const duration = Number.parseFloat(time) * (time.endsWith("ms") ? 1 : 1000);
+    if (!(duration > 0)) return;
+
+    const spring = style.getPropertyValue("--kb-motion-easing-spring-snap").trim();
+    const easing = view.CSS.supports("animation-timing-function", spring)
+      ? spring
+      : style.getPropertyValue("--kb-motion-easing-exit").trim();
+    const resize = button.animate([{ inlineSize: from }, { inlineSize: to }], { duration, easing });
+    return () => resize.cancel();
+  }, [isOpen, pending]);
+
   function change(next: boolean) {
     if (open === undefined) setUncontrolledOpen(next);
     onOpenChange?.(next);
@@ -106,6 +142,7 @@ export function ConfirmAction({
   async function confirm() {
     if (submitting.current) return;
     submitting.current = true;
+    captureActionWidth(true);
     setPending(true);
     setFailure(null);
     try {
@@ -121,11 +158,13 @@ export function ConfirmAction({
       if (mounted.current) setFailure({ reason });
     } finally {
       submitting.current = false;
-      if (mounted.current) setPending(false);
+      if (mounted.current) {
+        captureActionWidth(false);
+        setPending(false);
+      }
     }
   }
 
-  const confirmText = confirmLabel ?? children;
   const message =
     failure && (typeof errorMessage === "function" ? errorMessage(failure.reason) : errorMessage);
 
@@ -183,6 +222,7 @@ export function ConfirmAction({
             {cancelLabel}
           </Dialog.Close>
           <Button
+            ref={action}
             variant="danger"
             disabled={pending}
             focusableWhenDisabled

@@ -107,6 +107,65 @@ test.describe("confirmation overlay", () => {
       .toEqual({ scrollX: 0, scrollY: 0, scrollTop: 0 });
   });
 
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`resizes the confirmation button on pending and retry with ${reducedMotion} motion`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto(
+        `${origin}/storybook/iframe.html?id=components-confirmaction--failure-and-retry&viewMode=story&embed=true`,
+      );
+      await page.getByRole("button", { name: "Delete project" }).click();
+      const dialog = page.getByRole("dialog", { name: "Delete project?" });
+      const action = dialog.getByRole("button", { name: "Delete project" });
+      await action.evaluate((button) => {
+        const panel = button.closest("[role=dialog]");
+        if (!panel) throw new Error("Missing confirmation panel");
+        const observer = new MutationObserver(() => {
+          const phase = panel.getAttribute("aria-busy") === "true" ? "pending" : "retry";
+          const resize = button.getAnimations().some((animation) => {
+            const effect = animation.effect;
+            return (
+              effect instanceof KeyframeEffect &&
+              effect.getKeyframes().some((frame) => "inlineSize" in frame)
+            );
+          });
+          button.setAttribute(`data-test-${phase}-resize`, String(resize));
+          if (phase === "retry") observer.disconnect();
+        });
+        observer.observe(panel, { attributeFilter: ["aria-busy"] });
+      });
+      await action.click();
+      await expect(dialog.getByRole("alert")).toBeVisible();
+      const expected = String(reducedMotion === "no-preference");
+      await expect(action).toHaveAttribute("data-test-pending-resize", expected);
+      await expect(action).toHaveAttribute("data-test-retry-resize", expected);
+    });
+  }
+
+  test("shows keyboard focus around the action without painting over the cap", async ({ page }) => {
+    await page.goto(
+      `${origin}/storybook/iframe.html?id=components-confirmaction--default&viewMode=story&embed=true`,
+    );
+    const trigger = page.locator("#storybook-root").getByRole("button", { name: "Delete project" });
+    await expect(trigger).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS("outline-offset", "2px");
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Delete project?" });
+    const cancel = dialog.getByRole("button", { name: "Cancel" });
+    await expect(cancel).toBeFocused();
+    await expect(cancel).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Tab");
+    const action = dialog.getByRole("button", { name: "Delete project" });
+    await expect(action).toBeFocused();
+    await expect(action).toHaveCSS("outline-offset", "2px");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+
   test("keeps copy close and actions visible on a narrow screen with reduced motion", async ({
     page,
   }) => {
