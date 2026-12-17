@@ -38,6 +38,40 @@ const depths = {
 
 const center: Point = [0.5, 0.5];
 
+function readCore(value: string, doc?: Document): ResinSurfaceOptions["core"] {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const hex = trimmed.match(/^#([\da-f]{6}|[\da-f]{3})$/i)?.[1];
+  if (hex) {
+    const expanded = hex.length === 3 ? [...hex].map((c) => c.repeat(2)).join("") : hex;
+    const rgb = Number.parseInt(expanded, 16);
+    return [(rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255];
+  }
+  const rgb = trimmed.match(/^rgba?\(\s*(\d+(?:\.\d+)?)[, ]+([\d.]+)[, ]+([\d.]+)/);
+  if (rgb) return [Number(rgb[1]) / 255, Number(rgb[2]) / 255, Number(rgb[3]) / 255];
+
+  // Probe modern CSS color functions (color-mix, oklch, hsl) via a 1x1 canvas.
+  if (!doc) return undefined;
+  const canvas = doc.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const probe = canvas.getContext("2d", { willReadFrequently: true });
+  if (!probe) return undefined;
+  probe.fillStyle = "#010203";
+  const sentinelA = probe.fillStyle;
+  probe.fillStyle = trimmed;
+  if (probe.fillStyle === sentinelA) {
+    probe.fillStyle = "#040506";
+    const sentinelB = probe.fillStyle;
+    probe.fillStyle = trimmed;
+    if (probe.fillStyle === sentinelB) return undefined;
+  }
+  probe.clearRect(0, 0, 1, 1);
+  probe.fillRect(0, 0, 1, 1);
+  const pixel = probe.getImageData(0, 0, 1, 1).data;
+  return [(pixel[0] ?? 0) / 255, (pixel[1] ?? 0) / 255, (pixel[2] ?? 0) / 255];
+}
+
 export function createSurface(
   element: HTMLElement,
   initial: ResinSurfaceOptions,
@@ -47,6 +81,8 @@ export function createSurface(
   let depth: (typeof depths)[keyof typeof depths] = depths.standard;
   let rect: DOMRectReadOnly = element.getBoundingClientRect();
   let radius = 0;
+  let armed = false;
+  let tokenCore: ResinSurfaceOptions["core"];
   let mode: ResinMode = "css";
   let hovered = false;
   let focused = false;
@@ -68,7 +104,7 @@ export function createSurface(
   let initialized = false;
 
   function updateTargets() {
-    const engaged = hovered || focused;
+    const engaged = hovered || focused || armed;
     const liftTuning = pressed ? LIFT_PRESS : engaged ? LIFT_ENGAGE : LIFT_EXHALE;
     setSpringTuning(lift, liftTuning);
     setSpringTuning(hover, liftTuning);
@@ -114,6 +150,9 @@ export function createSurface(
       rect = element.getBoundingClientRect();
       const value = element.closest("[data-kb-depth]")?.getAttribute("data-kb-depth");
       depth = value === "subtle" || value === "expressive" ? depths[value] : depths.standard;
+      armed = element.hasAttribute("data-popup-open");
+      const coreValue = style.getPropertyValue("--_kb-resin-core").trim();
+      tokenCore = readCore(coreValue, element.ownerDocument);
       radius = options.radius ?? (Number.parseFloat(style.borderTopLeftRadius) || 0);
       dark.target =
         (element.closest("[data-theme]")?.getAttribute("data-theme") ?? style.colorScheme) ===
@@ -125,7 +164,11 @@ export function createSurface(
         advanceSprings(springs, 0, true);
         initialized = true;
       }
-      return value !== "off";
+      return (
+        value !== "off" &&
+        (!coreValue || options.core !== undefined || tokenCore !== undefined) &&
+        style.getPropertyValue("--kb-surface-depth-motion").trim() !== "0"
+      );
     },
     setMode(next: ResinMode) {
       mode = next;
@@ -180,6 +223,7 @@ export function createSurface(
       });
       const light = options.material === "raised" ? 0.91 : 0.83;
       const base = light + (0.21 - light) * dark.x;
+      const core = options.core ?? tokenCore;
       return {
         material: options.material,
         rect,
@@ -190,7 +234,7 @@ export function createSurface(
         dark: dark.x,
         persist: depth.persist,
         dispersion: depth.dispersion,
-        core: options.core ? [...options.core] : [base, base, base],
+        core: core ? [...core] : [base, base, base],
         tracks: [trackX.x, trackY.x],
         contact: [contactX.x, contactY.x],
         dockOffset: options.dockOffset ?? [0, 0],
