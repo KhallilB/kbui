@@ -122,6 +122,32 @@ describe("ConfirmAction", () => {
     );
   });
 
+  test("keeps Done readable for at least half a second before requesting close", async () => {
+    const onOpenChange = vi.fn();
+    render(<Example open onOpenChange={onOpenChange} />);
+    const dialog = await screen.findByRole("dialog");
+
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        fireEvent.click(confirmIn(dialog));
+      });
+      expect(within(dialog).getByRole("button", { name: "Done" })).toBeVisible();
+
+      await act(() => {
+        vi.advanceTimersByTime(500);
+      });
+      expect(onOpenChange).not.toHaveBeenCalled();
+
+      await act(() => {
+        vi.advanceTimersByTime(250);
+      });
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("while pending, blocks dismissal and repeated confirmation", async () => {
     const op = deferred();
     const onConfirm = vi.fn(() => op.promise);

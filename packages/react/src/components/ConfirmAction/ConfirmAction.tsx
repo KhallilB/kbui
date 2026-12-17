@@ -52,7 +52,7 @@ export type ConfirmActionProps = Omit<
 
 type Phase = "ready" | "pending" | "confirmed";
 
-const CONFIRMATION_HOLD_MS = 320;
+const CONFIRMATION_HOLD_MS = 650;
 const DEFAULT_ERROR = "The action did not complete. Try again.";
 
 export function ConfirmAction({
@@ -133,7 +133,7 @@ export function ConfirmAction({
     const to = style.inlineSize;
     if (style.getPropertyValue("--kb-surface-depth-motion").trim() === "0") return;
 
-    const time = style.getPropertyValue("--kb-motion-duration-slow").trim();
+    const time = style.getPropertyValue("--kb-motion-duration-spring-engage").trim();
     const duration = Number.parseFloat(time) * (time.endsWith("ms") ? 1 : 1000);
     if (!(duration > 0)) return;
 

@@ -24,6 +24,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const DEMO_PENDING_MS = 900;
+const TRANSITION_TIMEOUT = { timeout: 2500 };
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function DangerZone({ fail = false }: { fail?: boolean }) {
@@ -47,10 +50,10 @@ function DangerZone({ fail = false }: { fail?: boolean }) {
         errorMessage="Could not delete the project. Try again."
         onConfirm={async () => {
           attempts.current += 1;
-          await wait(200);
+          await wait(DEMO_PENDING_MS);
           if (fail && attempts.current === 1) throw new Error("Demo failure");
-          setDeleted(true);
         }}
+        onConfirmed={() => setDeleted(true)}
       >
         Delete project
       </ConfirmAction>
@@ -74,8 +77,10 @@ export const Default: Story = {
     await userEvent.keyboard("{Escape}");
     await expect(popup).toHaveAttribute("data-open");
     await expect(popup).not.toHaveAttribute("data-ending-style");
-    await expect(await within(popup).findByRole("button", { name: "Done" })).toBeVisible();
-    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    await expect(
+      await within(popup).findByRole("button", { name: "Done" }, TRANSITION_TIMEOUT),
+    ).toBeVisible();
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull(), TRANSITION_TIMEOUT);
     await expect(canvas.getByRole("status")).toHaveTextContent("Project deleted.");
     await waitFor(() => expect(trigger).toHaveFocus());
   },
@@ -89,13 +94,17 @@ export const FailureAndRetry: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Delete project" }));
     const popup = await page.findByRole("dialog", { name: "Delete project?" });
     await userEvent.click(within(popup).getByRole("button", { name: "Delete project" }));
-    await expect(await within(popup).findByRole("alert")).toHaveTextContent("Could not delete");
+    await expect(await within(popup).findByRole("alert", {}, TRANSITION_TIMEOUT)).toHaveTextContent(
+      "Could not delete",
+    );
     await expect(canvas.getByRole("status", { hidden: true })).toHaveTextContent(
       "Project remains active.",
     );
     await userEvent.click(within(popup).getByRole("button", { name: "Delete project" }));
-    await expect(await within(popup).findByRole("button", { name: "Done" })).toBeVisible();
-    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    await expect(
+      await within(popup).findByRole("button", { name: "Done" }, TRANSITION_TIMEOUT),
+    ).toBeVisible();
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull(), TRANSITION_TIMEOUT);
     await expect(canvas.getByRole("status")).toHaveTextContent("Project deleted.");
   },
 };
@@ -130,7 +139,7 @@ function RevokeKeys() {
                 confirmLabel="Revoke key"
                 pendingLabel="Revoking…"
                 finalFocus={heading}
-                onConfirm={() => wait(150)}
+                onConfirm={() => wait(DEMO_PENDING_MS)}
                 onConfirmed={() => {
                   setKeys((current) => current.filter((k) => k.id !== key.id));
                   setNotice(`${key.name} revoked.`);
@@ -154,8 +163,10 @@ export const RowAction: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Revoke Laptop" }));
     const popup = await page.findByRole("dialog", { name: "Revoke Laptop?" });
     await userEvent.click(within(popup).getByRole("button", { name: "Revoke key" }));
-    await expect(await within(popup).findByRole("button", { name: "Done" })).toBeVisible();
-    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    await expect(
+      await within(popup).findByRole("button", { name: "Done" }, TRANSITION_TIMEOUT),
+    ).toBeVisible();
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull(), TRANSITION_TIMEOUT);
     await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("Laptop revoked."));
     await expect(canvas.queryByRole("button", { name: "Revoke Laptop" })).toBeNull();
     await waitFor(() => expect(canvas.getByRole("heading", { name: "API keys" })).toHaveFocus());

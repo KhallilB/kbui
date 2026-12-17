@@ -6,7 +6,7 @@
 
 The default danger trigger uses raised resin. Pass `render={<Button variant="secondary" />}` for a flush trigger. The trigger engages as the floating confirmation panel springs into view. The panel keeps the consequence text together and gives the action row a separate gap.
 
-The confirm button eases to the new width as each new label fades in. After success, it shows Done in the success color before the panel closes. Reduced motion, forced colors, and depth off update the label and width immediately and still show Done before closing. Keyboard focus is marked outside the resin face in the button’s own color. Forced colors use the system highlight.
+The confirm button eases to the new width as each new label fades in. After success, it shows Done in the success color for about two-thirds of a second before the panel closes. Reduced motion, forced colors, and depth off update the label and width immediately and still show Done before closing. Keyboard focus is marked outside the resin face in the button’s own color. Forced colors use the system highlight.
 
 ## Usage
 
