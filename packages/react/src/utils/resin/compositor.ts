@@ -66,12 +66,14 @@ function measureClip(
   ancestors: Set<HTMLElement>,
 ): ResinClip {
   const clip = { left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight };
-  for (
-    let parent = element.parentElement;
-    parent && parent !== host;
-    parent = parent.parentElement
-  ) {
-    const style = view.getComputedStyle(parent);
+  let child = element;
+  let style = view.getComputedStyle(child);
+  while (child !== host) {
+    const outOfFlow = style.position === "absolute" || style.position === "fixed";
+    const parent = outOfFlow ? child.offsetParent : child.parentElement;
+    if (!(parent instanceof view.HTMLElement) || parent === host || !host.contains(parent)) break;
+    child = parent;
+    style = view.getComputedStyle(parent);
     const clips = /^(auto|clip|hidden|scroll)$/;
     const clipX = clips.test(style.overflowX || style.overflow);
     const clipY = clips.test(style.overflowY || style.overflow);
