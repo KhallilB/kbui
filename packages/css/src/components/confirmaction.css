@@ -34,7 +34,7 @@
 
 .kb-confirmaction-trigger.kb-button[data-variant="danger"],
 .kb-confirmaction .kb-dialog-actions > .kb-button[data-variant="danger"] {
-  --_confirmaction-ring: var(--kb-color-danger);
+  --_confirmaction-ring: var(--kb-button-danger-bg);
 }
 
 .kb-confirmaction .kb-dialog-actions > .kb-button[data-variant="danger"] {

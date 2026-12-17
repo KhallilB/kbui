@@ -144,7 +144,7 @@ export function ConfirmAction({
         : button.animate([{ inlineSize: from }, { inlineSize: to }], { duration, easing });
     const label = button
       .querySelector(".kb-button-label")
-      ?.animate([{ opacity: 0.65 }, { opacity: 1 }], { duration, easing });
+      ?.animate([{ opacity: 0.9 }, { opacity: 1 }], { duration, easing });
     return () => {
       resize?.cancel();
       label?.cancel();

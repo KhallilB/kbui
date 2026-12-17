@@ -181,6 +181,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-control-icon-md: var(--kb-size-md);
   --kb-control-icon-lg: var(--kb-size-lg);
   --kb-control-touch-min: 44px;
+  --kb-button-danger-bg: #9d1834;
+  --kb-button-danger-hover-bg: #801027;
+  --kb-button-danger-fg: var(--kb-color-danger-fg);
   --kb-button-radius: var(--kb-radius-md);
   --kb-button-motion-duration: 140ms;
   --kb-button-motion-easing: ease;
@@ -807,6 +810,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-card-color: var(--kb-color-fg);
   --kb-card-border: var(--kb-material-control-border);
   --kb-card-shadow: var(--kb-material-raised-shadow), 0 4px 0 -1px color-mix(in srgb, var(--kb-material-control-border) 50%, var(--kb-color-bg)), 0 12px 24px -16px rgb(36 40 49 / 0.22);
+  --kb-button-danger-bg: #9d1834;
+  --kb-button-danger-hover-bg: #801027;
+  --kb-button-danger-fg: var(--kb-color-danger-fg);
   --kb-numberfield-background: var(--kb-color-bg);
   --kb-numberfield-color: var(--kb-color-fg);
   --kb-numberfield-border: var(--kb-color-border);
@@ -1033,6 +1039,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-card-color: var(--kb-color-fg);
   --kb-card-border: var(--kb-material-control-border);
   --kb-card-shadow: var(--kb-material-raised-shadow), 0 4px 0 -1px color-mix(in srgb, var(--kb-material-control-border) 50%, var(--kb-color-bg)), 0 12px 24px -16px rgb(0 0 0 / 0.55);
+  --kb-button-danger-bg: #ee6b80;
+  --kb-button-danger-hover-bg: #fa8999;
+  --kb-button-danger-fg: #241018;
   --kb-numberfield-background: var(--kb-color-bg);
   --kb-numberfield-color: var(--kb-color-fg);
   --kb-numberfield-border: var(--kb-color-border);
@@ -1260,6 +1269,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-card-color: var(--kb-color-fg);
     --kb-card-border: var(--kb-material-control-border);
     --kb-card-shadow: var(--kb-material-raised-shadow), 0 4px 0 -1px color-mix(in srgb, var(--kb-material-control-border) 50%, var(--kb-color-bg)), 0 12px 24px -16px rgb(0 0 0 / 0.55);
+    --kb-button-danger-bg: #ee6b80;
+    --kb-button-danger-hover-bg: #fa8999;
+    --kb-button-danger-fg: #241018;
     --kb-numberfield-background: var(--kb-color-bg);
     --kb-numberfield-color: var(--kb-color-fg);
     --kb-numberfield-border: var(--kb-color-border);
@@ -1461,6 +1473,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-viz-path: CanvasText;
     --kb-viz-path-bg: Canvas;
     --kb-viz-path-fg: CanvasText;
+    --kb-button-danger-bg: ButtonFace;
+    --kb-button-danger-hover-bg: ButtonFace;
+    --kb-button-danger-fg: ButtonText;
     --kb-surface-recessed-bg: Canvas;
     --kb-surface-recessed-fg: CanvasText;
     --kb-surface-recessed-border: CanvasText;
