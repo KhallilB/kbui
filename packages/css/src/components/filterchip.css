@@ -58,6 +58,7 @@
 
 .kb-filterchip-select {
   --_kb-resin-core: var(--kb-surface-flush-bg);
+  translate: none;
   box-shadow: var(--kb-surface-depth-flush-shadow, var(--kb-surface-flush-shadow));
   gap: var(--kb-space-1);
   min-inline-size: var(--kb-filterchip-height);
@@ -78,9 +79,9 @@
 }
 
 .kb-filterchip[data-selected] > .kb-filterchip-select {
-  --_kb-resin-core: var(--kb-surface-raised-bg);
+  --_kb-resin-core: var(--kb-filterchip-selected-background);
   box-shadow: var(--kb-surface-depth-raised-shadow, var(--kb-surface-raised-shadow));
-  background-color: var(--kb-filterchip-selected-background);
+  background-color: var(--_kb-resin-core);
   border-color: var(--kb-filterchip-selected-border);
 }
 
@@ -110,13 +111,14 @@
   color: var(--kb-color-accent-ink);
   transition:
     opacity var(--kb-motion-duration-fast) var(--kb-motion-easing-standard),
-    transform var(--kb-motion-duration-base) var(--kb-motion-easing-standard);
+    scale var(--kb-motion-duration-base) var(--kb-motion-easing-standard),
+    var(--_filterchip-cap-transition, translate);
 }
 
 .kb-filterchip:not([data-selected]) .kb-filterchip-indicator {
   visibility: hidden;
   opacity: 0;
-  transform: scale(0.75);
+  scale: 0.75;
 }
 
 .kb-filterchip:not([data-disabled])
@@ -124,12 +126,32 @@
   background-color: var(--_filterchip-hover);
 }
 
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-filterchip-select[data-kb-resin-mode="css"]:not(:disabled, [aria-disabled="true"]) {
+    --_filterchip-cap-transition: translate
+      calc(
+        var(--kb-surface-transition-duration, var(--kb-motion-duration-spring-exhale)) *
+        var(--kb-surface-depth-motion)
+      )
+      var(--kb-surface-transition-easing, var(--kb-motion-easing-exit));
+  }
+
+  .kb-filterchip-select[data-kb-resin-mode="css"]:not(:disabled, [aria-disabled="true"])
+    > :is(.kb-filterchip-label, .kb-filterchip-indicator) {
+    translate: 0 calc(-1 * var(--kb-surface-lift) * var(--kb-depth-lift-scale));
+  }
+
+  .kb-filterchip-select[data-kb-resin-mode="css"]:not(:disabled, [aria-disabled="true"])
+    > .kb-filterchip-label {
+    transition: var(--_filterchip-cap-transition);
+  }
+}
+
 .kb-filterchip:not([data-disabled])
   > .kb-filterchip-select[data-kb-resin-mode="webgl"]:not(:disabled) {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
-  translate: none;
   transition: none;
 }
 

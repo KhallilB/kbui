@@ -38,16 +38,38 @@ const depths = {
 
 const center: Point = [0.5, 0.5];
 
-function readCore(value: string): ResinSurfaceOptions["core"] {
-  const hex = value.trim().match(/^#([\da-f]{6}|[\da-f]{3})$/i)?.[1];
+function readCore(value: string, doc?: Document): ResinSurfaceOptions["core"] {
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const hex = trimmed.match(/^#([\da-f]{6}|[\da-f]{3})$/i)?.[1];
   if (hex) {
-    const expanded = hex.length === 3 ? [...hex].map((channel) => channel.repeat(2)).join("") : hex;
+    const expanded = hex.length === 3 ? [...hex].map((c) => c.repeat(2)).join("") : hex;
     const rgb = Number.parseInt(expanded, 16);
     return [(rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255];
   }
-
-  const rgb = value.trim().match(/^rgba?\(\s*(\d+(?:\.\d+)?)[, ]+([\d.]+)[, ]+([\d.]+)/);
+  const rgb = trimmed.match(/^rgba?\(\s*(\d+(?:\.\d+)?)[, ]+([\d.]+)[, ]+([\d.]+)/);
   if (rgb) return [Number(rgb[1]) / 255, Number(rgb[2]) / 255, Number(rgb[3]) / 255];
+
+  // Probe modern CSS color functions (color-mix, oklch, hsl) via a 1x1 canvas.
+  if (!doc) return undefined;
+  const canvas = doc.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const probe = canvas.getContext("2d", { willReadFrequently: true });
+  if (!probe) return undefined;
+  probe.fillStyle = "#010203";
+  const sentinelA = probe.fillStyle;
+  probe.fillStyle = trimmed;
+  if (probe.fillStyle === sentinelA) {
+    probe.fillStyle = "#040506";
+    const sentinelB = probe.fillStyle;
+    probe.fillStyle = trimmed;
+    if (probe.fillStyle === sentinelB) return undefined;
+  }
+  probe.clearRect(0, 0, 1, 1);
+  probe.fillRect(0, 0, 1, 1);
+  const pixel = probe.getImageData(0, 0, 1, 1).data;
+  return [(pixel[0] ?? 0) / 255, (pixel[1] ?? 0) / 255, (pixel[2] ?? 0) / 255];
 }
 
 export function createSurface(
@@ -130,7 +152,7 @@ export function createSurface(
       depth = value === "subtle" || value === "expressive" ? depths[value] : depths.standard;
       armed = element.hasAttribute("data-popup-open");
       const coreValue = style.getPropertyValue("--_kb-resin-core").trim();
-      tokenCore = readCore(coreValue);
+      tokenCore = readCore(coreValue, element.ownerDocument);
       radius = options.radius ?? (Number.parseFloat(style.borderTopLeftRadius) || 0);
       dark.target =
         (element.closest("[data-theme]")?.getAttribute("data-theme") ?? style.colorScheme) ===

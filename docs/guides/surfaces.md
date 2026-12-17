@@ -68,9 +68,10 @@ without JavaScript or WebGL.
 
 Use `useResinSurface(ref, { material })` from `@kb.ui/react` on a control
 with a matching `data-kb-surface` value. Attach `handlers` to the control and
-apply `labelStyle` to an inline-block label. Use the control's existing event
-handling and semantics. The hook sets `data-kb-resin-mode` for CSS fallback and
-returns the current mode as `activeMode`.
+apply `labelStyle` to every child that rides the moving cap (the text label
+and any leading or trailing icon or check indicator). Use the control's
+existing event handling and semantics. The hook sets `data-kb-resin-mode`
+for CSS fallback and returns the current mode as `activeMode`.
 
 Set `data-kb-overlay-surface` on the popup that paints the overlay background.
 Keep the backdrop outside that popup. The shared overlay canvas sits beneath
@@ -81,6 +82,31 @@ The hook also accepts `material: "dock"` for a custom active indicator. Use
 `dockOffset` to set the separation between the lobes in CSS pixels. Give
 the indicator enough room for both lobes. The shader fits them within the
 registered element's bounds and bleed.
+
+## Surface design invariants
+
+Keep every component aligned to these five rules so WebGL, CSS fallback,
+light, dark and forced colors feel like one coherent system:
+
+1. **Color parity (`--_kb-resin-core`):** Bind `--_kb-resin-core` to the exact
+   semantic fill token used in CSS mode — including selected, pressed and
+   danger states. Never leave a neutral surface token on an accented state.
+2. **Unified cap travel:** Apply `labelStyle` to every visible child on a
+   moving `raised` or `flush` cap (label, icons, check indicators) so nothing
+   shears vertically on hover or press. Keep movement strictly vertical; never
+   add horizontal label parallax.
+3. **Fixed hit area in CSS fallback:** In `data-kb-resin-mode="css"`, keep the
+   interactive element's hit box stationary and translate its inner content so
+   hovering the bottom edge never jitters or overlaps nearby toolbar controls.
+4. **One studio room across materials:** `raised` renders a crisp top specular
+   shoulder, translucent side-wall gradient with a subtle bottom desk meniscus,
+   top-face wave shimmer, and dark-horizon contour definition on light fills.
+   `flush` renders an inlaid satin lens inside a milled pocket cavity rather
+   than a flat dark border. `ghost` condenses from the pointer with a thin
+   refractive perimeter rim and clear center behind text.
+5. **Contained 3D waves:** Solitary waves glide across the top face and cascade
+   90° down the extruded side-wall within the surface footprint — never a 2D
+   rim bulge spilling outward into adjacent `4px`-spaced controls.
 
 ## Component lookup
 

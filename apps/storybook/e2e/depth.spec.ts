@@ -143,70 +143,98 @@ test.describe("raised touch release", () => {
   });
 });
 
-test.describe("raised ripple overflow", () => {
+test.describe("accented trigger cap", () => {
   test.use({ reducedMotion: "no-preference" });
 
-  for (const side of ["left", "right", "top", "bottom"] as const) {
-    test(`spills over the ${side} edge nearest the press`, async ({ page }) => {
-      await page.clock.install();
-      await page.goto(
-        `${origin}/storybook/iframe.html?id=components-button--primary&viewMode=story`,
-      );
-      const button = page.getByRole("button", { name: "Save changes" });
-      await expect(button).toHaveAttribute("data-kb-resin-mode", "webgl");
-      const bounds = await button.boundingBox();
-      if (!bounds) throw new Error("Missing ripple target");
-      const { x, y, width, height } = bounds;
-      const centerX = x + width / 2;
-      const centerY = y + height / 2;
-      const press = (
-        {
-          left: [x + 4, centerY],
-          right: [x + width - 4, centerY],
-          top: [centerX, y + 4],
-          bottom: [centerX, y + height - 4],
-        } as const
-      )[side];
-      const outside = {
-        left: [x - 11, centerY],
-        right: [x + width + 11, centerY],
-        top: [centerX, y - 11],
-        bottom: [centerX, y + height + 11],
-      } as const;
-      const opposite = { left: "right", right: "left", top: "bottom", bottom: "top" } as const;
-      const canvas = page.locator('canvas[data-kb-resin-compositor="base"]');
-      function sampleAlpha(point: readonly [number, number]) {
-        return canvas.evaluate((node: HTMLCanvasElement, [px, py]) => {
-          const context = node.getContext("2d");
-          if (!context) throw new Error("Missing compositor canvas context");
-          const dx = Math.round(px * (node.width / window.innerWidth));
-          const dy = Math.round(py * (node.height / window.innerHeight));
-          const { data } = context.getImageData(dx - 1, dy - 1, 3, 3);
-          let alpha = 0;
-          for (let i = 3; i < data.length; i += 4) alpha = Math.max(alpha, data[i] ?? 0);
-          return alpha;
-        }, point);
-      }
-      expect(await sampleAlpha(outside[side])).toBe(0);
+  const accents = [
+    ["components-togglebutton--controlled", "Pin activity", "togglebutton"],
+    ["components-filterchip--selected", "Assigned to me", "filterchip"],
+  ] as const;
 
-      const pointer = {
-        clientX: press[0],
-        clientY: press[1],
-        pointerType: "mouse",
-        pointerId: 1,
-        isPrimary: true,
-      };
-      await page.clock.pauseAt(new Date(Date.now() + 1000));
-      await button.dispatchEvent("pointerdown", pointer);
-      await button.dispatchEvent("pointerup", pointer);
-      let nearAlpha = 0;
-      let farAlpha = 0;
-      for (let i = 0; i < 6; i++) {
-        await page.clock.runFor(16);
-        nearAlpha = Math.max(nearAlpha, await sampleAlpha(outside[side]));
-        farAlpha = Math.max(farAlpha, await sampleAlpha(outside[opposite[side]]));
-      }
-      expect(nearAlpha - farAlpha).toBeGreaterThan(5);
-    });
+  for (const theme of ["light", "dark"]) {
+    for (const [story, name, component] of accents) {
+      test(`${component} keeps its ${theme} fill and moves its cap together`, async ({ page }) => {
+        await page.addInitScript(() => {
+          const context = WebGLRenderingContext.prototype;
+          const getUniformLocation = context.getUniformLocation;
+          const uniform3fv = context.uniform3fv;
+          const coreLocations = new WeakSet<WebGLUniformLocation>();
+          Object.defineProperty(window, "resinCore", { value: [] });
+          context.getUniformLocation = function (program, name) {
+            const location = getUniformLocation.call(this, program, name);
+            if (location && name === "u_core") coreLocations.add(location);
+            return location;
+          };
+          context.uniform3fv = function (location, values) {
+            if (location && coreLocations.has(location)) {
+              const core = (window as Window & { resinCore?: number[] }).resinCore;
+              core?.splice(
+                0,
+                core.length,
+                ...Array.from(values, (value) => Math.round(value * 255)),
+              );
+            }
+            uniform3fv.call(this, location, values);
+          };
+        });
+        await page.goto(
+          `${origin}/storybook/iframe.html?id=${story}&viewMode=story&globals=previewTheme:${theme}`,
+        );
+        const button = page.getByRole("button", { name, pressed: true, exact: true });
+        const label = button.locator(`.kb-${component}-label`);
+        const indicator = button.locator(`.kb-${component}-indicator`);
+        await expect(button).toHaveAttribute("data-kb-resin-mode", "webgl");
+        await expect
+          .poll(() => label.evaluate((node) => getComputedStyle(node).transform))
+          .not.toBe("none");
+        const capTransform = await label.evaluate((node) => getComputedStyle(node).transform);
+        await expect(indicator).toHaveCSS("transform", capTransform);
+        const renderedCore = await page.evaluate(
+          () => (window as Window & { resinCore?: number[] }).resinCore ?? [],
+        );
+
+        await page.locator(".component-preview-content").evaluate((node: HTMLElement) => {
+          node.style.isolation = "isolate";
+        });
+        await expect(button).toHaveAttribute("data-kb-resin-mode", "css");
+        expect(renderedCore).toHaveLength(3);
+        await expect
+          .poll(() =>
+            button.evaluate((node) => {
+              const canvas = document.createElement("canvas");
+              canvas.width = 1;
+              canvas.height = 1;
+              const pixel = canvas.getContext("2d", { willReadFrequently: true });
+              if (!pixel) throw new Error("Missing CSS color probe");
+              pixel.fillStyle = getComputedStyle(node).backgroundColor;
+              pixel.fillRect(0, 0, 1, 1);
+              return Array.from(pixel.getImageData(0, 0, 1, 1).data);
+            }),
+          )
+          .toEqual([...renderedCore, 255]);
+
+        const restingLift = await label.evaluate((node) => getComputedStyle(node).translate);
+        expect(restingLift).not.toBe("none");
+        const restingHitBox = await button.boundingBox();
+        await button.hover();
+        await expect
+          .poll(() => label.evaluate((node) => getComputedStyle(node).translate))
+          .not.toBe(restingLift);
+        await expect.poll(() => button.boundingBox()).toEqual(restingHitBox);
+        await expect
+          .poll(() =>
+            button.evaluate((node, component) => {
+              const label = node.querySelector(`.kb-${component}-label`);
+              const indicator = node.querySelector(`.kb-${component}-indicator`);
+              return (
+                label &&
+                indicator &&
+                getComputedStyle(label).translate === getComputedStyle(indicator).translate
+              );
+            }, component),
+          )
+          .toBe(true);
+      });
+    }
   }
 });

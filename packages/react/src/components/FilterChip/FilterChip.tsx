@@ -79,6 +79,7 @@ export function FilterChip({
           <svg
             aria-hidden="true"
             className={clsx("kb-filterchip-indicator", classNames?.indicator)}
+            style={labelStyle}
             viewBox="0 0 16 16"
             fill="none"
             stroke="currentColor"

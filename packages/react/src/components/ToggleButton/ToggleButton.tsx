@@ -66,7 +66,7 @@ function ToggleSurface({
   const { handlers, labelStyle } = useResinSurface(root, { material, disabled: props.disabled });
   return (
     <button {...mergeProps<"button">(handlers, props)} ref={mergedRef} data-kb-surface={material}>
-      <span className="kb-togglebutton-indicator">
+      <span className="kb-togglebutton-indicator" style={labelStyle}>
         <svg
           aria-hidden="true"
           viewBox="0 0 16 16"

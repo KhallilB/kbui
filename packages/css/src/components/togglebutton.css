@@ -21,6 +21,7 @@
   line-height: var(--kb-text-leading-control);
   cursor: pointer;
   touch-action: pan-y pinch-zoom;
+  translate: none;
 }
 
 .kb-togglebutton[hidden] {
@@ -70,8 +71,8 @@
 
 .kb-togglebutton[aria-pressed="true"],
 .kb-togglebutton[aria-pressed="true"]:hover:not(:disabled, [data-disabled]) {
-  --_kb-resin-core: var(--kb-surface-raised-bg);
-  background-color: var(--kb-togglebutton-pressed-bg);
+  --_kb-resin-core: var(--kb-togglebutton-pressed-bg);
+  background-color: var(--_kb-resin-core);
   color: var(--kb-togglebutton-pressed-fg);
   border-color: var(--kb-color-accent-ink);
   box-shadow: var(--kb-surface-depth-raised-shadow, var(--kb-surface-raised-shadow));
@@ -95,11 +96,23 @@
   transform: scale(1);
 }
 
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-togglebutton[data-kb-resin-mode="css"]:not(:disabled, [data-disabled], [aria-disabled="true"])
+    > :is(.kb-togglebutton-label, .kb-togglebutton-indicator) {
+    translate: 0 calc(-1 * var(--kb-surface-lift) * var(--kb-depth-lift-scale));
+    transition: translate
+      calc(
+        var(--kb-surface-transition-duration, var(--kb-motion-duration-spring-exhale)) *
+        var(--kb-surface-depth-motion)
+      )
+      var(--kb-surface-transition-easing, var(--kb-motion-easing-exit));
+  }
+}
+
 .kb-togglebutton[data-kb-resin-mode="webgl"][aria-pressed]:not([data-disabled], :disabled) {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
-  translate: none;
   transition: none;
 }
 
