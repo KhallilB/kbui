@@ -146,7 +146,6 @@ function DialogContent({
         ref={mergedRef}
         data-layout={layout}
         data-kb-surface="floating"
-        data-kb-overlay-surface=""
         onPointerDown={(event) => {
           dragHandlers.onPointerDown?.(event);
           onPointerDown?.(event);
