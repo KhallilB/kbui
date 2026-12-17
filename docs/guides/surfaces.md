@@ -42,7 +42,7 @@ restore the default.
 | `off` | 0 | 0 | 0 |
 
 The CSS baseline uses the lift scale and adjusts shadow strength.
-Wave energy and dispersion are hooks for the upcoming compositor.
+The React compositor uses wave energy and dispersion.
 `off`, reduced motion and forced colors use static fills and borders.
 
 ```html
@@ -62,7 +62,25 @@ visitor's `Canvas` and `CanvasText` colors.
 With the CSS baseline, native buttons marked `flush` or `raised` lift and
 press using [motion tokens](motion.md). Floating surfaces use blur where the
 browser supports it, with a solid fill as the fallback. These styles work
-without JavaScript or WebGL. The shared WebGL compositor is upcoming.
+without JavaScript or WebGL.
+
+## Opt in from a React control
+
+Use `useResinSurface(ref, { material })` from `@kb.ui/react` on a control
+with a matching `data-kb-surface` value. Attach `handlers` to the control and
+apply `labelStyle` to an inline-block label. Use the control's existing event
+handling and semantics. The hook sets `data-kb-resin-mode` for CSS fallback and
+returns the current mode as `activeMode`.
+
+Set `data-kb-overlay-surface` on the popup that paints the overlay background.
+Keep the backdrop outside that popup. The shared overlay canvas sits beneath
+the popup content. If several separate marked popups are open, the last one
+in document order gets the canvas and the others use CSS.
+
+The hook also accepts `material: "dock"` for a custom active indicator. Use
+`dockOffset` to set the separation between the lobes in CSS pixels. Give
+the indicator enough room for both lobes. The shader fits them within the
+registered element's bounds and bleed.
 
 ## Component lookup
 
