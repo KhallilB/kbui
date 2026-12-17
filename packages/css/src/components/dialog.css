@@ -290,9 +290,6 @@
     padding: min(var(--kb-dialog-padding), var(--kb-space-4));
   }
   .kb-dialog-popup[data-layout="drawer"],
-  .kb-dialog-popup[data-layout="drawer"]::after {
-    border-radius: 0;
-  }
   .kb-dialog-popup[data-layout="drawer"]:dir(rtl) {
     --_kb-dialog-drawer-slide: translateY(var(--kb-space-6));
   }
