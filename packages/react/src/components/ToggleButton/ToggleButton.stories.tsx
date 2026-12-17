@@ -17,8 +17,9 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const button = canvas.getByRole("button", { name: "Show grid", pressed: false });
-    const indicator = button.querySelector(".kb-togglebutton-indicator");
-    expect(indicator).not.toBeVisible();
+    const indicator = button.querySelector(".kb-togglebutton-indicator > svg");
+    if (!indicator) throw new Error("Missing selection indicator");
+    expect(getComputedStyle(indicator).opacity).toBe("0");
     const { width, height } = button.getBoundingClientRect();
     expect(width).toBeGreaterThanOrEqual(24);
     expect(height).toBeGreaterThanOrEqual(24);
@@ -29,13 +30,16 @@ export const Default: Story = {
     await userEvent.keyboard(" ");
     expect(button).toHaveFocus();
     expect(canvas.getByRole("button", { name: "Show grid", pressed: true })).toBe(button);
-    expect(indicator).toBeVisible();
+    for (const animation of indicator.getAnimations()) animation.finish();
+    expect(getComputedStyle(indicator).opacity).toBe("1");
     expect(button.getBoundingClientRect().width).toBe(width);
     expect(button.getBoundingClientRect().height).toBe(height);
 
     await userEvent.click(button);
     expect(button).toHaveAttribute("aria-pressed", "false");
-    expect(indicator).not.toBeVisible();
+    expect(getComputedStyle(indicator).visibility).toBe("visible");
+    for (const animation of indicator.getAnimations()) animation.finish();
+    expect(getComputedStyle(indicator).opacity).toBe("0");
   },
 };
 

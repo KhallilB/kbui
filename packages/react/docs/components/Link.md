@@ -31,7 +31,7 @@ export function Example() {
 | `target`, `rel`, `download`, `aria-current` | Native anchor props | unset    | Passed through without rewriting |
 | `className`, `ref`                          | Native anchor props | unset    | Ref targets anchor               |
 
-Use descriptive link text. Use `Button` for an action. Links inherit surrounding type size; Tab focuses, Enter follows, and Space retains native behavior. Callers own new-tab wording and target/rel policy. No disabled link is provided. Color, underline and focus must remain visible.
+Use descriptive link text. Use `Button` for an action. Links inherit surrounding type size; Tab focuses, Enter follows, and Space retains native behavior. Callers own new-tab wording and target/rel policy. No disabled link is provided. The keyboard outline follows the link color. Standalone action links ease into their hover state. Inline links keep their underline and skip the hover halo.
 
 ### Router links
 

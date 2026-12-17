@@ -13,9 +13,11 @@
   font-weight: var(--kb-font-weight-medium);
   line-height: var(--kb-text-leading-control);
   vertical-align: middle;
+  --_filterchip-finish: calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
+    var(--kb-motion-easing-standard);
   transition:
-    border-color var(--kb-motion-duration-fast) var(--kb-motion-easing-standard),
-    color var(--kb-motion-duration-fast) var(--kb-motion-easing-standard);
+    background-color var(--_filterchip-finish),
+    border-color var(--_filterchip-finish);
 }
 
 .kb-filterchip:where(:not([hidden]), [hidden="until-found" i]) {
@@ -53,7 +55,7 @@
   color: inherit;
   font: inherit;
   cursor: pointer;
-  transition: background-color var(--kb-motion-duration-fast) var(--kb-motion-easing-standard);
+  transition: background-color var(--_filterchip-finish);
 }
 
 .kb-filterchip-select {
@@ -64,6 +66,10 @@
   min-inline-size: var(--kb-filterchip-height);
   padding: calc(var(--kb-space-1) / 2) var(--kb-filterchip-label-padding);
   text-align: start;
+  transition:
+    background-color var(--_filterchip-finish),
+    border-color var(--_filterchip-finish),
+    box-shadow var(--_filterchip-finish);
 }
 
 @media (forced-colors: none) {
@@ -110,13 +116,12 @@
 .kb-filterchip-indicator {
   color: var(--kb-color-accent-ink);
   transition:
-    opacity var(--kb-motion-duration-fast) var(--kb-motion-easing-standard),
-    scale var(--kb-motion-duration-base) var(--kb-motion-easing-standard),
+    opacity var(--_filterchip-finish),
+    scale var(--_filterchip-finish),
     var(--_filterchip-cap-transition, translate);
 }
 
 .kb-filterchip:not([data-selected]) .kb-filterchip-indicator {
-  visibility: hidden;
   opacity: 0;
   scale: 0.75;
 }
@@ -157,7 +162,7 @@
 
 .kb-filterchip-select:focus-visible,
 .kb-filterchip-remove:focus-visible {
-  outline: 2px solid var(--kb-color-ring);
+  outline: 2px solid currentColor;
   outline-offset: -2px;
 }
 

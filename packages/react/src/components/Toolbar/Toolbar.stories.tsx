@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 import { Toolbar } from "./Toolbar";
 
 const meta = {
@@ -21,4 +22,21 @@ export const Default: Story = {
       <Toolbar.Button variant="danger">Stop</Toolbar.Button>
     </Toolbar>
   ),
+  play: async ({ canvasElement, userEvent }) => {
+    const bar = within(canvasElement).getByRole("toolbar", { name: "Worker actions" });
+    const copy = within(bar).getByRole("button", { name: "Copy" });
+    const openLog = within(bar).getByRole("button", { name: "Open log" });
+    const stop = within(bar).getByRole("button", { name: "Stop" });
+
+    await userEvent.tab();
+    expect(copy).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(openLog).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(stop).toHaveFocus();
+    if (!matchMedia("(forced-colors: active)").matches) {
+      const style = getComputedStyle(stop);
+      expect(style.outlineColor).toBe(style.color);
+    }
+  },
 };

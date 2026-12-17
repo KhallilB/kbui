@@ -12,7 +12,7 @@
   color: var(--kb-link-hover);
 }
 .kb-link:focus-visible {
-  outline: 2px solid var(--kb-color-ring);
+  outline: 2px solid currentColor;
   outline-offset: 2px;
   border-radius: var(--kb-radius-sm);
 }
@@ -23,13 +23,20 @@
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-link[data-kb-surface="ghost"] {
+    --_link-ghost-transition: calc(
+        var(--kb-motion-duration-spring-exhale) *
+        var(--kb-surface-depth-motion)
+      )
+      var(--kb-motion-easing-exit);
+    transition: color var(--_link-ghost-transition);
+  }
+
   .kb-link[data-kb-surface="ghost"]:not([data-kb-resin-mode="webgl"]) {
     transition:
-      background-color
-      calc(var(--kb-motion-duration-spring-exhale) * var(--kb-surface-depth-motion))
-      var(--kb-motion-easing-exit),
-      border-color calc(var(--kb-motion-duration-spring-exhale) * var(--kb-surface-depth-motion))
-      var(--kb-motion-easing-exit);
+      color var(--_link-ghost-transition),
+      background-color var(--_link-ghost-transition),
+      border-color var(--_link-ghost-transition);
   }
   .kb-link[data-kb-surface="ghost"]:hover {
     transition-duration: calc(
