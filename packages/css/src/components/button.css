@@ -26,16 +26,8 @@
 }
 
 .kb-button:focus-visible {
-  outline: 2px solid var(--kb-color-ring);
+  outline: 2px solid currentColor;
   outline-offset: -2px;
-}
-
-.kb-button[data-variant="primary"]:focus-visible {
-  outline-color: var(--kb-color-action-fg);
-}
-
-.kb-button[data-variant="danger"]:focus-visible {
-  outline-color: var(--kb-button-danger-fg);
 }
 
 .kb-button[data-size="sm"] {
@@ -119,7 +111,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .kb-button:where(:not([data-variant="ghost"], :disabled, [data-disabled])) {
+  .kb-button:where(
+    :not([data-variant="ghost"], [data-kb-resin-mode="webgl"], :disabled, [data-disabled])
+  ) {
     --_button-transition: calc(var(--kb-button-motion-duration) * var(--kb-surface-depth-motion))
       var(--kb-button-motion-easing);
     transition:
@@ -142,22 +136,6 @@
       )
       var(--kb-surface-transition-easing, var(--kb-motion-easing-exit));
   }
-
-  .kb-button[data-variant="ghost"] {
-    transition:
-      background-color
-      calc(var(--kb-motion-duration-spring-exhale) * var(--kb-surface-depth-motion))
-      var(--kb-motion-easing-exit),
-      border-color calc(var(--kb-motion-duration-spring-exhale) * var(--kb-surface-depth-motion))
-      var(--kb-motion-easing-exit);
-  }
-
-  .kb-button[data-variant="ghost"]:hover {
-    transition-duration: calc(
-      var(--kb-motion-duration-spring-engage) *
-      var(--kb-surface-depth-motion)
-    );
-  }
 }
 
 .kb-button[data-kb-resin-mode="webgl"][data-variant]:not([data-disabled], :disabled):where(
@@ -167,7 +145,6 @@
   border-color: transparent;
   box-shadow: none;
   translate: none;
-  transition: none;
 }
 
 .kb-button[data-kb-resin-mode="webgl"]:is([data-variant="primary"], [data-variant="danger"]):not(
@@ -177,6 +154,31 @@
   /* Keep the text’s color pair available while the compositor paints the face. */
   background-color: var(--_kb-resin-core);
   background-clip: text;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-button[data-variant="ghost"] {
+    --_button-ghost-transition: calc(
+        var(--kb-motion-duration-spring-exhale) *
+        var(--kb-surface-depth-motion)
+      )
+      var(--kb-motion-easing-exit);
+    transition: color var(--_button-ghost-transition);
+  }
+
+  .kb-button[data-variant="ghost"]:not([data-kb-resin-mode="webgl"]) {
+    transition:
+      color var(--_button-ghost-transition),
+      background-color var(--_button-ghost-transition),
+      border-color var(--_button-ghost-transition);
+  }
+
+  .kb-button[data-variant="ghost"]:hover {
+    transition-duration: calc(
+      var(--kb-motion-duration-spring-engage) *
+      var(--kb-surface-depth-motion)
+    );
+  }
 }
 
 @media (pointer: coarse), (max-width: 580px) {

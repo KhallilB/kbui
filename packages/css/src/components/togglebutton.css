@@ -22,6 +22,12 @@
   cursor: pointer;
   touch-action: pan-y pinch-zoom;
   translate: none;
+  --_togglebutton-finish: calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
+    var(--kb-motion-easing-standard);
+  transition:
+    background-color var(--_togglebutton-finish),
+    border-color var(--_togglebutton-finish),
+    box-shadow var(--_togglebutton-finish);
 }
 
 .kb-togglebutton[hidden] {
@@ -52,17 +58,17 @@
   flex: none;
   inline-size: var(--kb-togglebutton-indicator-size);
   block-size: var(--kb-togglebutton-indicator-size);
-  visibility: hidden;
 }
 
 .kb-togglebutton-indicator > svg {
   inline-size: 100%;
   block-size: 100%;
+  color: var(--kb-color-accent-ink);
   opacity: 0;
-  transform: scale(0.75);
+  scale: 0.75;
   transition:
-    opacity var(--kb-motion-duration-fast) var(--kb-motion-easing-standard),
-    transform var(--kb-motion-duration-base) var(--kb-motion-easing-standard);
+    opacity var(--_togglebutton-finish),
+    scale var(--_togglebutton-finish);
 }
 
 .kb-togglebutton:hover:not(:disabled, [data-disabled]) {
@@ -86,14 +92,9 @@
   );
 }
 
-.kb-togglebutton[aria-pressed="true"] > .kb-togglebutton-indicator {
-  color: var(--kb-color-accent-ink);
-  visibility: visible;
-}
-
 .kb-togglebutton[aria-pressed="true"] > .kb-togglebutton-indicator svg {
   opacity: 1;
-  transform: scale(1);
+  scale: 1;
 }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
@@ -117,8 +118,12 @@
 }
 
 .kb-togglebutton:focus-visible {
-  outline: 2px solid var(--kb-color-ring);
+  outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+
+.kb-togglebutton[aria-pressed="true"]:focus-visible {
+  outline-color: var(--kb-color-accent-ink);
 }
 
 .kb-togglebutton:is(:disabled, [data-disabled]) {
@@ -158,11 +163,12 @@
     box-shadow: none;
   }
 
-  .kb-togglebutton[aria-pressed="true"] > .kb-togglebutton-indicator {
+  .kb-togglebutton-indicator > svg {
     color: inherit;
   }
 
-  .kb-togglebutton:focus-visible {
+  .kb-togglebutton:focus-visible,
+  .kb-togglebutton[aria-pressed="true"]:focus-visible {
     outline-color: Highlight;
   }
 

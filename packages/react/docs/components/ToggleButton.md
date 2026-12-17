@@ -48,7 +48,7 @@ export function Example() {
 
 Use the same name in both states so assistive technology can report the change through `aria-pressed`. The decorative checkmark marks the pressed state without changing the button width. When the toggle is in a `ToggleGroup`, set its `value` and let the group own the pressed state.
 
-Pressed buttons pair a tinted surface with an accent border and checkmark. The checkmark and surface feedback settle quickly and switch instantly under reduced motion.
+Pressed buttons pair a tinted surface with an accent border and checkmark. The checkmark fades in and out, and both the check and surface feedback switch instantly under reduced motion. The keyboard outline uses accent ink when pressed and the button’s text color when off.
 
 The component renders a native `<button type="button">`. Style it through `className` or CSS tokens and give it a label through `children` or an accessible naming prop. Pressing it inside a form leaves submission to the form's submit controls. Check the name and pressed state in the accessibility tree, then use Tab, Enter and Space to verify focus and activation.
 

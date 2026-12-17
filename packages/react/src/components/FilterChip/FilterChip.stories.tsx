@@ -62,16 +62,20 @@ export const Default: Story = {
     const indicator = chip.querySelector("svg");
     if (!indicator) throw new Error("Missing selection indicator");
     const initialWidth = chip.getBoundingClientRect().width;
-    await expect(getComputedStyle(indicator).visibility).toBe("hidden");
+    expect(getComputedStyle(indicator).opacity).toBe("0");
 
     chip.focus();
     await userEvent.keyboard(" ");
     await expect(chip).toHaveAttribute("aria-pressed", "true");
     await expect(chip).toHaveFocus();
-    await expect(getComputedStyle(indicator).visibility).toBe("visible");
+    for (const animation of indicator.getAnimations()) animation.finish();
+    expect(getComputedStyle(indicator).opacity).toBe("1");
     await expect(chip.getBoundingClientRect().width).toBe(initialWidth);
     await userEvent.keyboard("{Enter}");
     await expect(chip).toHaveAttribute("aria-pressed", "false");
+    expect(getComputedStyle(indicator).visibility).toBe("visible");
+    for (const animation of indicator.getAnimations()) animation.finish();
+    expect(getComputedStyle(indicator).opacity).toBe("0");
   },
 };
 

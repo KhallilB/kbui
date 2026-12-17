@@ -99,7 +99,7 @@ export const Localized: Story = {
   },
 };
 export const CopyFeedback: Story = {
-  args: { feedbackDuration: 0 },
+  args: { feedbackDuration: 0, copyingLabel: "Writing to the clipboard…" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
@@ -118,14 +118,17 @@ export const CopyFeedback: Story = {
         },
       });
       const button = canvas.getByRole("button", { name: "Copy ID" });
+      const width = button.getBoundingClientRect().width;
       button.focus();
       await userEvent.keyboard("{Enter}");
-      await expect(button).toHaveTextContent("Copying…");
+      await expect(button).toHaveAccessibleName("Writing to the clipboard…");
+      expect(button.getBoundingClientRect().width).toBe(width);
       await expect(button).toHaveFocus();
       await userEvent.click(button);
       expect(writes).toBe(1);
       resolve();
-      await waitFor(() => expect(button).toHaveTextContent("Copied"));
+      await waitFor(() => expect(button).toHaveAccessibleName("Copied"));
+      expect(button.getBoundingClientRect().width).toBe(width);
       await expect(canvas.getByRole("status")).toHaveTextContent("Copied to clipboard");
       await expect(button).toHaveFocus();
     } finally {

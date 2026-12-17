@@ -104,12 +104,12 @@ export function CopyableText({
     material: "ghost",
     disabled: clipboard.disabled || clipboard.state === "pending",
   });
-  const buttonLabel = {
+  const buttonLabels = {
     idle: copyLabel,
     pending: copyingLabel,
     copied: copiedLabel,
     failed: copyErrorLabel,
-  }[clipboard.state];
+  };
   return (
     <span
       {...props}
@@ -171,7 +171,11 @@ export function CopyableText({
           aria-disabled={clipboard.state === "pending" || undefined}
           onClick={() => void clipboard.copy()}
         >
-          {buttonLabel}
+          {Object.entries(buttonLabels).map(([state, text]) => (
+            <span key={state} aria-hidden={state !== clipboard.state || undefined}>
+              {text}
+            </span>
+          ))}
         </button>
       </span>
       <span

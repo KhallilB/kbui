@@ -4,7 +4,7 @@ Show a filter the user can select, remove, or both. Keep its label short and sta
 
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-filterchip--docs)
 
-An unapplied filter sits flush. An applied filter rises and shows its check. The focus outline tracks the keyboard target independently of selection.
+An unapplied filter sits flush. An applied filter rises and shows its check. The check fades out when you clear a filter. Each target uses an inset keyboard outline in its own text color, distinct from the selection border.
 
 ## Usage
 

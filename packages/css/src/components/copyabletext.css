@@ -2,7 +2,7 @@
 .kb-copyabletext {
   --_copyabletext-ink: var(--kb-copyabletext-value-color);
   display: inline-grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) fit-content(max(var(--kb-copyabletext-copy-min-width), 50%));
   align-items: center;
   gap: var(--kb-space-2) var(--kb-copyabletext-gap);
   inline-size: 100%;
@@ -83,7 +83,7 @@
   color: var(--kb-color-fg);
 }
 .kb-copyabletext-toggle:focus-visible {
-  outline: 2px solid var(--kb-color-ring);
+  outline: 2px solid var(--_copyabletext-ink);
   outline-offset: 2px;
 }
 .kb-copyabletext[data-tone="accent"] {
@@ -108,9 +108,9 @@
 .kb-copyabletext-copy {
   --_copyabletext-copy-height: var(--kb-copyabletext-target-size);
   margin-inline-start: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: var(--kb-copyabletext-copy-min-width);
   min-block-size: var(--_copyabletext-copy-height);
   max-inline-size: 100%;
@@ -127,30 +127,43 @@
   overflow-wrap: anywhere;
   cursor: pointer;
   touch-action: pan-y pinch-zoom;
-  transition: background-color
-    calc(var(--kb-motion-duration-spring-exhale) * var(--kb-surface-depth-motion))
-    var(--kb-motion-easing-exit);
+  --_copyabletext-feedback-transition: calc(
+      var(--kb-motion-duration-base) *
+      var(--kb-surface-depth-motion)
+    )
+    var(--kb-motion-easing-standard);
+  transition:
+    background-color calc(var(--kb-motion-duration-spring-exhale) * var(--kb-surface-depth-motion))
+    var(--kb-motion-easing-exit),
+    border-color var(--_copyabletext-feedback-transition);
 }
 .kb-copyabletext-copy:not(:disabled):not([aria-disabled="true"]):hover {
   background-color: var(--kb-surface-ghost-bg-hover);
-  transition-duration: calc(
-    var(--kb-motion-duration-spring-engage) *
-    var(--kb-surface-depth-motion)
-  );
+  transition-duration:
+    calc(var(--kb-motion-duration-spring-engage) * var(--kb-surface-depth-motion)),
+    calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion));
 }
 .kb-copyabletext-copy[data-kb-resin-mode="webgl"]:not(:disabled):not([aria-disabled="true"]) {
   background: transparent;
-  transition: none;
+  transition: border-color var(--_copyabletext-feedback-transition);
+}
+.kb-copyabletext-copy > span {
+  grid-area: 1 / 1;
+}
+.kb-copyabletext-copy > span[aria-hidden="true"] {
+  visibility: hidden;
 }
 .kb-copyabletext-copy:focus-visible {
-  outline: 2px solid var(--kb-color-ring);
+  outline: 2px solid var(--_copyabletext-feedback-ink, var(--_copyabletext-ink));
   outline-offset: 2px;
 }
 .kb-copyabletext[data-copy-state="copied"] .kb-copyabletext-copy {
-  border-color: var(--kb-color-success);
+  --_copyabletext-feedback-ink: var(--kb-color-success);
+  border-color: var(--_copyabletext-feedback-ink);
 }
 .kb-copyabletext[data-copy-state="failed"] .kb-copyabletext-copy {
-  border-color: var(--kb-color-danger);
+  --_copyabletext-feedback-ink: var(--kb-color-danger);
+  border-color: var(--_copyabletext-feedback-ink);
 }
 .kb-copyabletext-feedback:not(.kb-sr-only) {
   grid-column: 1 / -1;
@@ -194,6 +207,7 @@
   }
 }
 .kb-copyabletext[data-appearance="plain"] {
+  grid-template-columns: minmax(0, 1fr) auto;
   inline-size: auto;
   padding: 0;
   border-color: transparent;
@@ -201,7 +215,8 @@
   box-shadow: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .kb-copyabletext-copy {
+  .kb-copyabletext-copy,
+  .kb-copyabletext-copy[data-kb-resin-mode="webgl"] {
     transition: none;
   }
 }
