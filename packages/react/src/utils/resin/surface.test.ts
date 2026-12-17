@@ -1,0 +1,82 @@
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { fragmentSource } from "./shaders";
+import { createSurface } from "./surface";
+
+afterEach(() => vi.restoreAllMocks());
+
+function makeStyle(values: Record<string, string>) {
+  return {
+    borderTopLeftRadius: values.borderTopLeftRadius ?? "8px",
+    colorScheme: values.colorScheme ?? "light",
+    getPropertyValue: (name: string) => values[name] ?? "",
+  } as unknown as CSSStyleDeclaration;
+}
+
+describe("resin surface core color resolution", () => {
+  test("resolves hex and rgb --_kb-resin-core tokens into normalized RGB", () => {
+    const el = document.createElement("button");
+    const surface = createSurface(el, { material: "raised" }, vi.fn());
+
+    expect(surface.measure(makeStyle({ "--_kb-resin-core": "#ed5a24" }))).toBe(true);
+    const [r, g, b] = surface.paint().core;
+    expect(r).toBeCloseTo(237 / 255, 3);
+    expect(g).toBeCloseTo(90 / 255, 3);
+    expect(b).toBeCloseTo(36 / 255, 3);
+
+    expect(surface.measure(makeStyle({ "--_kb-resin-core": "rgb(30, 34, 41)" }))).toBe(true);
+    const [r2, g2, b2] = surface.paint().core;
+    expect(r2).toBeCloseTo(30 / 255, 3);
+    expect(g2).toBeCloseTo(34 / 255, 3);
+    expect(b2).toBeCloseTo(41 / 255, 3);
+  });
+
+  test("resolves modern CSS color functions like color-mix() via 2d canvas probe", () => {
+    const el = document.createElement("button");
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      clearRect: vi.fn(),
+      fillRect: vi.fn(),
+      getImageData: () => ({ data: new Uint8ClampedArray([163, 52, 68, 255]) }),
+      fillStyle: "",
+    } as unknown as CanvasRenderingContext2D);
+
+    const surface = createSurface(el, { material: "raised" }, vi.fn());
+    const ok = surface.measure(
+      makeStyle({ "--_kb-resin-core": "color-mix(in srgb, #a33444 85%, #000)" }),
+    );
+    expect(ok).toBe(true);
+    const [r, g, b] = surface.paint().core;
+    expect(r).toBeCloseTo(163 / 255, 3);
+    expect(g).toBeCloseTo(52 / 255, 3);
+    expect(b).toBeCloseTo(68 / 255, 3);
+  });
+
+  test("returns false when --_kb-resin-core is set but unresolvable", () => {
+    const el = document.createElement("button");
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+
+    const surface = createSurface(el, { material: "raised" }, vi.fn());
+    expect(surface.measure(makeStyle({ "--_kb-resin-core": "not-a-color" }))).toBe(false);
+  });
+});
+
+describe("resin shader optical craft contracts", () => {
+  test("raised shader includes top shoulder, crystal wall meniscus, wave shimmer, and light-surface contour", () => {
+    const src = fragmentSource("raised");
+    expect(src).toContain("smoothTanh");
+    expect(src).toContain("r3D");
+    expect(src).toContain("shoulderRim");
+    expect(src).toContain("waveShimmer");
+    expect(src).toContain("isLight");
+  });
+
+  test("flush shader includes milled pocket cavity shading", () => {
+    const src = fragmentSource("flush");
+    expect(src).toContain("cavity");
+  });
+
+  test("ghost shader condenses around the pointer with a perimeter meniscus", () => {
+    const src = fragmentSource("ghost");
+    expect(src).toContain("condense");
+    expect(src).toContain("meniscus");
+  });
+});

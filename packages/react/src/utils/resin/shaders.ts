@@ -114,20 +114,28 @@ void main() {
   float wall = coverage(column);
   if (wall > 0.0) {
     float zDown = max(0.0, d);
+    float wallV = clamp(zDown / max(u_lift, 1.0), 0.0, 1.0);
     vec2 shoulder = clamp(top, -halfBox, halfBox);
     float slope = waves(shoulder, max(0.0, zDown - 0.8)) - waves(shoulder, zDown + 0.8);
-    vec3 wallColor = u_core * (0.75 + 0.23 * exp(-zDown)) + vec3(slope * 3.5);
+    float deskMeniscus = exp(-abs(wallV - 0.88) * 9.0) * (0.14 + 0.06 * u_hover);
+    vec3 crystalWall = mix(u_core * 0.86, u_core * 0.62, wallV);
+    vec3 wallColor = crystalWall + vec3(slope * 3.5) + mix(vec3(1.0), u_core, 0.35) * deskMeniscus;
     color = over(color, wallColor, wall);
   }
 #endif
 
 #ifdef FLUSH
   float pocket = coverage(dDesk - 1.0);
-  color = over(color, u_core * (0.70 - 0.12 * u_press), pocket);
+  if (pocket > 0.0) {
+    float cavity = smoothstep(-halfBox.y, halfBox.y, p.y - deskY);
+    vec3 pocketShade = mix(u_core * (0.76 - 0.10 * u_press), mix(u_core, vec3(1.0), 0.14), cavity);
+    color = over(color, pocketShade, pocket * 0.85);
+  }
 #endif
 
   float alpha = coverage(d);
   if (alpha > 0.0) {
+    float inside = max(0.0, -d);
     vec2 gradient = vec2(
       heightAt(top - vec2(1.0, 0.0), halfBox) - heightAt(top + vec2(1.0, 0.0), halfBox),
       heightAt(top - vec2(0.0, 1.0), halfBox) - heightAt(top + vec2(0.0, 1.0), halfBox)
@@ -141,14 +149,25 @@ void main() {
     vec3 red = studio(ray + vec3(0.045,-0.024,0.0));
     vec3 blue = studio(ray - vec3(0.045,-0.024,0.0));
     env = mix(env, vec3(red.r, env.g, blue.b), graze * graze * u_dispersion);
+    float isLight = smoothstep(0.62, 0.88, dot(u_core, vec3(0.299, 0.587, 0.114)));
     vec3 coat = mix(u_core, env, fresnel);
+    coat = mix(coat, coat * (1.0 - 0.10 * graze), isLight);
+#if defined(RAISED) || defined(DOCK)
+    float shoulderRim = pow(1.0 - smoothstep(0.0, 2.2, inside), 2.0);
+    float waveShimmer = clamp(abs(waves(top, 0.0)) * 2.2, 0.0, 0.35);
+    coat += mix(vec3(1.0), env, 0.45) * (shoulderRim * (0.14 + 0.08 * u_hover) * (1.0 - 0.45 * isLight) + waveShimmer);
+#endif
 #ifdef FLUSH
     coat = mix(coat, studio(normal), graze * 0.09);
+    float flushRim = pow(1.0 - smoothstep(0.0, 1.8, inside), 2.0);
+    coat = mix(coat, mix(vec3(0.18, 0.22, 0.28), vec3(1.0), u_dark), flushRim * (0.08 + 0.06 * isLight));
 #endif
 #ifdef GHOST
-    float meniscus = exp(-max(0.0, -d) * 0.50);
-    alpha *= clamp(u_hover,0.0,1.0) * (0.12 + meniscus * 0.52);
-    coat = mix(u_core, env, 0.50 + meniscus * 0.35);
+    vec2 hoverPt = (u_hoverPos - 0.5) * u_size;
+    float condense = exp(-length(top - hoverPt) / max(max(u_size.x, u_size.y) * 0.65, 24.0));
+    float meniscus = exp(-inside * 0.60);
+    alpha *= clamp(u_hover, 0.0, 1.0) * (0.08 + condense * 0.14 + meniscus * 0.44);
+    coat = mix(u_core, env, 0.42 + meniscus * 0.38);
 #endif
     color = over(color, coat, alpha);
   }

@@ -39,6 +39,7 @@ This line is the contract. The React component must render exactly these classes
 ## 3. Write the styles
 
 - Use semantic colors (`--kb-color-*`), scale tokens (`--kb-space-*`, `--kb-radius-*`, `--kb-size-*`) and the component's own tokens. Palette colors and raw values such as `#fff` fail the check.
+- Declare the component's surface level (`recessed`, `flat`, `flush`, `raised`, `floating`, or `ghost`) and follow the [surface design invariants](surfaces.md#surface-design-invariants) and [motion rules](motion.md) — bind `--_kb-resin-core` to the same semantic fill used in CSS mode, keep CSS-fallback hit boxes fixed, and apply `labelStyle` to every visible child on a moving cap.
 - If the component needs its own value, add a group to `tokens.json`, such as `notice.radius`, and use `--kb-notice-radius`.
 - Express variants and states as `data-*` attributes, not extra classes.
 - Make the `md` size the base style and write overrides for the other sizes, so the component still renders correctly when the size attribute is missing.
