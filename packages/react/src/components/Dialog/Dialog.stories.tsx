@@ -286,7 +286,14 @@ export const TokenOverrides: Story = {
     const style = getComputedStyle(popup);
     expect(style.padding).toBe("12px");
     expect(style.borderTopWidth).toBe("3px");
-    expect(style.backgroundColor).toBe("rgb(1, 2, 3)");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      expect(style.backgroundColor).toBe("rgb(1, 2, 3)");
+    } else {
+      expect(style.backgroundColor).toMatch(
+        /^(rgba\(1, 2, 3, 0\.72\)|color\(srgb 0\.0039\d* 0\.0078\d* 0\.0117\d* \/ 0\.72\))$/,
+      );
+    }
     expect(style.color).toBe("rgb(250, 250, 250)");
     expect(style.boxShadow).toBe("none");
     const title = popup.querySelector<HTMLElement>(".kb-dialog-title");

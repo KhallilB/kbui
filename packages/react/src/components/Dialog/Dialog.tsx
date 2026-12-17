@@ -1,7 +1,17 @@
 import { Dialog as Base } from "@base-ui/react/dialog";
 import { clsx } from "clsx";
-import type { ComponentProps, ReactNode } from "react";
+import {
+  type ComponentProps,
+  createContext,
+  type ReactNode,
+  type PointerEvent as ReactPointerEvent,
+  useContext,
+  useRef,
+  useState,
+} from "react";
 import type { ClassNames } from "../../utils/kb";
+import { useMergeRefs } from "../../utils/useMergeRefs";
+import { useDrawerDismiss } from "./useDrawerDismiss";
 
 export type DialogProps = Base.Root.Props;
 export type DialogTriggerProps = Base.Trigger.Props;
@@ -32,8 +42,30 @@ export type DialogContentProps = Omit<Base.Popup.Props, "className" | "title"> &
   classNames?: ClassNames<"backdrop">;
 };
 
-function DialogRoot(props: DialogProps) {
-  return <Base.Root {...props} />;
+const DialogDismissContext = createContext<(() => void) | undefined>(undefined);
+
+function DialogRoot({ open, defaultOpen = false, onOpenChange, ...props }: DialogProps) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const isControlled = open !== undefined;
+  const currentOpen = isControlled ? open : uncontrolledOpen;
+
+  const handleOpenChange: DialogProps["onOpenChange"] = (nextOpen, eventDetails) => {
+    if (!isControlled) setUncontrolledOpen(nextOpen);
+    onOpenChange?.(nextOpen, eventDetails);
+  };
+
+  function dismiss() {
+    if (!isControlled) setUncontrolledOpen(false);
+    onOpenChange?.(false, { reason: "close-press" } as Parameters<
+      NonNullable<DialogProps["onOpenChange"]>
+    >[1]);
+  }
+
+  return (
+    <DialogDismissContext.Provider value={dismiss}>
+      <Base.Root {...props} open={currentOpen} onOpenChange={handleOpenChange} />
+    </DialogDismissContext.Provider>
+  );
 }
 
 function DialogTrigger(props: DialogTriggerProps) {
@@ -74,8 +106,30 @@ function DialogContent({
   container,
   children,
   className,
+  onPointerDown,
+  onPointerMove,
+  onPointerLeave,
+  ref,
   ...props
 }: DialogContentProps) {
+  const popupRef = useRef<HTMLDivElement>(null);
+  const mergedRef = useMergeRefs(popupRef, ref);
+  const dismiss = useContext(DialogDismissContext);
+  const dragHandlers = useDrawerDismiss(popupRef, layout === "drawer" && Boolean(dismiss), () =>
+    dismiss?.(),
+  );
+  function handleRimMove(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "touch") return;
+    const node = popupRef.current;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    node.style.setProperty("--_kb-rim-x", `${(event.clientX - rect.left).toFixed(1)}px`);
+    node.style.setProperty("--_kb-rim-y", `${(event.clientY - rect.top).toFixed(1)}px`);
+    node.style.setProperty("--_kb-rim-active", "1");
+  }
+  function handleRimLeave() {
+    popupRef.current?.style.setProperty("--_kb-rim-active", "0");
+  }
   const hasTitle = title != null && title !== "";
   const hasDescription = description != null && description !== "";
   const heading = (
@@ -87,7 +141,26 @@ function DialogContent({
   return (
     <Base.Portal container={container}>
       <Base.Backdrop className={clsx("kb-dialog-backdrop", classNames?.backdrop)} />
-      <Base.Popup {...props} data-layout={layout} className={clsx("kb-dialog-popup", className)}>
+      <Base.Popup
+        {...props}
+        ref={mergedRef}
+        data-layout={layout}
+        data-kb-surface="floating"
+        data-kb-overlay-surface=""
+        onPointerDown={(event) => {
+          dragHandlers.onPointerDown?.(event);
+          onPointerDown?.(event);
+        }}
+        onPointerMove={(event) => {
+          handleRimMove(event);
+          onPointerMove?.(event);
+        }}
+        onPointerLeave={(event) => {
+          handleRimLeave();
+          onPointerLeave?.(event);
+        }}
+        className={clsx("kb-dialog-popup", className)}
+      >
         {layout === "drawer" && (hasTitle || hasDescription) ? (
           <DialogHeader>{heading}</DialogHeader>
         ) : (

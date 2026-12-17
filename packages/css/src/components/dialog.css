@@ -1,12 +1,15 @@
-/* Anatomy: .kb-dialog-popup [data-layout] [data-open] [data-starting-style] [data-ending-style] > .kb-dialog-header, .kb-dialog-body, .kb-dialog-footer, .kb-dialog-title, .kb-dialog-description, .kb-dialog-actions; sibling .kb-dialog-backdrop [data-open] [data-starting-style] [data-ending-style] */
+/* Anatomy: .kb-dialog-popup [data-layout] [data-open] [data-starting-style] [data-ending-style] [data-dragging] > .kb-dialog-header, .kb-dialog-body, .kb-dialog-footer, .kb-dialog-title, .kb-dialog-description, .kb-dialog-actions; sibling .kb-dialog-backdrop [data-open] [data-starting-style] [data-ending-style] */
 .kb-dialog-backdrop {
   position: fixed;
   inset: 0;
   background: var(--kb-dialog-overlay-background);
   opacity: 1;
   transition: opacity var(--kb-dialog-motion-duration) var(--kb-dialog-motion-easing);
+}
 
-  backdrop-filter: blur(3px);
+.kb-dialog-backdrop[data-dragging] {
+  opacity: calc(1 - var(--_kb-drag-progress, 0) * 0.85);
+  transition: none;
 }
 
 .kb-dialog-backdrop[data-starting-style],
@@ -21,12 +24,28 @@
   width: min(var(--kb-dialog-width), calc(100vw - var(--kb-space-8)));
   max-height: calc(100dvh - var(--kb-space-8));
   overflow: auto;
+  overflow-wrap: anywhere;
   overscroll-behavior: contain;
   scroll-padding-block: var(--kb-space-4);
   padding: var(--kb-dialog-padding);
   border: var(--kb-dialog-border-width) solid var(--kb-dialog-border);
   border-radius: var(--kb-dialog-radius);
   background: var(--kb-dialog-background);
+  background-image:
+    radial-gradient(
+      260px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, var(--kb-dialog-color) calc(2% * var(--_kb-rim-active, 0)), transparent)
+        0%,
+      transparent 58%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, white 18%, transparent) 0%,
+      color-mix(in oklab, white 4%, transparent) 18%,
+      transparent 38%,
+      transparent 64%,
+      color-mix(in oklab, var(--kb-dialog-color) 3%, transparent) 100%
+    );
   color: var(--kb-dialog-color);
   transform: translate(-50%, -50%) scale(1);
   opacity: 1;
@@ -35,6 +54,75 @@
     transform var(--kb-dialog-motion-duration) var(--kb-dialog-motion-easing);
 
   box-shadow: var(--kb-dialog-shadow);
+}
+
+.kb-dialog-popup::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      150px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, var(--kb-dialog-color) calc(22% * var(--_kb-rim-active, 0)), transparent)
+        0%,
+      color-mix(in oklab, white calc(20% * var(--_kb-rim-active, 0)), transparent) 38%,
+      transparent 72%
+    ),
+    linear-gradient(
+      168deg,
+      color-mix(in oklab, white 52%, var(--kb-panel-rim-top)) 0%,
+      color-mix(in oklab, var(--kb-dialog-color) 11%, transparent) 32%,
+      color-mix(in oklab, var(--kb-dialog-color) 6%, transparent) 60%,
+      color-mix(in oklab, var(--kb-dialog-color) 18%, transparent) 100%
+    );
+  -webkit-mask:
+    linear-gradient(currentColor 0 0) content-box,
+    linear-gradient(currentColor 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(currentColor 0 0) content-box,
+    linear-gradient(currentColor 0 0);
+  mask-composite: exclude;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-dialog-popup {
+    --_dialog-easing: var(--kb-motion-easing-exit);
+    border-block-start-color: color-mix(
+      in srgb,
+      var(--kb-dialog-border),
+      var(--kb-material-fill-highlight) calc(35% * var(--kb-surface-depth-motion))
+    );
+    transition-timing-function: var(--kb-motion-easing-standard), var(--_dialog-easing);
+  }
+
+  .kb-dialog-popup[data-open]:not([data-ending-style]) {
+    --_dialog-easing: var(--kb-motion-easing-enter);
+  }
+
+  @supports (backdrop-filter: blur(1px)) and
+    (background-color: color-mix(in srgb, white, transparent)) {
+    .kb-dialog-popup:not([data-layout="drawer"]) {
+      background-color: color-mix(
+        in srgb,
+        var(--kb-dialog-background) calc(100% - 28% * var(--kb-surface-depth-motion)),
+        transparent
+      );
+      backdrop-filter: blur(calc(var(--kb-surface-floating-blur) * var(--kb-surface-depth-motion)));
+    }
+
+    .kb-dialog-popup[data-layout="drawer"] {
+      background-color: var(--kb-dialog-background);
+      backdrop-filter: none;
+    }
+  }
+}
+
+.kb-dialog-popup[data-dragging] {
+  transition: none;
 }
 
 .kb-dialog-popup[data-starting-style],
@@ -87,6 +175,19 @@
   justify-content: flex-end;
 }
 
+.kb-dialog-actions > .kb-button:focus-visible {
+  outline-color: var(--_dialog-action-ring, currentColor);
+  outline-offset: 2px;
+}
+
+.kb-dialog-actions > .kb-button[data-variant="primary"] {
+  --_dialog-action-ring: var(--kb-color-action);
+}
+
+.kb-dialog-actions > .kb-button[data-variant="danger"] {
+  --_dialog-action-ring: var(--kb-button-danger-bg);
+}
+
 .kb-dialog-popup[data-layout="drawer"] {
   --_kb-dialog-drawer-slide: translateX(var(--kb-space-8));
   --_kb-dialog-drawer-padding: var(--kb-dialog-padding);
@@ -102,6 +203,7 @@
   max-height: 100dvh;
   padding: 0;
   border-radius: 0;
+  touch-action: pan-y pinch-zoom;
   transform: translateX(0);
   transition:
     opacity var(--kb-motion-duration-base) var(--kb-motion-easing-standard),
@@ -125,7 +227,8 @@
 }
 .kb-dialog-popup[data-layout="drawer"] > .kb-dialog-header {
   padding-block-start: max(var(--_kb-dialog-drawer-padding), env(safe-area-inset-top));
-  border-block-end: var(--kb-dialog-border-width) solid var(--kb-dialog-border);
+  border-block-end: var(--kb-dialog-border-width) solid
+    color-mix(in oklab, var(--kb-dialog-border) 65%, transparent);
 }
 .kb-dialog-popup[data-layout="drawer"]
   > .kb-dialog-header
@@ -136,19 +239,24 @@
   flex: 1 1 auto;
   min-block-size: 0;
   overflow: auto;
+  overflow-wrap: anywhere;
   overscroll-behavior: contain;
   scroll-padding-block: var(--kb-space-4);
 }
 .kb-dialog-popup[data-layout="drawer"] > .kb-dialog-footer {
   padding-block-end: max(var(--_kb-dialog-drawer-padding), env(safe-area-inset-bottom));
-  border-block-start: var(--kb-dialog-border-width) solid var(--kb-dialog-border);
-  background: color-mix(in oklab, var(--kb-dialog-background) 75%, var(--kb-color-surface));
+  border-block-start: var(--kb-dialog-border-width) solid
+    color-mix(in oklab, var(--kb-dialog-border) 65%, transparent);
+  background: color-mix(in oklab, var(--kb-dialog-color) 4%, transparent);
 }
 .kb-dialog-popup[data-layout="drawer"] > .kb-dialog-footer > .kb-dialog-actions {
   margin-block-start: 0;
 }
 
 @media (max-width: 550px) {
+  .kb-dialog-popup:not([data-layout="drawer"]) {
+    padding: min(var(--kb-dialog-padding), var(--kb-space-4));
+  }
   .kb-dialog-popup[data-layout="drawer"],
   .kb-dialog-popup[data-layout="drawer"]:dir(rtl) {
     --_kb-dialog-drawer-slide: translateY(var(--kb-space-6));
@@ -170,6 +278,18 @@
     > :is(.kb-dialog-header, .kb-dialog-body, .kb-dialog-footer) {
     margin-left: calc(-1 * var(--_kb-dialog-safe-area-left));
     margin-right: calc(-1 * var(--_kb-dialog-safe-area-right));
+  }
+  .kb-dialog-popup[data-layout="drawer"]::after {
+    content: "";
+    position: absolute;
+    inset: var(--kb-space-2) auto auto 50%;
+    transform: translateX(-50%);
+    inline-size: var(--kb-space-8);
+    block-size: 2px;
+    border-radius: var(--kb-radius-full);
+    background: color-mix(in oklab, var(--kb-dialog-color) 28%, transparent);
+    box-shadow: none;
+    pointer-events: none;
   }
   .kb-dialog-popup[data-layout="drawer"] > .kb-dialog-header {
     padding-block-start: var(--_kb-dialog-drawer-padding);
@@ -194,5 +314,11 @@
 @media (forced-colors: active) {
   .kb-dialog-popup {
     border: 1px solid CanvasText;
+    background-image: none;
+  }
+
+  .kb-dialog-popup::before,
+  .kb-dialog-popup::after {
+    display: none;
   }
 }
