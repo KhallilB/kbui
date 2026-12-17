@@ -20,6 +20,8 @@ const uniforms = [
 ] as const;
 type Uniforms = Record<(typeof uniforms)[number], WebGLUniformLocation | null>;
 
+export type ResinClip = Pick<DOMRectReadOnly, "left" | "top" | "right" | "bottom">;
+
 export interface ResinPaint {
   material: ResinMaterial;
   rect: DOMRectReadOnly;
@@ -115,7 +117,7 @@ export function createRenderer(gl: WebGLRenderingContext) {
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.enable(gl.SCISSOR_TEST);
     },
-    draw(paint: ResinPaint, width: number, height: number, dpr: number) {
+    draw(paint: ResinPaint, width: number, height: number, dpr: number, clip?: ResinClip) {
       const program = programs.get(paint.material);
       if (!program) return;
       const { rect } = paint;
@@ -123,10 +125,10 @@ export function createRenderer(gl: WebGLRenderingContext) {
       const top = Math.floor((rect.top - BLEED) * dpr);
       const right = Math.ceil((rect.right + BLEED) * dpr);
       const bottom = Math.ceil((rect.bottom + BLEED) * dpr);
-      const leftClip = Math.max(0, x);
-      const rightClip = Math.min(width, right);
-      const topClip = Math.max(0, top);
-      const bottomClip = Math.min(height, bottom);
+      const leftClip = Math.max(0, x, Math.ceil((clip?.left ?? 0) * dpr));
+      const rightClip = Math.min(width, right, Math.floor((clip?.right ?? Infinity) * dpr));
+      const topClip = Math.max(0, top, Math.ceil((clip?.top ?? 0) * dpr));
+      const bottomClip = Math.min(height, bottom, Math.floor((clip?.bottom ?? Infinity) * dpr));
       if (rightClip <= leftClip || bottomClip <= topClip) return;
 
       gl.viewport(x, height - bottom, right - x, bottom - top);
