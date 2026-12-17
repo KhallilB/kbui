@@ -4,7 +4,9 @@
 
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-confirmaction--docs)
 
-The default danger trigger uses raised resin. Pass `render={<Button variant="secondary" />}` for a flush trigger. The trigger engages as the confirmation opens, and the dialog springs into view.
+The default danger trigger uses raised resin. Pass `render={<Button variant="secondary" />}` for a flush trigger. The trigger engages as the floating confirmation panel springs into view. The panel keeps the consequence text together and gives the action row a separate gap.
+
+The confirm button eases to the new width as each new label fades in. After success, it shows Done in the success color for about two-thirds of a second before the panel closes. Reduced motion, forced colors, and depth off update the label and width immediately and still show Done before closing. Keyboard focus is marked outside the resin face in the button’s own color. Forced colors use the system highlight.
 
 ## Usage
 
@@ -40,7 +42,7 @@ export function Example() {
 
 ## More examples
 
-- [Default](https://kbui.kcb.pro/storybook/?path=/story/components-confirmaction--default): A danger-zone deletion with consequence details and a pending state.
+- [Default](https://kbui.kcb.pro/storybook/?path=/story/components-confirmaction--default): A danger-zone deletion with consequence details, progress, and success.
 - [Failure and retry](https://kbui.kcb.pro/storybook/?path=/story/components-confirmaction--failure-and-retry): The first attempt fails, the dialog stays open with an alert, and the retry succeeds.
 - [Row action](https://kbui.kcb.pro/storybook/?path=/story/components-confirmaction--row-action): A quiet row trigger whose success removes the row and moves focus to the list heading.
 
@@ -53,7 +55,7 @@ export function Example() {
 | Actions | Cancel first, focused on open, then a `danger` confirm button. |
 | Pending | While `onConfirm` runs, the popup has `aria-busy` and `data-pending`, Escape is ignored, and both buttons stay focusable with `aria-disabled` and ignore presses, so focus is never dropped. |
 | Failure | A throw or rejection keeps the dialog open and shows `errorMessage` in a `role="alert"` danger [`Callout`](Callout.md). Confirming again retries. Closing or reopening clears the error. |
-| Success | The dialog closes, focus returns to the trigger or `finalFocus`, then `onConfirmed` runs. |
+| Success | The popup sets `data-confirmed` and announces `confirmedLabel` before closing. Focus returns to the trigger or `finalFocus`, then `onConfirmed` runs. |
 | Outside press | Never dismisses, pending or not. |
 
 | Prop | Type | Default | Notes |
@@ -66,6 +68,7 @@ export function Example() {
 | `onConfirmed` | `() => void` | unset | Runs once per success, after the popup has unmounted; remove the trigger here. Also runs when success lands after a controlled close |
 | `confirmLabel` | `ReactNode` | `children` | Confirm button text; repeat the action's verb |
 | `pendingLabel` | `ReactNode` | `confirmLabel` | Confirm button text while the action runs |
+| `confirmedLabel` | `string` | `"Done"` | Visible text and announcement after success |
 | `cancelLabel` | `ReactNode` | `"Cancel"` | Cancel button text |
 | `errorMessage` | `ReactNode \| (error: unknown) => ReactNode` | `"The action did not complete. Try again."` | Alert text after a failure; a function receives the thrown reason |
 | `open` | `boolean` | uncontrolled | Controlled visibility |
