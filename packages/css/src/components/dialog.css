@@ -105,13 +105,18 @@
 
   @supports (backdrop-filter: blur(1px)) and
     (background-color: color-mix(in srgb, white, transparent)) {
-    .kb-dialog-popup {
+    .kb-dialog-popup:not([data-layout="drawer"]) {
       background-color: color-mix(
         in srgb,
         var(--kb-dialog-background) calc(100% - 28% * var(--kb-surface-depth-motion)),
         transparent
       );
       backdrop-filter: blur(calc(var(--kb-surface-floating-blur) * var(--kb-surface-depth-motion)));
+    }
+
+    .kb-dialog-popup[data-layout="drawer"] {
+      background-color: var(--kb-dialog-background);
+      backdrop-filter: none;
     }
   }
 }
