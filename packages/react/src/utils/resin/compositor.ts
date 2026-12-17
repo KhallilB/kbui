@@ -176,16 +176,19 @@ function createCompositor(document: Document, view: View) {
           { rootMargin: `${BLEED}px` },
         )
       : undefined;
+  const isCanvas = (node: Node) =>
+    node instanceof view.HTMLElement && node.hasAttribute("data-kb-resin-compositor");
   const mutations = new view.MutationObserver((records) => {
-    for (const element of entries.keys()) {
-      if (records.some(({ target }) => target.contains(element))) {
-        invalidate();
-        return;
-      }
-    }
+    const affectsLayout = records.some(({ type, target, addedNodes, removedNodes }) => {
+      if (isCanvas(target)) return false;
+      if (type === "childList" && [...addedNodes, ...removedNodes].every(isCanvas)) return false;
+      return ![...entries.keys()].some((element) => element !== target && element.contains(target));
+    });
+    if (affectsLayout) invalidate();
   });
   mutations.observe(document.documentElement, {
     attributes: true,
+    childList: true,
     subtree: true,
     attributeFilter: ["data-kb-depth", "data-kb-overlay-surface", "data-theme", "class", "style"],
   });
