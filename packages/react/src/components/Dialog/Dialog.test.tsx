@@ -202,6 +202,17 @@ test("marks dialog popup as a floating overlay surface", async () => {
   const dialog = await screen.findByRole("dialog", { name: "Floating check" });
   expect(dialog).toHaveAttribute("data-kb-surface", "floating");
   expect(dialog).toHaveAttribute("data-kb-overlay-surface");
+
+  vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue(
+    DOMRect.fromRect({ x: 100, y: 50, width: 400, height: 300 }),
+  );
+  fireEvent.pointerMove(dialog, { clientX: 220, clientY: 110, pointerType: "mouse" });
+  expect(dialog.style.getPropertyValue("--_kb-rim-x")).toBe("120.0px");
+  expect(dialog.style.getPropertyValue("--_kb-rim-y")).toBe("60.0px");
+  expect(dialog.style.getPropertyValue("--_kb-rim-active")).toBe("1");
+
+  fireEvent.pointerLeave(dialog);
+  expect(dialog.style.getPropertyValue("--_kb-rim-active")).toBe("0");
 });
 
 test("drawer dismisses on a committed pull gesture and snaps back on a short drag", async () => {
@@ -239,9 +250,14 @@ test("drawer dismisses on a committed pull gesture and snaps back on a short dra
   }
 
   // Slow short drag (30px over 250ms) stays below distance and velocity thresholds.
+  const backdrop = document.querySelector<HTMLElement>(".kb-dialog-backdrop");
   sendPointer(popup, "pointerdown", { pointerId: 1, clientX: 620, clientY: 120 }, 100);
   sendPointer(window, "pointermove", { pointerId: 1, clientX: 650, clientY: 120 }, 350);
+  expect(backdrop).toHaveAttribute("data-dragging");
+  expect(Number(backdrop?.style.getPropertyValue("--_kb-drag-progress"))).toBeGreaterThan(0);
   sendPointer(window, "pointerup", { pointerId: 1, clientX: 650, clientY: 120 }, 400);
+  expect(backdrop).not.toHaveAttribute("data-dragging");
+  expect(backdrop?.style.getPropertyValue("--_kb-drag-progress")).toBe("");
   expect(onOpenChange).not.toHaveBeenCalled();
   expect(screen.getByRole("dialog", { name: "Pull drawer" })).toBeInTheDocument();
 

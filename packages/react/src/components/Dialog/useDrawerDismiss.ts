@@ -52,19 +52,23 @@ export function useDrawerDismiss(
     );
 
     let dragging = false;
+    const backdrop = popup.parentElement?.querySelector<HTMLElement>(".kb-dialog-backdrop") ?? null;
 
-    function applyOffset(px: number) {
+    function applyOffset(px: number, progress: number) {
       if (!popup) return;
       popup.style.transform =
         axis === "x"
           ? `translate3d(${px.toFixed(1)}px, 0, 0)`
           : `translate3d(0, ${px.toFixed(1)}px, 0)`;
+      backdrop?.style.setProperty("--_kb-drag-progress", progress.toFixed(3));
     }
 
     function clearDrag() {
       if (!popup) return;
       popup.removeAttribute("data-dragging");
       popup.style.removeProperty("transform");
+      backdrop?.style.removeProperty("--_kb-drag-progress");
+      backdrop?.removeAttribute("data-dragging");
     }
 
     function stop() {
@@ -86,11 +90,13 @@ export function useDrawerDismiss(
         if (!dragging) {
           dragging = true;
           popup?.setAttribute("data-dragging", "");
+          backdrop?.setAttribute("data-dragging", "");
         }
         const rawDelta =
           ((axis === "x" ? pointer.clientX : pointer.clientY) - startCoord) * direction;
         const offset = rawDelta >= 0 ? rawDelta : rubberBand(rawDelta, travel);
-        applyOffset(offset * direction);
+        const progress = Math.max(0, Math.min(1, rawDelta / travel));
+        applyOffset(offset * direction, progress);
       }
     }
 
