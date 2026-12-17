@@ -78,14 +78,22 @@ for (const theme of ["light", "dark"]) {
 test.describe("confirmation overlay", () => {
   test.use({ reducedMotion: "no-preference" });
 
-  test("keeps the title and focused actions in view when it opens", async ({ page }) => {
+  test("uses floating glass and keeps the title and focused actions in view", async ({ page }) => {
     await page.goto(
       `${origin}/storybook/iframe.html?id=components-confirmaction--default&viewMode=story`,
     );
     const trigger = page.getByRole("button", { name: "Delete project" });
+    await expect(trigger).toHaveAttribute("data-kb-surface", "raised");
+    await expect(trigger).toHaveAttribute("data-kb-resin-mode", "webgl");
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: "Delete project?" });
+    await expect(dialog).toHaveAttribute("data-kb-surface", "floating");
+    await expect(dialog).toHaveCSS("backdrop-filter", "blur(12px)");
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await expect(dialog.getByRole("button", { name: "Delete project" })).toHaveAttribute(
+      "data-kb-resin-mode",
+      "webgl",
+    );
     await expect(dialog.getByRole("heading")).toBeInViewport();
     await expect(dialog.getByRole("heading")).toHaveText("Delete project?");
     await expect
@@ -97,6 +105,104 @@ test.describe("confirmation overlay", () => {
         })),
       )
       .toEqual({ scrollX: 0, scrollY: 0, scrollTop: 0 });
+  });
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`resizes the confirmation button on pending and retry with ${reducedMotion} motion`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto(
+        `${origin}/storybook/iframe.html?id=components-confirmaction--failure-and-retry&viewMode=story&embed=true`,
+      );
+      await page.getByRole("button", { name: "Delete project" }).click();
+      const dialog = page.getByRole("dialog", { name: "Delete project?" });
+      const action = dialog.getByRole("button", { name: "Delete project" });
+      await action.evaluate((button) => {
+        const panel = button.closest("[role=dialog]");
+        if (!panel) throw new Error("Missing confirmation panel");
+        const observer = new MutationObserver(() => {
+          const phase = panel.getAttribute("aria-busy") === "true" ? "pending" : "retry";
+          const resize = button.getAnimations().some((animation) => {
+            const effect = animation.effect;
+            return (
+              effect instanceof KeyframeEffect &&
+              effect.getKeyframes().some((frame) => "inlineSize" in frame)
+            );
+          });
+          button.setAttribute(`data-test-${phase}-resize`, String(resize));
+          if (phase === "retry") observer.disconnect();
+        });
+        observer.observe(panel, { attributeFilter: ["aria-busy"] });
+      });
+      await action.click();
+      await expect(dialog.getByRole("alert")).toBeVisible();
+      const expected = String(reducedMotion === "no-preference");
+      await expect(action).toHaveAttribute("data-test-pending-resize", expected);
+      await expect(action).toHaveAttribute("data-test-retry-resize", expected);
+    });
+  }
+
+  for (const theme of ["light", "dark"]) {
+    test(`shows component-colored keyboard focus outside the cap in ${theme}`, async ({ page }) => {
+      await page.goto(
+        `${origin}/storybook/iframe.html?id=components-confirmaction--default&viewMode=story&globals=previewTheme:${theme}&embed=true`,
+      );
+      const trigger = page
+        .locator("#storybook-root")
+        .getByRole("button", { name: "Delete project" });
+      await expect(trigger).toBeVisible();
+      await page.keyboard.press("Tab");
+      await expect(trigger).toBeFocused();
+      await expect(trigger).toHaveCSS("outline-offset", "2px");
+      const triggerColor = await trigger.evaluate((node) => getComputedStyle(node).backgroundColor);
+      await expect(trigger).toHaveCSS("outline-color", triggerColor);
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog", { name: "Delete project?" });
+      const cancel = dialog.getByRole("button", { name: "Cancel" });
+      await expect(cancel).toBeFocused();
+      await expect(cancel).toHaveCSS("outline-style", "solid");
+      const cancelColor = await cancel.evaluate((node) => getComputedStyle(node).color);
+      await expect(cancel).toHaveCSS("outline-color", cancelColor);
+      await page.keyboard.press("Tab");
+      const action = dialog.getByRole("button", { name: "Delete project" });
+      await expect(action).toBeFocused();
+      await expect(action).toHaveCSS("outline-offset", "2px");
+      const dangerColor = await action.evaluate((node) => getComputedStyle(node).backgroundColor);
+      await expect(action).toHaveCSS("outline-color", dangerColor);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+    });
+  }
+
+  test("keeps copy close and actions visible on a narrow screen with reduced motion", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(
+      `${origin}/storybook/iframe.html?id=components-confirmaction--default&viewMode=story&globals=previewTheme:dark`,
+    );
+    await page.getByRole("button", { name: "Delete project" }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Delete project?" });
+    await expect(dialog).toHaveCSS("backdrop-filter", "none");
+    await expect(dialog).toHaveCSS("transition-duration", "0s");
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await expect(dialog.getByRole("button", { name: "Delete project" })).toBeInViewport();
+    const spacing = await dialog.evaluate((node) => {
+      const description = node.querySelector(".kb-dialog-description")?.getBoundingClientRect();
+      const details = node.querySelector(".kb-confirmaction-details")?.getBoundingClientRect();
+      const actions = node.querySelector(".kb-dialog-actions")?.getBoundingClientRect();
+      if (!description || !details || !actions) throw new Error("Missing confirmation content");
+      return {
+        copy: Math.round(details.top - description.bottom),
+        actions: Math.round(actions.top - details.bottom),
+        horizontalOverflow: node.scrollWidth - node.clientWidth,
+      };
+    });
+    expect(spacing).toEqual({ copy: 8, actions: 16, horizontalOverflow: 0 });
   });
 });
 

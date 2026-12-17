@@ -35,7 +35,7 @@
 }
 
 .kb-button[data-variant="danger"]:focus-visible {
-  outline-color: var(--kb-color-danger-fg);
+  outline-color: var(--kb-button-danger-fg);
 }
 
 .kb-button[data-size="sm"] {
@@ -78,9 +78,9 @@
 }
 
 .kb-button[data-variant="danger"] {
-  --_kb-resin-core: var(--kb-color-danger);
-  --_button-hover: var(--kb-color-danger-hover);
-  color: var(--kb-color-danger-fg);
+  --_kb-resin-core: var(--kb-button-danger-bg);
+  --_button-hover: var(--kb-button-danger-hover-bg);
+  color: var(--kb-button-danger-fg);
 }
 
 .kb-button:is([data-variant="primary"], [data-variant="danger"]) {

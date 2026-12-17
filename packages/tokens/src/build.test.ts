@@ -288,29 +288,34 @@ describe("tokens.json", () => {
   test("filled actions share readable resting and hover pairs across themes", () => {
     expect(node("color.action")).toBeDefined();
     for (const theme of ["light", "dark"] as const) {
-      const foreground = hex("color.action-fg", theme);
       const overlay = hex("material.action-sheen", theme)
         .match(/[\d.]+/g)
         ?.map(Number);
       if (overlay?.length !== 4) throw new Error("Expected rgba action sheen");
       const [red, green, blue, alpha] = overlay as [number, number, number, number];
-      for (const path of ["color.action", "color.action-hover"]) {
-        const background = hex(path, theme);
-        expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
-        const sheen = `#${[red, green, blue]
-          .map((channel, index) =>
-            Math.round(
-              Number.parseInt(background.slice(index * 2 + 1, index * 2 + 3), 16) * (1 - alpha) +
-                channel * alpha,
+      for (const [bg, hover, fg] of [
+        ["color.action", "color.action-hover", "color.action-fg"],
+        ["button.danger-bg", "button.danger-hover-bg", "button.danger-fg"],
+      ] as const) {
+        const foreground = hex(fg, theme);
+        for (const path of [bg, hover]) {
+          const background = hex(path, theme);
+          expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
+          const sheen = `#${[red, green, blue]
+            .map((channel, index) =>
+              Math.round(
+                Number.parseInt(background.slice(index * 2 + 1, index * 2 + 3), 16) * (1 - alpha) +
+                  channel * alpha,
+              )
+                .toString(16)
+                .padStart(2, "0"),
             )
-              .toString(16)
-              .padStart(2, "0"),
-          )
-          .join("")}`;
-        expect(contrast(foreground, sheen)).toBeGreaterThanOrEqual(4.5);
+            .join("")}`;
+          expect(contrast(foreground, sheen)).toBeGreaterThanOrEqual(4.5);
+        }
       }
       expect(hex("radiogroup.primary-background", theme)).toBe(hex("color.action", theme));
-      expect(hex("radiogroup.primary-color", theme)).toBe(foreground);
+      expect(hex("radiogroup.primary-color", theme)).toBe(hex("color.action-fg", theme));
     }
     expect(hex("color.action-fg", "dark")).toBe("#ffffff");
   });
