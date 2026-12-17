@@ -11,7 +11,7 @@ void main() {
 
 export function fragmentSource(material: ResinMaterial): string {
   return `
-precision mediump float;
+precision highp float;
 #define ${material.toUpperCase()}
 varying vec2 v_uv;
 uniform vec2 u_size, u_drawSize, u_hoverPos, u_contact, u_dockOffset;
@@ -26,7 +26,7 @@ float box(vec2 p, vec2 halfBox, float r) {
 }
 
 float smoothTanh(float x) {
-  float e = exp(-2.0 * x);
+  float e = exp(-2.0 * max(x, 0.0));
   return (1.0 - e) / (1.0 + e);
 }
 
@@ -47,27 +47,32 @@ float face(vec2 p, vec2 halfBox) {
   return distance;
 }
 
-vec3 studio(vec3 ray) {
-  float y = dot(ray.xy, vec2(0.17365, 0.98481));
-  float softbox = 1.0 - smoothstep(-0.50, -0.04, y);
-  float horizon = (y - 0.10) * 4.0;
+vec3 studio(vec3 ray, vec3 bounceTint, float roughness) {
+  float ry = ray.y + ray.x * 0.14;
+  float softbox = smoothstep(-0.04, -0.50, ry) * (1.0 - smoothstep(-0.75, -0.99, ry) * 0.30);
+  float keyRibbon = exp(-pow((ry + 0.42) * mix(5.2, 2.4, roughness), 2.0)) * (1.0 - roughness * 0.55);
+  float horizonDip = exp(-pow((ry - 0.10) * 4.0, 2.0));
+  float deskBounce = smoothstep(0.16, 0.78, ry);
   vec3 sky = mix(vec3(0.98, 0.99, 1.0), vec3(0.86, 0.91, 1.0), u_dark);
   vec3 card = mix(vec3(0.24, 0.28, 0.36), vec3(0.04, 0.06, 0.10), u_dark);
-  vec3 desk = u_core * 0.74 + vec3(0.19, 0.13, 0.08);
+  vec3 desk = mix(bounceTint * 0.95 + vec3(0.10), bounceTint * 0.74 + vec3(0.06), u_dark);
   vec3 env = mix(vec3(0.54, 0.58, 0.64), sky, softbox);
-  env = mix(env, card, exp(-horizon * horizon) * 0.65);
-  return mix(env, desk, smoothstep(0.16, 0.78, y) * 0.76);
+  env = mix(env, card, horizonDip * mix(0.56, 0.82, u_dark));
+  env = mix(env, desk, deskBounce * 0.76);
+  env += vec3(1.0, 0.992, 0.98) * keyRibbon * mix(0.64, 0.54, u_dark);
+  return env;
 }
 
 float waves(vec2 surface, float zDown) {
   float sum = 0.0;
+  float decayRate = 2.1 / max(u_persist, 0.4);
   for (int i = 0; i < 4; ++i) {
     vec4 w = u_waves[i];
-    if (w.w > 0.001) {
+    if (w.w > 0.001 && w.z < u_persist * 1.45) {
       vec2 origin = (w.xy - 0.5) * u_size;
       float r3D = length(surface - origin) + zDown * 2.4;
       float phase = (r3D - w.z * 185.0) * 0.085;
-      float fade = exp(-w.z * 2.1 / max(u_persist, 0.4)) * exp(-r3D * 0.004);
+      float fade = exp(-w.z * decayRate) * exp(-r3D * 0.004);
       fade *= 1.0 - smoothstep(u_persist, u_persist * 1.45, w.z);
       sum -= sin(phase * 1.85) * exp(-phase * phase * 0.55) * fade * w.w * 0.16;
     }
@@ -78,11 +83,16 @@ float waves(vec2 surface, float zDown) {
 float heightAt(vec2 p, vec2 halfBox) {
   float d = face(p, halfBox);
   float inside = max(0.0, -d);
-  float plateau = smoothTanh(inside / 6.8);
+  float bevel = min(6.8, min(u_size.x, u_size.y) * 0.42);
+  float plateau = smoothTanh(inside / max(bevel, 1.0));
+  vec2 normP = p / max(halfBox, vec2(1.0));
+  float crown = (1.0 - dot(normP, normP) * 0.09) * 0.075 * plateau;
   vec2 contact = (u_contact - 0.5) * u_size;
-  float dent = length(p - contact) / clamp(min(u_size.x,u_size.y) * 0.64, 16.0, 44.0);
-  return plateau + exp(-abs(d) * 0.35) * u_hover * 0.12
-       - exp(-dent * dent * 1.95) * 0.28 * u_press + waves(p, 0.0);
+  float dist = length(p - contact) / clamp(min(u_size.x, u_size.y) * 0.64, 16.0, 44.0);
+  float pAmp = u_press * 0.78;
+  float dent = -exp(-dist * dist * 1.95) * 0.36 * pAmp;
+  float ridge = exp(-pow(dist - 1.20, 2.0) * 1.85) * 0.12 * pAmp;
+  return plateau + crown + dent + ridge + waves(p, 0.0);
 }
 
 float coverage(float d) {
@@ -95,41 +105,80 @@ vec4 over(vec4 below, vec3 color, float alpha) {
 
 void main() {
   vec2 p = vec2(v_uv.x - 0.5, 0.5 - v_uv.y) * u_drawSize;
-  vec2 halfBox = max(u_size * 0.5 - 0.5, vec2(0.5));
+  vec2 halfBox = max(u_size * 0.5 - 0.4, vec2(0.5));
   float deskY = 0.0;
+  float roughness = 0.0;
 #if defined(RAISED) || defined(DOCK)
   deskY = 1.4;
 #endif
-  float topY = deskY - u_lift;
+#ifdef FLUSH
+  roughness = 0.42;
+#endif
+  float localLift = u_lift;
+#if defined(RAISED) || defined(DOCK)
+  localLift = max(0.4, u_lift);
+#endif
+  float topY = deskY - localLift;
+  vec2 pBase = p - vec2(0.0, deskY);
   vec2 top = p - vec2(0.0, topY);
   float d = face(top, halfBox);
-  float dDesk = face(p - vec2(0.0, deskY), halfBox);
+  float dDesk = face(pBase, halfBox);
+
+  float isLight = smoothstep(0.62, 0.88, dot(u_core, vec3(0.299, 0.587, 0.114)));
+  vec3 deepColor = mix(u_core * 0.74, u_core * 0.86, isLight);
+  vec3 wallBase = mix(u_core * 0.84, u_core * 0.90, isLight);
+  vec3 bounceTint = mix(mix(u_core, vec3(1.0, 0.97, 0.94), 0.32), vec3(0.86, 0.90, 0.96), isLight);
+  vec3 borderColor = mix(u_core * 0.52, mix(vec3(0.68, 0.72, 0.78), vec3(0.36, 0.40, 0.48), u_dark), isLight);
+
   vec4 color = vec4(0.0);
 
-#if defined(RAISED) || defined(DOCK)
-  float shadow = exp(-max(dDesk,0.0) / (2.5 + u_lift)) * mix(0.25, 0.53, u_dark);
-  shadow *= 1.0 - smoothstep(6.0, 10.0, dDesk);
-  color = over(color, vec3(0.04, 0.06, 0.10), shadow);
-  float column = face(p - vec2(0.0, (topY + deskY) * 0.5), halfBox + vec2(0.0, u_lift * 0.5));
-  float wall = coverage(column);
-  if (wall > 0.0) {
-    float zDown = max(0.0, d);
-    float wallV = clamp(zDown / max(u_lift, 1.0), 0.0, 1.0);
-    vec2 shoulder = clamp(top, -halfBox, halfBox);
-    float slope = waves(shoulder, max(0.0, zDown - 0.8)) - waves(shoulder, zDown + 0.8);
-    float deskMeniscus = exp(-abs(wallV - 0.88) * 9.0) * (0.14 + 0.06 * u_hover);
-    vec3 crystalWall = mix(u_core * 0.86, u_core * 0.62, wallV);
-    vec3 wallColor = crystalWall + vec3(slope * 3.5) + mix(vec3(1.0), u_core, 0.35) * deskMeniscus;
-    color = over(color, wallColor, wall);
+#ifndef GHOST
+  float shStrength = 1.0;
+#ifdef FLUSH
+  shStrength = clamp(localLift / 1.5, 0.0, 0.55);
+#endif
+  if (shStrength > 0.01) {
+    float shadowSpread = 2.4 + max(0.0, localLift) * 1.3;
+    float contactAO = exp(-max(0.0, dDesk) * 0.95) * mix(0.24, 0.62, u_dark) * shStrength;
+    float ambientD = face(pBase - vec2(0.0, 1.4 + max(0.0, localLift) * 0.35), halfBox);
+    float ambientSh = exp(-max(0.0, ambientD) / shadowSpread) * mix(0.14, 0.42, u_dark) * shStrength;
+    float shadowAlpha = clamp(contactAO + ambientSh, 0.0, 0.85) * (1.0 - smoothstep(7.0, 12.0, dDesk));
+    vec3 shadowCol = mix(vec3(0.08, 0.12, 0.20), vec3(0.0), u_dark);
+    color = over(color, shadowCol, shadowAlpha);
   }
 #endif
 
 #ifdef FLUSH
-  float pocket = coverage(dDesk - 1.0);
+  float pocket = coverage(dDesk - 0.8);
   if (pocket > 0.0) {
-    float cavity = smoothstep(-halfBox.y, halfBox.y, p.y - deskY);
-    vec3 pocketShade = mix(u_core * (0.76 - 0.10 * u_press), mix(u_core, vec3(1.0), 0.14), cavity);
-    color = over(color, pocketShade, pocket * 0.85);
+    float cavity = smoothstep(-halfBox.y, halfBox.y, pBase.y);
+    vec3 pocketShade = mix(deepColor * (0.86 - 0.08 * u_press), mix(u_core, vec3(1.0), 0.16), cavity);
+    color = over(color, pocketShade, pocket * 0.72);
+  }
+#endif
+
+#ifndef GHOST
+  if (localLift > 0.2) {
+    float column = face(p - vec2(0.0, (topY + deskY) * 0.5), halfBox + vec2(0.0, localLift * 0.5));
+    float wall = coverage(column);
+    if (wall > 0.0) {
+      float wallV = clamp((p.y - (topY + halfBox.y - u_radius)) / max(localLift + u_radius, 1.0), 0.0, 1.0);
+      float cornerX = abs(p.x) / max(halfBox.x, 1.0);
+      float cornerPillar = exp(-pow((cornerX - 0.86) * 7.5, 2.0)) * (1.0 - roughness * 0.45);
+      float centerCaustic = exp(-pow((p.x / max(halfBox.x, 1.0)) * 1.4, 2.0));
+      float zDown = max(0.0, d);
+      vec2 shoulder = clamp(top, -halfBox, halfBox);
+      float wallWaveSlope = (waves(shoulder, max(0.0, zDown - 0.8)) - waves(shoulder, zDown + 0.8)) * 6.2;
+      vec3 wallColor = mix(wallBase, deepColor * 0.74, wallV * 0.55);
+      wallColor += bounceTint * (centerCaustic * 0.20 + cornerPillar * 0.36) * (1.0 - wallV * 0.45);
+      wallColor += mix(vec3(1.0), bounceTint, 0.35) * max(0.0, wallWaveSlope) * mix(0.52, 0.28, isLight);
+      wallColor *= (1.0 - max(0.0, -wallWaveSlope) * mix(0.26, 0.14, isLight));
+      float deskSeam = smoothstep(-2.0, 0.0, dDesk);
+      wallColor = mix(wallColor, borderColor * 0.68, deskSeam * 0.55);
+      float bottomGlow = exp(-pow((dDesk + 1.5) * 1.2, 2.0));
+      wallColor += mix(vec3(1.0), bounceTint, 0.5) * bottomGlow * mix(0.22, 0.14, isLight);
+      color = over(color, wallColor, wall);
+    }
   }
 #endif
 
@@ -142,34 +191,65 @@ void main() {
     );
     vec2 hoverTilt = (u_hoverPos - 0.5) * u_hover * (1.0 - u_press) * 0.22;
     vec3 normal = normalize(vec3(gradient * 3.8 + hoverTilt, 1.0));
-    vec3 ray = reflect(vec3(0.0, 0.0, -1.0), normal);
-    float graze = 1.0 - normal.z;
-    float fresnel = 0.04 + 0.96 * pow(graze, 5.0);
-    vec3 env = studio(ray);
-    vec3 red = studio(ray + vec3(0.045,-0.024,0.0));
-    vec3 blue = studio(ray - vec3(0.045,-0.024,0.0));
-    env = mix(env, vec3(red.r, env.g, blue.b), graze * graze * u_dispersion);
-    float isLight = smoothstep(0.62, 0.88, dot(u_core, vec3(0.299, 0.587, 0.114)));
-    vec3 coat = mix(u_core, env, fresnel);
-    coat = mix(coat, coat * (1.0 - 0.10 * graze), isLight);
-#if defined(RAISED) || defined(DOCK)
-    float shoulderRim = pow(1.0 - smoothstep(0.0, 2.2, inside), 2.0);
-    float waveShimmer = clamp(abs(waves(top, 0.0)) * 2.2, 0.0, 0.35);
-    coat += mix(vec3(1.0), env, 0.45) * (shoulderRim * (0.14 + 0.08 * u_hover) * (1.0 - 0.45 * isLight) + waveShimmer);
-#endif
-#ifdef FLUSH
-    coat = mix(coat, studio(normal), graze * 0.09);
-    float flushRim = pow(1.0 - smoothstep(0.0, 1.8, inside), 2.0);
-    coat = mix(coat, mix(vec3(0.18, 0.22, 0.28), vec3(1.0), u_dark), flushRim * (0.08 + 0.06 * isLight));
-#endif
+    vec3 view = vec3(0.0, 0.0, 1.0);
+    vec3 ray = reflect(-view, normal);
+    vec3 rInt = refract(-view, normal, 1.0 / 1.48);
+    float nDotV = clamp(dot(normal, view), 0.0, 1.0);
+    float fresnel = 0.04 + 0.96 * pow(1.0 - nDotV, mix(3.3, 2.4, roughness));
+    vec3 env = studio(ray, bounceTint, roughness);
+    if (u_dispersion > 0.001) {
+      float graze = pow(1.0 - nDotV, 2.0);
+      vec3 red = studio(normalize(ray + vec3(0.045, -0.024, 0.0)), bounceTint, roughness);
+      vec3 blue = studio(normalize(ray + vec3(-0.045, 0.024, 0.0)), bounceTint, roughness);
+      env = mix(env, vec3(red.r, env.g, blue.b), graze * u_dispersion * mix(1.0, 0.55, isLight));
+    }
 #ifdef GHOST
+    float lw = waves(top, 0.0);
     vec2 hoverPt = (u_hoverPos - 0.5) * u_size;
     float condense = exp(-length(top - hoverPt) / max(max(u_size.x, u_size.y) * 0.65, 24.0));
-    float meniscus = exp(-inside * 0.60);
-    alpha *= clamp(u_hover, 0.0, 1.0) * (0.08 + condense * 0.14 + meniscus * 0.44);
-    coat = mix(u_core, env, 0.42 + meniscus * 0.38);
+    float meniscus = smoothstep(-1.6, -0.25, d);
+    vec3 filmBase = mix(vec3(0.95, 0.965, 0.99), vec3(0.22, 0.26, 0.34), u_dark);
+    vec3 coat = mix(filmBase, env, clamp(fresnel * 0.85, 0.0, 0.90));
+    coat += vec3(1.0) * max(0.0, lw) * 0.32;
+    coat = mix(coat, borderColor, meniscus * 0.55);
+    float filmAlpha = alpha * clamp(u_hover, 0.0, 1.0) * (0.20 + condense * 0.16 + 0.56 * fresnel + meniscus * 0.42 + u_press * 0.20);
+    color = over(color, coat, clamp(filmAlpha, 0.0, 0.90));
+#else
+    float jacket = min(4.2, min(halfBox.x, halfBox.y) * 0.30);
+    vec2 pCore = top + rInt.xy * mix(8.5, 4.0, roughness);
+    float dCore = face(pCore, max(halfBox - jacket, vec2(0.5)));
+    float coreBlur = 1.2 + roughness * 4.5;
+    float coreMask = smoothstep(coreBlur, -coreBlur, dCore);
+    float coreRim = exp(-pow(dCore * (0.75 / (1.0 + roughness * 1.4)), 2.0)) * (1.0 - roughness * 0.55);
+    float vGrad = clamp((top.y / max(u_size.y, 1.0)) + 0.5 + rInt.y * 0.14, 0.0, 1.0);
+    vec3 coreCol = mix(u_core, deepColor, vGrad * 0.34);
+    coreCol *= mix(mix(0.94, 0.97, isLight), mix(1.06, 1.02, isLight), clamp(0.5 - normal.y * 0.5, 0.0, 1.0));
+    vec3 jacketCol = mix(deepColor * 0.85, bounceTint * 0.92 + vec3(0.08), mix(0.42, 0.25, u_dark));
+    if (isLight > 0.5) {
+      jacketCol = mix(vec3(0.85, 0.88, 0.93), vec3(0.97, 0.985, 1.0), clamp(0.5 - normal.y * 0.5, 0.0, 1.0));
+    }
+    vec3 body = mix(jacketCol, coreCol, coreMask);
+    body += mix(bounceTint, vec3(1.0), 0.55) * coreRim * mix(0.28, 0.16, isLight) * (0.74 + 0.38 * u_hover);
+    float coatStrength = mix(0.80, 0.58, isLight) * (1.0 - roughness * 0.32);
+    vec3 coat = mix(body, env, clamp(fresnel * coatStrength, 0.0, 0.86));
+#ifdef FLUSH
+    if (localLift < 0.0) {
+      float insetShadow = smoothstep(-5.0, -0.3, d) * smoothstep(0.0, 0.85, -normal.y) * clamp(-localLift, 0.0, 1.2);
+      coat *= (1.0 - insetShadow * mix(0.16, 0.35, u_dark));
+    }
 #endif
+    float rimBand = (1.0 - coreMask) * smoothstep(-0.2, -2.5, d);
+    coat += mix(vec3(1.0, 0.985, 0.96), bounceTint, 0.42) * rimBand * u_hover * mix(0.24, 0.14, isLight);
+    float localWave = waves(top, 0.0);
+    float waveShimmer = max(0.0, localWave) * 1.85;
+    coat += mix(bounceTint, vec3(1.0), 0.35) * waveShimmer * mix(0.42, 0.18, isLight) * (1.0 - roughness * 0.35);
+    coat *= (1.0 - max(0.0, -localWave) * 0.85 * mix(0.22, 0.12, isLight));
+    float shoulderRim = smoothstep(-1.4, -0.25, d);
+    float lowerLip = smoothstep(-2.0, -0.5, d) * smoothstep(0.0, 0.8, normal.y);
+    coat = mix(coat, borderColor, shoulderRim * mix(0.45, 0.72, isLight));
+    coat += mix(vec3(1.0), bounceTint, 0.4) * lowerLip * mix(0.30, 0.18, isLight) * (1.0 - roughness * 0.5);
     color = over(color, coat, alpha);
+#endif
   }
   gl_FragColor = color;
 }

@@ -60,18 +60,22 @@ describe("resin surface core color resolution", () => {
 });
 
 describe("resin shader optical craft contracts", () => {
-  test("raised shader includes top shoulder, crystal wall meniscus, wave shimmer, and light-surface contour", () => {
+  test("raised shader includes studio key ribbon, encapsulated core, crystal pillars, shoulder, wave shimmer, and light-surface contour", () => {
     const src = fragmentSource("raised");
     expect(src).toContain("smoothTanh");
+    expect(src).toContain("keyRibbon");
+    expect(src).toContain("coreMask");
+    expect(src).toContain("cornerPillar");
     expect(src).toContain("r3D");
     expect(src).toContain("shoulderRim");
     expect(src).toContain("waveShimmer");
     expect(src).toContain("isLight");
   });
 
-  test("flush shader includes milled pocket cavity shading", () => {
+  test("flush shader includes milled pocket cavity and recessed press occlusion", () => {
     const src = fragmentSource("flush");
     expect(src).toContain("cavity");
+    expect(src).toContain("insetShadow");
   });
 
   test("ghost shader condenses around the pointer with a perimeter meniscus", () => {
