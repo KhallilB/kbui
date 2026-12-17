@@ -5,13 +5,10 @@
   background: var(--kb-dialog-overlay-background);
   opacity: 1;
   transition: opacity var(--kb-dialog-motion-duration) var(--kb-dialog-motion-easing);
-
-  backdrop-filter: blur(3px);
 }
 
 .kb-dialog-backdrop[data-dragging] {
   opacity: calc(1 - var(--_kb-drag-progress, 0) * 0.85);
-  backdrop-filter: blur(calc(3px * (1 - var(--_kb-drag-progress, 0))));
   transition: none;
 }
 
