@@ -79,6 +79,14 @@ describe("clampOklchToSrgb", () => {
     const subtle: OklchColor = { l: 0.5, c: 0.02, h: 262 };
     expect(clampOklchToSrgb(subtle)).toEqual(subtle);
   });
+
+  test("clamps near-boundary in-gamut chroma to safetyRatio of the gamut boundary without undershooting", () => {
+    const clampedFromOutside = clampOklchToSrgb({ l: 0.72, c: 0.35, h: 155 }, 0.96);
+    const maxBoundary = clampedFromOutside.c / 0.96;
+    const nearBoundary = clampOklchToSrgb({ l: 0.72, c: maxBoundary * 0.98, h: 155 }, 0.96);
+    expect(nearBoundary.c).toBeCloseTo(clampedFromOutside.c, 6);
+    expect(clampOklchToSrgb(clampedFromOutside, 0.96).c).toBeCloseTo(clampedFromOutside.c, 6);
+  });
 });
 
 describe("contrastRatio", () => {

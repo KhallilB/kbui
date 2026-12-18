@@ -135,13 +135,13 @@ export function clampOklchToSrgb(color: OklchColor, safetyRatio = 0.96): OklchCo
   if (inSrgbGamut(oklchToLinearSrgb({ l, c: c / ratio, h }))) return { l, c, h };
 
   let lo = 0;
-  let hi = c;
+  let hi = c / ratio;
   for (let i = 0; i < GAMUT_SEARCH_STEPS; i += 1) {
     const mid = (lo + hi) * 0.5;
     if (inSrgbGamut(oklchToLinearSrgb({ l, c: mid, h }))) lo = mid;
     else hi = mid;
   }
-  return { l, c: lo * ratio, h };
+  return { l, c: Math.min(c, lo * ratio), h };
 }
 
 /** Computes WCAG 2.1 relative luminance for an OKLCH color. */
