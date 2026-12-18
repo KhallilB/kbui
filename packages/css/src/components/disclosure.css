@@ -134,6 +134,13 @@
       opacity calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
       var(--kb-motion-easing-standard);
   }
+  .kb-disclosure-panel[data-ending-style] {
+    transition:
+      height calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
+      var(--kb-motion-easing-standard),
+      opacity calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
+      var(--kb-motion-easing-standard);
+  }
   @supports (transition-timing-function: linear(0, 1)) {
     .kb-disclosure-trigger::after,
     .kb-disclosure-panel {
