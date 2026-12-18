@@ -35,6 +35,35 @@ test("@kb.ui/react ships the full stylesheet so one install is enough", async ()
   expect(shipped).toBe(await Bun.file(join(root, "packages/css/dist/styles.css")).text());
 });
 
+test("@kb.ui/react/motion ships as a CSS-free subpath that imports only React", async () => {
+  const react = packages.find(({ pkg }) => pkg.name === "@kb.ui/react");
+  if (!react) throw new Error("@kb.ui/react is not published");
+  const pkg = react.pkg as { exports?: Record<string, unknown> };
+  expect(pkg.exports?.["./motion"]).toEqual({
+    types: "./dist/motion/index.d.ts",
+    default: "./dist/motion.js",
+  });
+  const tarball = run(["bun", "pm", "pack", "--quiet", "--destination", out], react.dir);
+  const entries = run(["tar", "-tzf", tarball], react.dir).split("\n");
+  expect(entries).toContain("package/dist/motion.js");
+  expect(entries).toContain("package/dist/motion/index.d.ts");
+
+  const seen = new Set<string>();
+  const bare = new Set<string>();
+  const queue = [join(react.dir, "dist/motion.js")];
+  for (let file = queue.pop(); file; file = queue.pop()) {
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const source = await Bun.file(file).text();
+    for (const [, specifier = ""] of source.matchAll(/(?:from|import)\s*["']([^"']+)["']/g)) {
+      if (specifier.startsWith(".")) queue.push(join(dirname(file), specifier));
+      else bare.add(specifier);
+    }
+  }
+  expect([...seen].filter((file) => file.endsWith(".css"))).toEqual([]);
+  expect([...bare]).toEqual(["react"]);
+});
+
 describe.each(packages)("$pkg.name tarball", ({ dir, pkg }) => {
   const tarball = run(["bun", "pm", "pack", "--quiet", "--destination", out], dir);
   const entries = run(["tar", "-tzf", tarball], dir)

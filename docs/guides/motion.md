@@ -7,8 +7,10 @@ so the same state change is immediate when the visitor asks for less motion.
 ## CSS spring curves
 
 The spring model uses **response** to set how quickly the spring reacts and
-**damping** to control how much it overshoots. The CSS curves sample a spring
-integrated at 120 Hz. The browser plays those samples through `linear()`.
+**damping** to control how much it overshoots. Each CSS curve samples the
+exact damped-spring solution at 17 evenly spaced points across its duration.
+The browser plays those samples through `linear()`. The React motion kernel
+below steps the same solution, so JavaScript and CSS motion agree.
 
 | Spring | Duration | Use |
 | --- | ---: | --- |
@@ -37,6 +39,61 @@ Set a regular easing first to support browsers that lack `linear()`.
 Keep focus, selected, checked and error states visible with motion disabled.
 The [surface baseline](surfaces.md) disables lift and transitions under reduced
 motion, in forced colors and in `data-kb-depth="off"` regions.
+
+## Springs in JavaScript
+
+`@kb.ui/react/motion` exposes the spring and gesture physics that kbui
+surfaces use. Import it when a value must animate in JavaScript, for example
+to follow a drag or drive a canvas. The entry point has no CSS and no
+dependency beyond React, and it does nothing at import time.
+
+| Export | Purpose |
+| --- | --- |
+| `SPRINGS` | `press`, `engage`, `snap` and `exhale` presets: token name, duration, response, damping and frequency |
+| `stepSpring` | Pure, frame-rate independent step from one `{ value, velocity, settled }` state to the next |
+| `useSpringValue` | React value that springs toward a target and keeps its velocity when the target changes |
+| `usePointerLight` | Smoothed pointer position across an element, from `0` to `1` on each axis |
+| `usePrefersReducedMotion` | `true` under `prefers-reduced-motion: reduce` or `forced-colors: active` |
+| `tune`, `createSpring`, `setSpringTuning`, `advanceSprings` | Mutable springs for loops that move several values at once |
+| `startGesture`, `trailingSlope`, `rubberBand`, `hitTest` | Axis-locked drags, release velocity, overscroll resistance and forgiving hit areas |
+
+```tsx
+import { usePointerLight, useSpringValue } from "@kb.ui/react/motion";
+import { useRef } from "react";
+
+export function Tile() {
+  const ref = useRef<HTMLDivElement>(null);
+  const light = usePointerLight(ref);
+  const lift = useSpringValue(light.active ? 1 : 0, "engage");
+  return (
+    <div
+      ref={ref}
+      {...light.handlers}
+      style={{
+        translate: `0 ${-2 * lift}px`,
+        backgroundPosition: `${light.x * 100}% ${light.y * 100}%`,
+      }}
+    />
+  );
+}
+```
+
+`useSpringValue` takes a preset name or any `{ response, damping }` pair and
+defaults to `engage`. Both hooks request animation frames only while a spring
+is moving. Under reduced motion or forced colors, `useSpringValue` jumps to
+its target and `usePointerLight` stays at the center. `stepSpring` clamps each
+frame to 100 ms, so a stalled tab does not jump. Pass `reducedMotion` to make
+it settle at once.
+
+```ts
+import { SPRINGS, stepSpring, type SpringState } from "@kb.ui/react/motion";
+
+let state: SpringState = { value: 0, velocity: 0, settled: false };
+function frame(seconds: number) {
+  state = stepSpring(state, 1, SPRINGS.snap, seconds);
+  return !state.settled;
+}
+```
 
 ## Touch and pointer response
 

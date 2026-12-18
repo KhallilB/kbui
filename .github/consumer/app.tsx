@@ -1,5 +1,16 @@
 import "@kb.ui/react/styles.css";
 import { Button, Card, Dialog, Grid, Input } from "@kb.ui/react";
+import { SPRINGS, type SpringConfig, usePointerLight, useSpringValue } from "@kb.ui/react/motion";
+import { useRef } from "react";
+
+const press: SpringConfig = SPRINGS.press;
+
+export const Glow = () => {
+  const ref = useRef<HTMLDivElement>(null);
+  const light = usePointerLight(ref);
+  const lift = useSpringValue(light.active ? 1 : 0, press);
+  return <div ref={ref} style={{ translate: `0 ${-lift}px` }} {...light.handlers} />;
+};
 
 export const App = () => (
   <Grid>

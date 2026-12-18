@@ -1,0 +1,145 @@
+name: prerelease
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Lockstep prerelease version (X.Y.Z-next.N)
+        required: true
+        type: string
+      dry_run:
+        description: Validate, build, and pack without publishing to npm
+        required: false
+        type: boolean
+        default: true
+
+concurrency: prerelease
+
+jobs:
+  prerelease:
+    name: Publish prerelease
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    permissions:
+      contents: read
+      # npm trusted publishing: GitHub OIDC replaces a stored token.
+      id-token: write
+    steps:
+      - name: Validate prerelease version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-next\.[0-9]+$ ]]; then
+            echo "Invalid prerelease version '$VERSION'. Expected X.Y.Z-next.N (e.g., 0.15.0-next.0)." >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: Upgrade npm for trusted publishing
+        run: npm install --global npm@11.6.2
+      - name: Install pinned Bun
+        run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      # Run repository gates on main before mutating workspace manifests so release-please lockstep checks stay intact.
+      - name: Run repository gates
+        run: bun run build && bun run check && bun run check:tokens
+      - name: Set temporary prerelease version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const version = process.env.VERSION;
+            const sections = ["dependencies", "peerDependencies", "optionalDependencies", "devDependencies"];
+            for (const file of [
+              "package.json",
+              "packages/tokens/package.json",
+              "packages/css/package.json",
+              "packages/react/package.json",
+            ]) {
+              const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+              pkg.version = version;
+              for (const section of sections) {
+                if (!pkg[section]) continue;
+                for (const dep of Object.keys(pkg[section])) {
+                  if (dep.startsWith("@kb.ui/")) pkg[section][dep] = version;
+                }
+              }
+              fs.writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
+            }
+          '
+      - name: Rebuild and verify prerelease tarballs
+        run: bun run build && bun run test:pack && bun run test:consumer
+      - name: Pack prerelease tarballs
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          mkdir -p release
+          for pkg in tokens css react; do
+            (cd "packages/$pkg" && bun pm pack --quiet --destination "$GITHUB_WORKSPACE/release")
+            test -f "./release/kb.ui-${pkg}-${VERSION}.tgz"
+          done
+          ls -la release
+      - name: Record current latest dist-tags
+        id: baseline
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          for pkg in tokens css react; do
+            latest=$(npm view "@kb.ui/${pkg}" dist-tags.latest)
+            if [ -z "$latest" ]; then
+              echo "Missing dist-tags.latest for @kb.ui/${pkg}" >&2
+              exit 1
+            fi
+            echo "${pkg}=${latest}" >> "$GITHUB_OUTPUT"
+          done
+      - name: Publish prerelease tarballs to npm
+        if: ${{ inputs.dry_run != true }}
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          for pkg in tokens css react; do
+            tgz="./release/kb.ui-${pkg}-${VERSION}.tgz"
+            spec="@kb.ui/${pkg}@${VERSION}"
+            # npm refuses a version twice, so a rerun skips what already landed.
+            if npm view "$spec" version >/dev/null 2>&1; then
+              echo "$spec is already on npm"
+            else
+              npm publish "$tgz" --tag next --access public
+            fi
+          done
+      - name: Verify next dist-tag and unchanged latest
+        if: ${{ inputs.dry_run != true }}
+        env:
+          VERSION: ${{ inputs.version }}
+          LATEST_TOKENS: ${{ steps.baseline.outputs.tokens }}
+          LATEST_CSS: ${{ steps.baseline.outputs.css }}
+          LATEST_REACT: ${{ steps.baseline.outputs.react }}
+        run: |
+          check_pkg() {
+            local pkg="$1"
+            local expected_latest="$2"
+            local next_ver=""
+            local current_latest=""
+            for attempt in $(seq 1 12); do
+              next_ver=$(npm view "@kb.ui/${pkg}@next" version 2>/dev/null || true)
+              current_latest=$(npm view "@kb.ui/${pkg}" dist-tags.latest 2>/dev/null || true)
+              if [ "$next_ver" = "$VERSION" ] && [ "$current_latest" = "$expected_latest" ]; then
+                echo "@kb.ui/${pkg}: next=${next_ver}, latest=${current_latest} (unchanged)"
+                return 0
+              fi
+              sleep 5
+            done
+            echo "@kb.ui/${pkg}: expected next=${VERSION} and latest=${expected_latest}, got next=${next_ver} and latest=${current_latest}" >&2
+            return 1
+          }
+          check_pkg tokens "$LATEST_TOKENS"
+          check_pkg css "$LATEST_CSS"
+          check_pkg react "$LATEST_REACT"
