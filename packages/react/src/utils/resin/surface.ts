@@ -138,6 +138,9 @@ export function createSurface(
     get mode() {
       return mode;
     },
+    syncRect() {
+      rect = element.getBoundingClientRect();
+    },
     configure(next: ResinSurfaceOptions) {
       options = next;
       if (options.disabled) {

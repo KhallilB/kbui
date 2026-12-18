@@ -240,4 +240,36 @@ describe("Tabs", () => {
     rerender(content(false));
     expect(container.querySelector(".kb-tabs-indicator")).toBeNull();
   });
+
+  test("pill variant mounts recessed tray and raised dock indicator while line stays flat", () => {
+    const { container, rerender } = render(
+      <Tabs defaultValue="a" variant="pill">
+        <Tabs.List aria-label="Views">
+          <Tabs.Tab value="a">Alpha</Tabs.Tab>
+          <Tabs.Tab value="b">Beta</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="a">A</Tabs.Panel>
+        <Tabs.Panel value="b">B</Tabs.Panel>
+      </Tabs>,
+    );
+    expect(container.querySelector(".kb-tabs-tray")).toHaveAttribute("data-kb-surface", "recessed");
+    const pillIndicator = container.querySelector(".kb-tabs-indicator");
+    expect(pillIndicator).toHaveAttribute("data-kb-surface", "raised");
+    expect(pillIndicator).toHaveAttribute("data-kb-resin-mode", "css");
+
+    rerender(
+      <Tabs defaultValue="a" variant="line">
+        <Tabs.List aria-label="Views">
+          <Tabs.Tab value="a">Alpha</Tabs.Tab>
+          <Tabs.Tab value="b">Beta</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="a">A</Tabs.Panel>
+        <Tabs.Panel value="b">B</Tabs.Panel>
+      </Tabs>,
+    );
+    expect(container.querySelector(".kb-tabs-tray")).toBeNull();
+    const lineIndicator = container.querySelector(".kb-tabs-indicator");
+    expect(lineIndicator).not.toHaveAttribute("data-kb-surface");
+    expect(lineIndicator).not.toHaveAttribute("data-kb-resin-mode");
+  });
 });
