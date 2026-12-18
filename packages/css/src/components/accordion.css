@@ -14,6 +14,7 @@
 }
 .kb-accordion-header {
   margin: 0;
+  padding: var(--kb-space-1);
   font: inherit;
 }
 
@@ -23,10 +24,10 @@
   justify-content: space-between;
   gap: var(--kb-space-3);
   inline-size: 100%;
-  min-block-size: var(--kb-accordion-trigger-height);
-  padding: var(--kb-space-3) var(--kb-accordion-padding);
+  min-block-size: calc(var(--kb-accordion-trigger-height) - var(--kb-space-1) * 2);
+  padding: var(--kb-space-2) calc(var(--kb-accordion-padding) - var(--kb-space-1));
   border: 0;
-  border-radius: 0;
+  border-radius: calc(var(--kb-accordion-radius) - var(--kb-space-1));
   background: transparent;
   color: inherit;
   font: inherit;
@@ -38,14 +39,6 @@
   overflow-wrap: anywhere;
   cursor: pointer;
   touch-action: pan-y pinch-zoom;
-}
-.kb-accordion-item:first-child .kb-accordion-trigger {
-  border-start-start-radius: calc(var(--kb-accordion-radius) - 1px);
-  border-start-end-radius: calc(var(--kb-accordion-radius) - 1px);
-}
-.kb-accordion-item:last-child .kb-accordion-trigger:not([data-panel-open]) {
-  border-end-start-radius: calc(var(--kb-accordion-radius) - 1px);
-  border-end-end-radius: calc(var(--kb-accordion-radius) - 1px);
 }
 .kb-accordion-trigger::after {
   content: "";
@@ -97,8 +90,12 @@
   opacity: 0;
 }
 .kb-accordion-panel-content {
-  display: flow-root;
-  padding: var(--kb-space-1) var(--kb-accordion-padding) var(--kb-accordion-padding);
+  display: flex;
+  flex-direction: column;
+  gap: var(--kb-space-3);
+  padding: var(--kb-space-3) var(--kb-accordion-padding) var(--kb-accordion-padding);
+  border-block-start: 1px solid color-mix(in srgb, var(--kb-accordion-border) 50%, transparent);
+  color: var(--kb-color-muted);
   overflow-wrap: anywhere;
   text-wrap: pretty;
   font-size: var(--kb-text-body-size);
@@ -158,8 +155,12 @@
   }
 }
 @media (forced-colors: active) {
-  .kb-accordion {
+  .kb-accordion,
+  .kb-accordion-panel-content {
     border-color: CanvasText;
+  }
+  .kb-accordion-panel-content {
+    color: CanvasText;
   }
   .kb-accordion-trigger:focus-visible {
     outline-color: Highlight;
