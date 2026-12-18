@@ -116,7 +116,7 @@
   }
 }
 .kb-popover:focus-visible {
-  outline: 2px solid var(--kb-color-ring);
+  outline: 2px solid currentColor;
   outline-offset: -2px;
 }
 .kb-popover:has(> .kb-popover-body) {
@@ -136,7 +136,7 @@
   scroll-padding-block: var(--kb-space-2);
 }
 .kb-popover-body:focus-visible {
-  outline: 2px solid var(--kb-color-ring);
+  outline: 2px solid currentColor;
   outline-offset: -2px;
 }
 .kb-popover-footer {
@@ -197,6 +197,30 @@
 .kb-popover-description {
   margin: 0 0 var(--kb-space-3);
   color: var(--kb-color-muted);
+}
+/* Content lifts in after the shell; children holding WebGL resin keep pace with their paint. */
+@keyframes kb-popover-content-enter {
+  from {
+    opacity: 0;
+    translate: 0 var(--kb-space-1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-popover[data-open]:not([data-ending-style])
+    > :not([data-kb-resin-mode="webgl"], :has([data-kb-resin-mode="webgl"])) {
+    animation: kb-popover-content-enter
+      calc(var(--kb-motion-duration-spring-engage) * var(--kb-surface-depth-motion))
+      var(--kb-motion-easing-enter)
+      calc(var(--kb-motion-duration-fast) * var(--kb-surface-depth-motion)) backwards;
+  }
+
+  @supports (transition-timing-function: linear(0, 1)) {
+    .kb-popover[data-open]:not([data-ending-style])
+      > :not([data-kb-resin-mode="webgl"], :has([data-kb-resin-mode="webgl"])) {
+      animation-timing-function: var(--kb-motion-easing-spring-engage);
+    }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .kb-popover {

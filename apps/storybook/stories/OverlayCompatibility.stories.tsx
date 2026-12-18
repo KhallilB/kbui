@@ -43,7 +43,7 @@ export const CompactPopoverOnMobile: Story = {
       await waitFor(
         () => {
           const bounds = popup.getBoundingClientRect();
-          expect(popup.getAnimations().length).toBe(0);
+          expect(popup.getAnimations({ subtree: true }).length).toBe(0);
           expect(bounds.top).toBeGreaterThanOrEqual(0);
           expect(bounds.bottom).toBeLessThanOrEqual(window.innerHeight);
           for (const control of [label, input, done]) {
@@ -113,7 +113,7 @@ export const PopoverBodyAndActions: Story = {
         await waitFor(
           () => {
             const bounds = popup.getBoundingClientRect();
-            expect(popup.getAnimations().length).toBe(0);
+            expect(popup.getAnimations({ subtree: true }).length).toBe(0);
             expect(bounds.left).toBeGreaterThanOrEqual(0);
             expect(bounds.top).toBeGreaterThanOrEqual(0);
             expect(bounds.right).toBeLessThanOrEqual(width);

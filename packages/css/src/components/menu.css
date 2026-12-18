@@ -167,7 +167,7 @@
 }
 
 .kb-menu-item:focus-visible {
-  outline: 2px solid var(--kb-color-ring);
+  outline: 2px solid currentColor;
   outline-offset: -2px;
 }
 
@@ -183,6 +183,46 @@
   height: 1px;
   margin: var(--kb-space-1) 0;
   background: var(--kb-color-border);
+}
+
+/* Rows settle in just after the shell; opacity only, so WebGL ghost paint stays aligned. */
+@keyframes kb-menu-content-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-menu[data-open]:not([data-ending-style]) > * {
+    animation: kb-menu-content-enter
+      calc(var(--kb-motion-duration-spring-engage) * var(--kb-surface-depth-motion))
+      var(--kb-motion-easing-enter)
+      calc(var(--kb-motion-duration-fast) * var(--kb-surface-depth-motion)) backwards;
+  }
+
+  /* Ghost tint arrives quickly and exhales as the highlight moves on. */
+  .kb-menu-item {
+    --_menu-item-fade: calc(
+        var(--kb-motion-duration-spring-exhale) *
+        var(--kb-surface-depth-motion)
+      )
+      var(--kb-motion-easing-exit);
+    transition:
+      background-color var(--_menu-item-fade),
+      border-color var(--_menu-item-fade),
+      transform var(--kb-motion-duration-fast) var(--kb-motion-easing-standard);
+  }
+
+  .kb-menu-item[data-highlighted]:not([data-disabled]) {
+    transition-duration:
+      var(--kb-motion-duration-fast), var(--kb-motion-duration-fast), var(--kb-motion-duration-fast);
+  }
+
+  @supports (transition-timing-function: linear(0, 1)) {
+    .kb-menu[data-open]:not([data-ending-style]) > * {
+      animation-timing-function: var(--kb-motion-easing-spring-engage);
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

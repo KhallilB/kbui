@@ -39,6 +39,8 @@ export function Example() {
 
 Name the trigger, keep action labels specific, and retain the default arrow-key and Escape behavior. A menu item should perform an action rather than contain another button.
 
+Items fade in just after the popup opens. The pointer highlight is a ghost tint that arrives quickly and fades as the pointer moves on; the keyboard highlight adds an inset outline in the item's text color. Reduced motion removes the fades.
+
 ## Related components
 
 Use [`Select`](Select.md) for a saved field value and [`Dialog`](Dialog.md) for a focused task with content or fields.

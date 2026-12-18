@@ -277,6 +277,7 @@ function createCompositor(document: Document, view: View) {
   view.addEventListener("scroll", invalidate, { capture: true, passive: true });
   view.addEventListener("resize", invalidate, { passive: true });
   document.addEventListener("transitionend", invalidate, true);
+  document.addEventListener("animationend", invalidate, true);
 
   function updateLayers() {
     const wanted = new Map<Plane, HTMLElement>();
@@ -422,6 +423,7 @@ function createCompositor(document: Document, view: View) {
         view.removeEventListener("scroll", invalidate, true);
         view.removeEventListener("resize", invalidate);
         document.removeEventListener("transitionend", invalidate, true);
+        document.removeEventListener("animationend", invalidate, true);
         backing?.removeEventListener("webglcontextlost", contextLost);
         backing?.removeEventListener("webglcontextrestored", contextRestored);
         renderer?.dispose();

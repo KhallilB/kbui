@@ -465,6 +465,41 @@ describe("Toast", () => {
       expect(onClose).not.toHaveBeenCalled();
     });
 
+    test("catching a message mid snap-back continues from where it is", async () => {
+      const { toast, onClose } = swipeable();
+      sendPointer(toast, "pointerdown", { pointerId: 11, clientX: 40, clientY: 20 }, 0);
+      sendPointer(window, "pointermove", { pointerId: 11, clientX: 70, clientY: 20 }, 200);
+      sendPointer(window, "pointerup", { pointerId: 11, clientX: 70, clientY: 20 }, 400);
+      const caught = Number.parseFloat(toast.style.getPropertyValue("--_kb-swipe-x"));
+      expect(caught).toBeGreaterThan(0);
+
+      sendPointer(toast, "pointerdown", { pointerId: 12, clientX: 100, clientY: 20 }, 500);
+      expect(toast).toHaveAttribute("data-kb-swiping");
+      expect(Number.parseFloat(toast.style.getPropertyValue("--_kb-swipe-x"))).toBe(caught);
+      sendPointer(window, "pointermove", { pointerId: 12, clientX: 112, clientY: 20 }, 700);
+      expect(Number.parseFloat(toast.style.getPropertyValue("--_kb-swipe-x"))).toBeCloseTo(
+        caught + 12,
+        0,
+      );
+
+      // Letting go without a flick resumes the spring to rest.
+      sendPointer(window, "pointerup", { pointerId: 12, clientX: 112, clientY: 20 }, 900);
+      await waitFor(() => expect(toast).not.toHaveAttribute("data-kb-swiping"));
+      expect(toast.style.getPropertyValue("--_kb-swipe-x")).toBe("");
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test("a tap during snap-back lets the spring finish", async () => {
+      const { toast } = swipeable();
+      sendPointer(toast, "pointerdown", { pointerId: 13, clientX: 40, clientY: 20 }, 0);
+      sendPointer(window, "pointermove", { pointerId: 13, clientX: 80, clientY: 20 }, 200);
+      sendPointer(window, "pointerup", { pointerId: 13, clientX: 80, clientY: 20 }, 400);
+      sendPointer(toast, "pointerdown", { pointerId: 14, clientX: 100, clientY: 20 }, 450);
+      sendPointer(window, "pointerup", { pointerId: 14, clientX: 100, clientY: 20 }, 460);
+      await waitFor(() => expect(toast).not.toHaveAttribute("data-kb-swiping"));
+      expect(toast.style.getPropertyValue("--_kb-swipe-x")).toBe("");
+    });
+
     test("a fast flick projects past the threshold and dismisses in its direction", () => {
       const { toast, onClose } = swipeable();
       drag(toast, 2, [40, 20, 0], [55, 20, 16], [70, 21, 32], [90, 21, 48]);

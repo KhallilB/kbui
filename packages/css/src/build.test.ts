@@ -311,6 +311,33 @@ describe("buildCss", () => {
     );
     expect(toastCss).not.toContain("data-swipe-direction");
 
+    // Inner content motion stays optional and depth-scaled; Menu rows fade without moving.
+    for (const [file, name] of [
+      ["menu.css", "kb-menu-content-enter"],
+      ["popover.css", "kb-popover-content-enter"],
+      ["toast.css", "kb-toast-content-enter"],
+    ] as const) {
+      const css = await read(file);
+      const use = css.indexOf(`animation: ${name}`);
+      expect(use, file).toBeGreaterThan(
+        css.lastIndexOf("@media (prefers-reduced-motion: no-preference)", use),
+      );
+      expect(
+        css.lastIndexOf("@media (prefers-reduced-motion: no-preference)", use),
+        file,
+      ).toBeGreaterThan(-1);
+      expect(css.slice(use, use + 200), file).toContain("var(--kb-surface-depth-motion)");
+    }
+    expect(menuCss.slice(menuCss.indexOf("@keyframes kb-menu-content-enter"))).not.toMatch(
+      /^[^}]*translate/,
+    );
+    expect(await read("popover.css")).toContain(':has([data-kb-resin-mode="webgl"])');
+
+    // Overlay focus rings follow text color, matching Button and Link.
+    for (const file of ["menu.css", "popover.css", "toast.css"]) {
+      expect(await read(file), file).not.toContain("var(--kb-color-ring)");
+    }
+
     const numberfieldCss = await read("numberfield.css");
     expect(numberfieldCss).toMatch(
       /@media \(forced-colors: active\)[\s\S]*\.kb-numberfield-input:focus-visible/,
