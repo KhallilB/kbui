@@ -141,7 +141,7 @@ void main() {
 #ifndef GHOST
   float shStrength = 1.0;
 #ifdef FLUSH
-  shStrength = clamp(localLift / 1.5, 0.0, 0.55);
+  shStrength = localLift >= 0.0 ? clamp(0.24 + localLift / 2.0, 0.0, 0.60) : 0.0;
 #endif
   if (shStrength > 0.01) {
     float shadowSpread = 2.4 + max(0.0, localLift) * 1.3;
@@ -258,10 +258,19 @@ void main() {
     float waveShimmer = max(0.0, localWave) * 1.85;
     coat += mix(bounceTint, vec3(1.0), 0.35) * waveShimmer * mix(0.38, 0.16, isLight) * (1.0 - roughness * 0.35);
     coat *= (1.0 - max(0.0, -localWave) * 0.85 * mix(0.20, 0.11, isLight));
-    float shoulderRim = smoothstep(-1.0, -0.15, d);
+    float shoulderRim = smoothstep(-1.15, -0.15, d);
     float lowerLip = smoothstep(-1.6, -0.35, d) * smoothstep(0.0, 0.8, normal.y);
+#ifdef FLUSH
+    vec3 flushEdge = mix(
+      mix(u_core * 0.62, vec3(0.46, 0.51, 0.58), isLight),
+      mix(u_core + vec3(0.24), vec3(0.58, 0.63, 0.72), 0.40),
+      u_dark
+    );
+    coat = mix(coat, flushEdge, shoulderRim * mix(0.52, 0.62, isLight));
+#else
     vec3 glassEdge = mix(borderColor, mix(u_core, vec3(1.0), 0.25), 0.30);
     coat = mix(coat, glassEdge, shoulderRim * mix(0.18, 0.32, isLight));
+#endif
     coat += mix(vec3(1.0), bounceTint, 0.45) * lowerLip * mix(0.20, 0.12, isLight) * (1.0 - roughness * 0.5);
     color = over(color, coat, alpha);
 #endif

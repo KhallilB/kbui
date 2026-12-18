@@ -34,17 +34,16 @@
   background-image:
     radial-gradient(
       260px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
-      color-mix(in oklab, var(--kb-dialog-color) calc(2% * var(--_kb-rim-active, 0)), transparent)
+      color-mix(in oklab, var(--kb-dialog-color) calc(3% * var(--_kb-rim-active, 0)), transparent)
         0%,
       transparent 58%
     ),
     linear-gradient(
-      180deg,
-      color-mix(in oklab, white 18%, transparent) 0%,
-      color-mix(in oklab, white 4%, transparent) 18%,
-      transparent 38%,
-      transparent 64%,
-      color-mix(in oklab, var(--kb-dialog-color) 3%, transparent) 100%
+      168deg,
+      color-mix(in oklab, white 52%, transparent) 0%,
+      color-mix(in oklab, white 12%, transparent) 24%,
+      color-mix(in oklab, var(--kb-dialog-color) 4%, transparent) 58%,
+      color-mix(in oklab, var(--kb-dialog-color) 11%, transparent) 100%
     );
   color: var(--kb-dialog-color);
   transform: translate(-50%, -50%) scale(1);
@@ -66,17 +65,17 @@
   background:
     radial-gradient(
       150px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
-      color-mix(in oklab, var(--kb-dialog-color) calc(22% * var(--_kb-rim-active, 0)), transparent)
+      color-mix(in oklab, var(--kb-dialog-color) calc(30% * var(--_kb-rim-active, 0)), transparent)
         0%,
-      color-mix(in oklab, white calc(20% * var(--_kb-rim-active, 0)), transparent) 38%,
+      color-mix(in oklab, white calc(26% * var(--_kb-rim-active, 0)), transparent) 38%,
       transparent 72%
     ),
     linear-gradient(
       168deg,
-      color-mix(in oklab, white 52%, var(--kb-panel-rim-top)) 0%,
-      color-mix(in oklab, var(--kb-dialog-color) 11%, transparent) 32%,
-      color-mix(in oklab, var(--kb-dialog-color) 6%, transparent) 60%,
-      color-mix(in oklab, var(--kb-dialog-color) 18%, transparent) 100%
+      color-mix(in oklab, white 68%, var(--kb-panel-rim-top)) 0%,
+      color-mix(in oklab, var(--kb-dialog-color) 18%, transparent) 32%,
+      color-mix(in oklab, var(--kb-dialog-color) 10%, transparent) 60%,
+      color-mix(in oklab, var(--kb-dialog-color) 28%, transparent) 100%
     );
   -webkit-mask:
     linear-gradient(currentColor 0 0) content-box,

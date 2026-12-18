@@ -4,12 +4,12 @@ import {
   type ComponentProps,
   createContext,
   type ReactNode,
-  type PointerEvent as ReactPointerEvent,
   useContext,
   useRef,
   useState,
 } from "react";
 import type { ClassNames } from "../../utils/kb";
+import { clearFloatingRim, updateFloatingRim } from "../../utils/motion/floatingRim";
 import { useMergeRefs } from "../../utils/useMergeRefs";
 import { useDrawerDismiss } from "./useDrawerDismiss";
 
@@ -118,18 +118,6 @@ function DialogContent({
   const dragHandlers = useDrawerDismiss(popupRef, layout === "drawer" && Boolean(dismiss), () =>
     dismiss?.(),
   );
-  function handleRimMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (event.pointerType === "touch") return;
-    const node = popupRef.current;
-    if (!node) return;
-    const rect = node.getBoundingClientRect();
-    node.style.setProperty("--_kb-rim-x", `${(event.clientX - rect.left).toFixed(1)}px`);
-    node.style.setProperty("--_kb-rim-y", `${(event.clientY - rect.top).toFixed(1)}px`);
-    node.style.setProperty("--_kb-rim-active", "1");
-  }
-  function handleRimLeave() {
-    popupRef.current?.style.setProperty("--_kb-rim-active", "0");
-  }
   const hasTitle = title != null && title !== "";
   const hasDescription = description != null && description !== "";
   const heading = (
@@ -152,11 +140,11 @@ function DialogContent({
           onPointerDown?.(event);
         }}
         onPointerMove={(event) => {
-          handleRimMove(event);
+          updateFloatingRim(event);
           onPointerMove?.(event);
         }}
         onPointerLeave={(event) => {
-          handleRimLeave();
+          clearFloatingRim(event);
           onPointerLeave?.(event);
         }}
         className={clsx("kb-dialog-popup", className)}

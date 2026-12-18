@@ -34,7 +34,11 @@ export function Tooltip({
       <Base.Trigger delay={delay} render={children} />
       <Base.Portal container={container}>
         <Base.Positioner side={side} sideOffset={6}>
-          <Base.Popup ref={ref} className={clsx("kb-tooltip", className)}>
+          <Base.Popup
+            ref={ref}
+            data-kb-surface="floating"
+            className={clsx("kb-tooltip", className)}
+          >
             {content}
           </Base.Popup>
         </Base.Positioner>

@@ -339,3 +339,22 @@ test("magnetic proximity wakes the compositor within 52px and sleeps after settl
   for (let time = 4016; frames.size && time < 8000; time += 16) frame(time);
   expect(frames.size).toBe(0);
 });
+
+test("overlay surfaces re-measure and stay awake while the overlay host is animating", () => {
+  render(
+    <aside aria-label="popover" data-kb-overlay-surface="">
+      <Surface />
+    </aside>,
+  );
+  const host = screen.getByRole("complementary", { name: "popover" });
+  let running = true;
+  Object.defineProperty(host, "getAnimations", {
+    value: () => (running ? [{ playState: "running" }] : []),
+    configurable: true,
+  });
+  frame(16);
+  expect(frames.size).toBe(1);
+  running = false;
+  frame(32);
+  expect(frames.size).toBe(0);
+});

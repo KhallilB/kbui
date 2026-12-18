@@ -41,6 +41,7 @@
 
 .kb-toast {
   --_toast-ink: var(--kb-toast-border);
+  position: relative;
   height: var(--toast-height, auto);
   min-block-size: 0;
   margin-block-end: 0;
@@ -54,8 +55,26 @@
   border-inline-start: var(--kb-space-1) solid var(--_toast-ink);
   border-radius: var(--kb-toast-radius);
   background: var(--kb-toast-background);
+  background-image:
+    radial-gradient(
+      240px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, var(--kb-toast-color) calc(3% * var(--_kb-rim-active, 0)), transparent) 0%,
+      transparent 58%
+    ),
+    linear-gradient(
+      168deg,
+      color-mix(in oklab, white 52%, transparent) 0%,
+      color-mix(in oklab, white 12%, transparent) 24%,
+      color-mix(in oklab, var(--kb-toast-color) 4%, transparent) 58%,
+      color-mix(in oklab, var(--kb-toast-color) 11%, transparent) 100%
+    );
   color: var(--kb-toast-color);
-  box-shadow: var(--kb-toast-shadow);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 82%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, var(--kb-toast-color) 16%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--kb-toast-color) 14%, transparent),
+    0 16px 36px -10px color-mix(in oklab, var(--kb-color-overlay) 52%, transparent),
+    var(--kb-toast-shadow);
   font-size: var(--kb-text-control-size);
   line-height: var(--kb-text-leading-control);
   overflow-wrap: anywhere;
@@ -70,6 +89,66 @@
     padding-block var(--kb-toast-motion-duration) var(--kb-toast-motion-easing),
     border-block-width var(--kb-toast-motion-duration) var(--kb-toast-motion-easing),
     margin-block-end var(--kb-toast-motion-duration) var(--kb-toast-motion-easing);
+}
+
+.kb-toast::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      140px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, var(--kb-toast-color) calc(30% * var(--_kb-rim-active, 0)), transparent)
+        0%,
+      color-mix(in oklab, white calc(26% * var(--_kb-rim-active, 0)), transparent) 38%,
+      transparent 72%
+    ),
+    linear-gradient(
+      168deg,
+      color-mix(in oklab, white 68%, var(--kb-panel-rim-top)) 0%,
+      color-mix(in oklab, var(--_toast-ink) 22%, transparent) 32%,
+      color-mix(in oklab, var(--kb-toast-color) 10%, transparent) 60%,
+      color-mix(in oklab, var(--kb-toast-color) 28%, transparent) 100%
+    );
+  -webkit-mask:
+    linear-gradient(currentColor 0 0) content-box,
+    linear-gradient(currentColor 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(currentColor 0 0) content-box,
+    linear-gradient(currentColor 0 0);
+  mask-composite: exclude;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-toast {
+    animation-timing-function: var(--kb-motion-easing-enter);
+    border-block-start-color: color-mix(
+      in srgb,
+      var(--kb-toast-border),
+      var(--kb-material-fill-highlight) calc(35% * var(--kb-surface-depth-motion))
+    );
+  }
+
+  .kb-toast[data-ending-style] {
+    transition-timing-function: var(--kb-motion-easing-exit);
+  }
+
+  @supports (backdrop-filter: blur(1px)) and
+    (background-color: color-mix(in srgb, white, transparent)) {
+    .kb-toast {
+      background-color: color-mix(
+        in srgb,
+        var(--kb-toast-background) calc(100% - 34% * var(--kb-surface-depth-motion)),
+        transparent
+      );
+      backdrop-filter: blur(calc(var(--kb-surface-floating-blur) * var(--kb-surface-depth-motion)))
+        saturate(175%);
+    }
+  }
 }
 
 .kb-toast[data-tone="info"] {
@@ -165,13 +244,25 @@
   border: 1px solid var(--kb-toast-border);
   border-radius: var(--kb-radius-sm);
   color: var(--kb-toast-color);
-  background: var(--kb-toast-background);
+  background: color-mix(in oklab, var(--kb-toast-color) 4%, var(--kb-toast-background));
+  background-image: linear-gradient(
+    168deg,
+    color-mix(in oklab, white 26%, transparent) 0%,
+    transparent 55%,
+    color-mix(in oklab, var(--kb-toast-color) 5%, transparent) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 56%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, var(--kb-toast-color) 10%, transparent),
+    0 1px 2px color-mix(in oklab, var(--kb-color-overlay) 16%, transparent);
   font: inherit;
   cursor: pointer;
+  touch-action: pan-y pinch-zoom;
   transition:
     background-color var(--kb-motion-duration-fast) var(--kb-toast-motion-easing),
     color var(--kb-motion-duration-fast) var(--kb-toast-motion-easing),
-    border-color var(--kb-motion-duration-fast) var(--kb-toast-motion-easing);
+    border-color var(--kb-motion-duration-fast) var(--kb-toast-motion-easing),
+    transform var(--kb-motion-duration-fast) var(--kb-toast-motion-easing);
 }
 
 /* The action is the toast's last region action, so it ends the content column. */
@@ -189,7 +280,13 @@
 
 .kb-toast-action:hover:not(:disabled):not([data-disabled]),
 .kb-toast-close:hover:not(:disabled):not([data-disabled]) {
-  background: var(--kb-color-surface);
+  background-color: color-mix(in oklab, var(--kb-toast-color) 9%, var(--kb-toast-background));
+  border-color: color-mix(in oklab, var(--kb-toast-color) 22%, var(--kb-toast-border));
+}
+
+.kb-toast-action:active:not(:disabled):not([data-disabled]),
+.kb-toast-close:active:not(:disabled):not([data-disabled]) {
+  transform: translateY(1px);
 }
 
 .kb-toast:focus-visible,
@@ -219,9 +316,14 @@
 @media (forced-colors: active) {
   .kb-toast {
     background: Canvas;
+    background-image: none;
     color: CanvasText;
     border-color: CanvasText;
     box-shadow: none;
+  }
+
+  .kb-toast::before {
+    display: none;
   }
 
   .kb-toast-description {
