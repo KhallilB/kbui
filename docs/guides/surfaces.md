@@ -140,25 +140,26 @@ stands out only when surrounding containers stay calm and matte.
 | Family | Surface role | How it stays cohesive without noise |
 | --- | --- | --- |
 | **Containers & data** (`Card`, `Panel`, `Table`, `TreeList`, `Stat`, layout) | `flat` (pure CSS) | Zero WebGL. Share the 10° overhead softbox direction via a quiet border and matte ground so interactive resin reads immediately. |
-| **Fields & tracks** (`Input`, `Textarea`, `Select`, `Combobox`, `CodeBlock`, `Tabs` tray, `Switch`/`Progress` tracks) | `recessed` (pure CSS) | Milled negative well with a soft top inner cavity shadow and crisp bottom catch-light hairline, giving resin beads and active pills a physical seat. |
-| **Small tactile beads & active pills** (`Switch` thumb, `Tabs` active pill, checked `Checkbox`/`Radio`) | `raised` / `dock` (WebGL) | Scale `jacket` and `bevel` proportionally to `min(width, height)` so small circles (`16–22px`) look like polished cast jewels rather than pinched rectangles. |
-| **Secondary & unselected controls** (`Button` secondary, `ToggleButton`, `FilterChip`) | `flush` (WebGL) | Flush inlaid satin lens seated cleanly inside its footprint that rises `+1.3px` on hover and recesses `-1.0px` with top-edge cavity occlusion on press. |
+| **Fields & tracks** (`Input`, `Textarea`, `Select`, `Combobox`, `CodeBlock`, `Tabs` tray, `Switch`/`Progress` tracks, `Toolbar`) | `recessed` (pure CSS) | Milled negative well with a soft top inner cavity shadow and crisp bottom catch-light hairline, giving resin beads and active pills a physical seat. |
+| **Small tactile beads & active pills** (`Switch` thumb, `Tabs` active pill, `Progress` indicator) | `raised` / `dock` (WebGL) | Scale `jacket` and `bevel` proportionally to `min(width, height)` so small circles (`16–22px`) look like polished cast jewels rather than pinched rectangles. Checked `Checkbox` and `RadioGroup` indicators stay pure CSS. |
+| **Secondary & unselected controls** (`Button` secondary, `ToggleButton`, `FilterChip`) | `flush` (WebGL) | Flush inlaid satin lens seated cleanly inside its footprint that rises `+1.3px` on hover and recesses `-1.0px` with top-edge cavity occlusion on press; `ToggleButton` and `FilterChip` promote to `raised` when pressed or selected. |
 | **Quiet & high-density actions** (`Button` ghost, `Accordion`/`Disclosure` headers, `CopyableText` copy button, standalone `Link`, `Menu` rows) | `ghost` (WebGL) | Zero visual mass at rest; pointer-centered condensing meniscus on hover or focus with a `0.48s` asymmetric exhale. |
 | **Overlays** (`Dialog`, `Drawer`, `Popover`, `Menu`, `Toast`, `Tooltip`) | `floating` (CSS frost + spring kernel) | Translucent frosted glass with `backdrop-filter: blur(12px)` and spring enter/exit; controls *inside* mount on the compositor's `overlay` plane above the backdrop. |
 
 ## Component lookup
 
-Use this lookup for the 67 existing components as they migrate to the new
-default. Each component appears under its main surface level. Compound controls
-can use different levels for their parts, such as a recessed Switch track with
-a raised bead or a recessed Tabs tray with a raised active pill. Button variants
-use raised for primary and danger, flush for secondary and ghost for quiet actions.
+All 67 components use this surface system. Each component appears under its main
+surface level. Compound controls can use different levels for their parts, such
+as a recessed `Switch` track with a raised bead, a recessed `Tabs` tray with a
+raised active pill, or a recessed `Progress` track with a raised indicator.
+`Button` variants use `raised` for primary and danger, `flush` for secondary and
+`ghost` for quiet actions.
 
 | Primary level | Components |
 | --- | --- |
-| `recessed` | `Code`, `CodeBlock`, `Combobox`, `FileInput`, `Input`, `MultiSelect`, `NumberField`, `Progress`, `Select`, `Switch`, `Tabs`, `Textarea` |
-| `flat` | `Avatar`, `Badge`, `Callout`, `Card`, `Collection`, `CollectionList`, `CollectionRow`, `Container`, `Dashboard`, `DescriptionList`, `EmptyState`, `ErrorSummary`, `Fieldset`, `Form`, `FormActions`, `FormSection`, `Gallery`, `Grid`, `Heading`, `Image`, `Inline`, `PageHeader`, `Panel`, `ScrollArea`, `Separator`, `Settings`, `Skeleton`, `Spinner`, `Split`, `Stack`, `Stat`, `StatsRow`, `Status`, `SupportingPane`, `Table`, `Text`, `Thumbnail`, `Toolbar`, `TreeList` |
-| `flush` | `Checkbox` (checked), `FilterChip`, `RadioGroup`, `ToggleButton`, `ToggleGroup` |
+| `recessed` | `Code`, `CodeBlock`, `Combobox`, `FileInput`, `Input`, `MultiSelect`, `NumberField`, `Progress`, `RadioGroup`, `Select`, `Switch`, `Tabs`, `Textarea`, `ToggleGroup`, `Toolbar` |
+| `flat` | `Avatar`, `Badge`, `Callout`, `Card`, `Collection`, `CollectionList`, `CollectionRow`, `Container`, `Dashboard`, `DescriptionList`, `EmptyState`, `ErrorSummary`, `Fieldset`, `Form`, `FormActions`, `FormSection`, `Gallery`, `Grid`, `Heading`, `Image`, `Inline`, `PageHeader`, `Panel`, `ScrollArea`, `Separator`, `Settings`, `Skeleton`, `Spinner`, `Split`, `Stack`, `Stat`, `StatsRow`, `Status`, `SupportingPane`, `Table`, `Text`, `Thumbnail`, `TreeList` |
+| `flush` | `Checkbox`, `FilterChip`, `ToggleButton` |
 | `raised` | `Button`, `ConfirmAction` |
 | `floating` | `Dialog`, `Menu`, `Popover`, `Toast`, `Tooltip` |
 | `ghost` | `Accordion`, `CopyableText`, `Disclosure`, `Link` |

@@ -2,7 +2,7 @@
 
 Style kbui components the same way you style your own elements. kbui's CSS sits in the `kbui` cascade layer, so any rule you write outside a layer wins over it, whatever its specificity. You do not need kbui class names or tokens to change one component.
 
-Published packages use monochrome and persimmon defaults shared with the documentation site. Import `@kb.ui/react/styles.css` once; no site theme stylesheet is needed. The palette lives in `packages/tokens/tokens.json`, and `Card`’s face and shadow use the same material roles as raised controls. For package choices and upgrades, follow the [installation guide](using-kbui.md).
+Published packages use monochrome and persimmon defaults shared with the documentation site. Import `@kb.ui/react/styles.css` once; no site theme stylesheet is needed. The palette lives in `packages/tokens/tokens.json`: reading containers such as `Card` stay flat matte stone so interactive controls stand out on top of them. For package choices and upgrades, follow the [installation guide](using-kbui.md).
 
 ## Style one component
 
@@ -126,10 +126,10 @@ If you want a full light and dark accent palette from a single hue without hand-
 import { createThemeScheme } from "@kb.ui/tokens/theme";
 
 const cobalt = createThemeScheme({ id: "cobalt", label: "Cobalt", leadHue: 262 });
-const css = cobalt.toCss(); // @layer kbui.overrides + [data-kb-theme="dark"]
+const css = cobalt.toCss(); // @layer kbui.overrides for :root, [data-theme], [data-kb-theme], and prefers-color-scheme
 ```
 
-Hues in `[350, 360) ∪ [0, 40]` are reserved for danger tones so primary actions never look destructive; pass `allowDangerHue: true` only when you intentionally override that guard. You can apply `cobalt.lightVars` and `cobalt.darkVars` directly in JS or inject `cobalt.toCss(".my-scope")` for a scoped container.
+Hues in `[350, 360) ∪ [0, 40]` are reserved for danger tones so primary actions never look destructive; pass `allowDangerHue: true` only when you intentionally override that guard. Generated schemes emit `--kb-color-accent*`, `--kb-color-accent-ink`, `--kb-color-action*`, `--kb-color-ring`, and `--_kb-resin-core` across light and dark modes, keeping both button fills and inline accent ink at `>= 4.5:1` contrast. You can apply `cobalt.lightVars` and `cobalt.darkVars` directly in JS or inject `cobalt.toCss(".my-scope")` for a scoped container.
 
 Use `Button` variants when they fit. Local classes may change colors as well as layout and shape; check intentional overrides in both themes, including hover, focus and disabled states. For component contributions, follow [Theme and state support](adding-a-component.md#theme-and-state-support).
 

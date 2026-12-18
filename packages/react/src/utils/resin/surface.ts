@@ -32,9 +32,27 @@ interface Wave {
 }
 
 const depths = {
-  subtle: { lifts: [2, 2.5, 0.5], dispersion: 0.16, energy: 0.55, persist: 1.7 },
-  standard: { lifts: [2.6, 3.4, 0.6], dispersion: 0.28, energy: 1, persist: 2.2 },
-  expressive: { lifts: [3.6, 4.5, 0.8], dispersion: 0.4, energy: 1.25, persist: 2.6 },
+  subtle: {
+    lifts: [2, 2.5, 0.5],
+    flushLifts: [0, 1, -0.77],
+    dispersion: 0.16,
+    energy: 0.55,
+    persist: 1.7,
+  },
+  standard: {
+    lifts: [2.6, 3.4, 0.6],
+    flushLifts: [0, 1.3, -1],
+    dispersion: 0.28,
+    energy: 1,
+    persist: 2.2,
+  },
+  expressive: {
+    lifts: [3.6, 4.5, 0.8],
+    flushLifts: [0, 1.79, -1.38],
+    dispersion: 0.4,
+    energy: 1.25,
+    persist: 2.6,
+  },
 } as const;
 
 const center: Point = [0.5, 0.5];
@@ -115,7 +133,7 @@ export function createSurface(
     const [rest, up, down] = physical()
       ? depth.lifts
       : options.material === "flush"
-        ? [0, 1.3, -1]
+        ? depth.flushLifts
         : [0, 0, 0];
     lift.target = pressed ? down : engaged ? up : rest;
     hover.target = engaged ? 1 : 0;
@@ -160,11 +178,12 @@ export function createSurface(
       const coreValue = style.getPropertyValue("--_kb-resin-core").trim();
       tokenCore = readCore(coreValue, element.ownerDocument);
       radius = options.radius ?? (Number.parseFloat(style.borderTopLeftRadius) || 0);
-      dark.target =
-        (element.closest("[data-theme]")?.getAttribute("data-theme") ?? style.colorScheme) ===
-        "dark"
-          ? 1
-          : 0;
+      const themeScope = element.closest("[data-theme], [data-kb-theme]");
+      const activeTheme =
+        themeScope?.getAttribute("data-theme") ??
+        themeScope?.getAttribute("data-kb-theme") ??
+        style.colorScheme;
+      dark.target = activeTheme === "dark" ? 1 : 0;
       updateTargets();
       if (!initialized) {
         advanceSprings(springs, 0, true);

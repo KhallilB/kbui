@@ -6,7 +6,7 @@ kbui is a React component library with shared design tokens and plain CSS. Use t
 |---|---|---|
 | `@kb.ui/react` | React 19+ components, bundled styles and CSS tokens; the complete install for React apps | [React API](packages/react/README.md) |
 | `@kb.ui/css` | Standalone styles for HTML or another renderer, including CSS tokens | [CSS package](packages/css/README.md) |
-| `@kb.ui/tokens` | Optional typed CSS variable names, token-only CSS and source JSON | [Token package](packages/tokens/README.md) |
+| `@kb.ui/tokens` | Optional typed CSS variable names, token-only CSS, source JSON and `@kb.ui/tokens/theme` (`createThemeScheme`) | [Token package](packages/tokens/README.md) |
 
 ## Using kbui in a project
 
@@ -65,7 +65,9 @@ bun run check            # build, lint, types, examples, unit and package checks
 | [Copyable content](docs/guides/copyable-content.md) | Copy identifiers, commands and references with feedback and recovery |
 | [Layout composition](docs/guides/layout.md) | Shared page widths, gutters, wrapping rows, alignment and column collapse |
 | [Using kbui in a project](docs/guides/using-kbui.md) | Installing, theming, updating and troubleshooting |
-| [Restyling kbui](docs/guides/restyling.md) | Style components with your own classes or Tailwind; tokens for app-wide changes |
+| [Restyling kbui](docs/guides/restyling.md) | Style components with your own classes or Tailwind; tokens and `createThemeScheme` for app-wide changes |
+| [Surfaces](docs/guides/surfaces.md) | Six-level surface hierarchy, `data-kb-depth` presets and optical resin fallback contracts |
+| [Motion](docs/guides/motion.md) | Spring curves, `@kb.ui/react/motion` physics helpers and reduced-motion rules |
 | [Components and recipes](docs/guides/components-and-recipes.md) | Choose supported APIs, copyable compositions and larger examples |
 | [Adding a component](docs/guides/adding-a-component.md) | The generator, styles, tests and stories |
 | [Forms and overlays](docs/guides/forms-and-overlays.md) | Form sections, action rows, error summaries, theme hosts for popups, structured dialogs, drawers, confirmations, disclosure and popover choices, surface tokens and accessibility checks |

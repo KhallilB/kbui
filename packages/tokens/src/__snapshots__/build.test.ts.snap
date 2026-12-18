@@ -181,8 +181,8 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-control-icon-md: var(--kb-size-md);
   --kb-control-icon-lg: var(--kb-size-lg);
   --kb-control-touch-min: 44px;
-  --kb-button-danger-bg: #9d1834;
-  --kb-button-danger-hover-bg: #801027;
+  --kb-button-danger-bg: var(--kb-color-danger);
+  --kb-button-danger-hover-bg: var(--kb-color-danger-hover);
   --kb-button-danger-fg: var(--kb-color-danger-fg);
   --kb-button-radius: var(--kb-radius-md);
   --kb-button-motion-duration: 140ms;
@@ -341,7 +341,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-surface-floating-blur: 12px;
   --kb-surface-ghost-bg-hover: #e9edf3;
   --kb-surface-ghost-border-hover: var(--kb-color-muted);
-  --kb-surface-state-proposed-bg: #eff5f5;
+  --kb-surface-state-proposed-bg: color-mix(in oklab, var(--kb-color-info) 8%, var(--kb-material-field-bg));
   --kb-surface-state-proposed-border: var(--kb-color-info);
   --kb-surface-state-committed-bg: var(--kb-material-field-bg);
   --kb-surface-state-committed-border: var(--kb-color-fg);
@@ -526,7 +526,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-code-gutter-color: var(--kb-color-muted);
   --kb-code-gutter-border: var(--kb-material-soft-border);
   --kb-code-line-padding-inline: var(--kb-space-4);
-  --kb-code-line-highlight-background: #f4e6df;
+  --kb-code-line-highlight-background: color-mix(in oklab, var(--kb-color-accent) 10%, var(--kb-material-field-bg));
   --kb-code-line-highlight-border: var(--kb-color-accent);
   --kb-code-syntax-keyword: #9a3412;
   --kb-code-syntax-string: #1b5e43;
@@ -832,8 +832,8 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-card-background: var(--kb-material-surface-bg);
   --kb-card-color: var(--kb-surface-flat-fg);
   --kb-card-border: var(--kb-surface-flat-border);
-  --kb-button-danger-bg: #9d1834;
-  --kb-button-danger-hover-bg: #801027;
+  --kb-button-danger-bg: var(--kb-color-danger);
+  --kb-button-danger-hover-bg: var(--kb-color-danger-hover);
   --kb-button-danger-fg: var(--kb-color-danger-fg);
   --kb-numberfield-background: var(--kb-surface-recessed-bg);
   --kb-numberfield-color: var(--kb-color-fg);
@@ -895,7 +895,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-surface-floating-shadow: var(--kb-material-float-shadow);
   --kb-surface-ghost-bg-hover: #e9edf3;
   --kb-surface-ghost-border-hover: var(--kb-color-muted);
-  --kb-surface-state-proposed-bg: #eff5f5;
+  --kb-surface-state-proposed-bg: color-mix(in oklab, var(--kb-color-info) 8%, var(--kb-material-field-bg));
   --kb-surface-state-proposed-border: var(--kb-color-info);
   --kb-surface-state-committed-bg: var(--kb-material-field-bg);
   --kb-surface-state-committed-border: var(--kb-color-fg);
@@ -965,7 +965,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-code-header-background: var(--kb-color-surface);
   --kb-code-gutter-color: var(--kb-color-muted);
   --kb-code-gutter-border: var(--kb-material-soft-border);
-  --kb-code-line-highlight-background: #f4e6df;
+  --kb-code-line-highlight-background: color-mix(in oklab, var(--kb-color-accent) 10%, var(--kb-material-field-bg));
   --kb-code-line-highlight-border: var(--kb-color-accent);
   --kb-code-syntax-keyword: #9a3412;
   --kb-code-syntax-string: #1b5e43;
@@ -1074,9 +1074,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-card-background: var(--kb-material-surface-bg);
   --kb-card-color: var(--kb-surface-flat-fg);
   --kb-card-border: var(--kb-surface-flat-border);
-  --kb-button-danger-bg: #ee6b80;
-  --kb-button-danger-hover-bg: #fa8999;
-  --kb-button-danger-fg: #241018;
+  --kb-button-danger-bg: var(--kb-color-danger);
+  --kb-button-danger-hover-bg: var(--kb-color-danger-hover);
+  --kb-button-danger-fg: var(--kb-color-danger-fg);
   --kb-numberfield-background: var(--kb-surface-recessed-bg);
   --kb-numberfield-color: var(--kb-color-fg);
   --kb-numberfield-border: var(--kb-surface-recessed-border);
@@ -1137,7 +1137,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-surface-floating-shadow: var(--kb-material-float-shadow);
   --kb-surface-ghost-bg-hover: #303641;
   --kb-surface-ghost-border-hover: var(--kb-color-muted);
-  --kb-surface-state-proposed-bg: #152024;
+  --kb-surface-state-proposed-bg: color-mix(in oklab, var(--kb-color-info) 14%, var(--kb-material-field-bg));
   --kb-surface-state-proposed-border: var(--kb-color-info);
   --kb-surface-state-committed-bg: var(--kb-material-field-bg);
   --kb-surface-state-committed-border: var(--kb-color-fg);
@@ -1207,7 +1207,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-code-header-background: var(--kb-color-surface);
   --kb-code-gutter-color: var(--kb-color-muted);
   --kb-code-gutter-border: var(--kb-material-soft-border);
-  --kb-code-line-highlight-background: #2a201b;
+  --kb-code-line-highlight-background: color-mix(in oklab, var(--kb-color-accent) 14%, var(--kb-material-field-bg));
   --kb-code-line-highlight-border: var(--kb-color-accent);
   --kb-code-syntax-keyword: #ff9e7d;
   --kb-code-syntax-string: #8fd4b5;
@@ -1317,9 +1317,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-card-background: var(--kb-material-surface-bg);
     --kb-card-color: var(--kb-surface-flat-fg);
     --kb-card-border: var(--kb-surface-flat-border);
-    --kb-button-danger-bg: #ee6b80;
-    --kb-button-danger-hover-bg: #fa8999;
-    --kb-button-danger-fg: #241018;
+    --kb-button-danger-bg: var(--kb-color-danger);
+    --kb-button-danger-hover-bg: var(--kb-color-danger-hover);
+    --kb-button-danger-fg: var(--kb-color-danger-fg);
     --kb-numberfield-background: var(--kb-surface-recessed-bg);
     --kb-numberfield-color: var(--kb-color-fg);
     --kb-numberfield-border: var(--kb-surface-recessed-border);
@@ -1380,7 +1380,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-surface-floating-shadow: var(--kb-material-float-shadow);
     --kb-surface-ghost-bg-hover: #303641;
     --kb-surface-ghost-border-hover: var(--kb-color-muted);
-    --kb-surface-state-proposed-bg: #152024;
+    --kb-surface-state-proposed-bg: color-mix(in oklab, var(--kb-color-info) 14%, var(--kb-material-field-bg));
     --kb-surface-state-proposed-border: var(--kb-color-info);
     --kb-surface-state-committed-bg: var(--kb-material-field-bg);
     --kb-surface-state-committed-border: var(--kb-color-fg);
@@ -1450,7 +1450,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-code-header-background: var(--kb-color-surface);
     --kb-code-gutter-color: var(--kb-color-muted);
     --kb-code-gutter-border: var(--kb-material-soft-border);
-    --kb-code-line-highlight-background: #2a201b;
+    --kb-code-line-highlight-background: color-mix(in oklab, var(--kb-color-accent) 14%, var(--kb-material-field-bg));
     --kb-code-line-highlight-border: var(--kb-color-accent);
     --kb-code-syntax-keyword: #ff9e7d;
     --kb-code-syntax-string: #8fd4b5;

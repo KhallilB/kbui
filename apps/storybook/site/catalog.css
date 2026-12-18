@@ -713,6 +713,11 @@
     flex-wrap: wrap;
     gap: 12px;
   }
+  .catalog-scheme-select {
+    min-width: 170px;
+    max-width: 100%;
+    margin: 0;
+  }
   .catalog-example-toolbar .catalog-compare-control {
     margin: 0;
     font-size: 12px;

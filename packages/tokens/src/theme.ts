@@ -14,6 +14,7 @@ export type ThemeModeColors = {
   readonly accent: OklchColor;
   readonly accentHover: OklchColor;
   readonly accentFg: OklchColor;
+  readonly accentInk: OklchColor;
   readonly ring: OklchColor;
   readonly resinCore: OklchColor;
 };
@@ -36,6 +37,9 @@ export type ThemeScheme = {
 
 const MIN_CONTRAST = 4.5;
 const GAMUT_SEARCH_STEPS = 32;
+// Worst-case neutral surface grounds from tokens.json color.surface (#e9ecf1 light, #1e2229 dark).
+const LIGHT_SURFACE_GROUND: OklchColor = { l: 0.941, c: 0.008, h: 262 };
+const DARK_SURFACE_GROUND: OklchColor = { l: 0.249, c: 0.014, h: 261 };
 
 const normalizeHue = (hue: number) => ((hue % 360) + 360) % 360;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -183,19 +187,31 @@ function solveModeColors(
     c: pair.accent.c,
     h,
   });
-  return { ...pair, accentFg: fg, ring, resinCore: pair.accent };
+  const ground = modeName === "light" ? LIGHT_SURFACE_GROUND : DARK_SURFACE_GROUND;
+  const inkStep = modeName === "light" ? -0.01 : 0.01;
+  let inkL = modeName === "light" ? Math.min(pair.accent.l, 0.54) : Math.max(pair.accent.l, 0.72);
+  let accentInk = clampOklchToSrgb({ l: inkL, c: pair.accent.c, h });
+  while (contrastRatio(accentInk, ground) < MIN_CONTRAST) {
+    const nextL = clamp(inkL + inkStep, 0.14, 0.96);
+    if (nextL === inkL) break;
+    inkL = nextL;
+    accentInk = clampOklchToSrgb({ l: inkL, c: pair.accent.c, h });
+  }
+  return { ...pair, accentFg: fg, accentInk, ring, resinCore: pair.accent };
 }
 
 function buildVars(mode: ThemeModeColors): Readonly<Record<string, string>> {
-  const [accent, hover, fg] = [
+  const [accent, hover, fg, ink] = [
     formatOklch(mode.accent),
     formatOklch(mode.accentHover),
     formatOklch(mode.accentFg),
+    formatOklch(mode.accentInk),
   ];
   return Object.freeze({
     "--kb-color-accent": accent,
     "--kb-color-accent-hover": hover,
     "--kb-color-accent-fg": fg,
+    "--kb-color-accent-ink": ink,
     "--kb-color-action": accent,
     "--kb-color-action-hover": hover,
     "--kb-color-action-fg": fg,
@@ -259,6 +275,27 @@ export function createThemeScheme(input: ThemeSchemeInput): ThemeScheme {
         .map((s) => s.trim())
         .filter(Boolean);
       const targets = parts.length > 0 ? parts : [":root"];
+      const lightSel = targets
+        .flatMap((t) =>
+          t === ":root"
+            ? [
+                ":root",
+                ':root[data-kb-theme="light"]',
+                ':root[data-theme="light"]',
+                '[data-kb-theme="light"]',
+                '[data-theme="light"]',
+              ]
+            : [
+                t,
+                `${t}[data-kb-theme="light"]`,
+                `${t}[data-theme="light"]`,
+                `:where([data-kb-theme="light"]) ${t}`,
+                `:where([data-theme="light"]) ${t}`,
+                `${t} [data-kb-theme="light"]`,
+                `${t} [data-theme="light"]`,
+              ],
+        )
+        .join(",\n  ");
       const darkSel = targets
         .flatMap((t) =>
           t === ":root"
@@ -271,8 +308,10 @@ export function createThemeScheme(input: ThemeSchemeInput): ThemeScheme {
             : [
                 `${t}[data-kb-theme="dark"]`,
                 `${t}[data-theme="dark"]`,
-                `[data-kb-theme="dark"] ${t}`,
-                `[data-theme="dark"] ${t}`,
+                `:where([data-kb-theme="dark"]) ${t}:where(:not([data-kb-theme="light"]):not([data-theme="light"]))`,
+                `:where([data-theme="dark"]) ${t}:where(:not([data-kb-theme="light"]):not([data-theme="light"]))`,
+                `${t} [data-kb-theme="dark"]`,
+                `${t} [data-theme="dark"]`,
               ],
         )
         .join(",\n  ");
@@ -280,12 +319,12 @@ export function createThemeScheme(input: ThemeSchemeInput): ThemeScheme {
         .map((t) =>
           t === ":root"
             ? ':root:not([data-kb-theme="light"]):not([data-theme="light"])'
-            : `:root:not([data-kb-theme="light"]):not([data-theme="light"]) ${t}`,
+            : `:where(:root:not([data-kb-theme="light"]):not([data-theme="light"])) ${t}:where(:not([data-kb-theme="light"]):not([data-theme="light"]))`,
         )
         .join(",\n    ");
       return [
         "@layer kbui.overrides {",
-        formatBlock(targets.join(", "), lightVars, "  "),
+        formatBlock(lightSel, lightVars, "  "),
         "",
         formatBlock(darkSel, darkVars, "  "),
         "",

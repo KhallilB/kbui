@@ -95,7 +95,7 @@ Use the [surface levels and depth settings](guides/surfaces.md) for new surfaces
 | `Accordion` | `--kb-accordion-padding`, `-radius`, `-background`, `-color`, `-border`, `-trigger-height`, `-motion-duration`, `-motion-easing` |
 | Popup | `--kb-popup-motion-duration`, `-motion-easing` |
 
-Outlined Cards use a neutral sheen, a contact rim and a lower ledge with an ambient shadow. `appearance="plain"` adds no face or shadow. Override `--kb-card-face: none` and `--kb-card-shadow: none` for a flat outlined surface; `--kb-card-background` still controls the underlying color.
+Outlined Cards stay flat matte stone (`--kb-card-face: none`, `--kb-card-shadow: var(--kb-surface-flat-shadow)`) so interactive controls read clearly on top of them. `appearance="plain"` removes the border and surface fill; `--kb-card-background` controls the underlying color.
 
 Reduced motion still disables every transition and the button press offset. A portaled `Dialog` reads tokens from its `container`; pass a themed host to scope overrides. See [forms and overlays](guides/forms-and-overlays.md).
 

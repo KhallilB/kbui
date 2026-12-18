@@ -119,4 +119,45 @@ describe("resin shader optical craft contracts", () => {
     expect(src).toContain("condense");
     expect(src).toContain("meniscus");
   });
+
+  test("flush lift scales with subtle and expressive data-kb-depth presets", () => {
+    const style = {
+      getPropertyValue: () => "",
+      borderTopLeftRadius: "8px",
+      colorScheme: "light",
+    } as unknown as CSSStyleDeclaration;
+
+    const measureHoverLift = (depth: "subtle" | "standard" | "expressive") => {
+      const wrap = document.createElement("div");
+      wrap.setAttribute("data-kb-depth", depth);
+      const el = document.createElement("button");
+      wrap.append(el);
+      const surface = createSurface(el, { material: "flush" }, vi.fn());
+      surface.measure(style);
+      surface.setMode("webgl");
+      surface.pointer([0.5, 0.5], true, false);
+      for (let i = 0; i < 60; i++) surface.step(0.05, true);
+      return surface.paint().lift;
+    };
+
+    const subtle = measureHoverLift("subtle");
+    const standard = measureHoverLift("standard");
+    const expressive = measureHoverLift("expressive");
+    expect(subtle).toBeLessThan(standard - 0.15);
+    expect(expressive).toBeGreaterThan(standard + 0.3);
+  });
+
+  test("reads dark theme from data-kb-theme as well as data-theme", () => {
+    const wrap = document.createElement("div");
+    wrap.setAttribute("data-kb-theme", "dark");
+    const el = document.createElement("button");
+    wrap.append(el);
+    const surface = createSurface(el, { material: "raised" }, vi.fn());
+    surface.measure({
+      getPropertyValue: () => "",
+      borderTopLeftRadius: "8px",
+      colorScheme: "light",
+    } as unknown as CSSStyleDeclaration);
+    expect(surface.paint().dark).toBe(1);
+  });
 });

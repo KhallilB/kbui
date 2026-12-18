@@ -37,8 +37,10 @@ Set a regular easing first to support browsers that lack `linear()`.
 ```
 
 Keep focus, selected, checked and error states visible with motion disabled.
-The [surface baseline](surfaces.md) disables lift and transitions under reduced
-motion, in forced colors and in `data-kb-depth="off"` regions.
+The [surface baseline](surfaces.md) scales lift, wave energy and dispersion via
+`data-kb-depth` (`subtle`, `standard`, `expressive`), and disables lift and
+transitions under reduced motion, in forced colors and in `data-kb-depth="off"`
+regions.
 
 ## Springs in JavaScript
 
@@ -127,8 +129,8 @@ surface plane with a restrained, hardware-grade physical interaction:
 
 | Interaction | Surface & components | Physical feel |
 | --- | --- | --- |
-| **Liquid `smin` bridge** | `dock` (`Tabs`, segmented trays, active indicators) | Switching selection stretches the `raised` pill across the gap via smooth-minimum (`smin`) while the inner pigment core trails with brief inertia, then snaps cleanly into place. |
-| **Magnetic detent snap & viscous scrub** | `recessed` track + `raised` bead (`Switch`, range sliders, steppers) | Dragging or toggling stretches the resin bead slightly across the midpoint before snapping into the opposite milled detent with a subtle settling crest (`0.36`). |
-| **Momentum pull & rubber-band edges** | `floating` (`Dialog` drawers, `Toast`, `ScrollArea`) | Tracks touch 1:1 after `scrollTop === 0`, resists past resting stops with logarithmic `rubberBand(offset, dim, 0.55)`, and projects release velocity (`trailingSlope`) to dismiss or snap back. |
-| **Shared-plane depth breathing** | `floating` overlays + `overlay` plane controls (`Dialog`, `Popover`, floating bars) | Overlays enter on `spring-engage` with a crisp `1px` top specular hairline while controls inside mount on the compositor's `overlay` plane above the frosted backdrop. |
-| **Meniscus glide** | `ghost` (`Menu`, `Accordion`, `Disclosure`, `TreeList`, quiet actions) | Hovering or arrow-keying glides a clear-resin condensing meniscus smoothly from row to row on `spring-snap` instead of hard-blinking a flat gray box. |
+| **Liquid `smin` bridge** | `dock` (`Tabs` pill indicator) | Switching selection stretches the `raised` pill across the gap via smooth-minimum (`smin`) while the inner pigment core trails with brief inertia, then snaps cleanly into place. |
+| **Magnetic detent snap & viscous scrub** | `recessed` track + `raised` bead (`Switch`) | Dragging or toggling stretches the resin bead slightly across the midpoint before snapping into the opposite milled detent with a subtle settling crest (`0.36`). |
+| **Momentum pull & rubber-band edges** | `floating` (`Dialog` drawers, `Toast`) | Tracks touch 1:1 after `scrollTop === 0`, resists past resting stops with logarithmic `rubberBand(offset, dim, 0.55)`, and projects release velocity to dismiss or snap back. |
+| **Shared-plane depth breathing** | `floating` overlays + `overlay` plane controls (`Dialog`, `Popover`, `Menu`, `Toast`, `Tooltip`) | Overlays enter on `spring-engage` with a crisp `1px` top specular hairline while controls inside mount on the compositor's `overlay` plane above the frosted backdrop. |
+| **Condensing meniscus** | `ghost` (`Button` ghost, `Accordion`, `Disclosure`, `CopyableText`, `Link`, `Menu` rows) | Hovering or focusing condenses a clear-resin meniscus around the pointer and exhales over `0.48s` instead of hard-blinking a flat gray box. |

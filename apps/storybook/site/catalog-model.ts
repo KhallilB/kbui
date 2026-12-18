@@ -1,8 +1,13 @@
 import type { CatalogEntry } from "../catalog/types";
+import type { CatalogSchemeId } from "./catalog-scheme";
 import type { CatalogSkin } from "./catalog-skin";
 import type { Theme } from "./theme-foundations";
 
-export type CatalogAppearance = { theme: Theme; skin?: CatalogSkin };
+export type CatalogAppearance = {
+  theme: Theme;
+  skin?: CatalogSkin;
+  scheme?: CatalogSchemeId;
+};
 
 export function browsableStories(entry: CatalogEntry) {
   if (entry.examples)

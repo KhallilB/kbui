@@ -374,3 +374,37 @@ test.each(["transitionend", "animationend"])(
     expect(frames.size).toBe(1);
   },
 );
+
+test("unmounting the last surface tears down compositor layers and remounts cleanly without stale listeners", () => {
+  const first = render(<Surface />);
+  frame(16);
+  expect(document.querySelector('[data-kb-resin-compositor="base"]')).toBeInTheDocument();
+  expect(frames.size).toBe(0);
+
+  first.unmount();
+  expect(document.querySelector('[data-kb-resin-compositor="base"]')).toBeNull();
+  // Pointer move after unmount must not schedule frames on a stale listener.
+  fireEvent.pointerMove(window, { clientX: 60, clientY: 70, pointerType: "mouse" });
+  expect(frames.size).toBe(0);
+
+  const second = render(<Surface />);
+  frame(32);
+  expect(document.querySelector('[data-kb-resin-compositor="base"]')).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "webgl" })).toBeInTheDocument();
+  second.unmount();
+  expect(document.querySelector('[data-kb-resin-compositor="base"]')).toBeNull();
+});
+
+test.each(["data-kb-theme", "data-kb-scheme", "data-complete"])(
+  "mutating %s on documentElement wakes the compositor to repaint resin core",
+  async (attribute) => {
+    render(<Surface />);
+    frame(16);
+    expect(frames.size).toBe(0);
+    await act(async () => {
+      document.documentElement.setAttribute(attribute, "cobalt");
+    });
+    expect(frames.size).toBe(1);
+    document.documentElement.removeAttribute(attribute);
+  },
+);
