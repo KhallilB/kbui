@@ -83,6 +83,28 @@ The hook also accepts `material: "dock"` for a custom active indicator. Use
 the indicator enough room for both lobes. The shader fits them within the
 registered element's bounds and bleed.
 
+## Form fields
+
+Field wells in `Input`, `Textarea`, `Select`, `Combobox`, `MultiSelect`,
+`NumberField` and `FileInput` carry `data-kb-surface="recessed"` and paint
+from `--kb-surface-recessed-bg`, `-border`, `-face` and `-shadow`. Their
+inset shading follows `data-kb-depth`. Unlike moving surfaces, field wells
+keep their shading under reduced motion, because a well never moves. `off`
+and forced colors remove it.
+
+`Checkbox` and `RadioGroup` start as recessed wells. A checked box seats a
+flush lens and a checked radio seats a raised dot. `Fieldset`, `Form`,
+`FormSection`, `FormActions` and `ErrorSummary` stay flat containers with no
+depth.
+
+`Input`, `Select`, `NumberField` and the `ToggleGroup` tray accept
+`surfaceState="proposed" | "committed"`. It sets `data-kb-surface-state` on
+the component root. Proposed draws a dashed, tinted well. Committed draws a
+solid sealed border. Restyle both with the `--kb-surface-state-*` tokens. The
+state is visual only, so pair it with a short `stateIndicator` text. The
+indicator joins the control's description and leaves its name unchanged.
+Invalid borders and focus rings still win over both states.
+
 ## Surface design invariants
 
 Keep every component aligned to these five rules so WebGL, CSS fallback,
@@ -136,7 +158,7 @@ use raised for primary and danger, flush for secondary and ghost for quiet actio
 | --- | --- |
 | `recessed` | `CodeBlock`, `Combobox`, `FileInput`, `Input`, `MultiSelect`, `NumberField`, `Progress`, `ScrollArea`, `Select`, `Switch`, `Tabs`, `Textarea` |
 | `flat` | `Avatar`, `Badge`, `Callout`, `Card`, `Code`, `Collection`, `CollectionList`, `CollectionRow`, `Container`, `Dashboard`, `DescriptionList`, `EmptyState`, `ErrorSummary`, `Fieldset`, `Form`, `FormActions`, `FormSection`, `Gallery`, `Grid`, `Heading`, `Image`, `Inline`, `PageHeader`, `Panel`, `Separator`, `Settings`, `Skeleton`, `Spinner`, `Split`, `Stack`, `Stat`, `StatsRow`, `Status`, `SupportingPane`, `Table`, `Text`, `Thumbnail`, `Toolbar`, `TreeList` |
-| `flush` | `Checkbox`, `FilterChip`, `RadioGroup`, `ToggleButton`, `ToggleGroup` |
+| `flush` | `Checkbox` (checked), `FilterChip`, `RadioGroup`, `ToggleButton`, `ToggleGroup` |
 | `raised` | `Button`, `ConfirmAction` |
 | `floating` | `Dialog`, `Menu`, `Popover`, `Toast`, `Tooltip` |
 | `ghost` | `Accordion`, `CopyableText`, `Disclosure`, `Link` |

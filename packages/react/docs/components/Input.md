@@ -31,6 +31,8 @@ export function Example() {
 | `description`                 | `string`               |          | Help text below the field                                     |
 | `error`                       | `string`               |          | Shows an error message and marks the field invalid            |
 | `size`                        | `"sm" \| "md" \| "lg"` | `"md"`   | Field height. Replaces the native `size` attribute            |
+| `surfaceState` | `"default" \| "proposed" \| "committed"` | `"default"` | Proposed draws a dashed tinted well; committed draws a solid sealed border. Visual only |
+| `stateIndicator` | `ReactNode` | | Short non-interactive status inside the well. Announced as part of the description, not the name |
 | `className`                   | `string`               |          | Applied to the wrapper, not the input element                 |
 
 Other native `input` props, including `value` and `defaultValue`, pass through to the input. Base UI's `onValueChange` is also supported.
@@ -76,6 +78,27 @@ export function SearchExample() {
 ```
 
 The field label names the input. Give each action its own accessible name, and hide decorative icons with `aria-hidden`. Use `type="button"` on the clear action so it does not submit the form, then return focus to the input. Hide editing actions when the field is disabled or read-only. Adding or removing content at either end keeps the same input node, value, and focus. See the **Icons and actions** story for a working search example.
+
+## Value states
+
+Use `surfaceState` to show where a value sits in your own workflow, such as a draft that still needs approval or a value that is saved. `Select`, `NumberField` and `ToggleGroup` accept the same states. The state is visual only, so add a short `stateIndicator` that says it in words. Screen readers hear the indicator as part of the field's description, and the field keeps its label as its name.
+
+```tsx
+import { Input } from "@kb.ui/react";
+
+export function OwnerField({ saved }: { saved: boolean }) {
+  return (
+    <Input
+      label="Owner"
+      defaultValue="Ana Ruiz"
+      surfaceState={saved ? "committed" : "proposed"}
+      stateIndicator={saved ? "Saved" : "Draft"}
+    />
+  );
+}
+```
+
+Keep the indicator short and non-interactive. Put buttons and links in `endContent` instead. Restyle the states with `--kb-surface-state-proposed-bg`, `--kb-surface-state-proposed-border`, `--kb-surface-state-committed-bg` and `--kb-surface-state-committed-border`. Widen the reserved space with `--kb-input-state-indicator-inset`.
 
 ## Related components
 

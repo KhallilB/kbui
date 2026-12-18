@@ -41,6 +41,7 @@ export function Example() {
 | `onPressedChange` | `(pressed, eventDetails) => void` | | Receives the proposed state and Base UI change details |
 | `disabled` | `boolean` | `false` | Prevents interaction |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Height, padding, text and checkmark size from the shared control scale |
+| `stateIndicator` | `ReactNode` | | Short non-interactive status on the cap. Announced as a description; the name stays the label |
 | `value` | `string` | | Unique nonempty identifier within a `ToggleGroup` |
 | `aria-label` / `aria-labelledby` | `string` | | Accessible name when the button has no visible text |
 | `className` | `string` | | Extra class on the button |

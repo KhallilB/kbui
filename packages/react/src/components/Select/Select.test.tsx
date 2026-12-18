@@ -166,3 +166,63 @@ it("preserves page scrolling while choices are open", async () => {
   expect(document.body.style.overflowY).not.toBe("hidden");
   expect(document.body.style.overflowX).not.toBe("hidden");
 });
+
+describe("Select surface state", () => {
+  it("marks the root state and describes the trigger with its indicator", async () => {
+    const onValueChange = vi.fn();
+    const { container } = render(
+      <Select
+        label="View"
+        value={null}
+        options={options}
+        onValueChange={onValueChange}
+        description="Pick a queue"
+        aria-invalid="grammar"
+        surfaceState="committed"
+        stateIndicator="Locked in"
+      />,
+    );
+    expect(container.querySelector(".kb-select")).toHaveAttribute(
+      "data-kb-surface-state",
+      "committed",
+    );
+    const trigger = screen.getByRole("combobox", { name: "View" });
+    expect(trigger).toHaveAttribute("aria-invalid", "grammar");
+    expect(trigger).toHaveAccessibleDescription(expect.stringContaining("Locked in"));
+    expect(trigger).toHaveAccessibleDescription(expect.stringContaining("Pick a queue"));
+    expect(screen.getByText("Locked in")).toHaveAttribute("aria-hidden", "true");
+    trigger.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.click(await screen.findByRole("option", { name: "All tasks" }));
+    expect(onValueChange).toHaveBeenCalledWith("all");
+  });
+
+  it("renders a custom value inside the trigger", () => {
+    render(
+      <Select
+        label="View"
+        value="review"
+        options={options}
+        onValueChange={() => {}}
+        renderValue={(option) => <strong>{option.label}!</strong>}
+      />,
+    );
+    expect(screen.getByRole("combobox", { name: "View" })).toContainElement(
+      screen.getByText("Needs review!"),
+    );
+  });
+
+  it("keeps the placeholder when a custom value has nothing selected", () => {
+    render(
+      <Select
+        label="View"
+        value={null}
+        options={options}
+        placeholder="Any queue"
+        onValueChange={() => {}}
+        renderValue={(option) => <strong>{option.label}!</strong>}
+      />,
+    );
+    expect(screen.getByRole("combobox", { name: "View" })).toHaveTextContent("Any queue");
+  });
+});

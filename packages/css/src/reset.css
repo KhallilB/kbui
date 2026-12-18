@@ -123,6 +123,7 @@ body {
   --kb-depth-wave-energy: 1;
   --kb-depth-dispersion: 0.28;
   --kb-surface-depth-recessed-shadow: initial;
+  --kb-surface-depth-field-shadow: initial;
   --kb-surface-depth-flush-shadow: initial;
   --kb-surface-depth-raised-shadow: initial;
   --kb-surface-depth-floating-shadow: initial;
@@ -134,6 +135,7 @@ body {
   --kb-depth-wave-energy: 0.55;
   --kb-depth-dispersion: 0.16;
   --kb-surface-depth-recessed-shadow: var(--kb-surface-recessed-shadow-subtle);
+  --kb-surface-depth-field-shadow: var(--kb-surface-recessed-shadow-subtle);
   --kb-surface-depth-flush-shadow: initial;
   --kb-surface-depth-raised-shadow: var(--kb-surface-raised-shadow-subtle);
   --kb-surface-depth-floating-shadow: var(--kb-surface-floating-shadow-subtle);
@@ -145,6 +147,7 @@ body {
   --kb-depth-wave-energy: 1.25;
   --kb-depth-dispersion: 0.4;
   --kb-surface-depth-recessed-shadow: var(--kb-surface-recessed-shadow-expressive);
+  --kb-surface-depth-field-shadow: var(--kb-surface-recessed-shadow-expressive);
   --kb-surface-depth-flush-shadow: initial;
   --kb-surface-depth-raised-shadow: var(--kb-surface-raised-shadow-expressive);
   --kb-surface-depth-floating-shadow: var(--kb-surface-floating-shadow-expressive);
@@ -156,6 +159,7 @@ body {
   --kb-depth-wave-energy: 0;
   --kb-depth-dispersion: 0;
   --kb-surface-depth-recessed-shadow: none;
+  --kb-surface-depth-field-shadow: none;
   --kb-surface-depth-flush-shadow: none;
   --kb-surface-depth-raised-shadow: none;
   --kb-surface-depth-floating-shadow: none;
@@ -172,6 +176,13 @@ body {
     --kb-surface-depth-raised-shadow: none;
     --kb-surface-depth-floating-shadow: none;
     --kb-surface-depth-motion: 0;
+  }
+}
+
+/* Field wells do not move, so reduced motion keeps their inset shading. */
+@media (forced-colors: active) {
+  :where(:root, [data-kb-depth]) {
+    --kb-surface-depth-field-shadow: none;
   }
 }
 

@@ -108,3 +108,50 @@ describe("Input", () => {
     expect(input).toHaveValue("a");
   });
 });
+
+describe("Input surface state", () => {
+  test("marks proposed and committed states and leaves the default state unmarked", () => {
+    const { container, rerender } = render(<Input label="Owner" surfaceState="proposed" />);
+    const root = container.querySelector(".kb-input");
+    expect(root).toHaveAttribute("data-kb-surface-state", "proposed");
+    rerender(<Input label="Owner" surfaceState="committed" />);
+    expect(root).toHaveAttribute("data-kb-surface-state", "committed");
+    rerender(<Input label="Owner" surfaceState="default" />);
+    expect(root).not.toHaveAttribute("data-kb-surface-state");
+  });
+
+  test("describes the control with its state indicator without renaming or focusing it", async () => {
+    render(
+      <Input
+        label="Owner"
+        description="Who signs off"
+        error="Pick an owner"
+        aria-invalid="spelling"
+        surfaceState="proposed"
+        stateIndicator="Draft"
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: "Owner" });
+    expect(input).toHaveAccessibleDescription(expect.stringContaining("Draft"));
+    expect(input).toHaveAccessibleDescription(expect.stringContaining("Who signs off"));
+    expect(input).toHaveAttribute("aria-invalid", "spelling");
+    const indicator = screen.getByText("Draft");
+    expect(indicator.closest(".kb-input-shell")).not.toBeNull();
+    expect(indicator).toHaveAttribute("aria-hidden", "true");
+    await userEvent.tab();
+    expect(input).toHaveFocus();
+    await userEvent.tab();
+    expect(document.body).toHaveFocus();
+  });
+});
+
+describe("Input state indicator guard", () => {
+  test("treats a false or empty indicator as absent", () => {
+    const { container, rerender } = render(<Input label="Owner" stateIndicator={false} />);
+    const input = screen.getByRole("textbox", { name: "Owner" });
+    expect(container.querySelector(".kb-input")).not.toHaveAttribute("data-state-indicator");
+    expect(input).not.toHaveAttribute("aria-describedby");
+    rerender(<Input label="Owner" stateIndicator="" />);
+    expect(container.querySelector(".kb-input-end")).toBeNull();
+  });
+});

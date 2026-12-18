@@ -2,7 +2,7 @@ import { DirectionProvider } from "@base-ui/react/direction-provider";
 import { ToggleGroup as Base } from "@base-ui/react/toggle-group";
 import { Toolbar } from "@base-ui/react/toolbar";
 import { type KeyboardEvent, type Ref, useContext, useLayoutEffect, useRef, useState } from "react";
-import { kb } from "../../utils/kb";
+import { kb, type SurfaceState, surfaceStateAttr } from "../../utils/kb";
 import { ToolbarFocusContext } from "../Toolbar/Toolbar";
 
 type ManagedProp = "aria-orientation" | "multiple" | "render" | "role";
@@ -16,6 +16,8 @@ export type ToggleGroupProps<Value extends string = string> = Omit<
     className?: string | undefined;
     /** Ref to the underlying group. */
     ref?: Ref<HTMLDivElement> | undefined;
+    /** Visual lifecycle of the tray; pair non-default states with item `stateIndicator` text. */
+    surfaceState?: SurfaceState | undefined;
   };
 
 function moveToBoundary(event: KeyboardEvent<HTMLDivElement>) {
@@ -42,6 +44,7 @@ export function ToggleGroup<Value extends string = string>({
   onKeyDown,
   orientation = "horizontal",
   ref,
+  surfaceState,
   "aria-orientation": _ariaOrientation,
   render: _render,
   role: _role,
@@ -82,7 +85,15 @@ export function ToggleGroup<Value extends string = string>({
             }
       }
       render={<div ref={root} />}
-      {...kb("togglegroup", { orientation, "kb-surface": "recessed" }, className)}
+      {...kb(
+        "togglegroup",
+        {
+          orientation,
+          "kb-surface": "recessed",
+          "kb-surface-state": surfaceStateAttr(surfaceState),
+        },
+        className,
+      )}
     />
   );
 

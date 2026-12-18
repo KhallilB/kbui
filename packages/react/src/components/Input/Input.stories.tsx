@@ -95,3 +95,32 @@ export const WithIconsAndActions: Story = {
     expect(canvas.queryByRole("button", { name: "Clear search" })).toBeNull();
   },
 };
+export const SurfaceStates: Story = {
+  name: "Surface states",
+  render: (args) => (
+    <div style={{ display: "grid", gap: 16, width: "100%" }}>
+      <Input {...args} label="Owner (default)" defaultValue="Ana Ruiz" />
+      <Input
+        {...args}
+        label="Owner (proposed)"
+        defaultValue="Ana Ruiz"
+        surfaceState="proposed"
+        stateIndicator="Draft"
+      />
+      <Input
+        {...args}
+        label="Owner (committed)"
+        defaultValue="Ana Ruiz"
+        surfaceState="committed"
+        stateIndicator="Saved"
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const proposed = canvas.getByRole("textbox", { name: "Owner (proposed)" });
+    expect(proposed).toHaveAccessibleDescription("Draft");
+    await userEvent.click(proposed);
+    expect(proposed).toHaveFocus();
+  },
+};

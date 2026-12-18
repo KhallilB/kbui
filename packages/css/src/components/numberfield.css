@@ -1,4 +1,4 @@
-/* Anatomy: .kb-numberfield [data-size=sm|md|lg] [data-disabled] [data-readonly] [data-invalid] > .kb-numberfield-label, .kb-numberfield-editor > .kb-numberfield-group > .kb-numberfield-decrement, .kb-numberfield-input, .kb-numberfield-increment; .kb-numberfield-description, .kb-numberfield-error */
+/* Anatomy: .kb-numberfield [data-size=sm|md|lg] [data-disabled] [data-readonly] [data-invalid] [data-state-indicator] [data-kb-surface-state=proposed|committed] > .kb-numberfield-label, .kb-numberfield-editor > .kb-numberfield-group > .kb-numberfield-decrement, .kb-numberfield-input, .kb-numberfield-state-indicator, .kb-numberfield-increment; .kb-numberfield-description, .kb-numberfield-error */
 .kb-numberfield {
   display: grid;
   gap: var(--kb-space-1);
@@ -21,9 +21,24 @@
   align-items: stretch;
   border: var(--kb-numberfield-border-width) solid var(--kb-numberfield-border);
   border-radius: var(--kb-numberfield-radius);
-  background: var(--kb-numberfield-background);
+  background-color: var(--kb-numberfield-background);
+  background-image: var(--kb-surface-recessed-face);
+  box-shadow: var(--kb-surface-depth-field-shadow, var(--kb-surface-recessed-shadow));
   color: var(--kb-numberfield-color);
   min-width: 0;
+}
+.kb-numberfield[data-state-indicator] .kb-numberfield-group {
+  grid-template-columns:
+    var(--kb-numberfield-step-width) minmax(0, 1fr) auto
+    var(--kb-numberfield-step-width);
+}
+.kb-numberfield-state-indicator {
+  display: inline-flex;
+  align-items: center;
+  color: var(--kb-color-muted);
+  font-size: var(--kb-text-small-size);
+  white-space: nowrap;
+  pointer-events: none;
 }
 .kb-numberfield-input,
 .kb-numberfield-decrement,
@@ -78,8 +93,23 @@
 .kb-numberfield-error {
   color: var(--kb-color-danger);
 }
+/* State rules precede invalid so an error border still wins at equal specificity. */
+.kb-numberfield[data-kb-surface-state="proposed"] .kb-numberfield-group {
+  border-style: dashed;
+  border-color: var(--kb-surface-state-proposed-border);
+  background-color: var(--kb-surface-state-proposed-bg);
+  background-image: none;
+}
+.kb-numberfield[data-kb-surface-state="committed"] .kb-numberfield-group {
+  border-color: var(--kb-surface-state-committed-border);
+  background-color: var(--kb-surface-state-committed-bg);
+  background-image: none;
+}
 .kb-numberfield[data-invalid] .kb-numberfield-group {
   border-color: var(--kb-color-danger);
+}
+.kb-numberfield[data-disabled] .kb-numberfield-group {
+  box-shadow: none;
 }
 .kb-numberfield[data-disabled] {
   opacity: 0.5;
@@ -104,6 +134,13 @@
       minmax(0, 1fr)
       max(var(--kb-numberfield-step-width), var(--kb-control-touch-min));
   }
+  .kb-numberfield[data-state-indicator] .kb-numberfield-group {
+    grid-template-columns:
+      max(var(--kb-numberfield-step-width), var(--kb-control-touch-min))
+      minmax(0, 1fr)
+      auto
+      max(var(--kb-numberfield-step-width), var(--kb-control-touch-min));
+  }
   .kb-numberfield-input,
   .kb-numberfield-decrement,
   .kb-numberfield-increment {
@@ -116,6 +153,9 @@
     background: Canvas;
     color: CanvasText;
     border-color: CanvasText;
+  }
+  .kb-numberfield[data-kb-surface-state="committed"] {
+    --kb-numberfield-border-width: 2px;
   }
   .kb-numberfield[data-invalid] .kb-numberfield-group {
     border-color: Highlight;

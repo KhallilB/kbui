@@ -222,6 +222,7 @@ export function FileInput({
       {items.length ? (
         <ul
           className={clsx("kb-fileinput-list", classNames?.list, listClassName)}
+          data-kb-surface="recessed"
           aria-labelledby={`${id}-label`}
         >
           {items.map((item, index) => (
@@ -267,7 +268,9 @@ export function FileInput({
           ))}
         </ul>
       ) : (
-        <p className={clsx("kb-fileinput-empty", classNames?.empty)}>{emptyMessage}</p>
+        <p className={clsx("kb-fileinput-empty", classNames?.empty)} data-kb-surface="recessed">
+          {emptyMessage}
+        </p>
       )}
       <p role="status" aria-live="polite" aria-atomic="true" className="kb-sr-only">
         {announcement}

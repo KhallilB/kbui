@@ -85,3 +85,31 @@ export const TokenOverrides: Story = {
     />
   ),
 };
+export const SurfaceStates: Story = {
+  name: "Surface states",
+  render: (args) => (
+    <div style={{ display: "grid", gap: 16, width: "100%" }}>
+      <SelectExample {...args} label="View (default)" value="recent" />
+      <SelectExample
+        {...args}
+        label="View (proposed)"
+        value="recent"
+        surfaceState="proposed"
+        stateIndicator="Draft"
+      />
+      <SelectExample
+        {...args}
+        label="View (committed)"
+        value="all"
+        surfaceState="committed"
+        stateIndicator="Saved"
+        renderValue={(option) => <strong>{option.label}</strong>}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole("combobox", { name: "View (proposed)" });
+    expect(trigger).toHaveAccessibleDescription("Draft");
+  },
+};

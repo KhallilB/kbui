@@ -24,11 +24,12 @@
   inline-size: 100%;
   min-block-size: var(--_combobox-height);
   padding-inline: var(--kb-space-3) var(--kb-space-1);
-  border: 1px solid var(--kb-material-control-border);
+  border: 1px solid var(--kb-surface-recessed-border);
   border-radius: var(--kb-input-radius);
-  background: var(--kb-material-recessed-face);
+  background-color: var(--kb-surface-recessed-bg);
+  background-image: var(--kb-surface-recessed-face);
   color: var(--kb-color-fg);
-  box-shadow: var(--kb-material-field-shadow);
+  box-shadow: var(--kb-surface-depth-field-shadow, var(--kb-surface-recessed-shadow));
   transition:
     border-color var(--kb-motion-duration-base) var(--kb-motion-easing-standard),
     box-shadow var(--kb-motion-duration-base) var(--kb-motion-easing-standard),

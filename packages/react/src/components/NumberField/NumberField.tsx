@@ -1,7 +1,14 @@
 import { NumberField as Base } from "@base-ui/react/number-field";
 import { clsx } from "clsx";
-import { type ComponentProps, type Ref, useId } from "react";
-import { type ClassNames, kb, resolveInvalid } from "../../utils/kb";
+import { type ComponentProps, type ReactNode, type Ref, useId } from "react";
+import {
+  type ClassNames,
+  hasSlot,
+  kb,
+  resolveInvalid,
+  type SurfaceState,
+  surfaceStateAttr,
+} from "../../utils/kb";
 
 export type NumberFieldSize = "sm" | "md" | "lg";
 export type NumberFieldProps = Omit<
@@ -66,9 +73,21 @@ export type NumberFieldProps = Omit<
   decrementLabel?: string;
   /** Localized increment action; defaults to Increase plus label. */
   incrementLabel?: string;
+  /** Visual value lifecycle; pair non-default states with `stateIndicator` text. */
+  surfaceState?: SurfaceState | undefined;
+  /** Short non-interactive status beside the value, announced as a description. */
+  stateIndicator?: ReactNode | undefined;
   /** Classes for inner parts, keyed by part. */
   classNames?: ClassNames<
-    "label" | "group" | "input" | "editor" | "decrement" | "increment" | "description" | "error"
+    | "label"
+    | "group"
+    | "input"
+    | "editor"
+    | "decrement"
+    | "increment"
+    | "stateIndicator"
+    | "description"
+    | "error"
   >;
 };
 
@@ -96,6 +115,8 @@ export function NumberField({
   inputProps,
   decrementLabel = `Decrease ${label}`,
   incrementLabel = `Increase ${label}`,
+  surfaceState,
+  stateIndicator,
   className,
   "aria-describedby": callerDescription,
   "aria-invalid": callerAriaInvalid,
@@ -106,8 +127,10 @@ export function NumberField({
     Boolean(error),
     inputProps?.["aria-invalid"] ?? callerAriaInvalid,
   );
+  const hasIndicator = hasSlot(stateIndicator);
   const described =
     [
+      hasIndicator ? `${id}-state` : null,
       description ? `${id}-description` : null,
       error ? `${id}-error` : null,
       callerDescription,
@@ -118,7 +141,18 @@ export function NumberField({
   return (
     <div
       {...props}
-      {...kb("numberfield", { size, disabled, readonly: readOnly, invalid }, className)}
+      {...kb(
+        "numberfield",
+        {
+          size,
+          disabled,
+          readonly: readOnly,
+          invalid,
+          "state-indicator": hasIndicator,
+          "kb-surface-state": surfaceStateAttr(surfaceState),
+        },
+        className,
+      )}
     >
       <label
         htmlFor={id}
@@ -148,7 +182,10 @@ export function NumberField({
         allowWheelScrub={false}
         className={clsx("kb-numberfield-editor", classNames?.editor)}
       >
-        <Base.Group className={clsx("kb-numberfield-group", classNames?.group, groupClassName)}>
+        <Base.Group
+          className={clsx("kb-numberfield-group", classNames?.group, groupClassName)}
+          data-kb-surface="recessed"
+        >
           <Base.Decrement
             aria-label={decrementLabel}
             className={clsx("kb-numberfield-decrement", classNames?.decrement)}
@@ -162,6 +199,15 @@ export function NumberField({
             aria-invalid={ariaInvalid}
             className={clsx("kb-numberfield-input", classNames?.input, inputClassName)}
           />
+          {hasIndicator && (
+            <span
+              id={`${id}-state`}
+              aria-hidden="true"
+              className={clsx("kb-numberfield-state-indicator", classNames?.stateIndicator)}
+            >
+              {stateIndicator}
+            </span>
+          )}
           <Base.Increment
             aria-label={incrementLabel}
             className={clsx("kb-numberfield-increment", classNames?.increment)}

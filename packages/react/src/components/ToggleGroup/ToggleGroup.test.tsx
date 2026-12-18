@@ -229,3 +229,40 @@ describe("ToggleGroup", () => {
     expect(within(group).getByRole("button", { name: "Water" })).toHaveFocus();
   });
 });
+
+describe("ToggleGroup surface state", () => {
+  test("marks the recessed tray and keeps item names, descriptions and arrow navigation", async () => {
+    const user = userEvent.setup();
+    render(
+      <ToggleGroup aria-label="Mode" surfaceState="committed">
+        <ToggleButton value="edit" stateIndicator="Yours">
+          Edit
+        </ToggleButton>
+        <ToggleButton value="view">View</ToggleButton>
+      </ToggleGroup>,
+    );
+    const group = screen.getByRole("group", { name: "Mode" });
+    expect(group.querySelector(".kb-togglegroup") ?? group).toHaveAttribute(
+      "data-kb-surface-state",
+      "committed",
+    );
+    const edit = within(group).getByRole("button", { name: "Edit" });
+    expect(edit).toHaveAccessibleDescription("Yours");
+    expect(edit).toHaveAttribute("aria-pressed", "false");
+    await user.tab();
+    expect(edit).toHaveFocus();
+    await user.keyboard(" ");
+    expect(edit).toHaveAttribute("aria-pressed", "true");
+    await user.keyboard("{ArrowRight}");
+    expect(within(group).getByRole("button", { name: "View" })).toHaveFocus();
+  });
+
+  test("leaves the default state unmarked", () => {
+    render(
+      <ToggleGroup aria-label="Mode" surfaceState="default">
+        <ToggleButton value="edit">Edit</ToggleButton>
+      </ToggleGroup>,
+    );
+    expect(document.querySelector("[data-kb-surface-state]")).toBeNull();
+  });
+});

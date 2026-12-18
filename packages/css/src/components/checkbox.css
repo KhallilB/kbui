@@ -26,10 +26,11 @@
   block-size: var(--kb-checkbox-size);
   display: grid;
   place-items: center;
-  border: 1px solid var(--kb-material-control-border);
+  border: 1px solid var(--kb-surface-recessed-border);
   border-radius: var(--kb-radius-sm);
-  background: var(--kb-material-recessed-face);
-  box-shadow: var(--kb-material-field-shadow);
+  background-color: var(--kb-surface-recessed-bg);
+  background-image: var(--kb-surface-recessed-face);
+  box-shadow: var(--kb-surface-depth-field-shadow, var(--kb-surface-recessed-shadow));
   color: var(--kb-color-accent-fg);
   pointer-events: none;
 }
@@ -44,10 +45,11 @@
 .kb-checkbox[data-invalid] .kb-checkbox-mark {
   border-color: var(--kb-color-danger);
 }
+/* Checked marks seat a flush resin lens in the well; the accent fill carries the state. */
 .kb-checkbox-control:is(:checked, :indeterminate) + .kb-checkbox-mark {
   background: var(--kb-color-accent);
   border-color: var(--kb-color-accent);
-  box-shadow: var(--kb-material-pressed-shadow);
+  box-shadow: var(--kb-surface-depth-flush-shadow, var(--kb-surface-flush-shadow));
 }
 .kb-checkbox-control:is(:checked, :indeterminate) + .kb-checkbox-mark svg {
   visibility: visible;
