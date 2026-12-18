@@ -1,19 +1,19 @@
 type Axis = "x" | "y";
 
-interface Sample {
+export interface GestureSample {
   x: number;
   y: number;
   t: number;
 }
 
-interface GestureSpec {
+export interface GestureSpec {
   axis: Axis;
   direction: 1 | -1;
   travel: number;
   slop: number;
 }
 
-type GestureState =
+export type GestureState =
   | { kind: "undecided" }
   | { kind: "rejected" }
   | { kind: "dragging"; progress: number }
@@ -47,11 +47,11 @@ export function trailingSlope(
   return variance === 0 ? 0 : covariance / variance;
 }
 
-export function startGesture({ axis, direction, travel, slop }: GestureSpec, first: Sample) {
+export function startGesture({ axis, direction, travel, slop }: GestureSpec, first: GestureSample) {
   const samples = [{ t: first.t, v: 0 }];
   let state: GestureState = { kind: "undecided" };
   return {
-    move(sample: Sample): GestureState {
+    move(sample: GestureSample): GestureState {
       if (state.kind === "released" || state.kind === "rejected") return state;
       const raw = ((sample[axis] - first[axis]) * direction) / travel;
       while (samples[0] && samples[0].t < sample.t - WINDOW_MS) samples.shift();

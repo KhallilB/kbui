@@ -20,6 +20,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./motion": {
+      "types": "./dist/motion/index.d.ts",
+      "default": "./dist/motion.js"
+    },
     "./check-versions": "./dist/check-versions.js",
     "./styles.css": "./dist/styles.css"
   },
