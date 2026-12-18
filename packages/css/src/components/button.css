@@ -123,12 +123,26 @@
       color var(--_button-transition);
   }
 
-  .kb-button[data-kb-resin-mode="css"]:is(
-      [data-kb-surface="raised"],
-      [data-kb-surface="flush"]
-    ):not(:disabled, [data-disabled])
+  .kb-button[data-kb-resin-mode="css"][data-kb-surface="flush"]:not(:disabled, [data-disabled])
     > .kb-button-label {
     translate: 0 calc(-1 * var(--kb-surface-lift) * var(--kb-depth-lift-scale));
+    transition: translate
+      calc(
+        var(--kb-surface-transition-duration, var(--kb-motion-duration-spring-exhale)) *
+        var(--kb-surface-depth-motion)
+      )
+      var(--kb-surface-transition-easing, var(--kb-motion-easing-exit));
+  }
+
+  /* Keep raised CSS-fallback labels centered at rest; only hover/press deltas move them. */
+  .kb-button[data-kb-resin-mode="css"][data-kb-surface="raised"]:not(:disabled, [data-disabled])
+  > .kb-button-label {
+    translate: 0
+      calc(
+        -1 *
+        (var(--kb-surface-lift) - var(--kb-surface-raised-lift-rest)) *
+        var(--kb-depth-lift-scale)
+      );
     transition: translate
       calc(
         var(--kb-surface-transition-duration, var(--kb-motion-duration-spring-exhale)) *

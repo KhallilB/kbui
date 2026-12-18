@@ -9,15 +9,14 @@
   align-items: flex-start;
   gap: var(--kb-space-3);
   padding: var(--kb-callout-padding-block) var(--kb-callout-padding-inline);
-  padding-inline-start: calc(var(--kb-callout-padding-inline) + var(--kb-callout-accent-width));
-  border: 1px solid color-mix(in oklab, var(--_callout-accent) 42%, var(--kb-surface-flat-border));
+  padding-inline-start: calc(
+    var(--kb-space-3) +
+    var(--kb-callout-accent-width) +
+    var(--kb-space-3)
+  );
+  border: 1px solid color-mix(in oklab, var(--_callout-accent) 32%, var(--kb-color-border));
   border-radius: var(--kb-callout-radius);
   background-color: var(--_callout-bg);
-  background-image: linear-gradient(
-    90deg,
-    color-mix(in oklab, var(--_callout-accent) 10%, transparent),
-    transparent 48%
-  );
   box-shadow: var(--kb-surface-flat-shadow);
   color: var(--kb-color-fg);
   font-size: var(--kb-text-control-size);
@@ -26,11 +25,10 @@
 .kb-callout::before {
   content: "";
   position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
+  inset-block: var(--kb-space-3);
+  inset-inline-start: var(--kb-space-3);
   inline-size: var(--kb-callout-accent-width);
-  border-start-start-radius: inherit;
-  border-end-start-radius: inherit;
+  border-radius: var(--kb-radius-full);
   background: var(--_callout-accent);
   pointer-events: none;
 }
@@ -76,9 +74,8 @@
   inline-size: var(--kb-callout-icon-size);
   block-size: var(--kb-callout-icon-size);
   padding: var(--kb-space-1);
-  border-radius: var(--kb-radius-md);
-  background: color-mix(in oklab, var(--_callout-accent) 16%, transparent);
-  border: 1px solid color-mix(in oklab, var(--_callout-accent) 34%, transparent);
+  border-radius: var(--kb-radius-full);
+  background: color-mix(in oklab, var(--_callout-accent) 14%, transparent);
   color: var(--_callout-ink);
 }
 
@@ -98,7 +95,7 @@
 .kb-callout-title {
   color: var(--_callout-title);
   font-weight: var(--kb-font-weight-strong);
-  line-height: 1.35;
+  line-height: 1.4;
   letter-spacing: -0.01em;
 }
 
@@ -110,11 +107,10 @@
 .kb-callout-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--kb-space-2);
   margin-top: var(--kb-space-2);
-  padding-top: var(--kb-space-2);
-  border-top: 1px solid color-mix(in oklab, var(--_callout-accent) 22%, transparent);
 }
 
 .kb-callout-actions .kb-button[data-variant="ghost"] {
@@ -124,7 +120,6 @@
 @media (forced-colors: active) {
   .kb-callout {
     background: Canvas;
-    background-image: none;
     color: CanvasText;
     border-color: CanvasText;
   }
@@ -135,16 +130,11 @@
 
   .kb-callout-icon {
     background: Canvas;
-    border-color: CanvasText;
     color: CanvasText;
   }
 
   .kb-callout-title {
     color: CanvasText;
-  }
-
-  .kb-callout-actions {
-    border-top-color: CanvasText;
   }
 
   .kb-callout-actions .kb-button[data-variant="ghost"] {

@@ -211,12 +211,6 @@
   stroke-linejoin: round;
 }
 
-.kb-code[data-action-display="icon"] .kb-code-toggle svg,
-.kb-code[data-action-display="icon"] .kb-code-copy svg {
-  inline-size: var(--kb-size-sm);
-  block-size: var(--kb-size-sm);
-}
-
 .kb-code-toggle svg {
   transition: transform var(--kb-code-motion-duration) var(--kb-code-motion-easing);
 }
@@ -228,6 +222,12 @@
 .kb-code-copy[data-copy-state="copied"] svg,
 .kb-code-copy[data-copy-state="failed"] svg {
   animation: kb-code-icon-pop var(--kb-motion-duration-base) var(--kb-motion-easing-enter);
+}
+
+.kb-code[data-action-display="icon"] .kb-code-toggle svg,
+.kb-code[data-action-display="icon"] .kb-code-copy svg {
+  inline-size: var(--kb-size-sm);
+  block-size: var(--kb-size-sm);
 }
 
 @keyframes kb-code-icon-pop {
