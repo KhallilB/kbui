@@ -118,6 +118,19 @@ Set action fill, hover and text together. Dark primary actions use a deeper fill
 
 Keep action text at least 4.5:1 against both rendered fills, including any sheen or overlay. The default dark action uses white text; a custom palette should choose its foreground for contrast rather than assume dark mode always needs white. Segmented `RadioGroup` defaults share the action pair. Changing the brand accent alone does not replace the dark action colors.
 
+### Generate an accent scheme with `@kb.ui/tokens/theme`
+
+If you want a full light and dark accent palette from a single hue without hand-tuning contrast, use `createThemeScheme` from `@kb.ui/tokens/theme`. It has zero runtime dependencies, clamps OKLCH chroma inside sRGB, enforces at least 4.5:1 WCAG contrast on both modes, and leaves neutral canvas and text tokens untouched.
+
+```ts
+import { createThemeScheme } from "@kb.ui/tokens/theme";
+
+const cobalt = createThemeScheme({ id: "cobalt", label: "Cobalt", leadHue: 262 });
+const css = cobalt.toCss(); // @layer kbui.overrides + [data-kb-theme="dark"]
+```
+
+Hues in `[350, 360) ∪ [0, 40]` are reserved for danger tones so primary actions never look destructive; pass `allowDangerHue: true` only when you intentionally override that guard. You can apply `cobalt.lightVars` and `cobalt.darkVars` directly in JS or inject `cobalt.toCss(".my-scope")` for a scoped container.
+
 Use `Button` variants when they fit. Local classes may change colors as well as layout and shape; check intentional overrides in both themes, including hover, focus and disabled states. For component contributions, follow [Theme and state support](adding-a-component.md#theme-and-state-support).
 
 Global scale tokens move every component that aliases them. Component tokens take precedence for the controls that read them. For example, `--kb-button-height-md` also reaches the components that alias the medium Button height. `packages/tokens/tokens.json` lists every token with its default.

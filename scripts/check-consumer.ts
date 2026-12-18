@@ -16,15 +16,21 @@ export async function checkConsumer(root = resolve(import.meta.dir, "..")) {
   const temporary = await mkdtemp(join(tmpdir(), "kbui-consumer-"));
   try {
     const react = join(root, "packages/react");
+    const tokens = join(root, "packages/tokens");
     const { name } = await Bun.file(join(react, "package.json")).json();
-    const tarball = await run(
+    const reactTarball = await run(
       ["bun", "pm", "pack", "--quiet", "--destination", temporary],
       react,
       true,
     );
+    const tokensTarball = await run(
+      ["bun", "pm", "pack", "--quiet", "--destination", temporary],
+      tokens,
+      true,
+    );
     const consumer = join(temporary, "consumer");
     await cp(join(root, ".github/consumer"), consumer, { recursive: true });
-    await run(["bun", "add", tarball], consumer);
+    await run(["bun", "add", reactTarball, tokensTarball], consumer);
     await run(["bun", "install", "--frozen-lockfile"], consumer);
     await run(["bun", `node_modules/${name}/dist/check-versions.js`], consumer);
     await run(["bunx", "--no-install", "tsc", "-p", "."], consumer);

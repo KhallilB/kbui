@@ -18,7 +18,8 @@ afterEach(() => {
   for (const path of fixtures.splice(0)) rmSync(path, { recursive: true, force: true });
 });
 
-const phases = ["pack", "install", "lock", "guard", "types", "smoke"];
+const phases = ["pack", "pack", "install", "lock", "guard", "types", "smoke"];
+const failurePhases = ["pack", "install", "lock", "guard", "types", "smoke"];
 
 function check(failure = "") {
   const fixture = realpathSync(mkdtempSync(join(tmpdir(), "kbui-consumer-contract-")));
@@ -28,11 +29,13 @@ function check(failure = "") {
   const bin = join(fixture, "bin");
   const log = join(fixture, "calls.jsonl");
   mkdirSync(join(root, "packages/react"), { recursive: true });
+  mkdirSync(join(root, "packages/tokens"), { recursive: true });
   mkdirSync(join(root, ".github/consumer"), { recursive: true });
   mkdirSync(temporary);
   mkdirSync(bin);
   writeFileSync(log, "");
   writeFileSync(join(root, "packages/react/package.json"), '{"name":"@fixture/react"}');
+  writeFileSync(join(root, "packages/tokens/package.json"), '{"name":"@fixture/tokens"}');
   writeFileSync(join(root, ".github/consumer/package.json"), '{"private":true}');
   writeFileSync(join(root, ".github/consumer/smoke.ts"), "");
   for (const command of ["bun", "bunx"]) {
@@ -49,11 +52,12 @@ const phase = path.basename(process.argv[1]) === "bunx" ? "types"
 fs.appendFileSync(process.env.CALLS, JSON.stringify({ phase, args, cwd: process.cwd() }) + "\\n");
 if (phase === process.env.FAIL_PHASE) process.exit(23);
 if (phase === "pack") {
-  const tarball = path.join(args[args.indexOf("--destination") + 1], "packed React.tgz");
+  const name = path.basename(process.cwd());
+  const tarball = path.join(args[args.indexOf("--destination") + 1], \`packed \${name}.tgz\`);
   fs.writeFileSync(tarball, "fixture");
   console.log(tarball);
 }
-if (phase === "install" && !fs.existsSync(args[1])) process.exit(24);
+if (phase === "install" && (!fs.existsSync(args[1]) || !fs.existsSync(args[2]))) process.exit(24);
 `,
     );
     chmodSync(path, 0o755);
@@ -81,22 +85,24 @@ test("checks the packed artifact in an isolated consumer and removes temporary f
   const { result, calls, temporary, root } = check();
   expect(result.exitCode).toBe(0);
   expect(calls.map((call) => call.phase)).toEqual(phases);
-  const install = calls[1];
+  const install = calls[2];
   if (!install) throw new Error("Missing consumer install");
   expect(calls[0]?.cwd).toBe(join(root, "packages/react"));
-  expect(install.args[1]).toEndWith("packed React.tgz");
-  for (const call of calls.slice(1)) {
+  expect(calls[1]?.cwd).toBe(join(root, "packages/tokens"));
+  expect(install.args[1]).toEndWith("packed react.tgz");
+  expect(install.args[2]).toEndWith("packed tokens.tgz");
+  for (const call of calls.slice(2)) {
     expect(call.cwd.startsWith(root)).toBe(false);
     expect(call.cwd).toBe(install.cwd);
   }
-  expect(calls[2]?.args).toEqual(["install", "--frozen-lockfile"]);
-  expect(calls[3]?.args).toEqual(["node_modules/@fixture/react/dist/check-versions.js"]);
-  expect(calls[4]?.args).toEqual(["--no-install", "tsc", "-p", "."]);
-  expect(calls[5]?.args).toEqual(["smoke.ts"]);
+  expect(calls[3]?.args).toEqual(["install", "--frozen-lockfile"]);
+  expect(calls[4]?.args).toEqual(["node_modules/@fixture/react/dist/check-versions.js"]);
+  expect(calls[5]?.args).toEqual(["--no-install", "tsc", "-p", "."]);
+  expect(calls[6]?.args).toEqual(["smoke.ts"]);
   expect(temporary).toEqual([]);
 });
 
-for (const failure of phases) {
+for (const failure of failurePhases) {
   test(`${failure} failure stops later checks and removes temporary files`, () => {
     const { result, calls, temporary } = check(failure);
     expect(result.exitCode).not.toBe(0);
