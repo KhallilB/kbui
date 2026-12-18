@@ -358,3 +358,19 @@ test("overlay surfaces re-measure and stay awake while the overlay host is anima
   frame(32);
   expect(frames.size).toBe(0);
 });
+
+test.each(["transitionend", "animationend"])(
+  "%s inside the page re-measures surfaces once motion stops",
+  (type) => {
+    render(
+      <aside aria-label="popover" data-kb-overlay-surface="">
+        <Surface />
+      </aside>,
+    );
+    frame(16);
+    frame(32);
+    expect(frames.size).toBe(0);
+    fireEvent(screen.getByRole("complementary"), new Event(type, { bubbles: true }));
+    expect(frames.size).toBe(1);
+  },
+);

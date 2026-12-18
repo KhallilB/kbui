@@ -287,6 +287,56 @@ describe("buildCss", () => {
     expect(menuCss).toContain("@media (forced-colors: active)");
     expect(menuCss).not.toMatch(/\.kb-menu-item\[data-highlighted\]\s*\{/);
     expect(menuCss).toContain(".kb-menu-item[data-highlighted]:not([data-disabled])");
+    expect(menuCss).toContain("var(--kb-surface-ghost-bg-hover)");
+
+    for (const [file, enter] of [
+      ["popover.css", "spring-engage"],
+      ["menu.css", "spring-engage"],
+      ["tooltip.css", "spring-press"],
+    ] as const) {
+      const css = await read(file);
+      const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+      expect(motion, file).toMatch(
+        /@supports \(transition-timing-function: linear\(0, 1\)\)[\s\S]*easing-spring-snap/,
+      );
+      expect(motion, file).toContain(`var(--kb-motion-easing-${enter})`);
+    }
+
+    const toastCss = await read("toast.css");
+    expect(toastCss).toMatch(/\.kb-toast \{[^}]*touch-action: pan-y pinch-zoom/);
+    expect(toastCss).toContain('.kb-toast[data-ending-style][data-kb-swipe-out="right"]');
+    expect(toastCss).toMatch(/\.kb-toast\[data-kb-swiping\][^{]*\{[^}]*user-select: none/);
+    expect(toastCss).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.kb-toast\[data-ending-style\]\[data-kb-swipe-out\]/,
+    );
+    expect(toastCss).not.toContain("data-swipe-direction");
+
+    // Inner content motion stays optional and depth-scaled; Menu rows fade without moving.
+    for (const [file, name] of [
+      ["menu.css", "kb-menu-content-enter"],
+      ["popover.css", "kb-popover-content-enter"],
+      ["toast.css", "kb-toast-content-enter"],
+    ] as const) {
+      const css = await read(file);
+      const use = css.indexOf(`animation: ${name}`);
+      expect(use, file).toBeGreaterThan(
+        css.lastIndexOf("@media (prefers-reduced-motion: no-preference)", use),
+      );
+      expect(
+        css.lastIndexOf("@media (prefers-reduced-motion: no-preference)", use),
+        file,
+      ).toBeGreaterThan(-1);
+      expect(css.slice(use, use + 200), file).toContain("var(--kb-surface-depth-motion)");
+    }
+    expect(menuCss.slice(menuCss.indexOf("@keyframes kb-menu-content-enter"))).not.toMatch(
+      /^[^}]*translate/,
+    );
+    expect(await read("popover.css")).toContain(':has([data-kb-resin-mode="webgl"])');
+
+    // Overlay focus rings follow text color, matching Button and Link.
+    for (const file of ["menu.css", "popover.css", "toast.css"]) {
+      expect(await read(file), file).not.toContain("var(--kb-color-ring)");
+    }
 
     const numberfieldCss = await read("numberfield.css");
     expect(numberfieldCss).toMatch(

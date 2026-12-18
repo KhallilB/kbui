@@ -53,6 +53,7 @@ export const CompactIndicators: Story = {
     await waitFor(() => expect(item).toHaveFocus());
     expect(getComputedStyle(item).outlineWidth).toBe("2px");
     expect(getComputedStyle(item).outlineOffset).toBe("-2px");
+    if (!forced) expect(getComputedStyle(item).outlineColor).toBe(getComputedStyle(item).color);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => {
       expect(trigger).toHaveFocus();

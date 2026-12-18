@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createRef, StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -389,6 +389,217 @@ describe("Toast", () => {
       within(screen.getByRole("region", { name: "First" })).getByText("Local"),
     ).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Second" })).queryByText("Local")).toBeNull();
+  });
+
+  test("renders each message as a floating overlay surface host", () => {
+    const { manager } = setup({ timeout: 0 });
+    act(() => manager.add({ title: "Synced" }));
+    const toast = screen.getByRole("dialog");
+    expect(toast).toHaveAttribute("data-kb-surface", "floating");
+    expect(toast).toHaveAttribute("data-kb-overlay-surface");
+  });
+
+  describe("swipe to dismiss", () => {
+    function sendPointer(
+      target: Element | Window,
+      type: string,
+      init: { pointerId: number; clientX: number; clientY: number },
+      timeStamp: number,
+    ) {
+      const event = new MouseEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        clientX: init.clientX,
+        clientY: init.clientY,
+      });
+      Object.defineProperties(event, {
+        pointerId: { value: init.pointerId },
+        isPrimary: { value: true },
+        pointerType: { value: "touch" },
+        timeStamp: { value: timeStamp },
+      });
+      fireEvent(target, event);
+    }
+
+    type Point = readonly [x: number, y: number, t: number];
+    function drag(target: Element, id: number, [x0, y0, t0]: Point, ...moves: Point[]) {
+      sendPointer(target, "pointerdown", { pointerId: id, clientX: x0, clientY: y0 }, t0);
+      let last: Point = [x0, y0, t0];
+      for (const point of moves) {
+        const [x, y, t] = point;
+        sendPointer(window, "pointermove", { pointerId: id, clientX: x, clientY: y }, t);
+        last = point;
+      }
+      const [x, y, t] = last;
+      sendPointer(window, "pointerup", { pointerId: id, clientX: x, clientY: y }, t + 10);
+    }
+
+    function swipeable(props: { swipeDirection?: "left" | "right" } = {}) {
+      const manager = createToastManager();
+      const onClose = vi.fn();
+      const view = render(
+        <Toast.Provider toastManager={manager} timeout={0}>
+          <Toast.Viewport
+            placement="inline"
+            renderToast={(toast) => <Toast key={toast.id} toast={toast} {...props} />}
+          />
+        </Toast.Provider>,
+      );
+      act(() => manager.add({ title: "Uploaded", onClose }));
+      const toast = screen.getByRole("dialog");
+      vi.spyOn(toast, "getBoundingClientRect").mockReturnValue(
+        DOMRect.fromRect({ x: 0, y: 0, width: 320, height: 64 }),
+      );
+      return { toast, onClose, manager, view };
+    }
+
+    test("a short slow drag springs back without dismissing", async () => {
+      const { toast, onClose } = swipeable();
+      sendPointer(toast, "pointerdown", { pointerId: 1, clientX: 40, clientY: 20 }, 0);
+      sendPointer(window, "pointermove", { pointerId: 1, clientX: 70, clientY: 22 }, 200);
+      expect(toast).toHaveAttribute("data-kb-swiping");
+      expect(toast.style.getPropertyValue("--_kb-swipe-x")).toBe("30.0px");
+      sendPointer(window, "pointerup", { pointerId: 1, clientX: 70, clientY: 22 }, 400);
+      await waitFor(() => expect(toast).not.toHaveAttribute("data-kb-swiping"));
+      expect(toast.style.getPropertyValue("--_kb-swipe-x")).toBe("");
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test("catching a message mid snap-back continues from where it is", async () => {
+      const { toast, onClose } = swipeable();
+      sendPointer(toast, "pointerdown", { pointerId: 11, clientX: 40, clientY: 20 }, 0);
+      sendPointer(window, "pointermove", { pointerId: 11, clientX: 70, clientY: 20 }, 200);
+      sendPointer(window, "pointerup", { pointerId: 11, clientX: 70, clientY: 20 }, 400);
+      const caught = Number.parseFloat(toast.style.getPropertyValue("--_kb-swipe-x"));
+      expect(caught).toBeGreaterThan(0);
+
+      sendPointer(toast, "pointerdown", { pointerId: 12, clientX: 100, clientY: 20 }, 500);
+      expect(toast).toHaveAttribute("data-kb-swiping");
+      expect(Number.parseFloat(toast.style.getPropertyValue("--_kb-swipe-x"))).toBe(caught);
+      sendPointer(window, "pointermove", { pointerId: 12, clientX: 112, clientY: 20 }, 700);
+      expect(Number.parseFloat(toast.style.getPropertyValue("--_kb-swipe-x"))).toBeCloseTo(
+        caught + 12,
+        0,
+      );
+
+      // Letting go without a flick resumes the spring to rest.
+      sendPointer(window, "pointerup", { pointerId: 12, clientX: 112, clientY: 20 }, 900);
+      await waitFor(() => expect(toast).not.toHaveAttribute("data-kb-swiping"));
+      expect(toast.style.getPropertyValue("--_kb-swipe-x")).toBe("");
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test("a tap during snap-back lets the spring finish", async () => {
+      const { toast } = swipeable();
+      sendPointer(toast, "pointerdown", { pointerId: 13, clientX: 40, clientY: 20 }, 0);
+      sendPointer(window, "pointermove", { pointerId: 13, clientX: 80, clientY: 20 }, 200);
+      sendPointer(window, "pointerup", { pointerId: 13, clientX: 80, clientY: 20 }, 400);
+      sendPointer(toast, "pointerdown", { pointerId: 14, clientX: 100, clientY: 20 }, 450);
+      sendPointer(window, "pointerup", { pointerId: 14, clientX: 100, clientY: 20 }, 460);
+      await waitFor(() => expect(toast).not.toHaveAttribute("data-kb-swiping"));
+      expect(toast.style.getPropertyValue("--_kb-swipe-x")).toBe("");
+    });
+
+    test("a fast flick projects past the threshold and dismisses in its direction", () => {
+      const { toast, onClose } = swipeable();
+      drag(toast, 2, [40, 20, 0], [55, 20, 16], [70, 21, 32], [90, 21, 48]);
+      expect(toast).toHaveAttribute("data-kb-swipe-out", "right");
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test("a long slow drag past half the width dismisses", () => {
+      const { toast, onClose } = swipeable();
+      drag(toast, 3, [200, 20, 0], [120, 20, 400], [20, 20, 900]);
+      expect(toast).toHaveAttribute("data-kb-swipe-out", "left");
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test("rubber-bands and never dismisses toward a disallowed side", () => {
+      const { toast, onClose } = swipeable({ swipeDirection: "right" });
+      sendPointer(toast, "pointerdown", { pointerId: 4, clientX: 300, clientY: 20 }, 0);
+      sendPointer(window, "pointermove", { pointerId: 4, clientX: 100, clientY: 20 }, 300);
+      const offset = Number.parseFloat(toast.style.getPropertyValue("--_kb-swipe-x"));
+      expect(offset).toBeLessThan(0);
+      expect(offset).toBeGreaterThan(-200);
+      sendPointer(window, "pointerup", { pointerId: 4, clientX: 100, clientY: 20 }, 310);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(toast).not.toHaveAttribute("data-kb-swipe-out");
+    });
+
+    test("leaves vertical drags to page scrolling", () => {
+      const { toast, onClose } = swipeable();
+      drag(toast, 5, [40, 10, 0], [42, 60, 30], [44, 160, 60]);
+      expect(toast).not.toHaveAttribute("data-kb-swiping");
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test("drags that start on a control keep the control's click", () => {
+      const { toast, onClose } = swipeable();
+      const close = within(toast).getByRole("button", { name: "Dismiss notification" });
+      sendPointer(close, "pointerdown", { pointerId: 6, clientX: 300, clientY: 20 }, 0);
+      sendPointer(window, "pointermove", { pointerId: 6, clientX: 120, clientY: 20 }, 40);
+      expect(toast).not.toHaveAttribute("data-kb-swiping");
+      sendPointer(window, "pointerup", { pointerId: 6, clientX: 120, clientY: 20 }, 50);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    test("a drag clears any text selection so the message moves instead of highlighting", () => {
+      const { toast } = swipeable();
+      const title = within(toast).getByText("Uploaded");
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      window.getSelection()?.addRange(range);
+      sendPointer(title, "pointerdown", { pointerId: 8, clientX: 40, clientY: 20 }, 0);
+      sendPointer(window, "pointermove", { pointerId: 8, clientX: 90, clientY: 20 }, 40);
+      expect(window.getSelection()?.rangeCount).toBe(0);
+      sendPointer(window, "pointerup", { pointerId: 8, clientX: 90, clientY: 20 }, 300);
+    });
+
+    test("a message that closes mid-drag finishes its own exit without a second dismissal", () => {
+      const { toast, onClose, manager } = swipeable();
+      sendPointer(toast, "pointerdown", { pointerId: 9, clientX: 40, clientY: 20 }, 0);
+      sendPointer(window, "pointermove", { pointerId: 9, clientX: 120, clientY: 20 }, 40);
+      act(() => manager.close());
+      expect(onClose).toHaveBeenCalledTimes(1);
+      sendPointer(window, "pointermove", { pointerId: 9, clientX: 260, clientY: 20 }, 60);
+      sendPointer(window, "pointerup", { pointerId: 9, clientX: 260, clientY: 20 }, 70);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(toast).not.toHaveAttribute("data-kb-swiping");
+      expect(toast).not.toHaveAttribute("data-kb-swipe-out");
+    });
+
+    test("unmounting mid-drag removes window listeners", () => {
+      const { toast, view } = swipeable();
+      const remove = vi.spyOn(window, "removeEventListener");
+      sendPointer(toast, "pointerdown", { pointerId: 10, clientX: 40, clientY: 20 }, 0);
+      sendPointer(window, "pointermove", { pointerId: 10, clientX: 90, clientY: 20 }, 40);
+      view.unmount();
+      const removed = remove.mock.calls.map(([type]) => type);
+      expect(removed).toEqual(
+        expect.arrayContaining(["pointermove", "pointerup", "pointercancel"]),
+      );
+      remove.mockRestore();
+    });
+
+    test("reduced motion leaves dismissal to the close control", () => {
+      vi.stubGlobal(
+        "matchMedia",
+        vi.fn((query: string) => ({
+          matches: query.includes("reduce"),
+          media: query,
+          addEventListener() {},
+          removeEventListener() {},
+        })),
+      );
+      try {
+        const { toast, onClose } = swipeable();
+        drag(toast, 7, [40, 20, 0], [90, 20, 16], [250, 20, 32]);
+        expect(toast).not.toHaveAttribute("data-kb-swiping");
+        expect(onClose).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
   });
 
   test("cleans subscriptions and timers on unmount under StrictMode", () => {

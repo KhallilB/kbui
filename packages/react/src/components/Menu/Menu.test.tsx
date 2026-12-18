@@ -5,6 +5,25 @@ import { describe, expect, test, vi } from "vitest";
 import { Menu } from "./Menu";
 
 describe("Menu", () => {
+  test("hosts ghost rows on a floating overlay surface", async () => {
+    render(
+      <Menu defaultOpen>
+        <Menu.Trigger>Actions</Menu.Trigger>
+        <Menu.Content>
+          <Menu.Item>Rename</Menu.Item>
+          <Menu.Item disabled>Archive</Menu.Item>
+        </Menu.Content>
+      </Menu>,
+    );
+    const menu = await screen.findByRole("menu");
+    expect(menu).toHaveAttribute("data-kb-surface", "floating");
+    expect(menu).toHaveAttribute("data-kb-overlay-surface");
+    for (const item of screen.getAllByRole("menuitem")) {
+      expect(item).toHaveAttribute("data-kb-surface", "ghost");
+      expect(item).toHaveAttribute("data-kb-resin-mode", "css");
+    }
+  });
+
   test("opens from its trigger, forwards refs and runs an item", async () => {
     const onCopy = vi.fn();
     const onOpenChange = vi.fn();
