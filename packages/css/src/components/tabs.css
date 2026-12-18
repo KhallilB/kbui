@@ -72,7 +72,7 @@
   color: var(--kb-color-muted);
   font: inherit;
   font-size: var(--kb-control-text-md);
-  font-weight: var(--kb-font-weight-medium);
+  font-weight: var(--kb-font-weight-strong);
   line-height: var(--kb-text-leading-control);
   white-space: nowrap;
   cursor: pointer;
@@ -108,7 +108,6 @@
 
 .kb-tabs-tab[data-active] {
   color: var(--kb-color-fg);
-  font-weight: var(--kb-font-weight-strong);
 }
 
 .kb-tabs-tab[data-variant="line"][data-active] {
@@ -170,14 +169,20 @@
   position: absolute;
   z-index: 0;
   pointer-events: none;
-  left: var(--active-tab-left, 0px);
+  left: 0;
   inline-size: var(--active-tab-width, 0px);
+  will-change: transform;
 }
 
 .kb-tabs-indicator[data-variant="pill"] {
   --_kb-resin-core: var(--kb-surface-raised-bg);
-  inset-block-start: var(--active-tab-top, var(--kb-tabs-list-padding));
+  top: 0;
   block-size: var(--active-tab-height, calc(100% - 2 * var(--kb-tabs-list-padding)));
+  transform: translate3d(
+    var(--active-tab-left, 0px),
+    var(--active-tab-top, var(--kb-tabs-list-padding)),
+    0
+  );
   border: 1px solid var(--kb-surface-raised-border);
   border-radius: calc(var(--kb-tabs-radius) - 2px);
   background: var(--_kb-resin-core);
@@ -195,6 +200,7 @@
 .kb-tabs-indicator[data-variant="line"][data-orientation="horizontal"] {
   inset-block-end: 0;
   block-size: var(--kb-tabs-indicator-thickness);
+  transform: translate3d(var(--active-tab-left, 0px), 0, 0);
   border-radius: var(--kb-radius-full);
   background: var(--kb-color-accent);
 }
@@ -202,9 +208,10 @@
 .kb-tabs-indicator[data-variant="line"][data-orientation="vertical"] {
   left: auto;
   inset-inline-end: 0;
-  inset-block-start: var(--active-tab-top, 0px);
+  top: 0;
   inline-size: var(--kb-tabs-indicator-thickness);
   block-size: var(--active-tab-height, 0px);
+  transform: translate3d(0, var(--active-tab-top, 0px), 0);
   border-radius: var(--kb-radius-full);
   background: var(--kb-color-accent);
 }
@@ -252,8 +259,7 @@
     );
     --_tabs-indicator-easing: var(--kb-motion-easing-standard);
     transition:
-      left var(--_tabs-indicator-duration) var(--_tabs-indicator-easing),
-      inset-block-start var(--_tabs-indicator-duration) var(--_tabs-indicator-easing),
+      transform var(--_tabs-indicator-duration) var(--_tabs-indicator-easing),
       inline-size var(--_tabs-indicator-duration) var(--_tabs-indicator-easing),
       block-size var(--_tabs-indicator-duration) var(--_tabs-indicator-easing);
   }
