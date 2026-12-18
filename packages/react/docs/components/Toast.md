@@ -82,7 +82,7 @@ F6 moves focus into the viewport without notifications interrupting the current 
 | `closeLabel` | `string` | `Dismiss notification` | Localized name for default close control |
 | `classNames` | content, title, description, action, close | unset | Extra classes for default slots |
 | `children` | `ReactNode` | complete message | Overrides default content and close control |
-| `swipeDirection` | Base UI swipe directions | down and right | Configure or disable with an empty array |
+| `swipeDirection` | `left`, `right` or an array of them | both sides | Sides a horizontal swipe may dismiss toward; an empty array disables swiping |
 | `Toast.Content` | content wrapper | div | Groups message content |
 | `Toast.Title` | heading | message title | Supplies the root accessible name |
 | `Toast.Description` | paragraph | message description | Supplies the root accessible description |
@@ -113,11 +113,13 @@ Custom children own their own slot classes and close control. For a link action,
 
 Promise options accept `loading`, `success` and `error` as text or update options; success/error also accept functions of the result/error. Handle rejected returned promises in application code. `ToastObject`, `ToastManager`, `ToastAddOptions`, `ToastUpdateOptions`, `ToastPromiseOptions`, component prop types, `ToastTone` and `ToastPlacement` are public exports.
 
+Swiping is horizontal only. `swipeDirection` no longer accepts `up` or `down`, and its default changed from down-and-right to both horizontal sides. Remove vertical values when upgrading; a vertical drag now scrolls the page.
+
 Base UI owns interaction and lifecycle semantics; see its [`Toast` reference](https://base-ui.com/react/components/toast). CSS-only consumers must implement queueing, announcements, timing and focus themselves. Component tokens use the `--kb-toast-*` namespace; importing a standalone `toast.css` also requires tokens and reset.
 
 ## Motion
 
-Messages enter with a short slide and soft scale settle; dismissal fades and collapses the space before removal. `Stack` spacing opens as a new message enters, and swipe dismissal continues in the gesture direction. Reduced motion removes transitions and geometric movement.
+Messages enter with a short slide and soft scale settle; dismissal fades and collapses the space before removal. `Stack` spacing opens as a new message enters, and a horizontal swipe follows the pointer. A release dismisses when its projected momentum travels past half the message width; otherwise the message springs back. A drag toward a side that `swipeDirection` excludes resists with a rubber band. Vertical drags scroll the page, and drags that start on the action or close button leave the click to that control. Reduced motion and forced colors turn swiping off; the close button and Escape still dismiss, and transitions and geometric movement are removed.
 
 Tune `--kb-toast-motion-duration`, `--kb-toast-exit-duration`, `--kb-toast-motion-easing`, `--kb-toast-enter-offset` and `--kb-toast-enter-scale` to match the application. Keep exits brief so notifications do not obstruct work.
 

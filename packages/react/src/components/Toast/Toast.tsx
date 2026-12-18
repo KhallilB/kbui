@@ -8,9 +8,11 @@ import {
   type UseToastManagerReturnValue,
 } from "@base-ui/react/toast";
 import { clsx } from "clsx";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { type ClassNames, kb } from "../../utils/kb";
 import { clearFloatingRim, updateFloatingRim } from "../../utils/motion/floatingRim";
+import { useMergeRefs } from "../../utils/useMergeRefs";
+import { type ToastSwipeDirection, useToastSwipe } from "./useToastSwipe";
 
 export type ToastTone = "neutral" | "info" | "success" | "warning" | "danger";
 export type ToastPlacement = "top-start" | "top-end" | "bottom-start" | "bottom-end" | "inline";
@@ -44,10 +46,13 @@ export type ToastCloseProps = Omit<Base.Close.Props, "className"> & {
   /** Extra classes for dismissal control. */
   className?: string | undefined;
 };
+export type { ToastSwipeDirection };
 export type ToastProps<Data extends object = Record<string, unknown>> = Omit<
   Base.Root.Props,
-  "className" | "toast"
+  "className" | "toast" | "swipeDirection"
 > & {
+  /** Horizontal sides a swipe may dismiss toward; an empty array disables swiping. */
+  swipeDirection?: ToastSwipeDirection | readonly ToastSwipeDirection[] | undefined;
   /** Message object from the matching provider. */
   toast: ToastObject<Data>;
   /** Extra classes for root. */
@@ -120,6 +125,10 @@ function toastTone(type: string | undefined): ToastTone {
     : "neutral";
 }
 
+const BOTH_SIDES: readonly ToastSwipeDirection[] = ["left", "right"];
+// kbui owns the horizontal gesture; Base UI's own swipe would fight it for the pointer.
+const NO_BASE_SWIPE: [] = [];
+
 function ToastRoot<Data extends object = Record<string, unknown>>({
   toast,
   tone = toastTone(toast.type),
@@ -127,15 +136,30 @@ function ToastRoot<Data extends object = Record<string, unknown>>({
   classNames,
   className,
   children,
+  swipeDirection = BOTH_SIDES,
+  onPointerDown,
   onPointerMove,
   onPointerLeave,
+  ref,
   ...props
 }: ToastProps<Data>) {
+  const root = useRef<HTMLDivElement>(null);
+  const mergedRef = useMergeRefs(root, ref);
+  const { close } = useToastManager<Data>();
+  const directions = typeof swipeDirection === "string" ? [swipeDirection] : swipeDirection;
+  const swipe = useToastSwipe(root, directions, () => close(toast.id));
   return (
     <Base.Root
       {...props}
+      ref={mergedRef}
       toast={toast}
+      swipeDirection={NO_BASE_SWIPE}
       data-kb-surface="floating"
+      data-kb-overlay-surface=""
+      onPointerDown={(event) => {
+        swipe.onPointerDown(event);
+        onPointerDown?.(event);
+      }}
       onPointerMove={(event) => {
         updateFloatingRim(event);
         onPointerMove?.(event);

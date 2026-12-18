@@ -18,6 +18,21 @@ function Example() {
   );
 }
 
+test("renders a floating overlay surface host", async () => {
+  render(
+    <Popover defaultOpen>
+      <Popover.Trigger>Filters</Popover.Trigger>
+      <Popover.Content title="Filters">
+        <Button>Apply</Button>
+      </Popover.Content>
+    </Popover>,
+  );
+  const popup = await screen.findByRole("dialog", { name: "Filters" });
+  expect(popup).toHaveAttribute("data-kb-surface", "floating");
+  expect(popup).toHaveAttribute("data-kb-overlay-surface");
+  expect(popup.querySelector(".kb-popover-positioner")).toBeNull();
+});
+
 test("structured content keeps naming, native section refs and footer dismissal", async () => {
   const body = createRef<HTMLDivElement>();
   const footer = createRef<HTMLDivElement>();

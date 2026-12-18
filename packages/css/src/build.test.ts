@@ -287,6 +287,29 @@ describe("buildCss", () => {
     expect(menuCss).toContain("@media (forced-colors: active)");
     expect(menuCss).not.toMatch(/\.kb-menu-item\[data-highlighted\]\s*\{/);
     expect(menuCss).toContain(".kb-menu-item[data-highlighted]:not([data-disabled])");
+    expect(menuCss).toContain("var(--kb-surface-ghost-bg-hover)");
+
+    for (const [file, enter] of [
+      ["popover.css", "spring-engage"],
+      ["menu.css", "spring-engage"],
+      ["tooltip.css", "spring-press"],
+    ] as const) {
+      const css = await read(file);
+      const motion = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+      expect(motion, file).toMatch(
+        /@supports \(transition-timing-function: linear\(0, 1\)\)[\s\S]*easing-spring-snap/,
+      );
+      expect(motion, file).toContain(`var(--kb-motion-easing-${enter})`);
+    }
+
+    const toastCss = await read("toast.css");
+    expect(toastCss).toMatch(/\.kb-toast \{[^}]*touch-action: pan-y pinch-zoom/);
+    expect(toastCss).toContain('.kb-toast[data-ending-style][data-kb-swipe-out="right"]');
+    expect(toastCss).toMatch(/\.kb-toast\[data-kb-swiping\][^{]*\{[^}]*user-select: none/);
+    expect(toastCss).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.kb-toast\[data-ending-style\]\[data-kb-swipe-out\]/,
+    );
+    expect(toastCss).not.toContain("data-swipe-direction");
 
     const numberfieldCss = await read("numberfield.css");
     expect(numberfieldCss).toMatch(

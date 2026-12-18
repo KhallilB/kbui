@@ -1,4 +1,4 @@
-/* Anatomy: .kb-toast-viewport [data-placement=top-start|top-end|bottom-start|bottom-end|inline] > .kb-toast [data-tone=neutral|info|success|warning|danger] [data-limited] [data-swiping] [data-swipe-direction=up|down|left|right] [data-starting-style] [data-ending-style] > .kb-toast-content > .kb-toast-title, .kb-toast-description, .kb-toast-action; .kb-toast-close */
+/* Anatomy: .kb-toast-viewport [data-placement=top-start|top-end|bottom-start|bottom-end|inline] > .kb-toast [data-tone=neutral|info|success|warning|danger] [data-kb-overlay-surface] [data-limited] [data-kb-swiping] [data-kb-swipe-out=left|right] [data-starting-style] [data-ending-style] > .kb-toast-content > .kb-toast-title, .kb-toast-description, .kb-toast-action; .kb-toast-close */
 .kb-toast-viewport {
   position: fixed;
   z-index: var(--kb-toast-z-index);
@@ -79,6 +79,7 @@
   line-height: var(--kb-text-leading-control);
   overflow-wrap: anywhere;
   pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
   opacity: 1;
   transform: translateY(0) scale(1);
   animation: kb-toast-enter var(--kb-toast-motion-duration) var(--kb-toast-motion-easing) backwards;
@@ -183,8 +184,12 @@
   }
 }
 
-.kb-toast[data-swiping] {
-  animation: none;
+/* No `animation: none` here: removing it after a snap-back would replay the entrance. */
+.kb-toast[data-kb-swiping],
+.kb-toast[data-kb-swipe-out]:not([data-ending-style]) {
+  transition: none;
+  user-select: none;
+  transform: translateX(var(--_kb-swipe-x, 0px));
 }
 
 .kb-toast[data-ending-style] {
@@ -200,20 +205,12 @@
   transition-duration: var(--kb-toast-exit-duration);
 }
 
-.kb-toast[data-ending-style][data-swipe-direction="right"] {
-  transform: translateX(calc(var(--toast-swipe-movement-x) + 100%));
+.kb-toast[data-ending-style][data-kb-swipe-out="right"] {
+  transform: translateX(calc(var(--_kb-swipe-x, 0px) + 100%));
 }
 
-.kb-toast[data-ending-style][data-swipe-direction="left"] {
-  transform: translateX(calc(var(--toast-swipe-movement-x) - 100%));
-}
-
-.kb-toast[data-ending-style][data-swipe-direction="up"] {
-  transform: translateY(calc(var(--toast-swipe-movement-y) - 100%));
-}
-
-.kb-toast[data-ending-style][data-swipe-direction="down"] {
-  transform: translateY(calc(var(--toast-swipe-movement-y) + 100%));
+.kb-toast[data-ending-style][data-kb-swipe-out="left"] {
+  transform: translateX(calc(var(--_kb-swipe-x, 0px) - 100%));
 }
 
 .kb-toast-content {
@@ -308,7 +305,7 @@
   .kb-toast,
   .kb-toast[data-starting-style],
   .kb-toast[data-ending-style],
-  .kb-toast[data-ending-style][data-swipe-direction] {
+  .kb-toast[data-ending-style][data-kb-swipe-out] {
     transform: none;
   }
 }

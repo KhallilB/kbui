@@ -88,8 +88,19 @@
     );
     transition-timing-function: var(--kb-motion-easing-standard), var(--_popover-easing);
   }
+
   .kb-popover[data-open]:not([data-ending-style]) {
     --_popover-easing: var(--kb-motion-easing-enter);
+  }
+
+  @supports (transition-timing-function: linear(0, 1)) {
+    .kb-popover {
+      --_popover-easing: var(--kb-motion-easing-spring-snap);
+    }
+
+    .kb-popover[data-open]:not([data-ending-style]) {
+      --_popover-easing: var(--kb-motion-easing-spring-engage);
+    }
   }
   @supports (backdrop-filter: blur(1px)) and
     (background-color: color-mix(in srgb, white, transparent)) {

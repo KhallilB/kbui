@@ -5,6 +5,19 @@ import { describe, expect, test } from "vitest";
 import { Tooltip } from "./Tooltip";
 
 describe("Tooltip", () => {
+  test("renders a floating hint without hosting an overlay plane", async () => {
+    render(
+      <Tooltip content="Copy link" delay={0}>
+        <button type="button">Share</button>
+      </Tooltip>,
+    );
+    await userEvent.hover(screen.getByRole("button", { name: "Share" }));
+    const popup = (await screen.findByText("Copy link")).closest(".kb-tooltip");
+    expect(popup).toHaveAttribute("data-kb-surface", "floating");
+    // Tooltips hold no controls, so they never need the overlay compositor plane.
+    expect(popup).not.toHaveAttribute("data-kb-overlay-surface");
+  });
+
   test("shows its content when the trigger is hovered and forwards popup ref", async () => {
     const ref = createRef<HTMLDivElement>();
     render(

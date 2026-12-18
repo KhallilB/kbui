@@ -71,6 +71,16 @@
     --_tooltip-easing: var(--kb-motion-easing-enter);
   }
 
+  @supports (transition-timing-function: linear(0, 1)) {
+    .kb-tooltip {
+      --_tooltip-easing: var(--kb-motion-easing-spring-snap);
+    }
+
+    .kb-tooltip[data-open]:not([data-ending-style]) {
+      --_tooltip-easing: var(--kb-motion-easing-spring-press);
+    }
+  }
+
   @supports (backdrop-filter: blur(1px)) and
     (background-color: color-mix(in srgb, white, transparent)) {
     .kb-tooltip {

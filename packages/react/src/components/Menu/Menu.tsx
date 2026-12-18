@@ -1,8 +1,11 @@
 import { Menu as Base } from "@base-ui/react/menu";
+import { mergeProps } from "@base-ui/react/merge-props";
 import { Separator } from "@base-ui/react/separator";
 import { clsx } from "clsx";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { clearFloatingRim, updateFloatingRim } from "../../utils/motion/floatingRim";
+import { useResinSurface } from "../../utils/resin/useResinSurface";
+import { useMergeRefs } from "../../utils/useMergeRefs";
 
 const PointerFocus = createContext(false);
 
@@ -78,6 +81,7 @@ function MenuContent({
         <Base.Popup
           {...props}
           data-kb-surface="floating"
+          data-kb-overlay-surface=""
           onPointerMove={(event) => {
             updateFloatingRim(event);
             onPointerMove?.(event);
@@ -93,8 +97,18 @@ function MenuContent({
   );
 }
 
-function MenuItem({ className, ...props }: MenuItemProps) {
-  return <Base.Item {...props} className={clsx("kb-menu-item", className)} />;
+function MenuItem({ className, ref, ...props }: MenuItemProps) {
+  const root = useRef<HTMLDivElement>(null);
+  const mergedRef = useMergeRefs(root, ref);
+  const { handlers } = useResinSurface(root, { material: "ghost", disabled: props.disabled });
+  return (
+    <Base.Item
+      {...mergeProps<typeof Base.Item>(handlers, props)}
+      ref={mergedRef}
+      data-kb-surface="ghost"
+      className={clsx("kb-menu-item", className)}
+    />
+  );
 }
 
 function MenuSeparator({ className, ...props }: MenuSeparatorProps) {
