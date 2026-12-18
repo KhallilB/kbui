@@ -92,7 +92,7 @@ export const NestedTheme: Story = {
       await expect(getComputedStyle(menu).backgroundColor).toBe("rgb(21, 43, 43)");
     } else {
       await expect(getComputedStyle(menu).backgroundColor).toMatch(
-        /^(rgba\(21, 43, 43, 0\.76\)|color\(srgb 0\.0823\d* 0\.1686\d* 0\.1686\d* \/ 0\.76\))$/,
+        /^(rgba\(21, 43, 43, 0\.66\)|color\(srgb 0\.0823\d* 0\.1686\d* 0\.1686\d* \/ 0\.66\))$/,
       );
     }
     await expect(getComputedStyle(menu).transitionDuration).toBe(reducedMotion ? "0s" : "0.14s");

@@ -25,18 +25,17 @@
     ),
     linear-gradient(
       168deg,
-      color-mix(in oklab, white 38%, transparent) 0%,
-      color-mix(in oklab, white 10%, transparent) 22%,
-      transparent 44%,
-      transparent 58%,
-      color-mix(in oklab, var(--kb-popover-color) 7.5%, transparent) 100%
+      color-mix(in oklab, white 52%, transparent) 0%,
+      color-mix(in oklab, white 12%, transparent) 24%,
+      color-mix(in oklab, var(--kb-popover-color) 4%, transparent) 58%,
+      color-mix(in oklab, var(--kb-popover-color) 11%, transparent) 100%
     );
   color: var(--kb-popover-color);
   box-shadow:
-    inset 0 1px 0 color-mix(in oklab, white 72%, transparent),
-    inset 0 -1px 0 color-mix(in oklab, var(--kb-popover-color) 12%, transparent),
-    0 0 0 1px color-mix(in oklab, var(--kb-popover-color) 9%, transparent),
-    0 14px 32px -10px color-mix(in oklab, var(--kb-color-overlay) 45%, transparent),
+    inset 0 1px 0 color-mix(in oklab, white 82%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, var(--kb-popover-color) 16%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--kb-popover-color) 14%, transparent),
+    0 16px 36px -10px color-mix(in oklab, var(--kb-color-overlay) 52%, transparent),
     var(--kb-popover-shadow);
   font-size: var(--kb-text-body-size);
   line-height: var(--kb-text-leading-body);
@@ -97,10 +96,11 @@
     .kb-popover {
       background-color: color-mix(
         in srgb,
-        var(--kb-popover-background) calc(100% - 24% * var(--kb-surface-depth-motion)),
+        var(--kb-popover-background) calc(100% - 34% * var(--kb-surface-depth-motion)),
         transparent
       );
-      backdrop-filter: blur(calc(var(--kb-surface-floating-blur) * var(--kb-surface-depth-motion)));
+      backdrop-filter: blur(calc(var(--kb-surface-floating-blur) * var(--kb-surface-depth-motion)))
+        saturate(175%);
     }
   }
 }

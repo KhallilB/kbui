@@ -67,7 +67,7 @@ export const NestedTheme: Story = {
       await expect(getComputedStyle(hint).backgroundColor).toBe("rgb(255, 242, 223)");
     } else {
       await expect(getComputedStyle(hint).backgroundColor).toMatch(
-        /^(rgba\(255, 242, 223, 0\.76\)|color\(srgb 1 0\.9490\d* 0\.8745\d* \/ 0\.76\))$/,
+        /^(rgba\(255, 242, 223, 0\.66\)|color\(srgb 1 0\.9490\d* 0\.8745\d* \/ 0\.66\))$/,
       );
     }
     await expect(getComputedStyle(hint).transitionDuration).toBe(reducedMotion ? "0s" : "0.18s");
