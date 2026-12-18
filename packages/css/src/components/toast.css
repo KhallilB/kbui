@@ -125,11 +125,16 @@
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .kb-toast {
+    animation-timing-function: var(--kb-motion-easing-enter);
     border-block-start-color: color-mix(
       in srgb,
       var(--kb-toast-border),
       var(--kb-material-fill-highlight) calc(35% * var(--kb-surface-depth-motion))
     );
+  }
+
+  .kb-toast[data-ending-style] {
+    transition-timing-function: var(--kb-motion-easing-exit);
   }
 
   @supports (backdrop-filter: blur(1px)) and
@@ -252,6 +257,7 @@
     0 1px 2px color-mix(in oklab, var(--kb-color-overlay) 16%, transparent);
   font: inherit;
   cursor: pointer;
+  touch-action: pan-y pinch-zoom;
   transition:
     background-color var(--kb-motion-duration-fast) var(--kb-toast-motion-easing),
     color var(--kb-motion-duration-fast) var(--kb-toast-motion-easing),

@@ -70,6 +70,8 @@ export const NestedTheme: Story = {
         /^(rgba\(255, 242, 223, 0\.66\)|color\(srgb 1 0\.9490\d* 0\.8745\d* \/ 0\.66\))$/,
       );
     }
-    await expect(getComputedStyle(hint).transitionDuration).toBe(reducedMotion ? "0s" : "0.18s");
+    await expect(getComputedStyle(hint).transitionDuration).toBe(
+      reducedMotion ? "0s" : "0.18s, 0.18s",
+    );
   },
 };
