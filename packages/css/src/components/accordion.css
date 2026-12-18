@@ -80,6 +80,7 @@
 .kb-accordion-panel {
   height: var(--accordion-panel-height);
   overflow: clip;
+  transition: height var(--kb-accordion-motion-duration) var(--kb-accordion-motion-easing);
 }
 .kb-accordion-panel[data-starting-style],
 .kb-accordion-panel[data-ending-style] {
@@ -132,25 +133,22 @@
       color calc(var(--kb-motion-duration-fast) * var(--kb-surface-depth-motion))
       var(--kb-motion-easing-standard);
   }
-  .kb-accordion-panel {
-    --_accordion-spring-easing: var(--kb-motion-easing-standard);
-    transition: height calc(var(--kb-accordion-motion-duration) * var(--kb-surface-depth-motion))
-      var(--_accordion-spring-easing);
-  }
-  .kb-accordion-panel[data-ending-style] {
-    transition: height calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
-      var(--kb-motion-easing-standard);
-  }
   .kb-accordion-panel-content {
-    transition: opacity calc(var(--kb-motion-duration-fast) * var(--kb-surface-depth-motion))
-      var(--kb-motion-easing-standard);
+    transition: opacity var(--kb-motion-duration-fast) var(--kb-motion-easing-standard);
   }
   @supports (transition-timing-function: linear(0, 1)) {
-    .kb-accordion-trigger::after,
-    .kb-accordion-panel {
+    .kb-accordion-trigger::after {
       --_accordion-spring-easing: var(--kb-motion-easing-spring-engage);
     }
+    .kb-accordion-panel {
+      transition-timing-function: var(--kb-motion-easing-spring-engage);
+    }
   }
+}
+[data-kb-depth="off"] .kb-accordion-trigger::after,
+[data-kb-depth="off"] .kb-accordion-panel,
+[data-kb-depth="off"] .kb-accordion-panel-content {
+  transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .kb-accordion-trigger,

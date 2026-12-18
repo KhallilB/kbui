@@ -72,6 +72,7 @@
 .kb-disclosure-panel {
   height: var(--collapsible-panel-height);
   overflow: clip;
+  transition: height var(--kb-disclosure-motion-duration) var(--kb-disclosure-motion-easing);
 }
 .kb-disclosure-panel[data-starting-style],
 .kb-disclosure-panel[data-ending-style] {
@@ -126,25 +127,22 @@
       color calc(var(--kb-motion-duration-fast) * var(--kb-surface-depth-motion))
       var(--kb-motion-easing-standard);
   }
-  .kb-disclosure-panel {
-    --_disclosure-spring-easing: var(--kb-motion-easing-standard);
-    transition: height calc(var(--kb-disclosure-motion-duration) * var(--kb-surface-depth-motion))
-      var(--_disclosure-spring-easing);
-  }
-  .kb-disclosure-panel[data-ending-style] {
-    transition: height calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
-      var(--kb-motion-easing-standard);
-  }
   .kb-disclosure-panel-content {
-    transition: opacity calc(var(--kb-motion-duration-fast) * var(--kb-surface-depth-motion))
-      var(--kb-motion-easing-standard);
+    transition: opacity var(--kb-motion-duration-fast) var(--kb-motion-easing-standard);
   }
   @supports (transition-timing-function: linear(0, 1)) {
-    .kb-disclosure-trigger::after,
-    .kb-disclosure-panel {
+    .kb-disclosure-trigger::after {
       --_disclosure-spring-easing: var(--kb-motion-easing-spring-engage);
     }
+    .kb-disclosure-panel {
+      transition-timing-function: var(--kb-motion-easing-spring-engage);
+    }
   }
+}
+[data-kb-depth="off"] .kb-disclosure-trigger::after,
+[data-kb-depth="off"] .kb-disclosure-panel,
+[data-kb-depth="off"] .kb-disclosure-panel-content {
+  transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .kb-disclosure-trigger,
