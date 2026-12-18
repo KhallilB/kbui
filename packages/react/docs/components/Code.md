@@ -36,6 +36,7 @@ export function Example() {
 | `language`                       | `CodeLanguage`                 | Inferred from filenames, with `tsx` fallback | Grammar and badge label. Supports TypeScript, JavaScript, CSS, HTML, JSON, shell, Markdown and plain text. |
 | `title`                          | `string`                       | unset                  | Filename or caption in the block header, or native `title` when `block={false}`                                                                          |
 | `copyable`                       | `boolean`                      | `true` in block mode   | Show the copy-to-clipboard button in the block header                                                                                                    |
+| `actionDisplay`                  | `"icon" \| "labeled"`          | `"icon"`               | Render header expand and copy actions as icon-only buttons by default or with visible text labels                                                        |
 | `onCopy`                         | `(code: string) => void`       | unset                  | Called with the raw code string after a successful clipboard copy                                                                                        |
 | `lineNumbers`                    | `boolean`                      | `false`                | Render a non-selectable line-number gutter in block mode                                                                                                 |
 | `startLine`                      | `number`                       | `1`                    | Starting line number for `lineNumbers` and `highlightLines`                                                                                              |
@@ -47,7 +48,7 @@ export function Example() {
 | `onCollapsedChange`              | `(collapsed: boolean) => void` | unset                  | Called when the user toggles the collapsed state                                                                                                         |
 | `maxHeight`                      | `string \| number`             | unset                  | Maximum viewport height in block mode                                                                                                                    |
 | `tokens`                         | `readonly CodeToken[]`         | `tokenizeCode()`       | Custom `[start, end, kind]` syntax ranges overriding the built-in tokenizer                                                                              |
-| `classNames`                     | `ClassNames<CodePart>`         | unset                  | Extra classes for `header`, `meta`, `title`, `language`, `actions`, `toggle`, `copy`, `viewport`, `pre`, `content`, `line`, `lineNumber`, and `lineText` |
+| `classNames`                     | `ClassNames<CodePart>`         | unset                  | Extra classes for `header`, `meta`, `title`, `language`, `actions`, `toggle`, `copy`, `actionLabel`, `viewport`, `pre`, `content`, `line`, `lineNumber`, and `lineText` |
 | `className`, `ref`               | Native element props           | unset                  | Targets `code` in inline mode or root `div` in block mode                                                                                                |
 
 ```tsx

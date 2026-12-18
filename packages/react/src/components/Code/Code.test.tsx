@@ -273,4 +273,32 @@ describe("Code", () => {
     expect(root?.style.getPropertyValue("--_code-min-lines")).toBe("4");
     expect(root?.style.getPropertyValue("--_code-collapsed-lines")).toBe("4");
   });
+
+  test("defaults expand and copy actions to icon-only mode while supporting labeled mode", () => {
+    const { container, rerender } = render(
+      <Code title="deploy.sh" language="bash" collapsible defaultCollapsed>
+        {"bun install\nbun run build\nbun run check"}
+      </Code>,
+    );
+    const root = container.querySelector<HTMLElement>(".kb-code");
+    expect(root).toHaveAttribute("data-action-display", "icon");
+
+    const toggle = screen.getByRole("button", { name: "Expand code" });
+    const copy = screen.getByRole("button", { name: "Copy code" });
+    expect(toggle).toHaveAttribute("title", "Expand code");
+    expect(copy).toHaveAttribute("title", "Copy code");
+    expect(toggle.querySelector(".kb-code-action-label")).toHaveClass("kb-sr-only");
+    expect(copy.querySelector(".kb-code-action-label")).toHaveClass("kb-sr-only");
+
+    rerender(
+      <Code title="deploy.sh" language="bash" collapsible defaultCollapsed actionDisplay="labeled">
+        {"bun install\nbun run build\nbun run check"}
+      </Code>,
+    );
+    expect(root).toHaveAttribute("data-action-display", "labeled");
+    expect(toggle).not.toHaveAttribute("title");
+    expect(copy).not.toHaveAttribute("title");
+    expect(toggle.querySelector(".kb-code-action-label")).not.toHaveClass("kb-sr-only");
+    expect(copy.querySelector(".kb-code-action-label")).not.toHaveClass("kb-sr-only");
+  });
 });

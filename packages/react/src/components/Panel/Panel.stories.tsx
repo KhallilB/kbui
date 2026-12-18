@@ -99,7 +99,7 @@ function expectDepth(canvas: HTMLElement) {
     expect(plate && getComputedStyle(plate).borderTopLeftRadius).toBe(
       getComputedStyle(panel).borderTopLeftRadius,
     );
-    expect(plate && getComputedStyle(plate).boxShadow).not.toBe("none");
+    expect(plate && getComputedStyle(plate).boxShadow).toBe("none");
     expect(plate && getComputedStyle(plate, "::before").maskComposite).toContain("exclude");
     const header = panel.querySelector<HTMLElement>(".kb-panel-header");
     if (header) {

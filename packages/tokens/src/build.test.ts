@@ -373,6 +373,26 @@ describe("tokens.json", () => {
       }
     });
   });
+
+  describe("callout tone tokens", () => {
+    const tones = ["neutral", "info", "success", "warning", "danger"] as const;
+
+    test("callout tone tokens derive from semantic scheme colors and preserve contrast in both themes", () => {
+      const forced = css.slice(css.indexOf("@media (forced-colors: active)"));
+      for (const tone of tones) {
+        expect(node(`callout.accent.${tone}`).$value).toMatch(/^\{color\./);
+        expect(node(`callout.ink.${tone}`).$value).toMatch(/^\{color\./);
+        expect(forced).toContain(`--kb-callout-bg-${tone}: Canvas;`);
+        expect(forced).toContain(`--kb-callout-ink-${tone}: CanvasText;`);
+        for (const theme of ["light", "dark"] as const) {
+          expect(
+            contrast(hex(`callout.ink.${tone}`, theme), hex("material.surface-bg", theme)),
+            `callout.ink.${tone} on material.surface-bg (${theme})`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    });
+  });
 });
 
 test("explicit light containers restore light theme values inside dark roots", () => {

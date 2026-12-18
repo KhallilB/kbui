@@ -1,7 +1,8 @@
 import { Progress as Base } from "@base-ui/react/progress";
 import { clsx } from "clsx";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { type ClassNames, kb } from "../../utils/kb";
+import { useResinSurface } from "../../utils/resin/useResinSurface";
 
 /** Determinate progress with a visible label; valueText replaces the percent, e.g. "3 of 5". */
 export type ProgressProps = Omit<Base.Root.Props, "className" | "children" | "value"> & {
@@ -25,6 +26,9 @@ export function Progress({
   className,
   ...props
 }: ProgressProps) {
+  const indicatorRef = useRef<HTMLDivElement>(null);
+  useResinSurface(indicatorRef, { material: "raised" });
+
   return (
     <Base.Root
       {...props}
@@ -38,8 +42,15 @@ export function Progress({
           {(formatted) => valueText ?? formatted}
         </Base.Value>
       </div>
-      <Base.Track className={clsx("kb-progress-track", classNames?.track)}>
-        <Base.Indicator className={clsx("kb-progress-indicator", classNames?.indicator)} />
+      <Base.Track
+        data-kb-surface="recessed"
+        className={clsx("kb-progress-track", classNames?.track)}
+      >
+        <Base.Indicator
+          ref={indicatorRef}
+          data-kb-surface="raised"
+          className={clsx("kb-progress-indicator", classNames?.indicator)}
+        />
       </Base.Track>
     </Base.Root>
   );

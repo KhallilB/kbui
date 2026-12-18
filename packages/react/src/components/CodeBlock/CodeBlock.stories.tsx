@@ -107,6 +107,14 @@ export const Collapsible: Story = {
         expect(actionBounds.right).toBeLessThanOrEqual(bounds.right + 1);
         expect(actionBounds.left).toBeGreaterThanOrEqual(bounds.left - 1);
       }
+      const [toggleAction, copyAction] = root.querySelectorAll("button");
+      if (toggleAction && copyAction) {
+        expect(
+          Math.abs(
+            toggleAction.getBoundingClientRect().top - copyAction.getBoundingClientRect().top,
+          ),
+        ).toBeLessThanOrEqual(1);
+      }
     }
     root.style.inlineSize = width;
   },

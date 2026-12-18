@@ -405,6 +405,8 @@ describe("buildCss", () => {
       "tooltip.css",
       "callout.css",
       "togglegroup.css",
+      "badge.css",
+      "status.css",
     ]) {
       expect(await read(file), file).toContain("@media (forced-colors: active)");
     }
@@ -413,6 +415,7 @@ describe("buildCss", () => {
       "combobox.css",
       "multiselect.css",
       "code.css",
+      "progress.css",
       "spinner.css",
       "skeleton.css",
       "emptystate.css",
