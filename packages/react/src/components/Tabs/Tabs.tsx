@@ -112,10 +112,9 @@ export interface TabsPanelProps
 }
 
 const ZERO_OFFSET: readonly [number, number] = [0, 0];
-const DOCK_SPRING = { response: 0.24, damping: 1 } as const;
-const MAX_DOCK_STRETCH = 22;
-const clampDock = (delta: number) =>
-  Math.max(-MAX_DOCK_STRETCH, Math.min(MAX_DOCK_STRETCH, delta * 0.35));
+const TRAIL_SPRING = { response: 0.14, damping: 1 } as const;
+const MAX_DOCK_STRETCH = 18;
+const clampDock = (delta: number) => Math.max(-MAX_DOCK_STRETCH, Math.min(MAX_DOCK_STRETCH, delta));
 
 const PillTabsIndicator = forwardRef<HTMLSpanElement, TabsIndicatorProps>(
   function PillTabsIndicator({ className, ...props }, ref) {
@@ -136,22 +135,20 @@ const PillTabsIndicator = forwardRef<HTMLSpanElement, TabsIndicatorProps>(
       const view = indicator?.ownerDocument.defaultView;
       if (!indicator || !list || !view) return;
 
-      const activeCenter = () => {
-        const active = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-        if (!active) return null;
-        const rect = active.getBoundingClientRect();
-        return rect.width > 0 || rect.height > 0
-          ? ([rect.left + rect.width * 0.5, rect.top + rect.height * 0.5] as const)
-          : null;
-      };
-
-      let lastCenter = activeCenter();
       let frame: number | undefined;
       let lastTime: number | undefined;
       let lastRect = indicator.getBoundingClientRect();
       let stableFrames = 0;
-      let springX: SpringState = { value: 0, velocity: 0, settled: true };
-      let springY: SpringState = { value: 0, velocity: 0, settled: true };
+      let trailX: SpringState = {
+        value: lastRect.left + lastRect.width * 0.5,
+        velocity: 0,
+        settled: true,
+      };
+      let trailY: SpringState = {
+        value: lastRect.top + lastRect.height * 0.5,
+        velocity: 0,
+        settled: true,
+      };
 
       const stop = () => {
         if (frame !== undefined) view.cancelAnimationFrame(frame);
@@ -164,9 +161,9 @@ const PillTabsIndicator = forwardRef<HTMLSpanElement, TabsIndicatorProps>(
         frame = undefined;
         const dt = lastTime === undefined ? 1 / 60 : Math.max(0, (now - lastTime) / 1000);
         lastTime = now;
-        springX = stepSpring(springX, 0, DOCK_SPRING, dt);
-        springY = stepSpring(springY, 0, DOCK_SPRING, dt);
         const rect = indicator.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
         const rectMoved =
           Math.abs(rect.left - lastRect.left) > 0.05 ||
           Math.abs(rect.top - lastRect.top) > 0.05 ||
@@ -174,35 +171,34 @@ const PillTabsIndicator = forwardRef<HTMLSpanElement, TabsIndicatorProps>(
           Math.abs(rect.height - lastRect.height) > 0.05;
         lastRect = rect;
         stableFrames = rectMoved ? 0 : stableFrames + 1;
-        if (springX.settled && springY.settled && stableFrames >= 2) {
+        trailX = stepSpring(trailX, cx, TRAIL_SPRING, dt);
+        trailY = stepSpring(trailY, cy, TRAIL_SPRING, dt);
+        const dx = clampDock(trailX.value - cx);
+        const dy = clampDock(trailY.value - cy);
+        if (stableFrames >= 3 && Math.hypot(dx, dy) < 0.05 && trailX.settled && trailY.settled) {
           setDockOffset(ZERO_OFFSET);
           lastTime = undefined;
           return;
         }
-        setDockOffset([springX.settled ? 0 : springX.value, springY.settled ? 0 : springY.value]);
+        setDockOffset([dx, dy]);
         frame = view.requestAnimationFrame(tick);
       };
 
       const observer = new view.MutationObserver(() => {
-        const nextCenter = activeCenter();
-        if (!nextCenter) {
-          lastCenter = null;
-          return;
-        }
-        const prev = lastCenter;
-        lastCenter = nextCenter;
         const depthOff =
           indicator.closest("[data-kb-depth]")?.getAttribute("data-kb-depth") === "off";
-        if (!prev || reduced || depthOff) return;
-        const dx = clampDock(prev[0] - nextCenter[0]);
-        const dy = clampDock(prev[1] - nextCenter[1]);
-        if (Math.hypot(dx, dy) < 0.25) return;
-        springX = { value: dx, velocity: 0, settled: false };
-        springY = { value: dy, velocity: 0, settled: false };
-        lastRect = indicator.getBoundingClientRect();
-        stableFrames = 0;
-        setDockOffset([dx, dy]);
-        if (frame === undefined) frame = view.requestAnimationFrame(tick);
+        if (reduced || depthOff) return;
+        const rect = indicator.getBoundingClientRect();
+        if (frame === undefined) {
+          lastRect = rect;
+          trailX = { value: rect.left + rect.width * 0.5, velocity: 0, settled: true };
+          trailY = { value: rect.top + rect.height * 0.5, velocity: 0, settled: true };
+          lastTime = undefined;
+          stableFrames = 0;
+          frame = view.requestAnimationFrame(tick);
+        } else {
+          stableFrames = 0;
+        }
       });
 
       observer.observe(list, {

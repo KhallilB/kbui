@@ -38,10 +38,16 @@ float smin(float a, float b, float k) {
 float faceAt(vec2 p, vec2 halfBox, float radius) {
   float distance = box(p, halfBox, radius);
 #ifdef DOCK
-  if (length(u_dockOffset) > 0.01) {
+  float len = length(u_dockOffset);
+  if (len > 0.01) {
+    float t = smoothstep(0.0, 6.0, len);
     vec2 shift = clamp(u_dockOffset, -halfBox, halfBox) * 0.5;
     vec2 lobe = max(halfBox - abs(shift), vec2(0.5));
-    distance = smin(box(p + shift, lobe, radius), box(p - shift, lobe * 0.92, radius), 8.0);
+    float k = 6.0 * smoothstep(0.5, 10.0, len);
+    float a = box(p + shift, lobe, radius);
+    float b = box(p - shift, lobe * mix(1.0, 0.92, t), radius);
+    float merged = k > 0.01 ? smin(a, b, k) : min(a, b);
+    distance = mix(distance, merged, t);
   }
 #endif
   return distance;

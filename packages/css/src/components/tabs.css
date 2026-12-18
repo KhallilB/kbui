@@ -257,12 +257,6 @@
       inline-size var(--_tabs-indicator-duration) var(--_tabs-indicator-easing),
       block-size var(--_tabs-indicator-duration) var(--_tabs-indicator-easing);
   }
-
-  @supports (transition-timing-function: linear(0, 1)) {
-    .kb-tabs-indicator {
-      --_tabs-indicator-easing: var(--kb-motion-easing-spring-engage);
-    }
-  }
 }
 
 @media (pointer: coarse), (max-width: 580px) {
