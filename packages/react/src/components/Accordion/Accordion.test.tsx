@@ -147,3 +147,15 @@ test("retained panel removes controls from navigation without losing draft value
   await userEvent.click(screen.getByRole("button", { name: "Draft" }));
   expect(screen.getByRole("textbox")).toHaveValue("Project draft");
 });
+
+test("mounts flat root and ghost resin triggers with fallback mode", () => {
+  const { container } = render(
+    <Accordion>
+      <Items />
+    </Accordion>,
+  );
+  expect(container.querySelector(".kb-accordion")).toHaveAttribute("data-kb-surface", "flat");
+  const trigger = screen.getByRole("button", { name: "Shipping" });
+  expect(trigger).toHaveAttribute("data-kb-surface", "ghost");
+  expect(trigger).toHaveAttribute("data-kb-resin-mode", "css");
+});

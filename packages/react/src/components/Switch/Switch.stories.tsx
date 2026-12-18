@@ -71,15 +71,26 @@ export const Default = {
     expect(track.getBoundingClientRect().width).toBe(44);
     expect(track.getBoundingClientRect().height).toBe(24);
     const forced = matchMedia("(forced-colors: active)").matches;
-    for (const plane of [track, thumb]) {
-      if (forced) expect(getComputedStyle(plane).boxShadow).toBe("none");
-      else {
-        expect(getComputedStyle(plane).backgroundImage).toContain("linear-gradient");
-        expect(getComputedStyle(plane).boxShadow).not.toBe("none");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    expect(track).toHaveAttribute("data-kb-surface", "recessed");
+    expect(thumb).toHaveAttribute("data-kb-surface", "raised");
+    const resinMode = thumb.getAttribute("data-kb-resin-mode");
+    expect(resinMode === "webgl" || resinMode === "css").toBe(true);
+    if (forced || reduced) {
+      expect(getComputedStyle(track).boxShadow).toBe("none");
+      expect(getComputedStyle(thumb).boxShadow).toBe("none");
+      expect(resinMode).toBe("css");
+      expect(getComputedStyle(thumb).transitionDuration).toBe("0s");
+    } else {
+      expect(getComputedStyle(track).backgroundImage).toContain("linear-gradient");
+      expect(getComputedStyle(track).boxShadow).not.toBe("none");
+      if (resinMode === "webgl") {
+        expect(getComputedStyle(thumb).boxShadow).toBe("none");
+      } else {
+        expect(getComputedStyle(thumb).backgroundImage).toContain("linear-gradient");
+        expect(getComputedStyle(thumb).boxShadow).not.toBe("none");
       }
     }
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    expect(getComputedStyle(thumb).transitionDuration).toBe(reduced ? "0s" : "0.22s");
     const off = getComputedStyle(thumb).transform;
     const offTrackBg = getComputedStyle(track).backgroundColor;
     await userEvent.click(control);

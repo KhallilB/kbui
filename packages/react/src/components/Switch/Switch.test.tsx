@@ -232,4 +232,17 @@ describe("Switch", () => {
     expect(root.style.getPropertyValue("--kb-switch-off-color")).toBe("var(--kb-color-info)");
     expect(root.style.getPropertyValue("--kb-switch-on-color")).toBe("var(--kb-color-success)");
   });
+
+  test("mounts recessed track and raised resin thumb with fallback mode", () => {
+    const { container } = render(
+      <Switch label="Notifications" checked={false} onCheckedChange={() => {}} />,
+    );
+    expect(container.querySelector(".kb-switch-track")).toHaveAttribute(
+      "data-kb-surface",
+      "recessed",
+    );
+    const thumb = container.querySelector(".kb-switch-thumb");
+    expect(thumb).toHaveAttribute("data-kb-surface", "raised");
+    expect(thumb).toHaveAttribute("data-kb-resin-mode", "css");
+  });
 });

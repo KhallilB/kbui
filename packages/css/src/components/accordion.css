@@ -2,6 +2,7 @@
 .kb-accordion {
   min-inline-size: 0;
   inline-size: 100%;
+  overflow: clip;
   border: 1px solid var(--kb-accordion-border);
   border-radius: var(--kb-accordion-radius);
   background: var(--kb-accordion-background);
@@ -13,6 +14,7 @@
 }
 .kb-accordion-header {
   margin: 0;
+  padding: var(--kb-space-1);
   font: inherit;
 }
 
@@ -22,17 +24,21 @@
   justify-content: space-between;
   gap: var(--kb-space-3);
   inline-size: 100%;
-  min-block-size: var(--kb-accordion-trigger-height);
-  padding: var(--kb-space-3) var(--kb-accordion-padding);
+  min-block-size: calc(var(--kb-accordion-trigger-height) - var(--kb-space-1) * 2);
+  padding: var(--kb-space-2) calc(var(--kb-accordion-padding) - var(--kb-space-1));
   border: 0;
-  border-radius: var(--kb-accordion-radius);
+  border-radius: calc(var(--kb-accordion-radius) - var(--kb-space-1));
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: var(--kb-text-body-size);
   font-weight: var(--kb-font-weight-strong);
+  line-height: var(--kb-text-leading-control);
+  letter-spacing: -0.01em;
   text-align: start;
   overflow-wrap: anywhere;
   cursor: pointer;
+  touch-action: pan-y pinch-zoom;
 }
 .kb-accordion-trigger::after {
   content: "";
@@ -40,16 +46,26 @@
   inline-size: var(--kb-space-2);
   block-size: var(--kb-space-2);
   margin-inline-end: var(--kb-space-1);
-  border-inline-end: 1px solid currentColor;
-  border-block-end: 1px solid currentColor;
-  transform: rotate(45deg);
-  transition: transform var(--kb-accordion-motion-duration) var(--kb-accordion-motion-easing);
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  color: var(--kb-color-muted);
+  transform: translateY(-1px) rotate(45deg);
+}
+.kb-accordion-trigger:hover::after,
+.kb-accordion-trigger[data-panel-open]::after {
+  color: currentColor;
 }
 .kb-accordion-trigger[data-panel-open]::after {
-  transform: rotate(225deg);
+  transform: translateY(1px) rotate(225deg);
 }
-.kb-accordion-trigger:hover:not([data-disabled]):not(:disabled) {
-  background: var(--kb-color-surface);
+@media (hover: hover) {
+  .kb-accordion-trigger:hover:not([data-kb-resin-mode="webgl"], [data-disabled], :disabled) {
+    background-color: var(--kb-surface-ghost-bg-hover);
+  }
+}
+.kb-accordion-trigger[data-kb-resin-mode="webgl"]:not([data-disabled], :disabled) {
+  background: transparent;
+  border-color: transparent;
 }
 .kb-accordion-trigger:focus-visible {
   position: relative;
@@ -71,21 +87,84 @@
   height: 0;
 }
 .kb-accordion-panel-content {
-  display: flow-root;
-  padding: 0 var(--kb-accordion-padding) var(--kb-accordion-padding);
+  display: flex;
+  flex-direction: column;
+  gap: var(--kb-space-3);
+  padding: var(--kb-space-3) var(--kb-accordion-padding) var(--kb-accordion-padding);
+  border-block-start: 1px solid color-mix(in srgb, var(--kb-accordion-border) 50%, transparent);
+  color: var(--kb-color-muted);
+  opacity: 1;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
   font-size: var(--kb-text-body-size);
   line-height: var(--kb-text-leading-body);
 }
+.kb-accordion-panel[data-ending-style] > .kb-accordion-panel-content {
+  opacity: 0;
+}
+.kb-accordion-panel-content > :first-child {
+  margin-block-start: 0;
+}
+.kb-accordion-panel-content > :last-child {
+  margin-block-end: 0;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-accordion-trigger:not([data-kb-resin-mode="webgl"]) {
+    --_accordion-ghost-transition: calc(
+        var(--kb-motion-duration-spring-exhale) *
+        var(--kb-surface-depth-motion)
+      )
+      var(--kb-motion-easing-exit);
+    transition:
+      background-color var(--_accordion-ghost-transition),
+      border-color var(--_accordion-ghost-transition);
+  }
+  .kb-accordion-trigger:not([data-kb-resin-mode="webgl"]):hover {
+    transition-duration: calc(
+      var(--kb-motion-duration-spring-engage) *
+      var(--kb-surface-depth-motion)
+    );
+  }
+  .kb-accordion-trigger::after {
+    --_accordion-spring-easing: var(--kb-motion-easing-standard);
+    transition:
+      transform calc(var(--kb-motion-duration-spring-engage) * var(--kb-surface-depth-motion))
+      var(--_accordion-spring-easing),
+      color calc(var(--kb-motion-duration-fast) * var(--kb-surface-depth-motion))
+      var(--kb-motion-easing-standard);
+  }
+  .kb-accordion-panel-content {
+    transition: opacity var(--kb-motion-duration-fast) var(--kb-motion-easing-standard);
+  }
+  @supports (transition-timing-function: linear(0, 1)) {
+    .kb-accordion-trigger::after {
+      --_accordion-spring-easing: var(--kb-motion-easing-spring-engage);
+    }
+    .kb-accordion-panel {
+      transition-timing-function: var(--kb-motion-easing-spring-engage);
+    }
+  }
+}
+[data-kb-depth="off"] .kb-accordion-trigger::after,
+[data-kb-depth="off"] .kb-accordion-panel,
+[data-kb-depth="off"] .kb-accordion-panel-content {
+  transition: none;
+}
 @media (prefers-reduced-motion: reduce) {
+  .kb-accordion-trigger,
   .kb-accordion-trigger::after,
-  .kb-accordion-panel {
+  .kb-accordion-panel,
+  .kb-accordion-panel-content {
     transition: none;
   }
 }
 @media (forced-colors: active) {
-  .kb-accordion {
+  .kb-accordion,
+  .kb-accordion-panel-content {
     border-color: CanvasText;
+  }
+  .kb-accordion-panel-content {
+    color: CanvasText;
   }
   .kb-accordion-trigger:focus-visible {
     outline-color: Highlight;

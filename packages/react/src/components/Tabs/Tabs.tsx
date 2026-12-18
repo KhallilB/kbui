@@ -8,8 +8,15 @@ import {
   isValidElement,
   type ReactNode,
   useContext,
+  useEffect,
+  useRef,
+  useState,
 } from "react";
 import type { ClassNames } from "../../utils/kb";
+import { type SpringState, stepSpring } from "../../utils/motion/spring";
+import { usePrefersReducedMotion } from "../../utils/motion/usePrefersReducedMotion";
+import { useResinSurface } from "../../utils/resin/useResinSurface";
+import { useMergeRefs } from "../../utils/useMergeRefs";
 
 export type TabsOrientation = "horizontal" | "vertical";
 export type TabsVariant = "line" | "pill";
@@ -104,11 +111,130 @@ export interface TabsPanelProps
   className?: string | undefined;
 }
 
+const ZERO_OFFSET: readonly [number, number] = [0, 0];
+const TRAIL_SPRING = { response: 0.14, damping: 1 } as const;
+const MAX_DOCK_STRETCH = 18;
+const clampDock = (delta: number) => Math.max(-MAX_DOCK_STRETCH, Math.min(MAX_DOCK_STRETCH, delta));
+
+const PillTabsIndicator = forwardRef<HTMLSpanElement, TabsIndicatorProps>(
+  function PillTabsIndicator({ className, ...props }, ref) {
+    const { classNames, variant, size, orientation } = useContext(TabsStyleContext);
+    const root = useRef<HTMLSpanElement>(null);
+    const mergedRef = useMergeRefs(root, ref);
+    const [dockOffset, setDockOffset] = useState<readonly [number, number]>(ZERO_OFFSET);
+    const reduced = usePrefersReducedMotion();
+
+    useResinSurface(root, {
+      material: "dock",
+      dockOffset,
+    });
+
+    useEffect(() => {
+      const indicator = root.current;
+      const list = indicator?.parentElement;
+      const view = indicator?.ownerDocument.defaultView;
+      if (!indicator || !list || !view) return;
+
+      let frame: number | undefined;
+      let lastTime: number | undefined;
+      let lastRect = indicator.getBoundingClientRect();
+      let stableFrames = 0;
+      let trailX: SpringState = {
+        value: lastRect.left + lastRect.width * 0.5,
+        velocity: 0,
+        settled: true,
+      };
+      let trailY: SpringState = {
+        value: lastRect.top + lastRect.height * 0.5,
+        velocity: 0,
+        settled: true,
+      };
+
+      const stop = () => {
+        if (frame !== undefined) view.cancelAnimationFrame(frame);
+        frame = undefined;
+        lastTime = undefined;
+        stableFrames = 0;
+      };
+
+      const tick = (now: number) => {
+        frame = undefined;
+        const dt = lastTime === undefined ? 1 / 60 : Math.max(0, (now - lastTime) / 1000);
+        lastTime = now;
+        const rect = indicator.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        const rectMoved =
+          Math.abs(rect.left - lastRect.left) > 0.05 ||
+          Math.abs(rect.top - lastRect.top) > 0.05 ||
+          Math.abs(rect.width - lastRect.width) > 0.05 ||
+          Math.abs(rect.height - lastRect.height) > 0.05;
+        lastRect = rect;
+        stableFrames = rectMoved ? 0 : stableFrames + 1;
+        trailX = stepSpring(trailX, cx, TRAIL_SPRING, dt);
+        trailY = stepSpring(trailY, cy, TRAIL_SPRING, dt);
+        const dx = clampDock(trailX.value - cx);
+        const dy = clampDock(trailY.value - cy);
+        if (stableFrames >= 3 && Math.hypot(dx, dy) < 0.05 && trailX.settled && trailY.settled) {
+          setDockOffset(ZERO_OFFSET);
+          lastTime = undefined;
+          return;
+        }
+        setDockOffset([dx, dy]);
+        frame = view.requestAnimationFrame(tick);
+      };
+
+      const observer = new view.MutationObserver(() => {
+        const depthOff =
+          indicator.closest("[data-kb-depth]")?.getAttribute("data-kb-depth") === "off";
+        if (reduced || depthOff) return;
+        const rect = indicator.getBoundingClientRect();
+        if (frame === undefined) {
+          lastRect = rect;
+          trailX = { value: rect.left + rect.width * 0.5, velocity: 0, settled: true };
+          trailY = { value: rect.top + rect.height * 0.5, velocity: 0, settled: true };
+          lastTime = undefined;
+          stableFrames = 0;
+          frame = view.requestAnimationFrame(tick);
+        } else {
+          stableFrames = 0;
+        }
+      });
+
+      observer.observe(list, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ["aria-selected"],
+      });
+
+      return () => {
+        stop();
+        observer.disconnect();
+      };
+    }, [reduced]);
+
+    return (
+      <BaseTabs.Indicator
+        {...props}
+        data-variant={variant}
+        data-size={size}
+        data-orientation={orientation}
+        data-kb-surface="raised"
+        ref={mergedRef}
+        className={cx("kb-tabs-indicator", classNames?.indicator, className)}
+      />
+    );
+  },
+);
+
 export const TabsIndicator = forwardRef<HTMLSpanElement, TabsIndicatorProps>(function TabsIndicator(
   { className, ...props },
   ref,
 ) {
   const { classNames, variant, size, orientation } = useContext(TabsStyleContext);
+  if (variant === "pill") {
+    return <PillTabsIndicator {...props} ref={ref} className={className} />;
+  }
   return (
     <BaseTabs.Indicator
       {...props}
@@ -129,7 +255,7 @@ export const TabsList = forwardRef<HTMLDivElement, TabsListProps>(function TabsL
   const hasExplicitIndicator = Children.toArray(children).some(
     (child) => isValidElement(child) && child.type === TabsIndicator,
   );
-  return (
+  const list = (
     <BaseTabs.List
       {...props}
       data-variant={variant}
@@ -144,6 +270,14 @@ export const TabsList = forwardRef<HTMLDivElement, TabsListProps>(function TabsL
       {showIndicator && !hasExplicitIndicator ? <TabsIndicator /> : null}
     </BaseTabs.List>
   );
+  if (variant === "pill") {
+    return (
+      <div className="kb-tabs-tray" data-kb-surface="recessed" data-orientation={orientation}>
+        {list}
+      </div>
+    );
+  }
+  return list;
 });
 
 export const TabsTab = forwardRef<HTMLButtonElement, TabsTabProps>(function TabsTab(

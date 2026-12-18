@@ -1,6 +1,10 @@
 import { Collapsible as Base } from "@base-ui/react/collapsible";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRef } from "react";
 import { CollapsiblePanel } from "../../utils/CollapsiblePanel";
 import { kb } from "../../utils/kb";
+import { useResinSurface } from "../../utils/resin/useResinSurface";
+import { useMergeRefs } from "../../utils/useMergeRefs";
 
 export type DisclosureProps = Omit<Base.Root.Props, "className"> & {
   /** Plain class string on root. */
@@ -16,10 +20,23 @@ export type DisclosurePanelProps = Omit<Base.Panel.Props, "className"> & {
 };
 
 function DisclosureRoot({ className, ...props }: DisclosureProps) {
-  return <Base.Root {...props} {...kb("disclosure", {}, className)} />;
+  return <Base.Root {...props} {...kb("disclosure", { "kb-surface": "flat" }, className)} />;
 }
-function DisclosureTrigger({ className, ...props }: DisclosureTriggerProps) {
-  return <Base.Trigger {...props} {...kb("disclosure-trigger", {}, className)} />;
+function DisclosureTrigger({ className, ref, style, ...props }: DisclosureTriggerProps) {
+  const root = useRef<HTMLButtonElement>(null);
+  const mergedRef = useMergeRefs(root, ref);
+  const { handlers } = useResinSurface(root, {
+    material: "ghost",
+    disabled: props.disabled,
+  });
+  return (
+    <Base.Trigger
+      {...mergeProps<"button">(handlers, props)}
+      {...kb("disclosure-trigger", { "kb-surface": "ghost" }, className)}
+      style={style}
+      ref={mergedRef}
+    />
+  );
 }
 function DisclosurePanel({ className, children, render, ...props }: DisclosurePanelProps) {
   return (
