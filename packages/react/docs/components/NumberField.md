@@ -55,6 +55,8 @@ The field can be empty (`null`), and directly typed values remain available for 
 | `name`, `form`, `required`                      | native form props                 | unset / false             | Form ownership and validation                                           |
 | `visuallyHidden`                                | `boolean`                         | `false`                   | Hide the visual label while keeping its accessible name                 |
 | `decrementLabel`, `incrementLabel`              | `string`                          | Decrease/Increase + label | Localized names for the step actions                                    |
+| `surfaceState` | `"default" \| "proposed" \| "committed"` | `"default"` | Proposed draws a dashed tinted group; committed draws a solid sealed border. Visual only |
+| `stateIndicator` | `ReactNode` | | Short non-interactive status beside the value. Announced as part of the input description |
 | `inputRef`, `inputProps`                        | input ref / native props          | unset                     | Visible input access and supported native event or ARIA extensions      |
 | `className`, `groupClassName`, `inputClassName` | `string`                          | unset                     | Classes for root, step group, and input                                 |
 

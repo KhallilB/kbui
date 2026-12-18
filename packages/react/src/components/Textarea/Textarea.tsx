@@ -70,6 +70,7 @@ export const Textarea = ({
         aria-invalid={ariaInvalid}
         aria-describedby={describedBy}
         className={clsx("kb-textarea-control", classNames?.control)}
+        data-kb-surface="recessed"
         onChange={(event) => {
           onChange?.(event);
           onValueChange?.(event.currentTarget.value);

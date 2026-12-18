@@ -173,6 +173,7 @@ const cases: [string, () => ReactElement][] = [
         error="e"
         startContent="s"
         endContent="x"
+        stateIndicator="i"
         classNames={every}
       />
     ),
@@ -263,6 +264,7 @@ const cases: [string, () => ReactElement][] = [
         value={null}
         options={[{ value: "a", label: "A" }]}
         onValueChange={() => {}}
+        stateIndicator="i"
         classNames={every}
       />
     ),
@@ -372,6 +374,7 @@ const cases: [string, () => ReactElement][] = [
         error="e"
         value={0}
         onValueChange={() => {}}
+        stateIndicator="i"
         classNames={every}
       />
     ),

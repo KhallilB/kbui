@@ -226,6 +226,7 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
         <Base.InputGroup
           aria-labelledby={labelId}
           className={clsx("kb-multiselect-shell", classNames?.shell)}
+          data-kb-surface="recessed"
         >
           <Base.Chips
             aria-label={`${label} selections`}

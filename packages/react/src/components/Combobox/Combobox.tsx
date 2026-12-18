@@ -222,6 +222,7 @@ const SingleCombobox = forwardRef<HTMLInputElement, ComboboxSingleProps>(functio
         <Base.InputGroup
           aria-labelledby={labelId}
           className={clsx("kb-combobox-shell", classNames?.shell)}
+          data-kb-surface="recessed"
         >
           <Base.Input
             ref={ref}

@@ -1,4 +1,4 @@
-/* Anatomy: .kb-togglebutton [data-size=sm|md|lg] [aria-pressed=true|false] [data-disabled] [hidden] > .kb-togglebutton-indicator, .kb-togglebutton-label */
+/* Anatomy: .kb-togglebutton [data-size=sm|md|lg] [aria-pressed=true|false] [data-disabled] [hidden] > .kb-togglebutton-indicator, .kb-togglebutton-label, .kb-togglebutton-state-indicator */
 .kb-togglebutton {
   --_togglebutton-height: var(--kb-togglebutton-min-size);
   display: inline-flex;
@@ -53,6 +53,15 @@
   overflow-wrap: anywhere;
 }
 
+.kb-togglebutton-state-indicator {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  font-size: var(--kb-text-small-size);
+  font-weight: var(--kb-font-weight-regular);
+  white-space: nowrap;
+}
+
 .kb-togglebutton-indicator {
   display: inline-flex;
   flex: none;
@@ -99,7 +108,7 @@
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .kb-togglebutton[data-kb-resin-mode="css"]:not(:disabled, [data-disabled], [aria-disabled="true"])
-    > :is(.kb-togglebutton-label, .kb-togglebutton-indicator) {
+    > :is(.kb-togglebutton-label, .kb-togglebutton-indicator, .kb-togglebutton-state-indicator) {
     translate: 0 calc(-1 * var(--kb-surface-lift) * var(--kb-depth-lift-scale));
     transition: translate
       calc(

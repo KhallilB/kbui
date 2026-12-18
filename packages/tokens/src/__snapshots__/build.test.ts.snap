@@ -201,10 +201,11 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-input-height-md: var(--kb-control-height-md);
   --kb-input-height-lg: var(--kb-control-height-lg);
   --kb-input-gap: 7px;
+  --kb-input-state-indicator-inset: 5rem;
   --kb-numberfield-radius: var(--kb-input-radius);
-  --kb-numberfield-background: var(--kb-color-bg);
+  --kb-numberfield-background: var(--kb-surface-recessed-bg);
   --kb-numberfield-color: var(--kb-color-fg);
-  --kb-numberfield-border: var(--kb-color-border);
+  --kb-numberfield-border: var(--kb-surface-recessed-border);
   --kb-numberfield-border-width: 1px;
   --kb-numberfield-step-width: 3rem;
   --kb-numberfield-font-size: var(--kb-size-md);
@@ -310,6 +311,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-surface-recessed-shadow: var(--kb-material-field-shadow);
   --kb-surface-recessed-shadow-subtle: inset 0 1px 1px rgb(0 0 0 / 0.12);
   --kb-surface-recessed-shadow-expressive: inset 0 2px 5px rgb(0 0 0 / 0.38);
+  --kb-surface-recessed-face: var(--kb-material-recessed-face);
   --kb-surface-flat-bg: var(--kb-color-bg);
   --kb-surface-flat-fg: var(--kb-color-fg);
   --kb-surface-flat-border: var(--kb-material-control-border);
@@ -339,6 +341,10 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-surface-floating-blur: 12px;
   --kb-surface-ghost-bg-hover: #e9edf3;
   --kb-surface-ghost-border-hover: var(--kb-color-muted);
+  --kb-surface-state-proposed-bg: #eff5f5;
+  --kb-surface-state-proposed-border: var(--kb-color-info);
+  --kb-surface-state-committed-bg: var(--kb-material-field-bg);
+  --kb-surface-state-committed-border: var(--kb-color-fg);
   --kb-material-chrome-bg: #242831;
   --kb-material-chrome-fg: #f5f6f8;
   --kb-material-chrome-muted: #c7cdd7;
@@ -813,9 +819,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-button-danger-bg: #9d1834;
   --kb-button-danger-hover-bg: #801027;
   --kb-button-danger-fg: var(--kb-color-danger-fg);
-  --kb-numberfield-background: var(--kb-color-bg);
+  --kb-numberfield-background: var(--kb-surface-recessed-bg);
   --kb-numberfield-color: var(--kb-color-fg);
-  --kb-numberfield-border: var(--kb-color-border);
+  --kb-numberfield-border: var(--kb-surface-recessed-border);
   --kb-dialog-background: var(--kb-material-surface-bg);
   --kb-dialog-color: var(--kb-color-fg);
   --kb-dialog-border: var(--kb-color-border);
@@ -856,6 +862,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-surface-recessed-fg: var(--kb-color-fg);
   --kb-surface-recessed-border: var(--kb-material-control-border);
   --kb-surface-recessed-shadow: var(--kb-material-field-shadow);
+  --kb-surface-recessed-face: var(--kb-material-recessed-face);
   --kb-surface-flat-bg: var(--kb-color-bg);
   --kb-surface-flat-fg: var(--kb-color-fg);
   --kb-surface-flat-border: var(--kb-material-control-border);
@@ -874,6 +881,10 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-surface-floating-shadow: var(--kb-material-float-shadow);
   --kb-surface-ghost-bg-hover: #e9edf3;
   --kb-surface-ghost-border-hover: var(--kb-color-muted);
+  --kb-surface-state-proposed-bg: #eff5f5;
+  --kb-surface-state-proposed-border: var(--kb-color-info);
+  --kb-surface-state-committed-bg: var(--kb-material-field-bg);
+  --kb-surface-state-committed-border: var(--kb-color-fg);
   --kb-material-chrome-bg: #242831;
   --kb-material-chrome-fg: #f5f6f8;
   --kb-material-chrome-muted: #c7cdd7;
@@ -1042,9 +1053,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-button-danger-bg: #ee6b80;
   --kb-button-danger-hover-bg: #fa8999;
   --kb-button-danger-fg: #241018;
-  --kb-numberfield-background: var(--kb-color-bg);
+  --kb-numberfield-background: var(--kb-surface-recessed-bg);
   --kb-numberfield-color: var(--kb-color-fg);
-  --kb-numberfield-border: var(--kb-color-border);
+  --kb-numberfield-border: var(--kb-surface-recessed-border);
   --kb-dialog-background: var(--kb-material-surface-bg);
   --kb-dialog-color: var(--kb-color-fg);
   --kb-dialog-border: var(--kb-color-border);
@@ -1085,6 +1096,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-surface-recessed-fg: var(--kb-color-fg);
   --kb-surface-recessed-border: var(--kb-material-control-border);
   --kb-surface-recessed-shadow: var(--kb-material-field-shadow);
+  --kb-surface-recessed-face: var(--kb-material-recessed-face);
   --kb-surface-flat-bg: var(--kb-color-bg);
   --kb-surface-flat-fg: var(--kb-color-fg);
   --kb-surface-flat-border: var(--kb-material-control-border);
@@ -1103,6 +1115,10 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-surface-floating-shadow: var(--kb-material-float-shadow);
   --kb-surface-ghost-bg-hover: #303641;
   --kb-surface-ghost-border-hover: var(--kb-color-muted);
+  --kb-surface-state-proposed-bg: #152024;
+  --kb-surface-state-proposed-border: var(--kb-color-info);
+  --kb-surface-state-committed-bg: var(--kb-material-field-bg);
+  --kb-surface-state-committed-border: var(--kb-color-fg);
   --kb-material-chrome-bg: #101318;
   --kb-material-chrome-fg: var(--kb-color-fg);
   --kb-material-chrome-muted: var(--kb-color-muted);
@@ -1272,9 +1288,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-button-danger-bg: #ee6b80;
     --kb-button-danger-hover-bg: #fa8999;
     --kb-button-danger-fg: #241018;
-    --kb-numberfield-background: var(--kb-color-bg);
+    --kb-numberfield-background: var(--kb-surface-recessed-bg);
     --kb-numberfield-color: var(--kb-color-fg);
-    --kb-numberfield-border: var(--kb-color-border);
+    --kb-numberfield-border: var(--kb-surface-recessed-border);
     --kb-dialog-background: var(--kb-material-surface-bg);
     --kb-dialog-color: var(--kb-color-fg);
     --kb-dialog-border: var(--kb-color-border);
@@ -1315,6 +1331,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-surface-recessed-fg: var(--kb-color-fg);
     --kb-surface-recessed-border: var(--kb-material-control-border);
     --kb-surface-recessed-shadow: var(--kb-material-field-shadow);
+    --kb-surface-recessed-face: var(--kb-material-recessed-face);
     --kb-surface-flat-bg: var(--kb-color-bg);
     --kb-surface-flat-fg: var(--kb-color-fg);
     --kb-surface-flat-border: var(--kb-material-control-border);
@@ -1333,6 +1350,10 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-surface-floating-shadow: var(--kb-material-float-shadow);
     --kb-surface-ghost-bg-hover: #303641;
     --kb-surface-ghost-border-hover: var(--kb-color-muted);
+    --kb-surface-state-proposed-bg: #152024;
+    --kb-surface-state-proposed-border: var(--kb-color-info);
+    --kb-surface-state-committed-bg: var(--kb-material-field-bg);
+    --kb-surface-state-committed-border: var(--kb-color-fg);
     --kb-material-chrome-bg: #101318;
     --kb-material-chrome-fg: var(--kb-color-fg);
     --kb-material-chrome-muted: var(--kb-color-muted);
@@ -1482,6 +1503,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-surface-recessed-shadow: none;
     --kb-surface-recessed-shadow-subtle: none;
     --kb-surface-recessed-shadow-expressive: none;
+    --kb-surface-recessed-face: none;
     --kb-surface-flat-bg: Canvas;
     --kb-surface-flat-fg: CanvasText;
     --kb-surface-flat-border: CanvasText;
@@ -1505,6 +1527,10 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-surface-floating-shadow-expressive: none;
     --kb-surface-ghost-bg-hover: Canvas;
     --kb-surface-ghost-border-hover: CanvasText;
+    --kb-surface-state-proposed-bg: Canvas;
+    --kb-surface-state-proposed-border: CanvasText;
+    --kb-surface-state-committed-bg: Canvas;
+    --kb-surface-state-committed-border: CanvasText;
     --kb-code-line-highlight-background: Mark;
     --kb-code-line-highlight-border: Highlight;
     --kb-code-syntax-keyword: CanvasText;

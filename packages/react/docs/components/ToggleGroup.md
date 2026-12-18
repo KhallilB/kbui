@@ -45,6 +45,7 @@ export function Example() {
 | `orientation` | `"horizontal" \| "vertical"` | `"horizontal"` | Horizontal rows wrap as space runs out. Vertical groups stack |
 | `loopFocus` | `boolean` | `true` | Wraps arrow-key focus at the first and last choices |
 | `disabled` | `boolean` | `false` | Disables every member |
+| `surfaceState` | `"default" \| "proposed" \| "committed"` | `"default"` | Restyles the recessed tray. Pair it with item `stateIndicator` text |
 | `className` | `string` | | Extra class on the group |
 | `ref` | `Ref<HTMLDivElement>` | | Reference to the underlying group |
 

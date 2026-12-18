@@ -392,4 +392,87 @@ describe("buildCss", () => {
       expect(css, name).not.toContain("touch-action: manipulation");
     }
   });
+
+  test("form wells, indicators and flat containers share the surface levels", async () => {
+    const read = (file: string) => readFile(join(src, "components", file), "utf8");
+    const forcedBlock = (css: string) =>
+      css.slice(css.lastIndexOf("@media (forced-colors: active)"));
+    const wellShadow = "var(--kb-surface-depth-field-shadow, var(--kb-surface-recessed-shadow))";
+    for (const file of [
+      "input.css",
+      "textarea.css",
+      "select.css",
+      "combobox.css",
+      "multiselect.css",
+      "numberfield.css",
+      "fileinput.css",
+    ]) {
+      const css = await read(file);
+      for (const token of ["var(--kb-surface-recessed-face)", wellShadow])
+        expect(css, `${file} ${token}`).toContain(token);
+      expect(css, file).not.toContain("var(--kb-material-field-shadow)");
+    }
+
+    expect(tokens.numberfield.background.$value).toBe("{surface.recessed.bg}");
+    expect(tokens.numberfield.border.$value).toBe("{surface.recessed.border}");
+
+    const checkbox = await read("checkbox.css");
+    expect(checkbox).toContain(wellShadow);
+    expect(checkbox).toMatch(
+      /:is\(:checked, :indeterminate\) \+ \.kb-checkbox-mark \{[^}]*var\(--kb-surface-flush-shadow\)/,
+    );
+    const radio = await read("radiogroup.css");
+    expect(radio).toContain(wellShadow);
+    expect(radio).toMatch(/\.kb-radiogroup-indicator \{[^}]*var\(--kb-surface-raised-shadow\)/);
+
+    for (const [file, root, well, focus] of [
+      ["input.css", "kb-input", "kb-input-control", ".kb-input-control:focus-visible"],
+      [
+        "select.css",
+        "kb-select",
+        "kb-select-control",
+        ".kb-select-control:focus-visible:not([data-pointer-focus])",
+      ],
+      ["numberfield.css", "kb-numberfield", "kb-numberfield-group", ""],
+      ["togglegroup.css", "kb-togglegroup", "", ""],
+    ] as const) {
+      const css = await read(file);
+      const target = well ? ` .${well}` : "";
+      for (const state of ["proposed", "committed"])
+        expect(css, `${file} ${state}`).toContain(
+          `.${root}[data-kb-surface-state="${state}"]${target}`,
+        );
+      expect(css, file).toContain("var(--kb-surface-state-proposed-border)");
+      expect(css, file).toContain("var(--kb-surface-state-committed-border)");
+      expect(forcedBlock(css), file).toContain(`.${root}[data-kb-surface-state="committed"]`);
+      if (focus) {
+        const mirrored = `.${root}[data-kb-surface-state] ${focus}`;
+        expect(css.slice(0, css.lastIndexOf("@media (forced-colors: active)")), file).toContain(
+          mirrored,
+        );
+        expect(forcedBlock(css), file).toContain(mirrored);
+      }
+    }
+
+    const reset = await readFile(join(src, "reset.css"), "utf8");
+    for (const depth of ["subtle", "expressive", "off"])
+      expect(reset).toMatch(
+        new RegExp(`\\[data-kb-depth="${depth}"\\]\\) \\{[^}]*--kb-surface-depth-field-shadow`),
+      );
+    expect(reset).toMatch(
+      /@media \(prefers-reduced-motion: reduce\), \(forced-colors: active\) \{[^}]*\{(?![^}]*--kb-surface-depth-field-shadow)[^}]*\}/,
+    );
+    expect(reset).toMatch(
+      /@media \(forced-colors: active\) \{[^}]*--kb-surface-depth-field-shadow: none/,
+    );
+
+    for (const file of [
+      "fieldset.css",
+      "form.css",
+      "formsection.css",
+      "formactions.css",
+      "errorsummary.css",
+    ])
+      expect(await read(file), file).not.toMatch(/box-shadow|kb-surface-(?:recessed|flush|raised)/);
+  });
 });

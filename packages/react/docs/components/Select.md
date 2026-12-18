@@ -46,6 +46,9 @@ export function Example() {
 | `disabled` / `readOnly`               | `boolean`                          | `false`              | Prevent edits; disabled also blocks form submission       |
 | `name`                                | `string`                           |                      | Native hidden form field name                             |
 | `container`                           | `Select.Portal.Props["container"]` | field root           | Portal host; default retains nested theme                 |
+| `surfaceState` | `"default" \| "proposed" \| "committed"` | `"default"` | Proposed draws a dashed tinted trigger; committed draws a solid sealed border. Visual only |
+| `stateIndicator` | `ReactNode` | | Short non-interactive status inside the trigger. Announced as part of the description |
+| `renderValue` | `(option: SelectOption) => ReactNode` | | Custom trigger content for the selected option; the placeholder still shows for `null` |
 | `controlClassName` / `popupClassName` | `string`                           |                      | Trigger and popup slot classes                            |
 | `className` / `ref`                   | root div props                     |                      | Wrapper class and native root ref                         |
 

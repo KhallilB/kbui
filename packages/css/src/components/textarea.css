@@ -20,10 +20,11 @@
   min-block-size: var(--kb-textarea-min-height);
   padding-block: var(--kb-textarea-padding-block);
   padding-inline: var(--kb-textarea-padding-inline);
-  border: 1px solid var(--kb-material-control-border);
+  border: 1px solid var(--kb-surface-recessed-border);
   border-radius: var(--kb-radius-md);
-  background: var(--kb-material-recessed-face);
-  box-shadow: var(--kb-material-field-shadow);
+  background-color: var(--kb-surface-recessed-bg);
+  background-image: var(--kb-surface-recessed-face);
+  box-shadow: var(--kb-surface-depth-field-shadow, var(--kb-surface-recessed-shadow));
   color: var(--kb-color-fg);
   font-family: var(--kb-font-sans);
   font-size: var(--kb-text-control-size);

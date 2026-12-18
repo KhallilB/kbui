@@ -87,3 +87,19 @@ export const LongLabel: Story = {
     description: "White cotton · 300 × 270 cm · reinforced stitched edge",
   },
 };
+export const SurfaceStates: Story = {
+  name: "Surface states",
+  render: (args) => (
+    <div style={{ display: "grid", gap: 16, width: "100%" }}>
+      <Sample {...args} label="Seats (default)" />
+      <Sample {...args} label="Seats (proposed)" surfaceState="proposed" stateIndicator="Draft" />
+      <Sample {...args} label="Seats (committed)" surfaceState="committed" stateIndicator="Saved" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    expect(canvas.getByRole("textbox", { name: "Seats (proposed)" })).toHaveAccessibleDescription(
+      "Draft",
+    );
+  },
+};

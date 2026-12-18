@@ -203,3 +203,30 @@ it("keeps one tab stop per numeric editor", async () => {
   await userEvent.tab();
   expect(screen.getByRole("button", { name: "After count" })).toHaveFocus();
 });
+
+describe("NumberField surface state", () => {
+  it("marks the state, describes the input with its indicator and keeps stepping", async () => {
+    const onValueChange = vi.fn();
+    const { container } = render(
+      <NumberField
+        label="Seats"
+        value={2}
+        onValueChange={onValueChange}
+        surfaceState="proposed"
+        stateIndicator="Pending"
+        inputProps={{ "aria-invalid": "grammar" }}
+      />,
+    );
+    expect(container.querySelector(".kb-numberfield")).toHaveAttribute(
+      "data-kb-surface-state",
+      "proposed",
+    );
+    const input = screen.getByRole("textbox", { name: "Seats" });
+    expect(input).toHaveAttribute("aria-invalid", "grammar");
+    expect(input).toHaveAccessibleDescription("Pending");
+    expect(screen.getByText("Pending").closest(".kb-numberfield-group")).not.toBeNull();
+    await userEvent.click(input);
+    await userEvent.keyboard("{ArrowUp}");
+    expect(onValueChange).toHaveBeenLastCalledWith(3);
+  });
+});

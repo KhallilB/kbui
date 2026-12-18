@@ -9,6 +9,7 @@ export const RUNTIME_KB_VARS: ReadonlySet<string> = new Set([
   "--kb-surface-depth-flush-shadow",
   "--kb-surface-depth-raised-shadow",
   "--kb-surface-depth-recessed-shadow",
+  "--kb-surface-depth-field-shadow",
   "--kb-surface-lift",
   "--kb-surface-transition-duration",
   "--kb-surface-transition-easing",

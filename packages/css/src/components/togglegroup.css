@@ -1,4 +1,4 @@
-/* Anatomy: .kb-togglegroup [data-orientation=horizontal|vertical] [data-disabled] [hidden] */
+/* Anatomy: .kb-togglegroup [data-orientation=horizontal|vertical] [data-disabled] [data-kb-surface-state=proposed|committed] [hidden] */
 .kb-togglegroup {
   display: inline-flex;
   touch-action: pan-y pinch-zoom;
@@ -11,6 +11,17 @@
   border-radius: var(--kb-radius-lg);
   background: var(--kb-surface-recessed-bg);
   box-shadow: var(--kb-surface-depth-recessed-shadow, var(--kb-surface-recessed-shadow));
+}
+
+.kb-togglegroup[data-kb-surface-state="proposed"] {
+  border-style: dashed;
+  border-color: var(--kb-surface-state-proposed-border);
+  background: var(--kb-surface-state-proposed-bg);
+}
+
+.kb-togglegroup[data-kb-surface-state="committed"] {
+  border-color: var(--kb-surface-state-committed-border);
+  background: var(--kb-surface-state-committed-bg);
 }
 
 .kb-togglegroup[hidden] {
@@ -27,5 +38,8 @@
   .kb-togglegroup {
     border-color: CanvasText;
     background: Canvas;
+  }
+  .kb-togglegroup[data-kb-surface-state="committed"] {
+    border-width: 2px;
   }
 }

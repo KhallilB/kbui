@@ -1,7 +1,21 @@
 import { Select as Base } from "@base-ui/react/select";
 import { clsx } from "clsx";
-import { type ComponentProps, useId, useImperativeHandle, useRef, useState } from "react";
-import { type ClassNames, kb, resolveInvalid } from "../../utils/kb";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
+import {
+  type ClassNames,
+  hasSlot,
+  kb,
+  resolveInvalid,
+  type SurfaceState,
+  surfaceStateAttr,
+} from "../../utils/kb";
 export type SelectOption = { value: string; label: string; disabled?: boolean };
 export type SelectProps = Omit<ComponentProps<"div">, "onChange" | "children" | "defaultValue"> & {
   /** Visible label for the trigger. */
@@ -30,6 +44,12 @@ export type SelectProps = Omit<ComponentProps<"div">, "onChange" | "children" | 
   popupClassName?: string;
   /** Portal host; defaults to field root to retain theme. */
   container?: Base.Portal.Props["container"];
+  /** Visual value lifecycle; pair non-default states with `stateIndicator` text. */
+  surfaceState?: SurfaceState | undefined;
+  /** Short non-interactive status inside the trigger, announced as a description. */
+  stateIndicator?: ReactNode | undefined;
+  /** Custom trigger content for the selected option; the placeholder still shows for null. */
+  renderValue?: ((option: SelectOption) => ReactNode) | undefined;
   /** Classes for inner parts, keyed by part. */
   classNames?: ClassNames<
     | "control"
@@ -41,6 +61,7 @@ export type SelectProps = Omit<ComponentProps<"div">, "onChange" | "children" | 
     | "list"
     | "item"
     | "indicator"
+    | "stateIndicator"
     | "empty"
     | "description"
     | "error"
@@ -62,6 +83,9 @@ export function Select({
   controlClassName,
   popupClassName,
   container,
+  surfaceState,
+  stateIndicator,
+  renderValue,
   ref,
   "aria-describedby": callerDescription,
   "aria-invalid": callerAriaInvalid,
@@ -79,12 +103,26 @@ export function Select({
   const inactive = disabled || empty;
   const help =
     [description, empty && "No options available"].filter(Boolean).join(" ") || undefined;
+  const hasIndicator = hasSlot(stateIndicator);
   const described =
-    [help ? `${id}-description` : null, error ? `${id}-error` : null, callerDescription]
+    [
+      hasIndicator ? `${id}-state` : null,
+      help ? `${id}-description` : null,
+      error ? `${id}-error` : null,
+      callerDescription,
+    ]
       .filter(Boolean)
       .join(" ") || undefined;
   return (
-    <div {...props} ref={root} {...kb("select", { disabled: inactive, invalid }, className)}>
+    <div
+      {...props}
+      ref={root}
+      {...kb(
+        "select",
+        { disabled: inactive, invalid, "kb-surface-state": surfaceStateAttr(surfaceState) },
+        className,
+      )}
+    >
       <Base.Root<string>
         modal={false}
         items={options}
@@ -112,6 +150,7 @@ export function Select({
           aria-describedby={described}
           aria-invalid={ariaInvalid}
           data-pointer-focus={pointerFocus || undefined}
+          data-kb-surface="recessed"
           onPointerDown={() => {
             interaction.current = "pointer";
             setPointerFocus(true);
@@ -122,7 +161,23 @@ export function Select({
           }}
           onBlur={() => setPointerFocus(false)}
         >
-          <Base.Value placeholder={placeholder} />
+          <Base.Value placeholder={placeholder}>
+            {renderValue
+              ? (current: string | null) => {
+                  const option = options.find((item) => item.value === current);
+                  return option ? renderValue(option) : placeholder;
+                }
+              : undefined}
+          </Base.Value>
+          {hasIndicator && (
+            <span
+              id={`${id}-state`}
+              aria-hidden="true"
+              className={clsx("kb-select-state-indicator", classNames?.stateIndicator)}
+            >
+              {stateIndicator}
+            </span>
+          )}
           <Base.Icon className={clsx("kb-select-icon", classNames?.icon)} aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" />
