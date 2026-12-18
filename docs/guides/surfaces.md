@@ -156,8 +156,8 @@ use raised for primary and danger, flush for secondary and ghost for quiet actio
 
 | Primary level | Components |
 | --- | --- |
-| `recessed` | `CodeBlock`, `Combobox`, `FileInput`, `Input`, `MultiSelect`, `NumberField`, `Progress`, `ScrollArea`, `Select`, `Switch`, `Tabs`, `Textarea` |
-| `flat` | `Avatar`, `Badge`, `Callout`, `Card`, `Code`, `Collection`, `CollectionList`, `CollectionRow`, `Container`, `Dashboard`, `DescriptionList`, `EmptyState`, `ErrorSummary`, `Fieldset`, `Form`, `FormActions`, `FormSection`, `Gallery`, `Grid`, `Heading`, `Image`, `Inline`, `PageHeader`, `Panel`, `Separator`, `Settings`, `Skeleton`, `Spinner`, `Split`, `Stack`, `Stat`, `StatsRow`, `Status`, `SupportingPane`, `Table`, `Text`, `Thumbnail`, `Toolbar`, `TreeList` |
+| `recessed` | `Code`, `CodeBlock`, `Combobox`, `FileInput`, `Input`, `MultiSelect`, `NumberField`, `Progress`, `Select`, `Switch`, `Tabs`, `Textarea` |
+| `flat` | `Avatar`, `Badge`, `Callout`, `Card`, `Collection`, `CollectionList`, `CollectionRow`, `Container`, `Dashboard`, `DescriptionList`, `EmptyState`, `ErrorSummary`, `Fieldset`, `Form`, `FormActions`, `FormSection`, `Gallery`, `Grid`, `Heading`, `Image`, `Inline`, `PageHeader`, `Panel`, `ScrollArea`, `Separator`, `Settings`, `Skeleton`, `Spinner`, `Split`, `Stack`, `Stat`, `StatsRow`, `Status`, `SupportingPane`, `Table`, `Text`, `Thumbnail`, `Toolbar`, `TreeList` |
 | `flush` | `Checkbox` (checked), `FilterChip`, `RadioGroup`, `ToggleButton`, `ToggleGroup` |
 | `raised` | `Button`, `ConfirmAction` |
 | `floating` | `Dialog`, `Menu`, `Popover`, `Toast`, `Tooltip` |

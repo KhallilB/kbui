@@ -124,8 +124,7 @@
   border: 1px solid color-mix(in oklab, var(--_spinner-ink) 28%, var(--kb-color-border));
   border-radius: var(--kb-spinner-pill-radius);
   background: color-mix(in oklab, var(--_spinner-ink) 8%, var(--kb-material-surface-bg));
-  background-image: linear-gradient(180deg, var(--kb-material-soft-sheen), transparent);
-  box-shadow: var(--kb-material-inlay-shadow);
+  box-shadow: var(--kb-surface-flat-shadow);
   color: color-mix(in oklab, var(--_spinner-ink) 70%, var(--kb-color-fg));
 }
 

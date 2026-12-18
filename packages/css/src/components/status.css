@@ -43,9 +43,7 @@
 
   gap: var(--kb-status-gap);
 
-  background-image: linear-gradient(180deg, var(--kb-material-soft-sheen), transparent);
-
-  box-shadow: var(--kb-material-inlay-shadow);
+  box-shadow: var(--kb-surface-flat-shadow);
 }
 
 .kb-status[data-appearance="chip"][data-compact] {
@@ -89,4 +87,21 @@
   flex: none;
   border-radius: 50%;
   background: currentColor;
+}
+
+@media (forced-colors: active) {
+  .kb-status {
+    color: CanvasText;
+  }
+
+  .kb-status[data-appearance="chip"] {
+    background: Canvas;
+    border-color: CanvasText;
+    color: CanvasText;
+  }
+
+  .kb-status[data-appearance="chip"] > .kb-status-icon {
+    color: CanvasText;
+    filter: none;
+  }
 }

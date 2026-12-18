@@ -194,18 +194,15 @@
   gap: var(--kb-space-1);
   height: var(--kb-panel-toggle-height);
   padding: 0 var(--kb-space-2);
-  border: 1px solid transparent;
+  border: 1px solid var(--kb-surface-flat-border);
   border-radius: var(--kb-button-radius);
-  background: var(--kb-material-raised-face);
-  color: var(--kb-color-fg);
+  background: var(--kb-surface-flat-bg);
+  color: var(--kb-surface-flat-fg);
   font: inherit;
   font-size: var(--kb-size-sm);
   font-weight: var(--kb-font-weight-medium);
   cursor: pointer;
-
-  border-color: var(--kb-material-raised-border);
-
-  box-shadow: var(--kb-material-raised-shadow);
+  box-shadow: var(--kb-surface-flat-shadow);
 }
 
 /* Ends the title row even after wrapping, when no toolbar pushes it there. */
@@ -275,7 +272,7 @@
 }
 
 .kb-panel-toggle:active {
-  box-shadow: var(--kb-material-pressed-shadow);
+  box-shadow: var(--kb-surface-flat-shadow);
 }
 
 .kb-panel-group:has(> .kb-panel-handle) {

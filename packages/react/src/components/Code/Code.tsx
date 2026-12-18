@@ -206,6 +206,7 @@ export function Code({
         ref={ref as Ref<HTMLElement>}
         title={title}
         style={style}
+        data-kb-surface="recessed"
         {...kb("code", {}, className)}
       >
         {children}
@@ -298,6 +299,7 @@ export function Code({
       {...(props as ComponentProps<"div">)}
       ref={ref as Ref<HTMLDivElement>}
       style={blockStyle}
+      data-kb-surface="recessed"
       {...kb(
         "code",
         {

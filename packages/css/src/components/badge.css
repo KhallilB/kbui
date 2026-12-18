@@ -6,7 +6,6 @@
   gap: var(--kb-space-1);
   padding: var(--kb-badge-padding-block) var(--kb-space-2);
   border-radius: var(--kb-badge-radius);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--_badge-ink) 35%, transparent);
   background: color-mix(in oklab, var(--_badge-ink) 10%, transparent);
   color: color-mix(in oklab, var(--_badge-ink) 70%, var(--kb-color-fg));
   font-size: var(--kb-text-caption-size);
@@ -51,7 +50,17 @@
 }
 
 .kb-badge:not([data-appearance="plain"]) {
-  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
-  box-shadow: var(--kb-material-inlay-shadow);
-  background-image: linear-gradient(180deg, var(--kb-material-soft-sheen), transparent);
+  border: 1px solid color-mix(in oklab, var(--_badge-ink) 35%, transparent);
+  box-shadow: var(--kb-surface-flat-shadow);
+}
+
+@media (forced-colors: active) {
+  .kb-badge {
+    color: CanvasText;
+  }
+
+  .kb-badge:not([data-appearance="plain"]) {
+    background: Canvas;
+    border-color: CanvasText;
+  }
 }

@@ -3,13 +3,14 @@
   position: relative;
   min-width: 0;
 
-  border: 1px solid var(--kb-color-border);
+  border: 1px solid var(--kb-surface-flat-border);
 
   border-radius: var(--kb-scrollarea-radius);
 
-  background: var(--kb-material-recessed-face);
+  background: var(--kb-surface-flat-bg);
+  color: var(--kb-surface-flat-fg);
 
-  box-shadow: var(--kb-material-field-shadow);
+  box-shadow: var(--kb-surface-flat-shadow);
 }
 
 .kb-scrollarea-viewport {
@@ -42,8 +43,6 @@
   flex: 1;
   border-radius: var(--kb-radius-full);
   background: var(--kb-color-muted);
-
-  box-shadow: var(--kb-material-scroll-thumb-shadow);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -8,7 +8,7 @@
   border: 1px solid color-mix(in oklab, var(--_callout-ink) 65%, transparent);
   border-radius: var(--kb-callout-radius);
   background: color-mix(in oklab, var(--_callout-ink) 18%, var(--kb-material-surface-bg));
-  box-shadow: var(--kb-material-inlay-shadow);
+  box-shadow: var(--kb-surface-flat-shadow);
   color: var(--kb-color-fg);
   font-size: var(--kb-text-control-size);
 }

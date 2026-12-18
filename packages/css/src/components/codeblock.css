@@ -5,6 +5,7 @@
   justify-content: flex-end;
   padding: var(--kb-code-header-padding-block) var(--kb-code-header-padding-inline);
   border-block-end: 1px solid var(--kb-code-block-border);
-  background: var(--kb-code-header-face), var(--kb-code-header-background);
+  background-color: var(--kb-code-header-background);
+  background-image: var(--kb-code-header-face);
   box-shadow: var(--kb-code-header-shadow);
 }
