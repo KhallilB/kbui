@@ -1,6 +1,9 @@
+import { mergeProps } from "@base-ui/react/merge-props";
 import { clsx } from "clsx";
-import { type ComponentProps, type CSSProperties, type ReactNode, useId } from "react";
+import { type ComponentProps, type CSSProperties, type ReactNode, useId, useRef } from "react";
+import { useSpringValue } from "../../motion/useSpringValue";
 import { type ClassNames, kb, resolveInvalid } from "../../utils/kb";
+import { useResinSurface } from "../../utils/resin/useResinSurface";
 
 export type SwitchSize = "sm" | "md" | "lg";
 export type SwitchTone = "neutral" | "accent" | "info" | "success" | "warning" | "danger";
@@ -96,6 +99,13 @@ export function Switch({
   const resolvedOnTone = onColor ? "custom" : (onTone ?? tone ?? "accent");
   const generated = useId();
   const controlId = id ?? `kb-switch-${generated}`;
+  const thumbRef = useRef<HTMLSpanElement>(null);
+  const { handlers } = useResinSurface(thumbRef, {
+    material: "raised",
+    disabled: Boolean(disabled || readOnly),
+  });
+  const travel = useSpringValue(checked ? 1 : 0, "snap");
+  const thumbStyle = { "--_kb-switch-travel": travel } as CSSProperties;
   const { invalid, ariaInvalid } = resolveInvalid(Boolean(error), callerAriaInvalid);
   const descriptionId = `${controlId}-description`;
   const errorId = `${controlId}-error`;
@@ -122,7 +132,7 @@ export function Switch({
       <div className={clsx("kb-switch-field", classNames?.field)}>
         <span className={clsx("kb-switch-target", classNames?.target)}>
           <input
-            {...props}
+            {...mergeProps<"input">(handlers, props)}
             style={style}
             id={controlId}
             type="checkbox"
@@ -139,8 +149,17 @@ export function Switch({
               if (!readOnly) onCheckedChange(event.currentTarget.checked);
             }}
           />
-          <span className={clsx("kb-switch-track", classNames?.track)} aria-hidden="true">
-            <span className={clsx("kb-switch-thumb", classNames?.thumb)} />
+          <span
+            className={clsx("kb-switch-track", classNames?.track)}
+            data-kb-surface="recessed"
+            aria-hidden="true"
+          >
+            <span
+              ref={thumbRef}
+              className={clsx("kb-switch-thumb", classNames?.thumb)}
+              data-kb-surface="raised"
+              style={thumbStyle}
+            />
             <span className={clsx("kb-switch-off", classNames?.off)}>{offIcon}</span>
             <span className={clsx("kb-switch-on", classNames?.on)}>{onIcon}</span>
           </span>

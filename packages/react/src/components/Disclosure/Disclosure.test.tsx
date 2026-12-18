@@ -88,3 +88,16 @@ test("cancelled changes retain closed state and render composition keeps Button 
   expect(trigger).toHaveAttribute("aria-expanded", "false");
   expect(screen.queryByText("Context")).not.toBeInTheDocument();
 });
+
+test("mounts flat root and ghost resin trigger with fallback mode", () => {
+  const { container } = render(
+    <Disclosure>
+      <Disclosure.Trigger>Details</Disclosure.Trigger>
+      <Disclosure.Panel>Context</Disclosure.Panel>
+    </Disclosure>,
+  );
+  expect(container.querySelector(".kb-disclosure")).toHaveAttribute("data-kb-surface", "flat");
+  const trigger = screen.getByRole("button", { name: "Details" });
+  expect(trigger).toHaveAttribute("data-kb-surface", "ghost");
+  expect(trigger).toHaveAttribute("data-kb-resin-mode", "css");
+});

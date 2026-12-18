@@ -8,8 +8,15 @@ import {
   isValidElement,
   type ReactNode,
   useContext,
+  useEffect,
+  useRef,
+  useState,
 } from "react";
 import type { ClassNames } from "../../utils/kb";
+import { SPRINGS, type SpringState, stepSpring } from "../../utils/motion/spring";
+import { usePrefersReducedMotion } from "../../utils/motion/usePrefersReducedMotion";
+import { useResinSurface } from "../../utils/resin/useResinSurface";
+import { useMergeRefs } from "../../utils/useMergeRefs";
 
 export type TabsOrientation = "horizontal" | "vertical";
 export type TabsVariant = "line" | "pill";
@@ -104,11 +111,117 @@ export interface TabsPanelProps
   className?: string | undefined;
 }
 
+const ZERO_OFFSET: readonly [number, number] = [0, 0];
+
+const PillTabsIndicator = forwardRef<HTMLSpanElement, TabsIndicatorProps>(
+  function PillTabsIndicator({ className, ...props }, ref) {
+    const { classNames, variant, size, orientation } = useContext(TabsStyleContext);
+    const root = useRef<HTMLSpanElement>(null);
+    const mergedRef = useMergeRefs(root, ref);
+    const [dockOffset, setDockOffset] = useState<readonly [number, number]>(ZERO_OFFSET);
+    const reduced = usePrefersReducedMotion();
+
+    useResinSurface(root, {
+      material: "dock",
+      dockOffset,
+    });
+
+    useEffect(() => {
+      const indicator = root.current;
+      const list = indicator?.parentElement;
+      const view = indicator?.ownerDocument.defaultView;
+      if (!indicator || !list || !view) return;
+
+      const activeCenter = () => {
+        const active = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+        if (!active) return null;
+        const rect = active.getBoundingClientRect();
+        return rect.width > 0 || rect.height > 0
+          ? ([rect.left + rect.width * 0.5, rect.top + rect.height * 0.5] as const)
+          : null;
+      };
+
+      let lastCenter = activeCenter();
+      let frame: number | undefined;
+      let lastTime: number | undefined;
+      let springX: SpringState = { value: 0, velocity: 0, settled: true };
+      let springY: SpringState = { value: 0, velocity: 0, settled: true };
+
+      const stop = () => {
+        if (frame !== undefined) view.cancelAnimationFrame(frame);
+        frame = undefined;
+        lastTime = undefined;
+      };
+
+      const tick = (now: number) => {
+        frame = undefined;
+        const dt = lastTime === undefined ? 1 / 60 : Math.max(0, (now - lastTime) / 1000);
+        lastTime = now;
+        springX = stepSpring(springX, 0, SPRINGS.snap, dt);
+        springY = stepSpring(springY, 0, SPRINGS.snap, dt);
+        if (springX.settled && springY.settled) {
+          setDockOffset(ZERO_OFFSET);
+          lastTime = undefined;
+          return;
+        }
+        setDockOffset([springX.value, springY.value]);
+        frame = view.requestAnimationFrame(tick);
+      };
+
+      const observer = new view.MutationObserver(() => {
+        const nextCenter = activeCenter();
+        if (!nextCenter) {
+          lastCenter = null;
+          return;
+        }
+        const prev = lastCenter;
+        lastCenter = nextCenter;
+        const depthOff =
+          indicator.closest("[data-kb-depth]")?.getAttribute("data-kb-depth") === "off";
+        if (!prev || reduced || depthOff) return;
+        const dx = prev[0] - nextCenter[0];
+        const dy = prev[1] - nextCenter[1];
+        if (Math.hypot(dx, dy) < 0.5) return;
+        springX = { value: dx, velocity: springX.velocity, settled: false };
+        springY = { value: dy, velocity: springY.velocity, settled: false };
+        setDockOffset([dx, dy]);
+        if (frame === undefined) frame = view.requestAnimationFrame(tick);
+      });
+
+      observer.observe(list, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ["aria-selected"],
+      });
+
+      return () => {
+        stop();
+        observer.disconnect();
+      };
+    }, [reduced]);
+
+    return (
+      <BaseTabs.Indicator
+        {...props}
+        data-variant={variant}
+        data-size={size}
+        data-orientation={orientation}
+        data-kb-surface="raised"
+        ref={mergedRef}
+        className={cx("kb-tabs-indicator", classNames?.indicator, className)}
+      />
+    );
+  },
+);
+
 export const TabsIndicator = forwardRef<HTMLSpanElement, TabsIndicatorProps>(function TabsIndicator(
   { className, ...props },
   ref,
 ) {
   const { classNames, variant, size, orientation } = useContext(TabsStyleContext);
+  if (variant === "pill") {
+    return <PillTabsIndicator {...props} ref={ref} className={className} />;
+  }
   return (
     <BaseTabs.Indicator
       {...props}
@@ -129,7 +242,7 @@ export const TabsList = forwardRef<HTMLDivElement, TabsListProps>(function TabsL
   const hasExplicitIndicator = Children.toArray(children).some(
     (child) => isValidElement(child) && child.type === TabsIndicator,
   );
-  return (
+  const list = (
     <BaseTabs.List
       {...props}
       data-variant={variant}
@@ -144,6 +257,14 @@ export const TabsList = forwardRef<HTMLDivElement, TabsListProps>(function TabsL
       {showIndicator && !hasExplicitIndicator ? <TabsIndicator /> : null}
     </BaseTabs.List>
   );
+  if (variant === "pill") {
+    return (
+      <div className="kb-tabs-tray" data-kb-surface="recessed" data-orientation={orientation}>
+        {list}
+      </div>
+    );
+  }
+  return list;
 });
 
 export const TabsTab = forwardRef<HTMLButtonElement, TabsTabProps>(function TabsTab(
