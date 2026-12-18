@@ -981,14 +981,14 @@ process.exit(0);
     });
     expect(pubResult.exitCode, pubResult.stderr.toString()).toBe(0);
     expect(readFileSync(callsFile, "utf8")).toBe(
-      [
+      `${[
         "view @kb.ui/tokens@0.15.0-next.0 version",
         "publish ./release/kb.ui-tokens-0.15.0-next.0.tgz --tag next --access public",
         "view @kb.ui/css@0.15.0-next.0 version",
         "publish ./release/kb.ui-css-0.15.0-next.0.tgz --tag next --access public",
         "view @kb.ui/react@0.15.0-next.0 version",
         "publish ./release/kb.ui-react-0.15.0-next.0.tgz --tag next --access public",
-      ].join("\n") + "\n",
+      ].join("\n")}\n`,
     );
   } finally {
     rmSync(pubDir, { recursive: true, force: true });
@@ -1000,4 +1000,6 @@ process.exit(0);
   expect(verify.run).toContain("npm view");
   expect(verify.run).toContain("@next");
   expect(verify.run).toContain("dist-tags.latest");
+  expect(verify.run).toContain("seq 1 20");
+  expect(verify.run).toContain("sleep 15");
 });
