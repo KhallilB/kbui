@@ -128,14 +128,14 @@ jobs:
             local expected_latest="$2"
             local next_ver=""
             local current_latest=""
-            for attempt in $(seq 1 12); do
+            for attempt in $(seq 1 20); do
               next_ver=$(npm view "@kb.ui/${pkg}@next" version 2>/dev/null || true)
               current_latest=$(npm view "@kb.ui/${pkg}" dist-tags.latest 2>/dev/null || true)
               if [ "$next_ver" = "$VERSION" ] && [ "$current_latest" = "$expected_latest" ]; then
                 echo "@kb.ui/${pkg}: next=${next_ver}, latest=${current_latest} (unchanged)"
                 return 0
               fi
-              sleep 5
+              sleep 15
             done
             echo "@kb.ui/${pkg}: expected next=${VERSION} and latest=${expected_latest}, got next=${next_ver} and latest=${current_latest}" >&2
             return 1
