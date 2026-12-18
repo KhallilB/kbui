@@ -147,14 +147,14 @@ void main() {
 #ifndef GHOST
   float shStrength = 1.0;
 #ifdef FLUSH
-  shStrength = localLift >= 0.0 ? clamp(0.14 + localLift / 2.4, 0.0, 0.45) : 0.0;
+  shStrength = localLift >= 0.0 ? clamp(0.08 + localLift / 3.0, 0.0, 0.30) : 0.0;
 #endif
   if (shStrength > 0.01) {
-    float shadowSpread = 1.8 + max(0.0, localLift) * 0.85;
-    float contactAO = exp(-max(0.0, dDesk) * 1.15) * mix(0.15, 0.38, u_dark) * shStrength;
-    float ambientD = face(pBase - vec2(0.0, 0.9 + max(0.0, localLift) * 0.25), halfBox);
-    float ambientSh = exp(-max(0.0, ambientD) / shadowSpread) * mix(0.08, 0.24, u_dark) * shStrength;
-    float shadowAlpha = clamp(contactAO + ambientSh, 0.0, 0.58) * (1.0 - smoothstep(5.0, 9.0, dDesk));
+    float shadowSpread = 1.2 + max(0.0, localLift) * 0.55;
+    float contactAO = exp(-max(0.0, dDesk) * 1.45) * mix(0.09, 0.24, u_dark) * shStrength;
+    float ambientD = face(pBase - vec2(0.0, 0.55 + max(0.0, localLift) * 0.16), halfBox);
+    float ambientSh = exp(-max(0.0, ambientD) / shadowSpread) * mix(0.04, 0.14, u_dark) * shStrength;
+    float shadowAlpha = clamp(contactAO + ambientSh, 0.0, 0.36) * (1.0 - smoothstep(3.5, 6.5, dDesk));
     vec3 shadowCol = mix(vec3(0.08, 0.12, 0.20), vec3(0.0), u_dark);
     color = over(color, shadowCol, shadowAlpha);
   }
