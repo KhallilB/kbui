@@ -181,8 +181,8 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-control-icon-md: var(--kb-size-md);
   --kb-control-icon-lg: var(--kb-size-lg);
   --kb-control-touch-min: 44px;
-  --kb-button-danger-bg: var(--kb-color-danger);
-  --kb-button-danger-hover-bg: var(--kb-color-danger-hover);
+  --kb-button-danger-bg: #9d1834;
+  --kb-button-danger-hover-bg: #801027;
   --kb-button-danger-fg: var(--kb-color-danger-fg);
   --kb-button-radius: var(--kb-radius-md);
   --kb-button-motion-duration: 140ms;
@@ -354,7 +354,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-material-raised-top: #ffffff;
   --kb-material-raised-bottom: #e9edf3;
   --kb-material-raised-border: #858e9d;
-  --kb-material-raised-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(36 40 49 / 0.06), 0 1px 2px rgb(26 34 48 / 0.12), 0 3px 5px -3px rgb(26 34 48 / 0.12);
+  --kb-material-raised-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(36 40 49 / 0.05), 0 1px 2px rgb(26 34 48 / 0.07), 0 2px 4px -3px rgb(26 34 48 / 0.08);
   --kb-material-pressed-shadow: inset 0 1px 3px rgb(36 40 49 / 0.16), inset 0 -1px 0 rgb(255 255 255 / 0.5);
   --kb-material-accent-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 -1px 0 rgb(36 40 49 / 0.12), 0 1px 2px rgb(36 40 49 / 0.08), 0 2px 4px -2px rgb(36 40 49 / 0.1);
   --kb-material-panel-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(36 40 49 / 0.035), 0 1px 2px rgb(26 34 48 / 0.12), 0 8px 24px -12px rgb(26 34 48 / 0.12);
@@ -832,8 +832,8 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-card-background: var(--kb-material-surface-bg);
   --kb-card-color: var(--kb-surface-flat-fg);
   --kb-card-border: var(--kb-surface-flat-border);
-  --kb-button-danger-bg: var(--kb-color-danger);
-  --kb-button-danger-hover-bg: var(--kb-color-danger-hover);
+  --kb-button-danger-bg: #9d1834;
+  --kb-button-danger-hover-bg: #801027;
   --kb-button-danger-fg: var(--kb-color-danger-fg);
   --kb-numberfield-background: var(--kb-surface-recessed-bg);
   --kb-numberfield-color: var(--kb-color-fg);
@@ -908,7 +908,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-material-raised-top: #ffffff;
   --kb-material-raised-bottom: #e9edf3;
   --kb-material-raised-border: #858e9d;
-  --kb-material-raised-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(36 40 49 / 0.06), 0 1px 2px rgb(26 34 48 / 0.12), 0 3px 5px -3px rgb(26 34 48 / 0.12);
+  --kb-material-raised-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(36 40 49 / 0.05), 0 1px 2px rgb(26 34 48 / 0.07), 0 2px 4px -3px rgb(26 34 48 / 0.08);
   --kb-material-pressed-shadow: inset 0 1px 3px rgb(36 40 49 / 0.16), inset 0 -1px 0 rgb(255 255 255 / 0.5);
   --kb-material-accent-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 -1px 0 rgb(36 40 49 / 0.12), 0 1px 2px rgb(36 40 49 / 0.08), 0 2px 4px -2px rgb(36 40 49 / 0.1);
   --kb-material-panel-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(36 40 49 / 0.035), 0 1px 2px rgb(26 34 48 / 0.12), 0 8px 24px -12px rgb(26 34 48 / 0.12);
@@ -1074,9 +1074,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-card-background: var(--kb-material-surface-bg);
   --kb-card-color: var(--kb-surface-flat-fg);
   --kb-card-border: var(--kb-surface-flat-border);
-  --kb-button-danger-bg: var(--kb-color-danger);
-  --kb-button-danger-hover-bg: var(--kb-color-danger-hover);
-  --kb-button-danger-fg: var(--kb-color-danger-fg);
+  --kb-button-danger-bg: #ee6b80;
+  --kb-button-danger-hover-bg: #fa8999;
+  --kb-button-danger-fg: #241018;
   --kb-numberfield-background: var(--kb-surface-recessed-bg);
   --kb-numberfield-color: var(--kb-color-fg);
   --kb-numberfield-border: var(--kb-surface-recessed-border);
@@ -1150,7 +1150,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-material-raised-top: #3b424f;
   --kb-material-raised-bottom: #2a303b;
   --kb-material-raised-border: #8b95a6;
-  --kb-material-raised-shadow: inset 0 1px 0 rgb(232 239 255 / 0.12), inset 0 -1px 0 rgb(0 0 0 / 0.22), 0 1px 2px rgb(0 0 0 / 0.35), 0 3px 5px -3px rgb(0 0 0 / 0.35);
+  --kb-material-raised-shadow: inset 0 1px 0 rgb(232 239 255 / 0.12), inset 0 -1px 0 rgb(0 0 0 / 0.18), 0 1px 2px rgb(0 0 0 / 0.2), 0 2px 4px -3px rgb(0 0 0 / 0.22);
   --kb-material-pressed-shadow: inset 0 2px 3px rgb(0 0 0 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.1);
   --kb-material-accent-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(0 0 0 / 0.18), 0 1px 2px rgb(0 0 0 / 0.22), 0 2px 4px -2px rgb(0 0 0 / 0.26);
   --kb-material-panel-shadow: inset 0 1px 0 rgb(232 239 255 / 0.12), inset 0 -1px 0 rgb(0 0 0 / 0.22), 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 24px -12px rgb(0 0 0 / 0.35);
@@ -1317,9 +1317,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-card-background: var(--kb-material-surface-bg);
     --kb-card-color: var(--kb-surface-flat-fg);
     --kb-card-border: var(--kb-surface-flat-border);
-    --kb-button-danger-bg: var(--kb-color-danger);
-    --kb-button-danger-hover-bg: var(--kb-color-danger-hover);
-    --kb-button-danger-fg: var(--kb-color-danger-fg);
+    --kb-button-danger-bg: #ee6b80;
+    --kb-button-danger-hover-bg: #fa8999;
+    --kb-button-danger-fg: #241018;
     --kb-numberfield-background: var(--kb-surface-recessed-bg);
     --kb-numberfield-color: var(--kb-color-fg);
     --kb-numberfield-border: var(--kb-surface-recessed-border);
@@ -1393,7 +1393,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-material-raised-top: #3b424f;
     --kb-material-raised-bottom: #2a303b;
     --kb-material-raised-border: #8b95a6;
-    --kb-material-raised-shadow: inset 0 1px 0 rgb(232 239 255 / 0.12), inset 0 -1px 0 rgb(0 0 0 / 0.22), 0 1px 2px rgb(0 0 0 / 0.35), 0 3px 5px -3px rgb(0 0 0 / 0.35);
+    --kb-material-raised-shadow: inset 0 1px 0 rgb(232 239 255 / 0.12), inset 0 -1px 0 rgb(0 0 0 / 0.18), 0 1px 2px rgb(0 0 0 / 0.2), 0 2px 4px -3px rgb(0 0 0 / 0.22);
     --kb-material-pressed-shadow: inset 0 2px 3px rgb(0 0 0 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.1);
     --kb-material-accent-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(0 0 0 / 0.18), 0 1px 2px rgb(0 0 0 / 0.22), 0 2px 4px -2px rgb(0 0 0 / 0.26);
     --kb-material-panel-shadow: inset 0 1px 0 rgb(232 239 255 / 0.12), inset 0 -1px 0 rgb(0 0 0 / 0.22), 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 24px -12px rgb(0 0 0 / 0.35);
