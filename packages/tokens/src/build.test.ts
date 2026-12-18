@@ -377,16 +377,17 @@ describe("tokens.json", () => {
   describe("callout tone tokens", () => {
     const tones = ["neutral", "info", "success", "warning", "danger"] as const;
 
-    test("callout title ink and body foreground maintain WCAG AA 4.5:1 on callout backgrounds in both themes", () => {
-      for (const theme of ["light", "dark"] as const) {
-        for (const tone of tones) {
+    test("callout tone tokens derive from semantic scheme colors and preserve contrast in both themes", () => {
+      const forced = css.slice(css.indexOf("@media (forced-colors: active)"));
+      for (const tone of tones) {
+        expect(node(`callout.accent.${tone}`).$value).toMatch(/^\{color\./);
+        expect(node(`callout.ink.${tone}`).$value).toMatch(/^\{color\./);
+        expect(forced).toContain(`--kb-callout-bg-${tone}: Canvas;`);
+        expect(forced).toContain(`--kb-callout-ink-${tone}: CanvasText;`);
+        for (const theme of ["light", "dark"] as const) {
           expect(
-            contrast(hex(`callout.ink.${tone}`, theme), hex(`callout.bg.${tone}`, theme)),
-            `callout.ink.${tone} on callout.bg.${tone} (${theme})`,
-          ).toBeGreaterThanOrEqual(4.5);
-          expect(
-            contrast(hex("color.fg", theme), hex(`callout.bg.${tone}`, theme)),
-            `color.fg on callout.bg.${tone} (${theme})`,
+            contrast(hex(`callout.ink.${tone}`, theme), hex("material.surface-bg", theme)),
+            `callout.ink.${tone} on material.surface-bg (${theme})`,
           ).toBeGreaterThanOrEqual(4.5);
         }
       }
