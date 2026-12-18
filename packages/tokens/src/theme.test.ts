@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import tokensJson from "../tokens.json";
 import {
   clampOklchToSrgb,
   contrastRatio,
@@ -7,7 +8,25 @@ import {
   type OklchColor,
   oklchToLinearSrgb,
   oklchToSrgb,
+  relativeLuminance,
 } from "./theme";
+
+function hexLuminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const u = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+    return u <= 0.04045 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastOnHex(color: OklchColor, groundHex: string): number {
+  const l1 = relativeLuminance(color);
+  const l2 = hexLuminance(groundHex);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+const SURFACE_LIGHT_HEX = tokensJson.color.surface.$value;
+const SURFACE_DARK_HEX = tokensJson.color.surface.$extensions["kb.dark"];
 
 const SHOWCASE_HUES = [62, 155, 202, 262, 284, 306, 342] as const;
 
@@ -171,17 +190,25 @@ describe("createThemeScheme", () => {
       const scheme = createThemeScheme({ id: `h-${leadHue}`, leadHue });
       expectInSrgbGamut(scheme.light.accent, `h-${leadHue}.light.accent`);
       expectInSrgbGamut(scheme.dark.accent, `h-${leadHue}.dark.accent`);
+      expectInSrgbGamut(scheme.light.accentInk, `h-${leadHue}.light.accentInk`);
+      expectInSrgbGamut(scheme.dark.accentInk, `h-${leadHue}.dark.accentInk`);
       expect(contrastRatio(scheme.light.accentFg, scheme.light.accent)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(scheme.dark.accentFg, scheme.dark.accent)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastOnHex(scheme.light.accentInk, SURFACE_LIGHT_HEX)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastOnHex(scheme.dark.accentInk, SURFACE_DARK_HEX)).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  test("emits required accent and resin CSS vars without touching neutral stone/bg/text tokens", () => {
+  test("emits required accent, action, ink, ring, and resin CSS vars without touching neutral stone/bg/text tokens", () => {
     const scheme = createThemeScheme({ id: "cobalt", label: "Cobalt", leadHue: 262 });
     const required = [
       "--kb-color-accent",
       "--kb-color-accent-hover",
       "--kb-color-accent-fg",
+      "--kb-color-accent-ink",
+      "--kb-color-action",
+      "--kb-color-action-hover",
+      "--kb-color-action-fg",
       "--kb-color-ring",
       "--_kb-resin-core",
     ];
@@ -200,27 +227,72 @@ describe("createThemeScheme", () => {
     }
   });
 
-  test('toCss emits @layer kbui.overrides with light and [data-kb-theme="dark"] blocks', () => {
+  test("guarantees >= 4.5:1 WCAG AA contrast for accentInk on tokens.json light and dark surfaces across hues and depths", () => {
+    const cases = [
+      ...SHOWCASE_HUES.map((leadHue) => ({ id: `hue-${leadHue}`, leadHue })),
+      { id: "smoke", leadHue: 262, strength: 0.12 },
+      { id: "edge-low", leadHue: 41 },
+      { id: "edge-high", leadHue: 349 },
+      { id: "mid-depth-deadzone", leadHue: 202, depth: 0.58 },
+      { id: "bright-depth", leadHue: 62, depth: 0.72 },
+      { id: "high-depth-cobalt", leadHue: 262, depth: 0.6 },
+    ];
+
+    for (const input of cases) {
+      const scheme = createThemeScheme(input);
+      expectInSrgbGamut(scheme.light.accentInk, `${input.id}.light.accentInk`);
+      expectInSrgbGamut(scheme.dark.accentInk, `${input.id}.dark.accentInk`);
+      expect(
+        contrastOnHex(scheme.light.accentInk, SURFACE_LIGHT_HEX),
+        `${input.id} light accentInk on ${SURFACE_LIGHT_HEX}`,
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastOnHex(scheme.dark.accentInk, SURFACE_DARK_HEX),
+        `${input.id} dark accentInk on ${SURFACE_DARK_HEX}`,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test('toCss emits @layer kbui.overrides covering :root, nested [data-theme="light"], and [data-theme="dark"] blocks', () => {
     const scheme = createThemeScheme({ id: "cobalt", leadHue: 262 });
     const rootCss = scheme.toCss();
     expect(rootCss).toContain("@layer kbui.overrides");
-    expect(rootCss).toContain(":root {");
+    expect(rootCss).toContain(":root");
+    expect(rootCss).toContain('[data-theme="light"]');
+    expect(rootCss).toContain('[data-kb-theme="light"]');
     expect(rootCss).toContain('[data-kb-theme="dark"]');
+    expect(rootCss).toContain('[data-theme="dark"]');
     expect(rootCss).toContain(`--kb-color-accent: ${scheme.lightVars["--kb-color-accent"]};`);
     expect(rootCss).toContain(`--kb-color-accent: ${scheme.darkVars["--kb-color-accent"]};`);
+    expect(rootCss).toContain(
+      `--kb-color-accent-ink: ${scheme.lightVars["--kb-color-accent-ink"]};`,
+    );
+    expect(rootCss).toContain(
+      `--kb-color-accent-ink: ${scheme.darkVars["--kb-color-accent-ink"]};`,
+    );
     expect(rootCss).not.toContain("--kb-color-bg");
     expect(rootCss).not.toContain("--kb-color-surface");
 
     const scopedCss = scheme.toCss(".workspace-accent");
-    expect(scopedCss).toContain(".workspace-accent {");
+    expect(scopedCss).toContain(".workspace-accent");
+    expect(scopedCss).toContain(':where([data-theme="light"]) .workspace-accent');
     expect(scopedCss).toContain('.workspace-accent[data-kb-theme="dark"]');
+    expect(scopedCss).toContain('.workspace-accent [data-theme="light"]');
+    expect(scopedCss).toContain('.workspace-accent [data-theme="dark"]');
+    expect(scopedCss).toContain(
+      ':where([data-theme="dark"]) .workspace-accent:where(:not([data-kb-theme="light"]):not([data-theme="light"]))',
+    );
+    expect(scopedCss).toContain(
+      ':where(:root:not([data-kb-theme="light"]):not([data-theme="light"])) .workspace-accent:where(:not([data-kb-theme="light"]):not([data-theme="light"]))',
+    );
 
     const multiCss = scheme.toCss(".card, .panel");
-    expect(multiCss).toContain(".card, .panel {");
     expect(multiCss).toContain('.card[data-kb-theme="dark"]');
     expect(multiCss).toContain('.panel[data-kb-theme="dark"]');
-    expect(multiCss).toContain('[data-kb-theme="dark"] .card');
-    expect(multiCss).toContain('[data-kb-theme="dark"] .panel');
+    expect(multiCss).toContain(':where([data-kb-theme="dark"]) .card');
+    expect(multiCss).toContain(':where([data-kb-theme="dark"]) .panel');
+    expect(multiCss).toContain('.card [data-theme="light"]');
+    expect(multiCss).toContain('.panel [data-theme="dark"]');
     expect(multiCss).not.toContain('.card, .panel[data-kb-theme="dark"]');
     expect(multiCss).not.toContain('[data-kb-theme="dark"] .card, .panel');
   });

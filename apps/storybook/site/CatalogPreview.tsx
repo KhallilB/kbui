@@ -8,6 +8,7 @@ import {
   previewSourceKey,
   requestPreview,
 } from "./catalog-preview-cache";
+import { applyCatalogScheme } from "./catalog-scheme";
 import { applyCatalogSkin, defaultCatalogSkin } from "./catalog-skin";
 import type { CodeRequest, CodeResult } from "./component-code";
 import { applyComponentStyle } from "./component-style-preview";
@@ -131,17 +132,19 @@ function CachedFrame({
     if (!element) return;
     const send = () => {
       try {
-        const root = element.contentDocument?.documentElement;
-        if (root) {
+        const doc = element.contentDocument;
+        const root = doc?.documentElement;
+        if (doc && root) {
           root.dataset.theme = appearance.theme;
           root.style.colorScheme = appearance.theme;
+          applyCatalogScheme(doc, appearance.scheme);
           applyCatalogSkin(root.style, { palette, corners }, appearance.theme);
         }
       } catch {
         /* Cross-origin previews use their own theme. */
       }
       element.contentWindow?.postMessage(
-        { type: "kbui:theme", theme: appearance.theme },
+        { type: "kbui:theme", theme: appearance.theme, scheme: appearance.scheme ?? "default" },
         location.origin,
       );
     };
@@ -160,7 +163,7 @@ function CachedFrame({
       window.removeEventListener("message", ready);
       element.removeEventListener("load", send);
     };
-  }, [appearance.theme, palette, corners]);
+  }, [appearance.theme, appearance.scheme, palette, corners]);
   useLayoutEffect(() => {
     const element = frame.current;
     if (!element) return;
@@ -267,6 +270,7 @@ function CachedFrame({
       data-current={current}
       data-visible={visible}
       data-preview-theme={appearance.theme}
+      data-preview-scheme={appearance.scheme ?? "default"}
       aria-busy={current && pending}
       aria-hidden={!current || !visible || undefined}
       inert={!current || !visible || pending}

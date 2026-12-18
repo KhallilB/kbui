@@ -33,11 +33,17 @@ import {
   previewLayout,
   storybookGlobals,
 } from "./catalog-model";
+import {
+  applyCatalogScheme,
+  CATALOG_SCHEMES,
+  type CatalogSchemeId,
+  isCatalogSchemeId,
+} from "./catalog-scheme";
 import { defaultCatalogSkin } from "./catalog-skin";
 import type { CodeResult } from "./component-code";
 import { LinkArrow } from "./LinkArrow";
 import { SiteFrame, SiteLink } from "./SiteFrame";
-import { readSiteTheme } from "./site-theme";
+import { readSiteTheme, standaloneSite } from "./site-theme";
 import { useCatalogPaneResize } from "./useCatalogPaneResize";
 
 export type { CatalogAppearance } from "./catalog-model";
@@ -278,6 +284,7 @@ function CatalogDetail({
   storybookRoot,
   onStateChange,
   appearance,
+  onSchemeChange,
   navigationRevision = 0,
   onBrowse,
   initialCompare = false,
@@ -288,6 +295,7 @@ function CatalogDetail({
   initialCompare?: boolean;
   onCompareChange: ((value: boolean) => void) | undefined;
   appearance: CatalogAppearance;
+  onSchemeChange: (scheme: CatalogSchemeId) => void;
   navigationRevision?: number;
   entry: CatalogEntry;
   initialStateId: string | null;
@@ -513,6 +521,18 @@ function CatalogDetail({
               <Text role="status">State not found. Choose one of the available examples.</Text>
             )}
             <div className="catalog-toolbar-actions">
+              <Select
+                className="catalog-scheme-select"
+                label="Theme scheme"
+                value={appearance.scheme ?? "default"}
+                options={CATALOG_SCHEMES.map(({ id: schemeId, label }) => ({
+                  value: schemeId,
+                  label,
+                }))}
+                onValueChange={(value) => {
+                  if (isCatalogSchemeId(value)) onSchemeChange(value);
+                }}
+              />
               <Checkbox
                 className="catalog-compare-control"
                 label="Compare light and dark"
@@ -713,7 +733,7 @@ function CatalogDetail({
                     active={active && compare}
                     entry={entry}
                     story={selected}
-                    appearance={{ theme: "dark", skin }}
+                    appearance={{ ...appearance, theme: "dark", skin }}
                     generation={generation}
                     storybookRoot={storybookRoot}
                     expanded={expanded}
@@ -821,8 +841,13 @@ export function Catalog({
   }, [componentId, navigationRevision]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: History revision restores local view/theme even when prior props were identical.
   useLayoutEffect(() => {
-    setAppearance({ theme: initialAppearance.theme });
+    setAppearance((current) => ({ ...current, theme: initialAppearance.theme }));
   }, [navigationRevision, initialAppearance.theme]);
+  useLayoutEffect(() => {
+    const scope = standaloneSite() ? ":root" : ".kbui-catalog";
+    applyCatalogScheme(document, appearance.scheme, scope);
+    return () => applyCatalogScheme(document, "default", scope);
+  }, [appearance.scheme]);
   useLayoutEffect(() => {
     const target = focusAfterNavigation.current;
     if (!target) return;
@@ -843,6 +868,11 @@ export function Catalog({
       active={selectedId !== null}
       entry={entry}
       appearance={appearance}
+      onSchemeChange={(scheme) => {
+        const value = { ...appearance, scheme };
+        setAppearance(value);
+        onAppearanceChange?.(value);
+      }}
       navigationRevision={navigationRevision}
       initialStateId={
         selectedId === null

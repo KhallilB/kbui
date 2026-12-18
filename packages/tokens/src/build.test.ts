@@ -393,6 +393,15 @@ describe("tokens.json", () => {
       }
     });
   });
+
+  test("proposed state surfaces and code line highlights derive from semantic tokens", () => {
+    expect(node("code.line-highlight-background").$value).toContain("{color.accent}");
+    expect(node("code.line-highlight-background").$extensions?.["kb.dark"]).toContain(
+      "{color.accent}",
+    );
+    expect(node("surface.state.proposed.bg").$value).toContain("{color.info}");
+    expect(node("surface.state.proposed.bg").$extensions?.["kb.dark"]).toContain("{color.info}");
+  });
 });
 
 test("explicit light containers restore light theme values inside dark roots", () => {

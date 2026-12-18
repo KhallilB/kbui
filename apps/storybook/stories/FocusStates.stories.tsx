@@ -17,7 +17,10 @@ function FocusExample() {
             </Menu.Content>
           </Menu>
           <Button>Save order</Button>
-          <button type="button">Plain action</button>
+          {/* tabIndex=0 keeps Plain action Tab-reachable on macOS WebKit without Full Keyboard Access. */}
+          <button type="button" tabIndex={0}>
+            Plain action
+          </button>
         </div>
       </main>
     </SiteFrame>

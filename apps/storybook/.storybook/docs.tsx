@@ -14,6 +14,11 @@ import { GLOBALS_UPDATED } from "storybook/internal/core-events";
 import { AccessibilityReference } from "../catalog/AccessibilityReference";
 import { InlineCode } from "../catalog/InlineCode";
 import type { ComponentReference } from "../catalog/types";
+import {
+  applyCatalogScheme,
+  type CatalogSchemeId,
+  isCatalogSchemeId,
+} from "../site/catalog-scheme";
 import { readThemePreference, type ThemePreference } from "../site/site-theme";
 import { referencePreference, resolveTheme, storybookThemes } from "./theme";
 
@@ -21,6 +26,10 @@ export function useReferenceTheme(preference: ThemePreference) {
   const [hostTheme, setHostTheme] = useState<ThemePreference | null>(() => {
     const value = window.frameElement?.getAttribute("data-preview-theme");
     return value === "light" || value === "dark" ? value : null;
+  });
+  const [hostScheme, setHostScheme] = useState<CatalogSchemeId | null>(() => {
+    const value = window.frameElement?.getAttribute("data-preview-scheme");
+    return isCatalogSchemeId(value) ? value : null;
   });
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia("(prefers-color-scheme: dark)").matches,
@@ -38,12 +47,17 @@ export function useReferenceTheme(preference: ThemePreference) {
     document.documentElement.style.colorScheme = theme;
   }, [theme]);
   useLayoutEffect(() => {
+    if (hostScheme === null) return;
+    applyCatalogScheme(document, hostScheme);
+  }, [hostScheme]);
+  useLayoutEffect(() => {
     if (window.parent === window) return;
     const receive = (event: MessageEvent) => {
       if (event.source !== window.parent || event.origin !== location.origin) return;
       if (event.data?.type !== "kbui:theme") return;
       if (event.data.theme === "light" || event.data.theme === "dark")
         setHostTheme(event.data.theme);
+      if (isCatalogSchemeId(event.data.scheme)) setHostScheme(event.data.scheme);
     };
     window.addEventListener("message", receive);
     window.parent.postMessage({ type: "kbui:theme-ready" }, location.origin);
