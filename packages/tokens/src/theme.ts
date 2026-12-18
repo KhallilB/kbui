@@ -326,29 +326,40 @@ export function createThemeScheme(input: ThemeSchemeInput): ThemeScheme {
     lightVars,
     darkVars,
     toCss(selector = ":root"): string {
-      const target = selector.trim() || ":root";
-      const darkSelectors =
-        target === ":root"
-          ? [
-              ':root[data-kb-theme="dark"]',
-              ':root[data-theme="dark"]',
-              '[data-kb-theme="dark"]',
-              '[data-theme="dark"]',
-            ].join(",\n  ")
-          : [
-              `${target}[data-kb-theme="dark"]`,
-              `${target}[data-theme="dark"]`,
-              `[data-kb-theme="dark"] ${target}`,
-              `[data-theme="dark"] ${target}`,
-            ].join(",\n  ");
-      const mediaSelector =
-        target === ":root"
-          ? ':root:not([data-kb-theme="light"]):not([data-theme="light"])'
-          : `:root:not([data-kb-theme="light"]):not([data-theme="light"]) ${target}`;
+      const targets = selector
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+      const effectiveTargets = targets.length > 0 ? targets : [":root"];
+      const lightSelector = effectiveTargets.join(", ");
+      const darkSelectors = effectiveTargets
+        .flatMap((target) =>
+          target === ":root"
+            ? [
+                ':root[data-kb-theme="dark"]',
+                ':root[data-theme="dark"]',
+                '[data-kb-theme="dark"]',
+                '[data-theme="dark"]',
+              ]
+            : [
+                `${target}[data-kb-theme="dark"]`,
+                `${target}[data-theme="dark"]`,
+                `[data-kb-theme="dark"] ${target}`,
+                `[data-theme="dark"] ${target}`,
+              ],
+        )
+        .join(",\n  ");
+      const mediaSelector = effectiveTargets
+        .map((target) =>
+          target === ":root"
+            ? ':root:not([data-kb-theme="light"]):not([data-theme="light"])'
+            : `:root:not([data-kb-theme="light"]):not([data-theme="light"]) ${target}`,
+        )
+        .join(",\n    ");
 
       return [
         "@layer kbui.overrides {",
-        formatBlock(target, lightVars, "  "),
+        formatBlock(lightSelector, lightVars, "  "),
         "",
         formatBlock(darkSelectors, darkVars, "  "),
         "",

@@ -206,5 +206,14 @@ describe("createThemeScheme", () => {
     const scopedCss = scheme.toCss(".workspace-accent");
     expect(scopedCss).toContain(".workspace-accent {");
     expect(scopedCss).toContain('.workspace-accent[data-kb-theme="dark"]');
+
+    const multiCss = scheme.toCss(".card, .panel");
+    expect(multiCss).toContain(".card, .panel {");
+    expect(multiCss).toContain('.card[data-kb-theme="dark"]');
+    expect(multiCss).toContain('.panel[data-kb-theme="dark"]');
+    expect(multiCss).toContain('[data-kb-theme="dark"] .card');
+    expect(multiCss).toContain('[data-kb-theme="dark"] .panel');
+    expect(multiCss).not.toContain('.card, .panel[data-kb-theme="dark"]');
+    expect(multiCss).not.toContain('[data-kb-theme="dark"] .card, .panel');
   });
 });
