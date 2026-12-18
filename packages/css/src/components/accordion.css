@@ -2,6 +2,7 @@
 .kb-accordion {
   min-inline-size: 0;
   inline-size: 100%;
+  overflow: clip;
   border: 1px solid var(--kb-accordion-border);
   border-radius: var(--kb-accordion-radius);
   background: var(--kb-accordion-background);
@@ -24,16 +25,27 @@
   inline-size: 100%;
   min-block-size: var(--kb-accordion-trigger-height);
   padding: var(--kb-space-3) var(--kb-accordion-padding);
-  border: 1px solid transparent;
-  border-radius: var(--kb-accordion-radius);
+  border: 0;
+  border-radius: 0;
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: var(--kb-text-body-size);
   font-weight: var(--kb-font-weight-strong);
+  line-height: var(--kb-text-leading-control);
+  letter-spacing: -0.01em;
   text-align: start;
   overflow-wrap: anywhere;
   cursor: pointer;
   touch-action: pan-y pinch-zoom;
+}
+.kb-accordion-item:first-child .kb-accordion-trigger {
+  border-start-start-radius: calc(var(--kb-accordion-radius) - 1px);
+  border-start-end-radius: calc(var(--kb-accordion-radius) - 1px);
+}
+.kb-accordion-item:last-child .kb-accordion-trigger:not([data-panel-open]) {
+  border-end-start-radius: calc(var(--kb-accordion-radius) - 1px);
+  border-end-end-radius: calc(var(--kb-accordion-radius) - 1px);
 }
 .kb-accordion-trigger::after {
   content: "";
@@ -41,17 +53,21 @@
   inline-size: var(--kb-space-2);
   block-size: var(--kb-space-2);
   margin-inline-end: var(--kb-space-1);
-  border-inline-end: 1px solid currentColor;
-  border-block-end: 1px solid currentColor;
-  transform: rotate(45deg);
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  color: var(--kb-color-muted);
+  transform: translateY(-1px) rotate(45deg);
+}
+.kb-accordion-trigger:hover::after,
+.kb-accordion-trigger[data-panel-open]::after {
+  color: currentColor;
 }
 .kb-accordion-trigger[data-panel-open]::after {
-  transform: rotate(225deg);
+  transform: translateY(1px) rotate(225deg);
 }
 @media (hover: hover) {
   .kb-accordion-trigger:hover:not([data-kb-resin-mode="webgl"], [data-disabled], :disabled) {
     background-color: var(--kb-surface-ghost-bg-hover);
-    border-color: var(--kb-surface-ghost-border-hover);
   }
 }
 .kb-accordion-trigger[data-kb-resin-mode="webgl"]:not([data-disabled], :disabled) {
@@ -82,10 +98,17 @@
 }
 .kb-accordion-panel-content {
   display: flow-root;
-  padding: 0 var(--kb-accordion-padding) var(--kb-accordion-padding);
+  padding: var(--kb-space-1) var(--kb-accordion-padding) var(--kb-accordion-padding);
   overflow-wrap: anywhere;
+  text-wrap: pretty;
   font-size: var(--kb-text-body-size);
   line-height: var(--kb-text-leading-body);
+}
+.kb-accordion-panel-content > :first-child {
+  margin-block-start: 0;
+}
+.kb-accordion-panel-content > :last-child {
+  margin-block-end: 0;
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .kb-accordion-trigger:not([data-kb-resin-mode="webgl"]) {
@@ -106,14 +129,16 @@
   }
   .kb-accordion-trigger::after {
     --_accordion-spring-easing: var(--kb-motion-easing-standard);
-    transition: transform
-      calc(var(--kb-motion-duration-spring-snap) * var(--kb-surface-depth-motion))
-      var(--_accordion-spring-easing);
+    transition:
+      transform calc(var(--kb-motion-duration-spring-engage) * var(--kb-surface-depth-motion))
+      var(--_accordion-spring-easing),
+      color calc(var(--kb-motion-duration-fast) * var(--kb-surface-depth-motion))
+      var(--kb-motion-easing-standard);
   }
   .kb-accordion-panel {
     --_accordion-spring-easing: var(--kb-motion-easing-standard);
     transition:
-      height calc(var(--kb-motion-duration-spring-snap) * var(--kb-surface-depth-motion))
+      height calc(var(--kb-motion-duration-spring-engage) * var(--kb-surface-depth-motion))
       var(--_accordion-spring-easing),
       opacity calc(var(--kb-motion-duration-spring-engage) * var(--kb-surface-depth-motion))
       var(--kb-motion-easing-standard);
@@ -121,7 +146,7 @@
   @supports (transition-timing-function: linear(0, 1)) {
     .kb-accordion-trigger::after,
     .kb-accordion-panel {
-      --_accordion-spring-easing: var(--kb-motion-easing-spring-snap);
+      --_accordion-spring-easing: var(--kb-motion-easing-spring-engage);
     }
   }
 }

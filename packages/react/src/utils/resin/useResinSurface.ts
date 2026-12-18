@@ -57,6 +57,7 @@ export function useResinSurface<T extends HTMLElement>(
   const [dockX, dockY] = options.dockOffset ?? [];
   useEffect(() => {
     latest.current = {
+      ...latest.current,
       material,
       radius,
       disabled,
@@ -64,14 +65,26 @@ export function useResinSurface<T extends HTMLElement>(
         red === undefined || green === undefined || blue === undefined
           ? undefined
           : [red, green, blue],
-      dockOffset: dockX === undefined || dockY === undefined ? undefined : [dockX, dockY],
     };
     if (disabled) held.current?.stop();
     if (live.current) {
       live.current.surface.configure(latest.current);
       live.current.invalidate();
     }
-  }, [material, radius, disabled, red, green, blue, dockX, dockY]);
+  }, [material, radius, disabled, red, green, blue]);
+
+  useEffect(() => {
+    latest.current = {
+      ...latest.current,
+      dockOffset: dockX === undefined || dockY === undefined ? undefined : [dockX, dockY],
+    };
+    if (live.current) {
+      // Avoid full updateLayers() churn during per-frame dock motion.
+      live.current.surface.configure(latest.current);
+      live.current.surface.syncRect();
+      live.current.wake();
+    }
+  }, [dockX, dockY]);
 
   useEffect(() => {
     if (!element) return;

@@ -247,7 +247,7 @@
 
   .kb-tabs-indicator {
     --_tabs-indicator-duration: calc(
-      var(--kb-motion-duration-spring-snap) *
+      var(--kb-motion-duration-spring-engage) *
       var(--kb-surface-depth-motion)
     );
     --_tabs-indicator-easing: var(--kb-motion-easing-standard);
@@ -260,7 +260,7 @@
 
   @supports (transition-timing-function: linear(0, 1)) {
     .kb-tabs-indicator {
-      --_tabs-indicator-easing: var(--kb-motion-easing-spring-snap);
+      --_tabs-indicator-easing: var(--kb-motion-easing-spring-engage);
     }
   }
 }

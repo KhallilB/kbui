@@ -13,7 +13,7 @@ import {
   useState,
 } from "react";
 import type { ClassNames } from "../../utils/kb";
-import { SPRINGS, type SpringState, stepSpring } from "../../utils/motion/spring";
+import { type SpringState, stepSpring } from "../../utils/motion/spring";
 import { usePrefersReducedMotion } from "../../utils/motion/usePrefersReducedMotion";
 import { useResinSurface } from "../../utils/resin/useResinSurface";
 import { useMergeRefs } from "../../utils/useMergeRefs";
@@ -112,6 +112,10 @@ export interface TabsPanelProps
 }
 
 const ZERO_OFFSET: readonly [number, number] = [0, 0];
+const DOCK_SPRING = { response: 0.24, damping: 1 } as const;
+const MAX_DOCK_STRETCH = 22;
+const clampDock = (delta: number) =>
+  Math.max(-MAX_DOCK_STRETCH, Math.min(MAX_DOCK_STRETCH, delta * 0.35));
 
 const PillTabsIndicator = forwardRef<HTMLSpanElement, TabsIndicatorProps>(
   function PillTabsIndicator({ className, ...props }, ref) {
@@ -144,6 +148,8 @@ const PillTabsIndicator = forwardRef<HTMLSpanElement, TabsIndicatorProps>(
       let lastCenter = activeCenter();
       let frame: number | undefined;
       let lastTime: number | undefined;
+      let lastRect = indicator.getBoundingClientRect();
+      let stableFrames = 0;
       let springX: SpringState = { value: 0, velocity: 0, settled: true };
       let springY: SpringState = { value: 0, velocity: 0, settled: true };
 
@@ -151,20 +157,29 @@ const PillTabsIndicator = forwardRef<HTMLSpanElement, TabsIndicatorProps>(
         if (frame !== undefined) view.cancelAnimationFrame(frame);
         frame = undefined;
         lastTime = undefined;
+        stableFrames = 0;
       };
 
       const tick = (now: number) => {
         frame = undefined;
         const dt = lastTime === undefined ? 1 / 60 : Math.max(0, (now - lastTime) / 1000);
         lastTime = now;
-        springX = stepSpring(springX, 0, SPRINGS.snap, dt);
-        springY = stepSpring(springY, 0, SPRINGS.snap, dt);
-        if (springX.settled && springY.settled) {
+        springX = stepSpring(springX, 0, DOCK_SPRING, dt);
+        springY = stepSpring(springY, 0, DOCK_SPRING, dt);
+        const rect = indicator.getBoundingClientRect();
+        const rectMoved =
+          Math.abs(rect.left - lastRect.left) > 0.05 ||
+          Math.abs(rect.top - lastRect.top) > 0.05 ||
+          Math.abs(rect.width - lastRect.width) > 0.05 ||
+          Math.abs(rect.height - lastRect.height) > 0.05;
+        lastRect = rect;
+        stableFrames = rectMoved ? 0 : stableFrames + 1;
+        if (springX.settled && springY.settled && stableFrames >= 2) {
           setDockOffset(ZERO_OFFSET);
           lastTime = undefined;
           return;
         }
-        setDockOffset([springX.value, springY.value]);
+        setDockOffset([springX.settled ? 0 : springX.value, springY.settled ? 0 : springY.value]);
         frame = view.requestAnimationFrame(tick);
       };
 
@@ -179,11 +194,13 @@ const PillTabsIndicator = forwardRef<HTMLSpanElement, TabsIndicatorProps>(
         const depthOff =
           indicator.closest("[data-kb-depth]")?.getAttribute("data-kb-depth") === "off";
         if (!prev || reduced || depthOff) return;
-        const dx = prev[0] - nextCenter[0];
-        const dy = prev[1] - nextCenter[1];
-        if (Math.hypot(dx, dy) < 0.5) return;
-        springX = { value: dx, velocity: springX.velocity, settled: false };
-        springY = { value: dy, velocity: springY.velocity, settled: false };
+        const dx = clampDock(prev[0] - nextCenter[0]);
+        const dy = clampDock(prev[1] - nextCenter[1]);
+        if (Math.hypot(dx, dy) < 0.25) return;
+        springX = { value: dx, velocity: 0, settled: false };
+        springY = { value: dy, velocity: 0, settled: false };
+        lastRect = indicator.getBoundingClientRect();
+        stableFrames = 0;
         setDockOffset([dx, dy]);
         if (frame === undefined) frame = view.requestAnimationFrame(tick);
       });

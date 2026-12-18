@@ -190,13 +190,13 @@
 .kb-switch-control:checked + .kb-switch-track .kb-switch-on {
   opacity: 1;
 }
-.kb-switch-control:checked + .kb-switch-track .kb-switch-thumb {
-  --_kb-switch-travel: 1;
-}
 .kb-switch:dir(rtl) .kb-switch-thumb {
   transform: translateX(
     calc(var(--_kb-switch-travel, 0) * (var(--kb-switch-height) - var(--kb-switch-width)))
   );
+}
+.kb-switch-control:checked + .kb-switch-track .kb-switch-thumb {
+  --_kb-switch-travel: 1;
 }
 .kb-switch .kb-switch-control + .kb-switch-track .kb-switch-thumb[data-kb-resin-mode="webgl"] {
   background: transparent;
