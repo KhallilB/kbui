@@ -322,9 +322,9 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
         await expect(
           page.getByRole("textbox", { name: "Component code", exact: true }),
         ).toBeVisible();
-        await chooseRadio(page, "Example state", "Disabled");
-        await page.getByTitle("Button — Disabled live example").waitFor();
-        if ((await preview.getAttribute("title")) !== "Button — Disabled live example")
+        await chooseRadio(page, "Example state", "Loading");
+        await page.getByTitle("Button — Loading live example").waitFor();
+        if ((await preview.getAttribute("title")) !== "Button — Loading live example")
           throw new Error("State selection stopped working after local styling");
       }
       await page.evaluate(() => localStorage.clear());
