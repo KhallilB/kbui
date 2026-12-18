@@ -256,7 +256,7 @@ export const Scrolling: Story = {
     const popup = await page.findByRole("dialog", { name: "View options" });
     await waitFor(
       () => {
-        expect(popup.getAnimations().length).toBe(0);
+        expect(popup.getAnimations({ subtree: true }).length).toBe(0);
         expect(popup.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
         expect(popup.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight + 1);
       },
