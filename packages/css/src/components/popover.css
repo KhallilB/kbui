@@ -19,22 +19,24 @@
   background-image:
     radial-gradient(
       240px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
-      color-mix(in oklab, var(--kb-popover-color) calc(2% * var(--_kb-rim-active, 0)), transparent)
+      color-mix(in oklab, var(--kb-popover-color) calc(3% * var(--_kb-rim-active, 0)), transparent)
         0%,
       transparent 58%
     ),
     linear-gradient(
       168deg,
-      color-mix(in oklab, white 22%, transparent) 0%,
-      color-mix(in oklab, white 6%, transparent) 20%,
-      transparent 42%,
-      transparent 64%,
-      color-mix(in oklab, var(--kb-popover-color) 4%, transparent) 100%
+      color-mix(in oklab, white 38%, transparent) 0%,
+      color-mix(in oklab, white 10%, transparent) 22%,
+      transparent 44%,
+      transparent 58%,
+      color-mix(in oklab, var(--kb-popover-color) 7.5%, transparent) 100%
     );
   color: var(--kb-popover-color);
   box-shadow:
-    inset 0 1px 0 color-mix(in oklab, white 48%, transparent),
-    inset 0 -1px 0 color-mix(in oklab, var(--kb-popover-color) 8%, transparent),
+    inset 0 1px 0 color-mix(in oklab, white 72%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, var(--kb-popover-color) 12%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--kb-popover-color) 9%, transparent),
+    0 14px 32px -10px color-mix(in oklab, var(--kb-color-overlay) 45%, transparent),
     var(--kb-popover-shadow);
   font-size: var(--kb-text-body-size);
   line-height: var(--kb-text-leading-body);
@@ -56,17 +58,17 @@
   background:
     radial-gradient(
       150px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
-      color-mix(in oklab, var(--kb-popover-color) calc(22% * var(--_kb-rim-active, 0)), transparent)
+      color-mix(in oklab, var(--kb-popover-color) calc(30% * var(--_kb-rim-active, 0)), transparent)
         0%,
-      color-mix(in oklab, white calc(20% * var(--_kb-rim-active, 0)), transparent) 38%,
+      color-mix(in oklab, white calc(26% * var(--_kb-rim-active, 0)), transparent) 38%,
       transparent 72%
     ),
     linear-gradient(
       168deg,
-      color-mix(in oklab, white 52%, var(--kb-panel-rim-top)) 0%,
-      color-mix(in oklab, var(--kb-popover-color) 11%, transparent) 32%,
-      color-mix(in oklab, var(--kb-popover-color) 6%, transparent) 60%,
-      color-mix(in oklab, var(--kb-popover-color) 18%, transparent) 100%
+      color-mix(in oklab, white 68%, var(--kb-panel-rim-top)) 0%,
+      color-mix(in oklab, var(--kb-popover-color) 18%, transparent) 32%,
+      color-mix(in oklab, var(--kb-popover-color) 10%, transparent) 60%,
+      color-mix(in oklab, var(--kb-popover-color) 28%, transparent) 100%
     );
   -webkit-mask:
     linear-gradient(currentColor 0 0) content-box,
