@@ -71,15 +71,11 @@
 }
 .kb-disclosure-panel {
   height: var(--collapsible-panel-height);
-  opacity: 1;
   overflow: clip;
 }
-.kb-disclosure-panel[data-starting-style] {
-  height: 0;
-}
+.kb-disclosure-panel[data-starting-style],
 .kb-disclosure-panel[data-ending-style] {
   height: 0;
-  opacity: 0;
 }
 .kb-disclosure-panel-content {
   display: flex;
@@ -90,10 +86,14 @@
     calc(var(--kb-disclosure-padding) - var(--kb-space-1));
   border-block-start: 1px solid color-mix(in srgb, var(--kb-disclosure-border) 50%, transparent);
   color: var(--kb-color-muted);
+  opacity: 1;
   overflow-wrap: anywhere;
   text-wrap: pretty;
   font-size: var(--kb-text-body-size);
   line-height: var(--kb-text-leading-body);
+}
+.kb-disclosure-panel[data-ending-style] > .kb-disclosure-panel-content {
+  opacity: 0;
 }
 .kb-disclosure-panel-content > :first-child {
   margin-block-start: 0;
@@ -128,17 +128,15 @@
   }
   .kb-disclosure-panel {
     --_disclosure-spring-easing: var(--kb-motion-easing-standard);
-    transition:
-      height calc(var(--kb-disclosure-motion-duration) * var(--kb-surface-depth-motion))
-      var(--_disclosure-spring-easing),
-      opacity calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
-      var(--kb-motion-easing-standard);
+    transition: height calc(var(--kb-disclosure-motion-duration) * var(--kb-surface-depth-motion))
+      var(--_disclosure-spring-easing);
   }
   .kb-disclosure-panel[data-ending-style] {
-    transition:
-      height calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
-      var(--kb-motion-easing-standard),
-      opacity calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
+    transition: height calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
+      var(--kb-motion-easing-standard);
+  }
+  .kb-disclosure-panel-content {
+    transition: opacity calc(var(--kb-motion-duration-fast) * var(--kb-surface-depth-motion))
       var(--kb-motion-easing-standard);
   }
   @supports (transition-timing-function: linear(0, 1)) {
@@ -151,7 +149,8 @@
 @media (prefers-reduced-motion: reduce) {
   .kb-disclosure-trigger,
   .kb-disclosure-trigger::after,
-  .kb-disclosure-panel {
+  .kb-disclosure-panel,
+  .kb-disclosure-panel-content {
     transition: none;
   }
 }

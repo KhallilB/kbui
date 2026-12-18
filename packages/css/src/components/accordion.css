@@ -79,15 +79,11 @@
 }
 .kb-accordion-panel {
   height: var(--accordion-panel-height);
-  opacity: 1;
   overflow: clip;
 }
-.kb-accordion-panel[data-starting-style] {
-  height: 0;
-}
+.kb-accordion-panel[data-starting-style],
 .kb-accordion-panel[data-ending-style] {
   height: 0;
-  opacity: 0;
 }
 .kb-accordion-panel-content {
   display: flex;
@@ -96,10 +92,14 @@
   padding: var(--kb-space-3) var(--kb-accordion-padding) var(--kb-accordion-padding);
   border-block-start: 1px solid color-mix(in srgb, var(--kb-accordion-border) 50%, transparent);
   color: var(--kb-color-muted);
+  opacity: 1;
   overflow-wrap: anywhere;
   text-wrap: pretty;
   font-size: var(--kb-text-body-size);
   line-height: var(--kb-text-leading-body);
+}
+.kb-accordion-panel[data-ending-style] > .kb-accordion-panel-content {
+  opacity: 0;
 }
 .kb-accordion-panel-content > :first-child {
   margin-block-start: 0;
@@ -134,17 +134,15 @@
   }
   .kb-accordion-panel {
     --_accordion-spring-easing: var(--kb-motion-easing-standard);
-    transition:
-      height calc(var(--kb-accordion-motion-duration) * var(--kb-surface-depth-motion))
-      var(--_accordion-spring-easing),
-      opacity calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
-      var(--kb-motion-easing-standard);
+    transition: height calc(var(--kb-accordion-motion-duration) * var(--kb-surface-depth-motion))
+      var(--_accordion-spring-easing);
   }
   .kb-accordion-panel[data-ending-style] {
-    transition:
-      height calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
-      var(--kb-motion-easing-standard),
-      opacity calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
+    transition: height calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
+      var(--kb-motion-easing-standard);
+  }
+  .kb-accordion-panel-content {
+    transition: opacity calc(var(--kb-motion-duration-fast) * var(--kb-surface-depth-motion))
       var(--kb-motion-easing-standard);
   }
   @supports (transition-timing-function: linear(0, 1)) {
@@ -157,7 +155,8 @@
 @media (prefers-reduced-motion: reduce) {
   .kb-accordion-trigger,
   .kb-accordion-trigger::after,
-  .kb-accordion-panel {
+  .kb-accordion-panel,
+  .kb-accordion-panel-content {
     transition: none;
   }
 }
