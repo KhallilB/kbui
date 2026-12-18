@@ -32,6 +32,7 @@ If your app does not load the full React or CSS stylesheet, import `@kb.ui/token
 |---|---|---|
 | `@kb.ui/tokens/tokens.css` | `dist/tokens.css` | All variables on `:root`; theme-dependent variables rebound on `[data-theme="light"]` and `[data-theme="dark"]`, plus a system-setting fallback and system-color overrides for tokens with a `kb.forced` value under `forced-colors: active` |
 | `@kb.ui/tokens` | `dist/tokens.js`, `dist/tokens.d.ts` | `tokens`, a nested read-only object of variable names |
+| `@kb.ui/tokens/theme` | `dist/theme.js`, `dist/theme.d.ts` | Zero-dependency OKLCH theme builder (`createThemeScheme`, `isForbiddenLeadHue`, `clampOklchToSrgb`, `contrastRatio`) |
 | `@kb.ui/tokens/tokens.json` | `tokens.json` | The source file |
 
 ## Build and test

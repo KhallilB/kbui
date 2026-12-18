@@ -12,10 +12,17 @@
     "dist",
     "tokens.json"
   ],
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     ".": {
       "types": "./dist/tokens.d.ts",
       "default": "./dist/tokens.js"
+    },
+    "./theme": {
+      "types": "./dist/theme.d.ts",
+      "default": "./dist/theme.js"
     },
     "./tokens.css": "./dist/tokens.css",
     "./tokens.json": "./tokens.json"

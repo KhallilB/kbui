@@ -64,6 +64,27 @@ test("@kb.ui/react/motion ships as a CSS-free subpath that imports only React", 
   expect([...bare]).toEqual(["react"]);
 });
 
+test("@kb.ui/tokens/theme ships as a zero-dependency, CSS-free subpath", async () => {
+  const tokens = packages.find(({ pkg }) => pkg.name === "@kb.ui/tokens");
+  if (!tokens) throw new Error("@kb.ui/tokens is not published");
+  const pkg = tokens.pkg as { exports?: Record<string, unknown>; sideEffects?: unknown };
+  expect(pkg.exports?.["./theme"]).toEqual({
+    types: "./dist/theme.d.ts",
+    default: "./dist/theme.js",
+  });
+  expect(pkg.sideEffects).toEqual(["*.css"]);
+  const tarball = run(["bun", "pm", "pack", "--quiet", "--destination", out], tokens.dir);
+  const entries = run(["tar", "-tzf", tarball], tokens.dir).split("\n");
+  expect(entries).toContain("package/dist/theme.js");
+  expect(entries).toContain("package/dist/theme.d.ts");
+
+  const source = await Bun.file(join(tokens.dir, "dist/theme.js")).text();
+  const imports = [...source.matchAll(/(?:from|import)\s*["']([^"']+)["']/g)].map(
+    ([, specifier = ""]) => specifier,
+  );
+  expect(imports).toEqual([]);
+});
+
 describe.each(packages)("$pkg.name tarball", ({ dir, pkg }) => {
   const tarball = run(["bun", "pm", "pack", "--quiet", "--destination", out], dir);
   const entries = run(["tar", "-tzf", tarball], dir)

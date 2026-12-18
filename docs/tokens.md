@@ -154,6 +154,15 @@ import { tokens } from "@kb.ui/tokens";
 const style = { color: `var(${tokens.color.muted})` };
 ```
 
+To generate gamut-clamped light and dark accent/resin overrides from a single OKLCH lead hue, import `createThemeScheme` from `@kb.ui/tokens/theme`. It derives three optical thicknesses (`film`, `body`, `deep`), solves light and dark foregrounds to at least 4.5:1 contrast, rejects reserved danger hues (`[350, 360) ∪ [0, 40]`) unless `allowDangerHue: true` is set, and emits only accent, action, ring, and `--_kb-resin-core` variables (never neutral canvas or text tokens):
+
+```ts
+import { createThemeScheme } from "@kb.ui/tokens/theme";
+
+const scheme = createThemeScheme({ id: "teal", leadHue: 202 });
+// scheme.lightVars, scheme.darkVars, or scheme.toCss()
+```
+
 When developing against a local kbui checkout, `bun add ../kbui/packages/tokens` installs the built package by path. See [path installs](guides/using-kbui.md#installing-by-path-while-you-work-on-kbui).
 
 ## Adding or changing a token

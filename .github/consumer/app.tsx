@@ -1,9 +1,11 @@
 import "@kb.ui/react/styles.css";
 import { Button, Card, Dialog, Grid, Input } from "@kb.ui/react";
 import { SPRINGS, type SpringConfig, usePointerLight, useSpringValue } from "@kb.ui/react/motion";
+import { createThemeScheme, type ThemeScheme } from "@kb.ui/tokens/theme";
 import { useRef } from "react";
 
 const press: SpringConfig = SPRINGS.press;
+export const cobaltScheme: ThemeScheme = createThemeScheme({ id: "cobalt", leadHue: 262 });
 
 export const Glow = () => {
   const ref = useRef<HTMLDivElement>(null);
