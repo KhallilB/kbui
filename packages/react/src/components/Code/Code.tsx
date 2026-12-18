@@ -37,6 +37,7 @@ export type CodePart =
   | "actions"
   | "toggle"
   | "copy"
+  | "actionLabel"
   | "feedback"
   | "viewport"
   | "pre"
@@ -45,6 +46,8 @@ export type CodePart =
   | "lineNumber"
   | "lineText";
 
+export type CodeActionDisplay = "icon" | "labeled";
+
 export type CodeProps = Omit<ComponentProps<"code">, "ref" | "title" | "onCopy"> &
   CopyFeedbackProps & {
     ref?: Ref<HTMLElement> | undefined;
@@ -52,6 +55,7 @@ export type CodeProps = Omit<ComponentProps<"code">, "ref" | "title" | "onCopy">
     language?: CodeLanguage | undefined;
     title?: string | undefined;
     copyable?: boolean | undefined;
+    actionDisplay?: CodeActionDisplay | undefined;
     lineNumbers?: boolean | undefined;
     startLine?: number | undefined;
     highlightLines?: readonly number[] | undefined;
@@ -115,6 +119,7 @@ export function Code({
   language,
   title,
   copyable,
+  actionDisplay = "icon",
   onCopy,
   onCopyError,
   disabled = false,
@@ -283,6 +288,8 @@ export function Code({
     copied: copiedLabel,
     failed: copyErrorLabel,
   }[copyState];
+  const toggleLabel = isCollapsed ? "Expand code" : "Collapse code";
+  const isIconOnly = actionDisplay === "icon";
   const copyAnnouncement =
     copyState === "copied"
       ? successMessage
@@ -304,6 +311,7 @@ export function Code({
         "code",
         {
           block: true,
+          "action-display": actionDisplay,
           "line-numbers": lineNumbers || undefined,
           "min-lines": resolvedMinLines !== undefined || undefined,
           collapsible: collapsible || undefined,
@@ -338,12 +346,21 @@ export function Code({
                   className={clsx("kb-code-toggle", classNames?.toggle)}
                   aria-expanded={!isCollapsed}
                   aria-controls={viewportId}
+                  title={isIconOnly ? toggleLabel : undefined}
                   onClick={handleToggleCollapse}
                 >
                   <svg aria-hidden="true" viewBox="0 0 16 16">
                     <path d="M4.5 6.25 8 9.75l3.5-3.5" />
                   </svg>
-                  {isCollapsed ? "Expand code" : "Collapse code"}
+                  <span
+                    className={clsx(
+                      "kb-code-action-label",
+                      isIconOnly && "kb-sr-only",
+                      classNames?.actionLabel,
+                    )}
+                  >
+                    {toggleLabel}
+                  </span>
                 </button>
               ) : null}
               {showCopy ? (
@@ -353,6 +370,7 @@ export function Code({
                   data-copy-state={copyState}
                   disabled={clipboard.disabled}
                   aria-disabled={copyState === "pending" || undefined}
+                  title={isIconOnly ? resolvedCopyLabel : undefined}
                   onClick={() => void clipboard.copy()}
                 >
                   {copyState === "copied" ? (
@@ -369,7 +387,15 @@ export function Code({
                       <path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" />
                     </svg>
                   )}
-                  {resolvedCopyLabel}
+                  <span
+                    className={clsx(
+                      "kb-code-action-label",
+                      isIconOnly && "kb-sr-only",
+                      classNames?.actionLabel,
+                    )}
+                  >
+                    {resolvedCopyLabel}
+                  </span>
                 </button>
               ) : null}
             </div>

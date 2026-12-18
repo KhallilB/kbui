@@ -373,6 +373,25 @@ describe("tokens.json", () => {
       }
     });
   });
+
+  describe("callout tone tokens", () => {
+    const tones = ["neutral", "info", "success", "warning", "danger"] as const;
+
+    test("callout title ink and body foreground maintain WCAG AA 4.5:1 on callout backgrounds in both themes", () => {
+      for (const theme of ["light", "dark"] as const) {
+        for (const tone of tones) {
+          expect(
+            contrast(hex(`callout.ink.${tone}`, theme), hex(`callout.bg.${tone}`, theme)),
+            `callout.ink.${tone} on callout.bg.${tone} (${theme})`,
+          ).toBeGreaterThanOrEqual(4.5);
+          expect(
+            contrast(hex("color.fg", theme), hex(`callout.bg.${tone}`, theme)),
+            `color.fg on callout.bg.${tone} (${theme})`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    });
+  });
 });
 
 test("explicit light containers restore light theme values inside dark roots", () => {
