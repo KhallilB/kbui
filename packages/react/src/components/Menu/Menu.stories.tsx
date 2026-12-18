@@ -30,7 +30,7 @@ export const Default: Story = {
     const menu = await within(document.body).findByRole("menu");
     await waitFor(() => expect(menu).toBeVisible());
     if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
-      expect(getComputedStyle(menu).transitionDuration).toBe("0.08s");
+      expect(getComputedStyle(menu).transitionDuration).toBe("0.08s, 0.08s");
     }
   },
 };
@@ -46,7 +46,7 @@ export const MotionTokens: Story = {
       const menu = await within(document.body).findByRole("menu");
       await waitFor(() => expect(menu).toBeVisible());
       if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
-        expect(getComputedStyle(menu).transitionDuration).toBe("0.3s");
+        expect(getComputedStyle(menu).transitionDuration).toBe("0.3s, 0.3s");
       }
     } finally {
       root.style.removeProperty("--kb-popup-motion-duration");
@@ -87,9 +87,16 @@ export const NestedTheme: Story = {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Workspace actions" }));
     const menu = await within(canvasElement).findByRole("menu");
     await waitFor(() => expect(menu).toBeVisible());
-    await expect(getComputedStyle(menu).backgroundColor).toBe("rgb(21, 43, 43)");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      await expect(getComputedStyle(menu).backgroundColor).toBe("rgb(21, 43, 43)");
+    } else {
+      await expect(getComputedStyle(menu).backgroundColor).toMatch(
+        /^(rgba\(21, 43, 43, 0\.66\)|color\(srgb 0\.0823\d* 0\.1686\d* 0\.1686\d* \/ 0\.66\))$/,
+      );
+    }
     await expect(getComputedStyle(menu).transitionDuration).toBe(
-      matchMedia("(prefers-reduced-motion: reduce)").matches ? "0s" : "0.14s",
+      reducedMotion ? "0s" : "0.14s, 0.14s",
     );
     await userEvent.keyboard("{Escape}");
     await waitFor(() =>

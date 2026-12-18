@@ -1,27 +1,126 @@
 /* Anatomy: .kb-menu [data-open] [data-side=top|bottom|left|right] [data-starting-style] [data-ending-style] > .kb-menu-item [data-highlighted] [data-disabled], .kb-menu-separator; [data-kb-menu-trigger][data-pointer-focus] */
 .kb-menu {
+  position: relative;
   min-width: var(--kb-menu-min-width);
   padding: var(--kb-space-1);
   border-radius: var(--kb-popup-radius);
   background: var(--kb-popup-background);
-  box-shadow: var(--kb-popup-shadow);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 82%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, var(--kb-color-fg) 16%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--kb-color-fg) 14%, transparent),
+    0 16px 36px -10px color-mix(in oklab, var(--kb-color-overlay) 52%, transparent),
+    var(--kb-popup-shadow);
   color: var(--kb-color-fg);
   outline: none;
   opacity: 1;
-  transition: opacity var(--kb-popup-motion-duration) var(--kb-popup-motion-easing);
+  transform: scale(1);
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity var(--kb-popup-motion-duration) var(--kb-popup-motion-easing),
+    transform var(--kb-popup-motion-duration) var(--kb-popup-motion-easing);
 
   border: 1px solid var(--kb-popup-border);
 
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--kb-material-raised-top) 25%, transparent),
-    transparent
-  );
+  background-image:
+    radial-gradient(
+      220px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, var(--kb-color-fg) calc(3% * var(--_kb-rim-active, 0)), transparent) 0%,
+      transparent 58%
+    ),
+    linear-gradient(
+      168deg,
+      color-mix(in oklab, white 52%, transparent) 0%,
+      color-mix(in oklab, white 12%, transparent) 24%,
+      color-mix(in oklab, var(--kb-color-fg) 4%, transparent) 58%,
+      color-mix(in oklab, var(--kb-color-fg) 11%, transparent) 100%
+    );
+}
+
+.kb-menu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      140px circle at var(--_kb-rim-x, 50%) var(--_kb-rim-y, 0%),
+      color-mix(in oklab, var(--kb-color-fg) calc(30% * var(--_kb-rim-active, 0)), transparent) 0%,
+      color-mix(in oklab, white calc(26% * var(--_kb-rim-active, 0)), transparent) 38%,
+      transparent 72%
+    ),
+    linear-gradient(
+      168deg,
+      color-mix(in oklab, white 68%, var(--kb-panel-rim-top)) 0%,
+      color-mix(in oklab, var(--kb-color-fg) 18%, transparent) 32%,
+      color-mix(in oklab, var(--kb-color-fg) 10%, transparent) 60%,
+      color-mix(in oklab, var(--kb-color-fg) 28%, transparent) 100%
+    );
+  -webkit-mask:
+    linear-gradient(currentColor 0 0) content-box,
+    linear-gradient(currentColor 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(currentColor 0 0) content-box,
+    linear-gradient(currentColor 0 0);
+  mask-composite: exclude;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-menu {
+    --_menu-easing: var(--kb-motion-easing-exit);
+    border-block-start-color: color-mix(
+      in srgb,
+      var(--kb-popup-border),
+      var(--kb-material-fill-highlight) calc(35% * var(--kb-surface-depth-motion))
+    );
+    transition-timing-function: var(--kb-motion-easing-standard), var(--_menu-easing);
+  }
+
+  .kb-menu[data-open]:not([data-ending-style]) {
+    --_menu-easing: var(--kb-motion-easing-enter);
+  }
+
+  @supports (backdrop-filter: blur(1px)) and
+    (background-color: color-mix(in srgb, white, transparent)) {
+    .kb-menu {
+      background-color: color-mix(
+        in srgb,
+        var(--kb-popup-background) calc(100% - 34% * var(--kb-surface-depth-motion)),
+        transparent
+      );
+      backdrop-filter: blur(calc(var(--kb-surface-floating-blur) * var(--kb-surface-depth-motion)))
+        saturate(175%);
+    }
+  }
 }
 
 .kb-menu[data-starting-style],
 .kb-menu[data-ending-style] {
   opacity: 0;
+  transform: scale(0.96);
+}
+
+.kb-menu[data-side="bottom"][data-starting-style],
+.kb-menu[data-side="bottom"][data-ending-style] {
+  transform: translateY(calc(-1 * var(--kb-space-1))) scale(0.96);
+}
+
+.kb-menu[data-side="top"][data-starting-style],
+.kb-menu[data-side="top"][data-ending-style] {
+  transform: translateY(var(--kb-space-1)) scale(0.96);
+}
+
+.kb-menu[data-side="left"][data-starting-style],
+.kb-menu[data-side="left"][data-ending-style] {
+  transform: translateX(var(--kb-space-1)) scale(0.96);
+}
+
+.kb-menu[data-side="right"][data-starting-style],
+.kb-menu[data-side="right"][data-ending-style] {
+  transform: translateX(calc(-1 * var(--kb-space-1))) scale(0.96);
 }
 
 .kb-menu-item {
@@ -40,12 +139,30 @@
   min-height: var(--kb-menu-item-height);
 
   border: 1px solid transparent;
+  touch-action: pan-y pinch-zoom;
+  transition:
+    background-color var(--kb-motion-duration-fast) var(--kb-motion-easing-standard),
+    box-shadow var(--kb-motion-duration-fast) var(--kb-motion-easing-standard),
+    transform var(--kb-motion-duration-fast) var(--kb-motion-easing-standard);
+}
+
+.kb-menu-item:active:not([data-disabled]) {
+  transform: scale(0.99);
 }
 
 .kb-menu-item[data-highlighted]:not([data-disabled]) {
-  background: var(--kb-color-surface);
+  background: color-mix(in oklab, var(--kb-color-fg) 9%, transparent);
+  background-image: linear-gradient(
+    168deg,
+    color-mix(in oklab, white 36%, transparent) 0%,
+    transparent 55%,
+    color-mix(in oklab, var(--kb-color-fg) 6%, transparent) 100%
+  );
   border-color: transparent;
-  box-shadow: inset 0 0 0 1px var(--kb-color-border);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 56%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--kb-color-fg) 18%, transparent),
+    0 1px 2px color-mix(in oklab, var(--kb-color-overlay) 18%, transparent);
 }
 
 .kb-menu-item:focus-visible {
@@ -68,14 +185,24 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kb-menu {
+  .kb-menu,
+  .kb-menu-item {
     transition: none;
+  }
+  .kb-menu[data-side][data-starting-style],
+  .kb-menu[data-side][data-ending-style],
+  .kb-menu-item:active:not([data-disabled]) {
+    transform: none;
   }
 }
 
 @media (forced-colors: active) {
   .kb-menu {
     border: 1px solid CanvasText;
+    background-image: none;
+  }
+  .kb-menu::before {
+    display: none;
   }
   .kb-menu-item:focus-visible {
     outline-color: Highlight;
