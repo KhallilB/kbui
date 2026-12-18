@@ -346,6 +346,12 @@ function createCompositor(document: Document, view: View) {
     sizeCanvas(backing, width, height);
     let moving = false;
     for (const [plane, layer] of layers) {
+      const overlayAnimating =
+        plane === "overlay" &&
+        Boolean(
+          layer.host.getAnimations?.().some((animation) => animation.playState === "running"),
+        );
+      if (overlayAnimating) moving = true;
       const bounds = plane === "overlay" ? layer.canvas.getBoundingClientRect() : undefined;
       const layerWidth = bounds ? Math.max(1, Math.round(bounds.width * pixelRatio)) : width;
       const layerHeight = bounds ? Math.max(1, Math.round(bounds.height * pixelRatio)) : height;
@@ -353,6 +359,7 @@ function createCompositor(document: Document, view: View) {
       renderer.clear();
       for (const { surface, plane: target, intersects, clip } of entries.values()) {
         if (plane !== target || surface.mode !== "webgl") continue;
+        if (overlayAnimating) surface.measure(view.getComputedStyle(surface.element));
         const { rect } = surface;
         const visible =
           intersects &&
