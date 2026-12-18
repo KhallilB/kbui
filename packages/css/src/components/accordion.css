@@ -135,9 +135,9 @@
   .kb-accordion-panel {
     --_accordion-spring-easing: var(--kb-motion-easing-standard);
     transition:
-      height calc(var(--kb-motion-duration-spring-engage) * var(--kb-surface-depth-motion))
+      height calc(var(--kb-accordion-motion-duration) * var(--kb-surface-depth-motion))
       var(--_accordion-spring-easing),
-      opacity calc(var(--kb-motion-duration-spring-engage) * var(--kb-surface-depth-motion))
+      opacity calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
       var(--kb-motion-easing-standard);
   }
   @supports (transition-timing-function: linear(0, 1)) {
