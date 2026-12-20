@@ -32,6 +32,8 @@ function makeLayer(host: HTMLElement, plane: Plane): Layer | null {
     width: "100%",
     height: "100%",
     pointerEvents: "none",
+    // Overlay entrance rules match every child; fading the paint would blink its controls.
+    animation: "none",
     zIndex: plane === "base" ? "0" : "-1",
   });
   const context = canvas.getContext("2d");
