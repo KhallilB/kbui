@@ -164,7 +164,7 @@ jobs:
       - name: Install the release as a consumer would
         working-directory: ${{ runner.temp }}/consumer
         run: |
-          bun add "$URL/kb.ui-react-$VERSION.tgz"
+          bun add "$URL/kb.ui-react-$VERSION.tgz" "$URL/kb.ui-tokens-$VERSION.tgz"
           bun install --frozen-lockfile
           bun node_modules/@kb.ui/react/dist/check-versions.js
           bunx tsc -p .
@@ -194,7 +194,7 @@ jobs:
       - name: Install the release as a consumer would
         working-directory: ${{ runner.temp }}/consumer
         run: |
-          bun add "$URL/kb.ui-react-$VERSION.tgz"
+          bun add "$URL/kb.ui-react-$VERSION.tgz" "$URL/kb.ui-tokens-$VERSION.tgz"
           bun install --frozen-lockfile
           bun node_modules/@kb.ui/react/dist/check-versions.js
           bunx tsc -p .
