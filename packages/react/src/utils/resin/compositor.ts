@@ -1,4 +1,4 @@
-import { BLEED, createRenderer, type ResinClip } from "./renderer";
+import { BLEED, createRenderer, type ResinClip, type ResinPaint } from "./renderer";
 import type { ResinMode, Surface } from "./surface";
 
 type Plane = "base" | "overlay";
@@ -7,6 +7,7 @@ interface Layer {
   canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
   host: HTMLElement;
+  painted?: string;
   remove: () => void;
 }
 interface Registration {
@@ -27,10 +28,9 @@ function makeLayer(host: HTMLElement, plane: Plane): Layer | null {
   canvas.setAttribute("aria-hidden", "true");
   canvas.setAttribute("data-kb-resin-compositor", plane);
   Object.assign(canvas.style, {
-    position: plane === "base" ? "fixed" : "absolute",
-    inset: "0",
-    width: "100%",
-    height: "100%",
+    ...(plane === "base"
+      ? { position: "fixed" }
+      : { position: "absolute", inset: "0", width: "100%", height: "100%" }),
     pointerEvents: "none",
     // Overlay entrance rules match every child; fading the paint would blink its controls.
     animation: "none",
@@ -71,6 +71,23 @@ function makeLayer(host: HTMLElement, plane: Plane): Layer | null {
 function sizeCanvas(canvas: HTMLCanvasElement, width: number, height: number) {
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
+}
+
+// Whole device pixels at common scales (1.25 * 20 = 25), so the copy is never resampled.
+const GRID = 20;
+
+/** Viewport box around every painted surface, rounded out to the grid; empty when none paint. */
+function coverage(view: View, rects: readonly DOMRectReadOnly[]) {
+  let [left, top, right, bottom] = [view.innerWidth, view.innerHeight, 0, 0];
+  const before = (edge: number) => Math.max(0, Math.floor((edge - BLEED) / GRID) * GRID);
+  const after = (edge: number) => Math.ceil((edge + BLEED) / GRID) * GRID;
+  for (const rect of rects) {
+    left = Math.min(left, before(rect.left));
+    top = Math.min(top, before(rect.top));
+    right = Math.max(right, Math.min(view.innerWidth, after(rect.right)));
+    bottom = Math.max(bottom, Math.min(view.innerHeight, after(rect.bottom)));
+  }
+  return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
 }
 
 function canPaintSurface(view: View, element: HTMLElement, host: HTMLElement, plane: Plane) {
@@ -358,11 +375,7 @@ function createCompositor(document: Document, view: View) {
           layer.host.getAnimations?.().some((animation) => animation.playState === "running"),
         );
       if (overlayAnimating) moving = true;
-      const bounds = plane === "overlay" ? layer.canvas.getBoundingClientRect() : undefined;
-      const layerWidth = bounds ? Math.max(1, Math.round(bounds.width * pixelRatio)) : width;
-      const layerHeight = bounds ? Math.max(1, Math.round(bounds.height * pixelRatio)) : height;
-      sizeCanvas(layer.canvas, layerWidth, layerHeight);
-      renderer.clear();
+      const paints: [ResinPaint, ResinClip | undefined][] = [];
       for (const { surface, plane: target, intersects, clip } of entries.values()) {
         if (plane !== target || surface.mode !== "webgl") continue;
         if (overlayAnimating) surface.measure(view.getComputedStyle(surface.element));
@@ -376,14 +389,35 @@ function createCompositor(document: Document, view: View) {
           rect.left - BLEED < view.innerWidth &&
           rect.top - BLEED < view.innerHeight;
         moving = surface.step(seconds, visible) || moving;
-        if (visible) renderer.draw(surface.paint(), width, height, pixelRatio, clip);
+        if (visible) paints.push([surface.paint(), clip]);
       }
+      // A canvas costs its whole size per repaint without a GPU, so base covers only its surfaces.
+      const area =
+        plane === "overlay"
+          ? layer.canvas.getBoundingClientRect()
+          : coverage(
+              view,
+              paints.map(([{ rect }]) => rect),
+            );
+      const { left, top } = area;
+      const painted = JSON.stringify([width, height, pixelRatio, area, paints]);
+      if (layer.painted === painted) continue;
+      layer.painted = painted;
+      const layerWidth = Math.max(1, Math.round(area.width * pixelRatio));
+      const layerHeight = Math.max(1, Math.round(area.height * pixelRatio));
+      sizeCanvas(layer.canvas, layerWidth, layerHeight);
+      if (plane === "base") {
+        Object.assign(layer.canvas.style, {
+          left: `${left}px`,
+          top: `${top}px`,
+          width: `${area.width}px`,
+          height: `${area.height}px`,
+        });
+      }
+      renderer.clear();
+      for (const [paint, clip] of paints) renderer.draw(paint, width, height, pixelRatio, clip);
       layer.context.clearRect(0, 0, layerWidth, layerHeight);
-      layer.context.drawImage(
-        backing,
-        bounds ? -bounds.left * pixelRatio : 0,
-        bounds ? -bounds.top * pixelRatio : 0,
-      );
+      layer.context.drawImage(backing, -left * pixelRatio, -top * pixelRatio);
     }
     if (moving) wake();
     else last = undefined;
