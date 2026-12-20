@@ -359,6 +359,61 @@ test("overlay surfaces re-measure and stay awake while the overlay host is anima
   expect(frames.size).toBe(0);
 });
 
+test("the base canvas covers only its surfaces, on whole device pixels", () => {
+  vi.stubGlobal("devicePixelRatio", 1.25);
+  render(<Surface />);
+  const button = screen.getByRole("button");
+  frame(16);
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-kb-resin-compositor="base"]');
+  // The button and its bleed span 26-134 by 46-106, rounded out to the 20px grid.
+  expect(canvas).toHaveStyle({ left: "20px", top: "40px", width: "120px", height: "80px" });
+  expect([canvas?.width, canvas?.height]).toEqual([150, 100]);
+  expect(copy).toHaveBeenLastCalledWith(context, -25, -50);
+  Object.defineProperty(button, "getBoundingClientRect", {
+    value: () => DOMRect.fromRect({ x: -20, y: 60, width: 80, height: 32 }),
+  });
+  fireEvent.scroll(window);
+  frame(32);
+  expect(canvas).toHaveStyle({ left: "0px", top: "40px", width: "80px", height: "80px" });
+});
+
+test("an animating overlay repaints the base canvas only when a base surface changes", () => {
+  render(
+    <>
+      <main>
+        <Surface />
+      </main>
+      <aside aria-label="popover" data-kb-overlay-surface="">
+        <Surface />
+      </aside>
+    </>,
+  );
+  const host = screen.getByRole("complementary", { name: "popover" });
+  const base = within(screen.getByRole("main")).getByRole("button");
+  let x = 40;
+  Object.defineProperty(host, "getAnimations", { value: () => [{ playState: "running" }] });
+  Object.defineProperty(within(host).getByRole("button"), "getBoundingClientRect", {
+    value: () => DOMRect.fromRect({ x: x++, y: 60, width: 80, height: 32 }),
+  });
+  const copies = (time: number) => {
+    copy.mockClear();
+    frame(time);
+    return copy.mock.calls.length;
+  };
+  expect(copies(16)).toBe(2);
+  expect(copies(32)).toBe(1);
+  // A finished child animation re-measures every surface; unchanged ones still need no repaint.
+  fireEvent(host, new Event("animationend", { bubbles: true }));
+  expect(copies(48)).toBe(1);
+  Object.defineProperty(base, "getBoundingClientRect", {
+    value: () => DOMRect.fromRect({ x: 40, y: 90, width: 80, height: 32 }),
+  });
+  fireEvent.scroll(window);
+  expect(copies(64)).toBe(2);
+  act(() => base.focus());
+  expect(copies(80)).toBe(2);
+});
+
 test.each(["transitionend", "animationend"])(
   "%s inside the page re-measures surfaces once motion stops",
   (type) => {
