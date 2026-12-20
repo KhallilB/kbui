@@ -124,7 +124,7 @@ const checks: Record<RuleId, (context: Context) => Promise<void>> = {
     const title = canvas.getByRole("textbox", { name: f.fields.title });
     await user.type(title, f.draft.title);
     await user.click(canvas.getByRole("button", { name: `Toggle ${f.fields.owner} options` }));
-    await expect(await canvas.findByText(f.errors.empty)).toBeVisible();
+    await waitFor(() => expect(canvas.getByText(f.errors.empty)).toBeVisible());
     await user.keyboard("{Escape}");
     await user.click(canvas.getByRole("button", { name: f.actions.prepare }));
     await expect(canvas.getByRole("alert")).toHaveFocus();

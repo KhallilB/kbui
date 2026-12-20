@@ -1,4 +1,4 @@
-import { Accordion, Button, Dialog, Disclosure, Input, Popover } from "@kb.ui/react";
+import { Accordion, Button, Dialog, Disclosure, Input, Menu, Popover } from "@kb.ui/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import axe from "axe-core";
 import { useRef, useState } from "react";
@@ -64,6 +64,49 @@ export const CompactPopoverOnMobile: Story = {
     } finally {
       await browserPage.viewport(innerWidth, innerHeight);
     }
+  },
+};
+
+export const ControlPaintSkipsContentEntrance: Story = {
+  render: () => (
+    <>
+      <Popover>
+        <Popover.Trigger render={<Button />}>View options</Popover.Trigger>
+        <Popover.Content title="View options">
+          <Popover.Close render={<Button />}>Done</Popover.Close>
+        </Popover.Content>
+      </Popover>
+      <Menu>
+        <Menu.Trigger render={<Button />}>Row actions</Menu.Trigger>
+        <Menu.Content>
+          <Menu.Item>Rename</Menu.Item>
+        </Menu.Content>
+      </Menu>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const document = canvasElement.ownerDocument;
+    const canvas = within(canvasElement);
+    const animated: string[] = [];
+    for (const [name, surface] of [
+      ["View options", ".kb-popover"],
+      ["Row actions", ".kb-menu"],
+    ] as const) {
+      const trigger = canvas.getByRole("button", { name });
+      await userEvent.click(trigger);
+      await waitFor(() => expect(document.querySelector(surface)).not.toBeNull());
+      // Without WebGL there is no paint layer to keep still.
+      if (trigger.getAttribute("data-kb-resin-mode") === "webgl") {
+        const paint = await waitFor(() => {
+          const layer = document.querySelector(`${surface} > [data-kb-resin-compositor]`);
+          if (!layer) throw new Error(`${surface} has no paint layer`);
+          return layer;
+        });
+        if (paint.getAnimations().length > 0) animated.push(surface);
+      }
+      await userEvent.keyboard("{Escape}");
+    }
+    await expect(animated).toEqual([]);
   },
 };
 

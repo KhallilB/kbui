@@ -22,6 +22,7 @@ export default defineConfig({
         ],
         test: {
           name: `overlays-${engine}-${theme}`,
+          setupFiles: ["./vitest.overlays.setup.ts"],
           browser: {
             enabled: true,
             headless: true,
