@@ -53,7 +53,7 @@ export async function cleanupPreview({
   return true;
 }
 
-// Retroactive cleanup for closed PRs whose close event never removed their versions.
+// The only cleanup path: removes closed PRs' versions and stale GitHub deployment records.
 export async function sweepPreviews({
   github,
   context,
@@ -75,8 +75,46 @@ export async function sweepPreviews({
       failures.push(`PR ${number}: ${error.message}`);
     }
   }
+  let deployments = 0;
+  try {
+    deployments = await sweepDeploymentRecords({ github, context });
+  } catch (error) {
+    failures.push(`Deployment records: ${error.message}`);
+  }
   if (failures.length > 0) throw new Error(`Preview sweep incomplete\n${failures.join("\n")}`);
-  return cleaned;
+  return { versions: cleaned, deployments };
+}
+
+async function sweepDeploymentRecords({ github, context }) {
+  // List records before open PRs: any listed record's PR is then already in the open set.
+  const records = await github.paginate(github.rest.repos.listDeployments, {
+    ...context.repo,
+    environment: "kbui-preview",
+    per_page: 100,
+  });
+  const pulls = await github.paginate(github.rest.pulls.list, {
+    ...context.repo,
+    state: "open",
+    per_page: 100,
+  });
+  // The sweep's own job also records a deployment on its branch; keep the running one.
+  const open = new Set([
+    ...pulls.map((pull) => pull.head.ref),
+    context.ref.replace(/^refs\/heads\//, ""),
+  ]);
+  const newest = new Set();
+  let removed = 0;
+  for (const record of records.toSorted((a, b) => b.created_at.localeCompare(a.created_at))) {
+    if (open.has(record.ref) && !newest.has(record.ref)) {
+      newest.add(record.ref);
+      continue;
+    }
+    const target = { ...context.repo, deployment_id: record.id };
+    await github.rest.repos.createDeploymentStatus({ ...target, state: "inactive" });
+    await github.rest.repos.deleteDeployment(target);
+    removed++;
+  }
+  return removed;
 }
 
 function cloudflare({ fetch, env }) {

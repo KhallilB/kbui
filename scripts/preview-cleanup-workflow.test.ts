@@ -27,34 +27,26 @@ const root = resolve(import.meta.dir, "..");
 const readWorkflow = (name: string) =>
   Bun.YAML.parse(readFileSync(`${root}/.github/workflows/${name}.yml`, "utf8")) as Workflow;
 
-test("close cleanup runs trusted base code for merged and unmerged same-repository PRs", () => {
-  const workflow = readWorkflow("cleanup-preview");
-  expect(workflow.on.pull_request?.types).toEqual(["closed"]);
-  expect(workflow.on.pull_request_target).toBeUndefined();
-  const job = workflow.jobs.cleanup;
-  expect(job?.if).toBe("github.event.pull_request.head.repo.full_name == github.repository");
+test("preview sweep runs trusted main-branch code on a schedule, never on PR events", () => {
+  const workflow = readWorkflow("sweep-previews");
+  expect(Object.keys(workflow.on).sort()).toEqual(["schedule", "workflow_dispatch"]);
+  const job = workflow.jobs.sweep;
   expect(job?.environment).toBe("kbui-preview");
-  expect(job?.permissions).toEqual({ contents: "read", "pull-requests": "read" });
-  const checkout = job?.steps.find((step) => step.uses === "actions/checkout@v4");
-  expect(checkout?.with?.ref).toBe(`\${{ github.event.pull_request.base.ref }}`);
-  expect(checkout?.with?.["persist-credentials"]).toBe(false);
-  expect(JSON.stringify(job?.steps)).not.toMatch(/head.sha|npm ci|bun install/);
-  const cleanup = job?.steps.find((step) => step.with?.script?.includes("cleanupPreview"));
-  expect(cleanup?.with?.script).toContain("/deployment/site/cleanup-preview.mjs");
-  expect(cleanup?.env?.CLOUDFLARE_API_TOKEN).toBe(`\${{ secrets.CLOUDFLARE_API_TOKEN }}`);
-});
-
-test("publish and cleanup share a PR lock without interrupting deletion", () => {
-  const publish = readWorkflow("ci").jobs.preview;
-  const cleanup = readWorkflow("cleanup-preview").jobs.cleanup;
-  expect(publish?.concurrency).toEqual({
-    group: `kbui-preview-\${{ github.event.number }}`,
-    "cancel-in-progress": false,
+  expect(job?.permissions).toEqual({
+    contents: "read",
+    deployments: "write",
+    "pull-requests": "read",
   });
-  expect(cleanup?.concurrency).toEqual(publish?.concurrency);
+  const checkout = job?.steps.find((step) => step.uses === "actions/checkout@v4");
+  expect(checkout?.with?.ref).toBeUndefined();
+  expect(checkout?.with?.["persist-credentials"]).toBe(false);
+  expect(JSON.stringify(job?.steps)).not.toMatch(/npm ci|bun install/);
+  const sweep = job?.steps.find((step) => step.with?.script?.includes("sweepPreviews"));
+  expect(sweep?.with?.script).toContain("/deployment/site/cleanup-preview.mjs");
+  expect(sweep?.env?.CLOUDFLARE_API_TOKEN).toBe(`\${{ secrets.CLOUDFLARE_API_TOKEN }}`);
 });
 
-test("late CI only publishes while PR remains open and reconciles closure afterwards", async () => {
+test("late CI only publishes while PR remains open", async () => {
   const steps = readWorkflow("ci").jobs.preview?.steps ?? [];
   const guard = steps.find((step) => step.id === "preview-state");
   expect(guard?.with?.script).toBeDefined();
@@ -83,9 +75,6 @@ test("late CI only publishes while PR remains open and reconciles closure afterw
     expect(step.if).toBe("steps.preview-state.outputs.open == 'true'");
     expect(steps.indexOf(step)).toBeGreaterThan(steps.indexOf(guard as Step));
   }
-  const reconcile = steps.at(-1);
-  expect(reconcile?.if).toBe("always() && steps.preview-state.outcome == 'success'");
-  expect(reconcile?.with?.script).toContain("cleanupPreview");
 });
 
 test("deployment test command includes cleanup behavior tests", () => {
