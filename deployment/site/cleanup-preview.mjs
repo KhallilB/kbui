@@ -16,48 +16,17 @@ export async function cleanupPreview({
   ) {
     return false;
   }
-  const account = env.CLOUDFLARE_ACCOUNT_ID;
-  const token = env.CLOUDFLARE_API_TOKEN;
-  if (!account || !token)
-    throw new Error("Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in kbui-preview");
-  const base = `/accounts/${encodeURIComponent(account)}/workers`;
-  const versionsPath = `${base}/workers/${worker}/versions`;
+  const { request, listVersions, base, versionsPath } = cloudflare({ fetch, env });
   const message = new RegExp(`^PR ${number} [a-f0-9]{40}$`);
-
-  async function request(path, method = "GET") {
-    const response = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(30_000),
-    });
-    const body = await response.json();
-    if (!response.ok || body.success !== true) {
-      const error = new Error(
-        `Cloudflare ${method} ${path} failed (${response.status}): ${JSON.stringify(body.errors ?? [])}`,
-      );
-      error.codes = Array.isArray(body.errors) ? body.errors.map((item) => item?.code) : [];
-      throw error;
-    }
-    return body;
-  }
 
   async function listMatchingVersions() {
     const matches = [];
-    const perPage = 100;
-    for (let page = 1; ; page++) {
-      const body = await request(`${versionsPath}?page=${page}&per_page=${perPage}`);
-      if (!Array.isArray(body.result)) throw new Error("Invalid Cloudflare version listing");
-      for (const version of body.result) {
-        if (!message.test(version.annotations?.["workers/message"] ?? "")) continue;
-        if (!uuid.test(version.id)) throw new Error("Invalid Cloudflare version ID");
-        matches.push(version.id);
-      }
-      // Cloudflare may omit total_pages; a short page is then the last.
-      const total = body.result_info?.total_pages;
-      if (Number.isSafeInteger(total) ? page >= total : body.result.length < perPage) {
-        return matches;
-      }
+    for (const version of await listVersions()) {
+      if (!message.test(version.annotations?.["workers/message"] ?? "")) continue;
+      if (!uuid.test(version.id)) throw new Error("Invalid Cloudflare version ID");
+      matches.push(version.id);
     }
+    return matches;
   }
 
   // Snapshot all pages before deletion shifts pagination.
@@ -82,4 +51,73 @@ export async function cleanupPreview({
   if ((await listMatchingVersions()).some((id) => !kept.includes(id)))
     throw new Error("Cloudflare still contains PR preview versions; retry cleanup");
   return true;
+}
+
+// Retroactive cleanup for closed PRs whose close event never removed their versions.
+export async function sweepPreviews({
+  github,
+  context,
+  fetch = globalThis.fetch,
+  env = process.env,
+}) {
+  const numbers = new Set();
+  for (const version of await cloudflare({ fetch, env }).listVersions()) {
+    const match = /^PR (\d+) [a-f0-9]{40}$/.exec(version.annotations?.["workers/message"] ?? "");
+    if (match) numbers.add(Number(match[1]));
+  }
+  const cleaned = [];
+  const failures = [];
+  for (const number of [...numbers].sort((a, b) => a - b)) {
+    try {
+      const pr = { ...context, payload: { number } };
+      if (await cleanupPreview({ github, context: pr, fetch, env })) cleaned.push(number);
+    } catch (error) {
+      failures.push(`PR ${number}: ${error.message}`);
+    }
+  }
+  if (failures.length > 0) throw new Error(`Preview sweep incomplete\n${failures.join("\n")}`);
+  return cleaned;
+}
+
+function cloudflare({ fetch, env }) {
+  const account = env.CLOUDFLARE_ACCOUNT_ID;
+  const token = env.CLOUDFLARE_API_TOKEN;
+  if (!account || !token)
+    throw new Error("Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in kbui-preview");
+  const base = `/accounts/${encodeURIComponent(account)}/workers`;
+  const versionsPath = `${base}/workers/${worker}/versions`;
+
+  async function request(path, method = "GET") {
+    const response = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(30_000),
+    });
+    const body = await response.json();
+    if (!response.ok || body.success !== true) {
+      const error = new Error(
+        `Cloudflare ${method} ${path} failed (${response.status}): ${JSON.stringify(body.errors ?? [])}`,
+      );
+      error.codes = Array.isArray(body.errors) ? body.errors.map((item) => item?.code) : [];
+      throw error;
+    }
+    return body;
+  }
+
+  async function listVersions() {
+    const versions = [];
+    const perPage = 100;
+    for (let page = 1; ; page++) {
+      const body = await request(`${versionsPath}?page=${page}&per_page=${perPage}`);
+      if (!Array.isArray(body.result)) throw new Error("Invalid Cloudflare version listing");
+      versions.push(...body.result);
+      // Cloudflare may omit total_pages; a short page is then the last.
+      const total = body.result_info?.total_pages;
+      if (Number.isSafeInteger(total) ? page >= total : body.result.length < perPage) {
+        return versions;
+      }
+    }
+  }
+
+  return { request, listVersions, base, versionsPath };
 }

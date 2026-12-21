@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cleanupPreview } from "./cleanup-preview.mjs";
+import { cleanupPreview, sweepPreviews } from "./cleanup-preview.mjs";
 
 const context = { repo: { owner: "example", repo: "ui" }, payload: { number: 59 } };
 const sha = "a".repeat(40);
@@ -14,16 +14,20 @@ function fixture({
   active = [],
   pageCount = true,
   latest,
+  states = {},
 } = {}) {
   const calls = [];
   const deleted = [];
   const github = {
     rest: {
       pulls: {
-        get: async (parameters) => {
-          assert.deepEqual(parameters, { ...context.repo, pull_number: 59 });
+        get: async ({ pull_number, ...repo }) => {
+          assert.deepEqual(repo, context.repo);
           return {
-            data: { state, head: { repo: { full_name: fork ? "other/ui" : "example/ui" } } },
+            data: {
+              state: states[pull_number] ?? state,
+              head: { repo: { full_name: fork ? "other/ui" : "example/ui" } },
+            },
           };
         },
       },
@@ -186,4 +190,19 @@ test("missing credentials and unsafe version identifiers fail before deletion", 
   const unsafe = fixture({ pages: [[version("latest")]] });
   await assert.rejects(cleanupPreview(unsafe.options), /version ID/);
   assert.deepEqual(unsafe.deleted, []);
+});
+
+test("sweep removes versions of every closed PR and leaves open PRs", async () => {
+  const f = fixture({
+    pages: [[version(ids[0]), version(ids[1], 60), version(ids[2], 61)]],
+    states: { 60: "open" },
+  });
+  assert.deepEqual(await sweepPreviews(f.options), [59, 61]);
+  assert.deepEqual(f.deleted, [ids[0], ids[2]]);
+});
+
+test("sweep keeps cleaning other PRs when one PR is blocked, then reports it", async () => {
+  const f = fixture({ pages: [[version(ids[0]), version(ids[2], 61)]], active: [ids[0]] });
+  await assert.rejects(sweepPreviews(f.options), /PR 59: .*serving live traffic/);
+  assert.deepEqual(f.deleted, [ids[2]]);
 });
