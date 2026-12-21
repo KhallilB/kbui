@@ -12,7 +12,9 @@ import { tmpdir } from "node:os";
 import { posix, resolve } from "node:path";
 
 type Workflow = {
-  concurrency?: string | { group: string; "cancel-in-progress": boolean | string };
+  concurrency?:
+    | string
+    | { group: string; "cancel-in-progress"?: boolean | string; queue?: "single" | "max" };
   on: {
     push?: { branches?: string[]; paths?: string[] };
     pull_request?: unknown;
@@ -846,7 +848,7 @@ test("every npm publication and recovery verifies registry READMEs after publish
 
 test("push and manual runs share a publication lock and select main only", () => {
   const pre = workflow("prerelease");
-  expect(pre.concurrency).toBe("prerelease");
+  expect(pre.concurrency).toEqual({ group: "prerelease", queue: "max" });
   expect(pre.on.push?.branches).toEqual(["main"]);
   expect(pre.on.push?.paths).toEqual([
     "packages/**",

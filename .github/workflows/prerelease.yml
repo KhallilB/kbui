@@ -16,7 +16,9 @@ on:
         type: boolean
         default: true
 
-concurrency: prerelease
+concurrency:
+  group: prerelease
+  queue: max
 
 jobs:
   prerelease:
