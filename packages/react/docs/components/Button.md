@@ -19,6 +19,12 @@ export function Example() {
 }
 ```
 
+## CSS paint
+
+Set `data-kb-renderer="css"` on a container to opt out of WebGL. On primary and secondary buttons, set `--kb-button-edge-size` to a positive length to add a bottom inset without moving the label or changing the hit area. The default is `0px`. Disabled and loading buttons hide the edge.
+
+Use `--kb-button-primary-edge` and `--kb-button-secondary-edge` for the edge colors. Set `--kb-button-secondary-border` to override the flush border and `--kb-button-hover-shadow` to replace the normal CSS shadow on hover. Forced colors keep system controls.
+
 ## More examples
 
 - [Styled navigation](https://kbui.kcb.pro/storybook/?path=/story/components-button--as-link): Render a link with the correct semantics.

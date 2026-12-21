@@ -256,6 +256,19 @@ describe("buildCss", () => {
     expect(fieldsetCss).toContain("margin-block-end: var(--kb-fieldset-gap)");
   });
 
+  test("button paint defaults preserve existing borders and elevation without adding an edge", async () => {
+    const css = await readFile(join(dist, "styles.css"), "utf8");
+    expect(css).toContain("--kb-button-edge-size:0px");
+    expect(css).toContain("--kb-button-secondary-border:initial");
+    expect(css).toContain(
+      "border-color:var(--kb-button-secondary-border,var(--kb-surface-flush-border))",
+    );
+    expect(css).toContain("--kb-button-hover-shadow:initial");
+    for (const variant of ["primary", "secondary"]) {
+      expect(css).toContain(`var(--kb-button-${variant}-edge)`);
+    }
+  });
+
   test("component focus rings cannot hard-code the default color", async () => {
     const dir = join(src, "components");
     for (const file of await readdir(dir)) {

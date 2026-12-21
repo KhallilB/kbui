@@ -189,6 +189,11 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-control-icon-md: var(--kb-size-md);
   --kb-control-icon-lg: var(--kb-size-lg);
   --kb-control-touch-min: 44px;
+  --kb-button-secondary-border: initial;
+  --kb-button-edge-size: 0px;
+  --kb-button-primary-edge: var(--kb-color-action-hover);
+  --kb-button-secondary-edge: var(--kb-surface-flush-border);
+  --kb-button-hover-shadow: initial;
   --kb-button-danger-bg: #9d1834;
   --kb-button-danger-hover-bg: #801027;
   --kb-button-danger-fg: var(--kb-color-danger-fg);
@@ -855,6 +860,8 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-card-background: var(--kb-material-surface-bg);
   --kb-card-color: var(--kb-surface-flat-fg);
   --kb-card-border: var(--kb-surface-flat-border);
+  --kb-button-primary-edge: var(--kb-color-action-hover);
+  --kb-button-secondary-edge: var(--kb-surface-flush-border);
   --kb-button-danger-bg: #9d1834;
   --kb-button-danger-hover-bg: #801027;
   --kb-button-danger-fg: var(--kb-color-danger-fg);
@@ -1112,6 +1119,8 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-card-background: var(--kb-material-surface-bg);
   --kb-card-color: var(--kb-surface-flat-fg);
   --kb-card-border: var(--kb-surface-flat-border);
+  --kb-button-primary-edge: var(--kb-color-action-hover);
+  --kb-button-secondary-edge: var(--kb-surface-flush-border);
   --kb-button-danger-bg: #ee6b80;
   --kb-button-danger-hover-bg: #fa8999;
   --kb-button-danger-fg: #241018;
@@ -1370,6 +1379,8 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-card-background: var(--kb-material-surface-bg);
     --kb-card-color: var(--kb-surface-flat-fg);
     --kb-card-border: var(--kb-surface-flat-border);
+    --kb-button-primary-edge: var(--kb-color-action-hover);
+    --kb-button-secondary-edge: var(--kb-surface-flush-border);
     --kb-button-danger-bg: #ee6b80;
     --kb-button-danger-hover-bg: #fa8999;
     --kb-button-danger-fg: #241018;

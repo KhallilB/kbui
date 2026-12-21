@@ -66,6 +66,7 @@
 .kb-button[data-variant="primary"] {
   --_kb-resin-core: var(--kb-color-action);
   --_button-hover: var(--kb-color-action-hover);
+  --_button-edge: var(--kb-button-primary-edge);
   color: var(--kb-color-action-fg);
 }
 
@@ -79,15 +80,55 @@
   background-color: var(--_kb-resin-core);
   background-image: linear-gradient(180deg, var(--kb-material-action-sheen), transparent);
   border-color: color-mix(in srgb, var(--_kb-resin-core) 85%, var(--kb-color-fg));
-  box-shadow: var(--kb-surface-depth-raised-shadow, var(--kb-surface-raised-shadow));
+  --_button-shadow: var(--kb-surface-depth-raised-shadow, var(--kb-surface-raised-shadow));
+  box-shadow: var(--_button-shadow);
 }
 
 .kb-button[data-variant="secondary"] {
   --_kb-resin-core: var(--kb-surface-flush-bg);
   background-color: var(--_kb-resin-core);
-  border-color: var(--kb-surface-flush-border);
+  --_button-edge: var(--kb-button-secondary-edge);
+  border-color: var(--kb-button-secondary-border, var(--kb-surface-flush-border));
   color: var(--kb-surface-flush-fg);
-  box-shadow: var(--kb-surface-depth-flush-shadow, var(--kb-surface-flush-shadow));
+  --_button-shadow: var(--kb-surface-depth-flush-shadow, var(--kb-surface-flush-shadow));
+  box-shadow: var(--_button-shadow);
+}
+
+@media (forced-colors: none) {
+  .kb-button[data-kb-resin-mode="css"]:is([data-variant="primary"], [data-variant="secondary"]):not(
+    :disabled,
+    [data-disabled],
+    [aria-disabled="true"],
+    [data-loading],
+    .kb-skeleton-content[inert] *
+  ) {
+    position: relative;
+
+    /* A separate layer keeps the edge when the depth shadow is none. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow: inset 0 calc(-1 * max(0px, var(--kb-button-edge-size))) var(--_button-edge);
+    }
+  }
+}
+
+@media (hover: hover) and (forced-colors: none) {
+  .kb-button[data-kb-resin-mode="css"]:is(
+    [data-variant="primary"],
+    [data-variant="secondary"]
+  ):hover:not(
+    :disabled,
+    [data-disabled],
+    [aria-disabled="true"],
+    [data-loading],
+    .kb-skeleton-content[inert] *
+  ) {
+    box-shadow: var(--kb-button-hover-shadow, var(--_button-shadow));
+  }
 }
 
 .kb-button[data-variant="ghost"] {

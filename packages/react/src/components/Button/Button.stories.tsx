@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type CSSProperties, useState } from "react";
 import { expect, waitFor, within } from "storybook/test";
+import { Skeleton } from "../Skeleton/Skeleton";
 import { Button } from "./Button";
 
 const meta = {
@@ -159,5 +160,61 @@ export const MotionTokens: Story = {
     expect(buttonStyle.transitionDuration.split(", ")).toEqual(["0.3s", "0.3s", "0.3s", "0.3s"]);
     const label = within(button).getByText("Save changes");
     expect(getComputedStyle(label).transitionProperty).toBe("translate");
+  },
+};
+
+export const CssPaint: Story = {
+  tags: ["!dev", "!autodocs"],
+  render: () => (
+    <div
+      data-kb-renderer="css"
+      style={
+        {
+          "--kb-button-edge-size": "3px",
+          "--kb-button-primary-edge": "#123456",
+          "--kb-button-secondary-edge": "#654321",
+          "--kb-button-secondary-border": "#2468ac",
+        } as CSSProperties
+      }
+    >
+      <Button>Save</Button>
+      <Button variant="secondary">Edit</Button>
+      <Button disabled>Disabled</Button>
+      <Button loading>Pending</Button>
+      <Skeleton variant="auto" loading>
+        <Button variant="secondary">Follow</Button>
+      </Skeleton>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const button = (name: string) => within(canvasElement).getByRole("button", { name });
+    const edge = (node: HTMLElement) => getComputedStyle(node, "::after").boxShadow;
+    for (const name of ["Pending", "Disabled"]) expect(edge(button(name))).toBe("none");
+    const placeholder = within(canvasElement).getByText("Follow").closest("button");
+    if (!placeholder) throw new Error("Missing placeholder button");
+    await waitFor(() => expect(placeholder).toHaveAttribute("data-kb-resin-mode", "css"));
+    expect(edge(placeholder)).toBe("none");
+    for (const [name, color] of [
+      ["Save", "rgb(18, 52, 86)"],
+      ["Edit", "rgb(101, 67, 33)"],
+    ] as const) {
+      const node = button(name);
+      await waitFor(() => expect(node).toHaveAttribute("data-kb-resin-mode", "css"));
+      if (window.matchMedia("(forced-colors: active)").matches) {
+        expect(edge(node)).toBe("none");
+        continue;
+      }
+      expect(edge(node)).toContain(color);
+      expect(edge(node)).toContain("inset");
+      expect(edge(node)).toContain("-3px");
+      const bounds = node.getBoundingClientRect().toJSON();
+      node.style.setProperty("--kb-button-edge-size", "0px");
+      expect(edge(node)).not.toContain("-3px");
+      expect(node.getBoundingClientRect().toJSON()).toEqual(bounds);
+      node.style.removeProperty("--kb-button-edge-size");
+    }
+    if (!window.matchMedia("(forced-colors: active)").matches) {
+      expect(getComputedStyle(button("Edit")).borderColor).toBe("rgb(36, 104, 172)");
+    }
   },
 };
