@@ -110,3 +110,8 @@ it("keeps native keyboard focus and exposes state with a custom mark", async () 
   expect(input.parentElement).toHaveAttribute("data-checked");
   expect(input.parentElement).not.toHaveAttribute("data-indeterminate");
 });
+
+it("normalizes the built-in tick for a size-independent stroke reveal", () => {
+  const { container } = render(<Checkbox label="Ready" checked onCheckedChange={() => {}} />);
+  expect(container.querySelector(".kb-checkbox-tick")).toHaveAttribute("pathLength", "1");
+});

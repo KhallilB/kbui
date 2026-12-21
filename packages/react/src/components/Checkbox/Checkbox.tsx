@@ -109,7 +109,11 @@ export function Checkbox({
             stroke="currentColor"
             strokeWidth="2"
           >
-            <path className={clsx("kb-checkbox-tick", classNames?.tick)} d="m3 8 3 3 7-7" />
+            <path
+              className={clsx("kb-checkbox-tick", classNames?.tick)}
+              pathLength="1"
+              d="m3 8 3 3 7-7"
+            />
             <path className={clsx("kb-checkbox-mixed", classNames?.mixed)} d="M3 8h10" />
           </svg>
         )}
