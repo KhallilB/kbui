@@ -118,6 +118,10 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-color-info-fg: var(--kb-white);
   --kb-color-success: #32654f;
   --kb-color-success-fg: var(--kb-white);
+  --kb-color-attention: #6341a5;
+  --kb-color-attention-hover: #50328b;
+  --kb-color-attention-fg: var(--kb-white);
+  --kb-color-attention-ink: #553690;
   --kb-color-warning: #875b13;
   --kb-color-warning-fg: var(--kb-white);
   --kb-color-ring: #ba421b;
@@ -800,6 +804,10 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-color-info-fg: var(--kb-white);
   --kb-color-success: #32654f;
   --kb-color-success-fg: var(--kb-white);
+  --kb-color-attention: #6341a5;
+  --kb-color-attention-hover: #50328b;
+  --kb-color-attention-fg: var(--kb-white);
+  --kb-color-attention-ink: #553690;
   --kb-color-warning: #875b13;
   --kb-color-warning-fg: var(--kb-white);
   --kb-color-ring: #ba421b;
@@ -1042,6 +1050,10 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-color-info-fg: var(--kb-gray-950);
   --kb-color-success: #a5c9b3;
   --kb-color-success-fg: var(--kb-gray-950);
+  --kb-color-attention: #cdb8ff;
+  --kb-color-attention-hover: #deceff;
+  --kb-color-attention-fg: var(--kb-gray-950);
+  --kb-color-attention-ink: #cdb8ff;
   --kb-color-warning: #e5c477;
   --kb-color-warning-fg: var(--kb-gray-950);
   --kb-color-ring: #ff8457;
@@ -1285,6 +1297,10 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-color-info-fg: var(--kb-gray-950);
     --kb-color-success: #a5c9b3;
     --kb-color-success-fg: var(--kb-gray-950);
+    --kb-color-attention: #cdb8ff;
+    --kb-color-attention-hover: #deceff;
+    --kb-color-attention-fg: var(--kb-gray-950);
+    --kb-color-attention-ink: #cdb8ff;
     --kb-color-warning: #e5c477;
     --kb-color-warning-fg: var(--kb-gray-950);
     --kb-color-ring: #ff8457;
@@ -1514,6 +1530,10 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
 
 @media (forced-colors: active) {
   :where(:root, [data-theme]) {
+    --kb-color-attention: Highlight;
+    --kb-color-attention-hover: Highlight;
+    --kb-color-attention-fg: HighlightText;
+    --kb-color-attention-ink: CanvasText;
     --kb-viz-current: Highlight;
     --kb-viz-current-bg: Highlight;
     --kb-viz-current-fg: HighlightText;

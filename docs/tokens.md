@@ -4,6 +4,12 @@ Every kbui value is defined in one file, `packages/tokens/tokens.json`. The file
 
 Published defaults use chalk and graphite surfaces with persimmon accents. `color.accent` owns action fills; `color.accent-ink` owns readable small accent text, including running statuses. Success, warning and danger retain separate semantic colors. Themes follow system preference unless an explicit `data-theme` is set. React and CSS package stylesheets include these variables; token-only consumers can load `@kb.ui/tokens/tokens.css`.
 
+## Attention colors
+
+Use attention when someone needs to act, warning for risk and danger for errors. Pair `--kb-color-attention-fg` with the `--kb-color-attention` and `--kb-color-attention-hover` fills. Use `--kb-color-attention-ink` for text on page, surface and material backgrounds.
+
+In forced colors, both fills use `Highlight`, their text uses `HighlightText` and standalone text uses `CanvasText`.
+
 ## Token kinds
 
 | Kind | Examples | Who uses it |
