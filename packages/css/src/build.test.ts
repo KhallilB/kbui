@@ -471,9 +471,12 @@ describe("buildCss", () => {
     expect(tokens.numberfield.border.$value).toBe("{surface.recessed.border}");
 
     const checkbox = await read("checkbox.css");
-    expect(checkbox).toContain(wellShadow);
+    expect(checkbox).toContain("var(--kb-surface-flush-shadow)");
+    expect(checkbox).toContain("var(--kb-material-action-sheen)");
+    expect(checkbox).toContain("var(--kb-motion-duration-spring-press)");
+    expect(checkbox).toContain("var(--kb-depth-lift-scale)");
     expect(checkbox).toMatch(
-      /:is\(:checked, :indeterminate\) \+ \.kb-checkbox-mark \{[^}]*var\(--kb-surface-flush-shadow\)/,
+      /:is\(:checked, :indeterminate\) \+ \.kb-checkbox-mark \{[^}]*var\(--kb-surface-raised-shadow\)/,
     );
     const radio = await read("radiogroup.css");
     expect(radio).toContain(wellShadow);

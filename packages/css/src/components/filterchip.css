@@ -112,10 +112,6 @@
   justify-content: center;
 }
 
-.kb-filterchip > .kb-filterchip-icon {
-  margin-inline-start: var(--kb-filterchip-label-padding);
-}
-
 .kb-filterchip-icon,
 .kb-filterchip-icon > svg,
 .kb-filterchip-indicator,
@@ -124,6 +120,23 @@
   inline-size: var(--kb-size-xs);
   block-size: var(--kb-size-xs);
   pointer-events: none;
+}
+
+.kb-filterchip > .kb-filterchip-icon {
+  margin-inline-start: var(--kb-filterchip-label-padding);
+}
+
+/* Split the reserved check width across both sides until selection. */
+.kb-filterchip-select > :is(.kb-filterchip-icon, .kb-filterchip-label) {
+  position: relative;
+  inset-inline-end: 0;
+  transition:
+    inset-inline-end var(--_filterchip-finish),
+    var(--_filterchip-cap-transition, translate);
+}
+
+.kb-filterchip-select[aria-pressed="false"] > :is(.kb-filterchip-icon, .kb-filterchip-label) {
+  inset-inline-end: calc((var(--kb-size-xs) + var(--kb-space-1)) / 2);
 }
 
 .kb-filterchip-indicator {
@@ -157,11 +170,6 @@
   .kb-filterchip-select[data-kb-resin-mode="css"]:not(:disabled, [aria-disabled="true"])
     > :is(.kb-filterchip-label, .kb-filterchip-icon, .kb-filterchip-indicator) {
     translate: 0 calc(-1 * var(--kb-surface-lift) * var(--kb-depth-lift-scale));
-  }
-
-  .kb-filterchip-select[data-kb-resin-mode="css"]:not(:disabled, [aria-disabled="true"])
-    > :is(.kb-filterchip-label, .kb-filterchip-icon) {
-    transition: var(--_filterchip-cap-transition);
   }
 }
 

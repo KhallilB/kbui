@@ -4,7 +4,7 @@ Show a filter the user can select, remove, or both. Keep its label short and sta
 
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-filterchip--docs)
 
-An unapplied filter sits flush. An applied filter rises and shows its check. The check fades out when you clear a filter. Each target uses an inset keyboard outline in its own text color, distinct from the selection border.
+An unapplied filter centers its label and optional icon. Selecting it slides the content aside as the check appears. The chip keeps its width, so neighboring filters stay put. Each target uses an inset keyboard outline in its own text color, distinct from the selection border.
 
 ## Usage
 
@@ -50,6 +50,7 @@ export function AppliedFilters() {
 
 ## More examples
 
+- [Filter row](https://kbui.kcb.pro/storybook/?path=/story/components-filterchip--filter-row)
 - [Leading icon](https://kbui.kcb.pro/storybook/?path=/story/components-filterchip--with-icon)
 - [Select a filter](https://kbui.kcb.pro/storybook/?path=/story/components-filterchip--default). Press Space or Enter to toggle the named filter and keep focus on it.
 - [Remove a filter](https://kbui.kcb.pro/storybook/?path=/story/components-filterchip--removable). Activate Remove My region and check that focus moves to Apply filter.
