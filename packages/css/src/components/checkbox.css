@@ -1,4 +1,4 @@
-/* Anatomy: .kb-checkbox [data-disabled] [data-invalid] > .kb-checkbox-control (native input), .kb-checkbox-mark > svg > .kb-checkbox-tick, .kb-checkbox-mixed; .kb-checkbox-label, .kb-checkbox-description, .kb-checkbox-error */
+/* Anatomy: .kb-checkbox [data-checked] [data-indeterminate] [data-disabled] [data-invalid] > .kb-checkbox-control (native input), .kb-checkbox-mark > custom indicator or svg > .kb-checkbox-tick, .kb-checkbox-mixed; .kb-checkbox-label, .kb-checkbox-description, .kb-checkbox-error */
 .kb-checkbox {
   --_checkbox-row-height: max(var(--kb-input-height-md), var(--kb-control-touch-min));
   --kb-checkbox-inset: calc((var(--_checkbox-row-height) - var(--kb-checkbox-size)) / 2);

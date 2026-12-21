@@ -10,9 +10,11 @@ const regionLabel = "My region";
 const assignmentLabel = "Assigned to me";
 const longLabel = "Available for delivery in the northern service region";
 
-function AvailabilityFilter({ label }: { label: string }) {
+function AvailabilityFilter({ label, icon }: { label: string; icon?: string }) {
   const [selected, setSelected] = useState(false);
-  return <FilterChip label={label} selected={selected} onSelectedChange={setSelected} />;
+  return (
+    <FilterChip label={label} icon={icon} selected={selected} onSelectedChange={setSelected} />
+  );
 }
 
 function AppliedFilter({ label, selectable = false }: { label: string; selectable?: boolean }) {
@@ -190,4 +192,8 @@ export const ForcedColors: Story = {
     await expect(getComputedStyle(root).borderTopColor).not.toBe(initialBorder);
     await expect(getComputedStyle(chip).outlineColor).toBe(getComputedStyle(root).borderTopColor);
   },
+};
+
+export const WithIcon: Story = {
+  render: () => <AvailabilityFilter label="Starred" icon="★" />,
 };

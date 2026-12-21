@@ -67,6 +67,7 @@ const cases: [string, () => ReactElement][] = [
     "filterchip",
     () => (
       <FilterChip
+        icon="★"
         label="Active"
         selected
         onSelectedChange={() => {}}

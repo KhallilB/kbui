@@ -1,6 +1,13 @@
 import { clsx } from "clsx";
-import { type ComponentProps, useId, useImperativeHandle, useLayoutEffect, useRef } from "react";
-import { type ClassNames, kb, resolveInvalid } from "../../utils/kb";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useId,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+} from "react";
+import { type ClassNames, hasSlot, kb, resolveInvalid } from "../../utils/kb";
 export type CheckboxProps = Omit<
   ComponentProps<"input">,
   "type" | "checked" | "defaultChecked" | "onChange" | "size"
@@ -9,6 +16,8 @@ export type CheckboxProps = Omit<
   label: string;
   /** Controlled checked state. */
   checked: boolean;
+  /** Decorative replacement for the checked or mixed mark. */
+  indicator?: ReactNode | undefined;
   /** Receives next checked state; mixed resolves to checked. */
   onCheckedChange: (checked: boolean) => void;
   /** Announce a mixed aggregate selection. */
@@ -30,6 +39,7 @@ export function Checkbox({
   classNames,
   label,
   checked,
+  indicator,
   onCheckedChange,
   indeterminate = false,
   visuallyHidden,
@@ -65,7 +75,10 @@ export function Checkbox({
     Object.entries(style ?? {}).filter(([property]) => property.startsWith("--")),
   );
   return (
-    <div {...kb("checkbox", { disabled, invalid }, className)} style={theme}>
+    <div
+      {...kb("checkbox", { disabled, invalid, checked, indeterminate }, className)}
+      style={theme}
+    >
       <input
         {...props}
         style={style}
@@ -86,16 +99,20 @@ export function Checkbox({
         }}
       />
       <span className={clsx("kb-checkbox-mark", classNames?.mark)} aria-hidden="true">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <path className={clsx("kb-checkbox-tick", classNames?.tick)} d="m3 8 3 3 7-7" />
-          <path className={clsx("kb-checkbox-mixed", classNames?.mixed)} d="M3 8h10" />
-        </svg>
+        {hasSlot(indicator) ? (
+          (checked || indeterminate) && indicator
+        ) : (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path className={clsx("kb-checkbox-tick", classNames?.tick)} d="m3 8 3 3 7-7" />
+            <path className={clsx("kb-checkbox-mixed", classNames?.mixed)} d="M3 8h10" />
+          </svg>
+        )}
       </span>
       <label
         htmlFor={id}

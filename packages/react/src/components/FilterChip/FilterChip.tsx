@@ -1,9 +1,9 @@
 import { clsx } from "clsx";
-import { type ComponentProps, useRef } from "react";
-import { type ClassNames, kb } from "../../utils/kb";
+import { type ComponentProps, type ReactNode, useRef } from "react";
+import { type ClassNames, hasSlot, kb } from "../../utils/kb";
 import { useResinSurface } from "../../utils/resin/useResinSurface";
 
-export type FilterChipSlot = "root" | "label" | "select" | "indicator" | "remove";
+export type FilterChipSlot = "root" | "icon" | "label" | "select" | "indicator" | "remove";
 
 type FilterChipSelection = {
   /** Whether the filter is currently applied. */
@@ -26,6 +26,8 @@ export type FilterChipProps = Omit<
   "aria-pressed"?: never;
   /** Visible label and accessible name for the selection button. */
   label: string;
+  /** Decorative content before the label. */
+  icon?: ReactNode | undefined;
   /** Disables the available buttons. */
   disabled?: boolean | undefined;
   /** Classes for inner parts, keyed by part. */
@@ -37,6 +39,7 @@ export type FilterChipProps = Omit<
 
 export function FilterChip({
   label,
+  icon,
   selected,
   onSelectedChange,
   onRemove,
@@ -51,9 +54,20 @@ export function FilterChip({
   const material = selected ? "raised" : "flush";
   const { handlers, labelStyle } = useResinSurface(root, { material, disabled });
   const text = (
-    <span className={clsx("kb-filterchip-label", classNames?.label)} style={labelStyle}>
-      {label}
-    </span>
+    <>
+      {hasSlot(icon) && (
+        <span
+          className={clsx("kb-filterchip-icon", classNames?.icon)}
+          aria-hidden="true"
+          style={labelStyle}
+        >
+          {icon}
+        </span>
+      )}
+      <span className={clsx("kb-filterchip-label", classNames?.label)} style={labelStyle}>
+        {label}
+      </span>
+    </>
   );
 
   return (

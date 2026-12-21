@@ -25,6 +25,7 @@ export function Example() {
 
 ## More examples
 
+- [Custom indicator](https://kbui.kcb.pro/storybook/?path=/story/components-checkbox--custom-indicator)
 - [Partial selection](https://kbui.kcb.pro/storybook/?path=/story/components-checkbox--mixed): Show a partly selected group.
 - [Validation feedback](https://kbui.kcb.pro/storybook/?path=/story/components-checkbox--invalid): Show an error for the choice.
 
@@ -35,6 +36,7 @@ export function Example() {
 | `label`                       | `string`                     | required | Visible accessible label                                |
 | `checked`                     | `boolean`                    | required | Controlled native checked state                         |
 | `onCheckedChange`             | `(checked: boolean) => void` | required | Next checked-state request                              |
+| `indicator` | `ReactNode` | check or dash | Decorative replacement shown when checked or mixed. Use non-interactive content and distinguish mixed from checked. |
 | `indeterminate`               | `boolean`                    | `false`  | Announces mixed state; activation requests checked      |
 | `disabled` / `readOnly`       | `boolean`                    | `false`  | Block changes; disabled also leaves keyboard order      |
 | `description` / `error`       | `string`                     |          | Associated helper and invalid-state text                |
@@ -53,7 +55,7 @@ export function Example() {
 />
 ```
 
-Clicking the label or pressing Space calls `onCheckedChange`. The checkbox changes only when your app updates `checked`; otherwise its checked or mixed state stays as it was. Native input props are supported. `style` applies to the input, and CSS custom properties also reach the visible mark. Use `--kb-checkbox-size` to change its size. In forced colors, the native checkbox and its focus outline remain visible.
+Clicking the label or pressing Space calls `onCheckedChange`. The checkbox changes only when your app updates `checked`; otherwise its checked or mixed state stays as it was. Native input props are supported. `style` applies to the input, and CSS custom properties also reach the visible mark. Use `--kb-checkbox-size` to change its size. The root has `data-checked` and `data-indeterminate` when their respective props are true. In forced colors, the native checkbox and its focus outline remain visible.
 
 ## Related components
 
