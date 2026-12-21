@@ -127,12 +127,12 @@
 }
 
 .kb-togglebutton:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+  outline: 2px solid var(--kb-control-focus-ring, currentColor);
+  outline-offset: var(--kb-control-focus-offset, 2px);
 }
 
 .kb-togglebutton[aria-pressed="true"]:focus-visible {
-  outline-color: var(--kb-color-accent-ink);
+  outline-color: var(--kb-control-focus-ring, var(--kb-color-accent-ink));
 }
 
 .kb-togglebutton:is(:disabled, [data-disabled]) {
