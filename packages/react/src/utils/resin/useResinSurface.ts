@@ -117,10 +117,28 @@ export function useResinSurface<T extends HTMLElement>(
     };
     let observer: MutationObserver | undefined;
     if (view && !reduced) {
-      observer = new view.MutationObserver(sync);
-      for (let node: HTMLElement | null = element; node; node = node.parentElement) {
-        observer.observe(node, { attributeFilter: ["data-kb-renderer"] });
-      }
+      const ancestors = new Set<Node>();
+      const watch = (observer: MutationObserver) => {
+        observer.disconnect();
+        ancestors.clear();
+        for (let node: Element | null = element; node; node = node.parentElement) {
+          ancestors.add(node);
+          observer.observe(node, { attributeFilter: ["data-kb-renderer"], childList: true });
+        }
+        // A detached host can reconnect anywhere in the document.
+        if (!element.isConnected)
+          observer.observe(element.ownerDocument, { childList: true, subtree: true });
+      };
+      observer = new view.MutationObserver((records, observer) => {
+        const moved = records.some(
+          (record) =>
+            Array.from(record.removedNodes).some((node) => ancestors.has(node)) ||
+            Array.from(record.addedNodes).some((node) => node.contains(element)),
+        );
+        if (moved) watch(observer);
+        if (moved || records.some((record) => record.type === "attributes")) sync();
+      });
+      watch(observer);
       sync();
     }
     return () => {

@@ -547,3 +547,64 @@ test("auto checks live forced colors before the preference event arrives", async
   frame(32);
   expect(button).toHaveAttribute("data-kb-resin-mode", "webgl");
 });
+
+test("a mounted host follows moves between renderer scopes without resetting siblings", async () => {
+  const { unmount } = render(
+    <>
+      <main>
+        <section>
+          <Surface />
+        </section>
+        <Surface />
+      </main>
+      <aside data-kb-renderer="css" />
+    </>,
+  );
+  const source = screen.getByRole("main");
+  const destination = screen.getByRole("complementary");
+  const host = source.querySelector("section") as HTMLElement;
+  const moved = within(host).getByRole("button");
+  const sibling = screen.getAllByRole("button")[1];
+  frame(16);
+  expect(moved.dataset.kbResinMode).toBe("webgl");
+  await act(async () => {
+    destination.append(host);
+  });
+  frame(32);
+  expect(moved.dataset.kbResinMode).toBe("css");
+  expect(sibling).toHaveAttribute("data-kb-resin-mode", "webgl");
+  await act(async () => {
+    destination.dataset.kbRenderer = "auto";
+  });
+  frame(48);
+  expect(moved.dataset.kbResinMode).toBe("webgl");
+  await act(async () => {
+    destination.dataset.kbRenderer = "css";
+  });
+  expect(moved.dataset.kbResinMode).toBe("css");
+  await act(async () => {
+    source.append(host);
+  });
+  frame(64);
+  expect(moved.dataset.kbResinMode).toBe("webgl");
+  await act(async () => {
+    host.remove();
+  });
+  await act(async () => {
+    destination.append(host);
+  });
+  frame(80);
+  expect(moved.dataset.kbResinMode).toBe("css");
+  await act(async () => {
+    source.append(host);
+  });
+  frame(96);
+  expect(moved.dataset.kbResinMode).toBe("webgl");
+  expect(webgl).toHaveBeenCalledTimes(1);
+  unmount();
+  await act(async () => {
+    destination.append(host);
+  });
+  expect(frames.size).toBe(0);
+  expect(document.querySelector("canvas")).toBeNull();
+});
