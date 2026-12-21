@@ -433,6 +433,11 @@ export const definitions: Record<string, Definition> = {
       WithIconsAndActions: "Icons and actions",
     },
   },
+  Kbd: {
+    group: "Typography",
+    description: "Show a keyboard shortcut beside an action.",
+    examples: { Default: "Default", Symbols: "Symbols", Small: "Small" },
+  },
   Link: {
     group: "Typography",
     description: "Recognizable navigation with visible keyboard focus.",

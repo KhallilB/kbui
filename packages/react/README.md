@@ -166,6 +166,7 @@ See [Media and identity](../../docs/guides/media-and-identity.md) for responsive
 |---|---|
 | <a id="codeblock"></a>[`CodeBlock`](docs/components/CodeBlock.md) | Explicit source listings with highlighting, line numbers and copy feedback. |
 | <a id="code"></a>[`Code`](docs/components/Code.md) | Literal inline code and syntax-highlighted multiline code blocks. |
+| <a id="kbd"></a>[`Kbd`](docs/components/Kbd.md) | Show keyboard shortcuts with a spoken label. |
 | <a id="heading"></a>[`Heading`](docs/components/Heading.md) | Native heading hierarchy with independent visual sizing. |
 | <a id="link"></a>[`Link`](docs/components/Link.md) | Recognizable navigation with visible keyboard focus. |
 | <a id="text"></a>[`Text`](docs/components/Text.md) | Readable paragraphs, inline text and supporting content. |

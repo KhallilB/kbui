@@ -503,6 +503,19 @@ export const componentGuides: Record<string, ComponentGuide> = {
     ],
     accessibility: accessibilityGuides.Input,
   },
+  Kbd: {
+    use: "Show how to trigger an action from the keyboard. Your app handles the shortcut.",
+    example: {
+      title: "Show the shortcut for search",
+      description:
+        "Compare the Ctrl and Command shortcuts, then try a smaller key for a compact hint.",
+    },
+    tips: [
+      "Pass each key as a separate entry in `keys`, in display order.",
+      "Match the shortcut to the platform and give symbols a localized `label`.",
+    ],
+    accessibility: accessibilityGuides.Kbd,
+  },
   Link: {
     use: "Navigate to a destination with a real anchor. Use `Button` for an action that changes the current interface.",
     example: {

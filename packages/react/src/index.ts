@@ -181,6 +181,7 @@ export {
   type InlineProps,
 } from "./components/Inline/Inline";
 export { Input, type InputProps, type InputSize } from "./components/Input/Input";
+export { Kbd, type KbdProps } from "./components/Kbd/Kbd";
 export {
   Link,
   type LinkComponent,
