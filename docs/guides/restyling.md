@@ -96,6 +96,7 @@ Values that cannot be written with `light-dark()`, such as a shadow list that di
 
 | Goal | Tokens to set |
 |---|---|
+| [Attention colors](../tokens.md#attention-colors) for required actions | `--kb-color-attention`, `--kb-color-attention-hover`, `--kb-color-attention-fg`, `--kb-color-attention-ink` |
 | Brand accents and indicators | `--kb-color-accent`, `--kb-color-accent-hover`, `--kb-color-accent-fg`, `--kb-color-ring` |
 | Filled actions and primary selection | `--kb-color-action`, `--kb-color-action-hover`, `--kb-color-action-fg` |
 | Page and surface colors | `--kb-color-bg`, `--kb-color-fg`, `--kb-color-muted`, `--kb-color-surface`, `--kb-color-border` |

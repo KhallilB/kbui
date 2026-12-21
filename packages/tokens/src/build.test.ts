@@ -222,6 +222,29 @@ describe("tokens.json", () => {
     },
   );
 
+  test("attention text stays readable on backgrounds and action fills", () => {
+    for (const theme of ["light", "dark"] as const) {
+      for (const ground of ["color.bg", "color.surface", "material.surface-bg"]) {
+        expect(
+          contrast(hex("color.attention-ink", theme), hex(ground, theme)),
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+      for (const fill of ["color.attention", "color.attention-hover"]) {
+        expect(contrast(hex("color.attention-fg", theme), hex(fill, theme))).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
+    }
+  });
+
+  test("attention fills and text use paired system colors", () => {
+    const forced = css.slice(css.indexOf("@media (forced-colors: active)"));
+    expect(forced).toContain("--kb-color-attention: Highlight;");
+    expect(forced).toContain("--kb-color-attention-hover: Highlight;");
+    expect(forced).toContain("--kb-color-attention-fg: HighlightText;");
+    expect(forced).toContain("--kb-color-attention-ink: CanvasText;");
+  });
+
   test("ghost hover preserves text and border contrast", () => {
     for (const theme of ["light", "dark"] as const) {
       const background = hex("surface.ghost.bg-hover", theme);
