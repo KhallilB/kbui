@@ -26,11 +26,10 @@
   block-size: var(--kb-checkbox-size);
   display: grid;
   place-items: center;
-  border: 1px solid var(--kb-surface-recessed-border);
+  border: 1px solid var(--kb-surface-flush-border);
   border-radius: var(--kb-radius-sm);
-  background-color: var(--kb-surface-recessed-bg);
-  background-image: var(--kb-surface-recessed-face);
-  box-shadow: var(--kb-surface-depth-field-shadow, var(--kb-surface-recessed-shadow));
+  background-color: var(--kb-surface-flush-bg);
+  box-shadow: var(--kb-surface-depth-flush-shadow, var(--kb-surface-flush-shadow));
   color: var(--kb-color-accent-fg);
   pointer-events: none;
 }
@@ -45,11 +44,11 @@
 .kb-checkbox[data-invalid] .kb-checkbox-mark {
   border-color: var(--kb-color-danger);
 }
-/* Checked marks seat a flush resin lens in the well; the accent fill carries the state. */
 .kb-checkbox-control:is(:checked, :indeterminate) + .kb-checkbox-mark {
-  background: var(--kb-color-accent);
+  background-color: var(--kb-color-accent);
+  background-image: linear-gradient(180deg, var(--kb-material-action-sheen), transparent);
   border-color: var(--kb-color-accent);
-  box-shadow: var(--kb-surface-depth-flush-shadow, var(--kb-surface-flush-shadow));
+  box-shadow: var(--kb-surface-depth-raised-shadow, var(--kb-surface-raised-shadow));
 }
 .kb-checkbox-control:is(:checked, :indeterminate) + .kb-checkbox-mark svg {
   visibility: visible;
@@ -94,6 +93,37 @@
 }
 .kb-checkbox[data-disabled] :is(.kb-checkbox-control, .kb-checkbox-label) {
   cursor: not-allowed;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-checkbox-control:not(:disabled, [readonly]) + .kb-checkbox-mark {
+    --_checkbox-finish: calc(var(--kb-button-motion-duration) * var(--kb-surface-depth-motion))
+      var(--kb-button-motion-easing);
+    translate: 0 calc(-1 * var(--_checkbox-lift, 0px) * var(--kb-depth-lift-scale));
+    transition:
+      background-color var(--_checkbox-finish),
+      border-color var(--_checkbox-finish),
+      box-shadow var(--_checkbox-finish),
+      translate
+      calc(
+        var(--_checkbox-duration, var(--kb-motion-duration-spring-exhale)) *
+        var(--kb-surface-depth-motion)
+      )
+      var(--_checkbox-easing, var(--kb-motion-easing-spring-exhale));
+  }
+
+  @media (hover: hover) {
+    .kb-checkbox:has(> :is(.kb-checkbox-control, .kb-checkbox-label):hover) {
+      --_checkbox-lift: var(--kb-surface-flush-lift);
+      --_checkbox-duration: var(--kb-motion-duration-spring-engage);
+      --_checkbox-easing: var(--kb-motion-easing-spring-engage);
+    }
+  }
+
+  .kb-checkbox:has(> :is(.kb-checkbox-control, .kb-checkbox-label):active) {
+    --_checkbox-lift: var(--kb-surface-flush-press);
+    --_checkbox-duration: var(--kb-motion-duration-spring-press);
+    --_checkbox-easing: var(--kb-motion-easing-spring-press);
+  }
 }
 @media (forced-colors: active) {
   .kb-checkbox-control {

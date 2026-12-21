@@ -197,3 +197,38 @@ export const ForcedColors: Story = {
 export const WithIcon: Story = {
   render: () => <AvailabilityFilter label="Starred" icon="★" />,
 };
+
+export const FilterRow: Story = {
+  render: () => (
+    <Inline gap="sm">
+      <AvailabilityFilter label="Open" />
+      <AvailabilityFilter label="Starred" icon="★" />
+      <AvailabilityFilter label="Mine" />
+    </Inline>
+  ),
+  play: async ({ canvasElement }) => {
+    const buttons = within(canvasElement).getAllByRole("button");
+    const bounds = () =>
+      buttons.map((button) => {
+        const { x, y, width } = button.getBoundingClientRect();
+        return [x, y, width];
+      });
+    const initial = bounds();
+    for (const button of buttons) {
+      const content = button.querySelectorAll(".kb-filterchip-icon, .kb-filterchip-label");
+      const first = content[0]?.getBoundingClientRect();
+      const last = content[content.length - 1]?.getBoundingClientRect();
+      if (!first || !last) throw new Error("Missing filter label");
+      const box = button.getBoundingClientRect();
+      const start = Math.min(first.left, last.left) - box.left;
+      const end = box.right - Math.max(first.right, last.right);
+      expect(Math.abs(start - end)).toBeLessThan(1);
+      await userEvent.click(button);
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+      expect(bounds()).toEqual(initial);
+      await userEvent.click(button);
+      await expect(button).toHaveAttribute("aria-pressed", "false");
+      expect(bounds()).toEqual(initial);
+    }
+  },
+};

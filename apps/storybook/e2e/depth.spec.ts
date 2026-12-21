@@ -349,6 +349,33 @@ test.describe("accented trigger cap", () => {
 test.describe("CSS renderer", () => {
   test.use({ reducedMotion: "no-preference" });
 
+  test("checkbox label presses move only the mark", async ({ page }) => {
+    await page.goto(
+      `${origin}/storybook/iframe.html?id=components-checkbox--custom-indicator&viewMode=story`,
+    );
+    const input = page.getByRole("checkbox");
+    const mark = page.locator(".kb-checkbox-mark");
+    const label = page.locator(".kb-checkbox-label");
+    await expect(input).toBeChecked();
+    await expect(mark).not.toHaveCSS("box-shadow", "none");
+    await expect(mark).not.toHaveCSS("background-image", "none");
+    const top = () => mark.evaluate((node) => node.getBoundingClientRect().top);
+    const rest = await top();
+    const hit = await input.boundingBox();
+    await label.hover();
+    await expect.poll(top).toBeLessThan(rest);
+    await page.mouse.down();
+    await expect.poll(top).toBeGreaterThan(rest);
+    await page.mouse.up();
+    await expect(input).not.toBeChecked();
+    expect(await input.boundingBox()).toEqual(hit);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(top).toBe(rest);
+    await page.emulateMedia({ forcedColors: "active" });
+    await expect(mark).toBeHidden();
+    await expect(input).toHaveCSS("opacity", "1");
+  });
+
   test("retains depth and cap travel without allocating WebGL", async ({ page }) => {
     await page.route("**/storybook/iframe.html?*", async (route) => {
       const response = await route.fetch();

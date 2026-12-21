@@ -4,6 +4,8 @@ Use `Checkbox` when people can select options independently. It includes a label
 
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-checkbox--docs)
 
+The box sits flush when clear and rises when checked or mixed. Hovering or pressing the label moves the box while the text stays still. Reduced motion turns off the movement.
+
 ## Usage
 
 ```tsx
