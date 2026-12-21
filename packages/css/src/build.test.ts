@@ -473,6 +473,18 @@ describe("buildCss", () => {
     const checkbox = await read("checkbox.css");
     expect(checkbox).toContain("var(--kb-surface-flush-shadow)");
     expect(checkbox).toContain("var(--kb-material-action-sheen)");
+    expect(checkbox).toMatch(/\.kb-checkbox-tick[^{}]*\{[^}]*stroke-linecap: round/);
+    expect(checkbox).toMatch(
+      /drop-shadow\([^;]*--kb-depth-lift-scale[^;]*--kb-material-fill-sheen/,
+    );
+    const motion = checkbox.split(
+      "@media (prefers-reduced-motion: no-preference) and (forced-colors: none)",
+    )[1];
+    expect(motion).toMatch(
+      /visibility calc\(var\(--kb-motion-duration-fast\) \* var\(--kb-surface-depth-motion\)/,
+    );
+    expect(motion).toMatch(/stroke-dashoffset[^;]*--kb-surface-depth-motion/);
+    expect(motion).toMatch(/:checked[^{}]*\.kb-checkbox-tick\s*\{[^}]*stroke-dashoffset: 0/);
     expect(checkbox).toContain("var(--kb-motion-duration-spring-press)");
     expect(checkbox).toContain("var(--kb-depth-lift-scale)");
     expect(checkbox).toMatch(

@@ -38,6 +38,12 @@
   block-size: var(--kb-space-4);
   visibility: hidden;
 }
+.kb-checkbox-tick,
+.kb-checkbox-mixed {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 calc(1px * var(--kb-depth-lift-scale)) 0 var(--kb-material-fill-sheen));
+}
 .kb-checkbox-mixed {
   display: none;
 }
@@ -109,6 +115,26 @@
         var(--kb-surface-depth-motion)
       )
       var(--_checkbox-easing, var(--kb-motion-easing-spring-exhale));
+  }
+
+  .kb-checkbox-control:not(:disabled, [readonly])
+    + .kb-checkbox-mark
+    > svg:has(> .kb-checkbox-tick[pathLength]) {
+    transition: visibility calc(var(--kb-motion-duration-fast) * var(--kb-surface-depth-motion));
+  }
+
+  .kb-checkbox-control:not(:disabled, [readonly])
+    + .kb-checkbox-mark
+    .kb-checkbox-tick[pathLength] {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.2;
+    transition: stroke-dashoffset
+      calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
+      var(--kb-motion-easing-enter);
+  }
+
+  .kb-checkbox-control:checked:not(:disabled, [readonly]) + .kb-checkbox-mark .kb-checkbox-tick {
+    stroke-dashoffset: 0;
   }
 
   @media (hover: hover) {
