@@ -42,8 +42,12 @@ export const CompactPopoverOnMobile: Story = {
       const done = within(popup).getByRole("button", { name: "Done" });
       await waitFor(
         () => {
+          // WebKit lists finished animations until its next frame, which a loaded CI runner can delay for seconds.
+          const moving = popup
+            .getAnimations({ subtree: true })
+            .filter((animation) => animation.playState !== "finished");
+          expect(moving).toHaveLength(0);
           const bounds = popup.getBoundingClientRect();
-          expect(popup.getAnimations({ subtree: true }).length).toBe(0);
           expect(bounds.top).toBeGreaterThanOrEqual(0);
           expect(bounds.bottom).toBeLessThanOrEqual(window.innerHeight);
           for (const control of [label, input, done]) {

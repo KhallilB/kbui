@@ -1,5 +1,6 @@
 import { Link, TreeList } from "@kb.ui/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { CSSProperties } from "react";
 import { expect, waitFor, within } from "storybook/test";
 import { page, userEvent } from "vitest/browser";
 
@@ -51,6 +52,8 @@ export const BranchMotion: Story = {
     <>
       <TreeList
         aria-label="Setup topics"
+        // A click's browser round trip can outlast the 160ms token; the play pauses the transition.
+        style={{ "--kb-treelist-motion-duration": "60s" } as CSSProperties}
         items={[
           {
             id: "workspace",
