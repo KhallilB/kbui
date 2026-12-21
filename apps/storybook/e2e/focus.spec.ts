@@ -45,3 +45,81 @@ test("compact keyboard edges and absent pointer rings", async ({ page, browserNa
   console.log(`PASS ${name}: compact keyboard edges, pointer menu/button rings absent`);
   await page.screenshot({ path: testInfo.outputPath(`focus-${name}.png`) });
 });
+
+test("installed control rings preserve signed offsets and accept theme overrides", async ({
+  page,
+  browserName,
+}) => {
+  await page.setContent("<main data-invalid data-readonly></main>");
+  await page.addStyleTag({
+    path: new URL("../../../packages/css/dist/styles.css", import.meta.url).pathname,
+  });
+  await page.keyboard.press("Tab");
+  for (const theme of ["light", "dark", ...(browserName === "chromium" ? ["forced"] : [])]) {
+    const forced = theme === "forced";
+    await page.emulateMedia({ forcedColors: forced ? "active" : "none" });
+    const failures = await page.evaluate(
+      ({ theme, forced }) => {
+        const root = document.querySelector("main");
+        if (!root) throw new Error("Missing focus fixture");
+        root.dataset.theme = theme;
+        const errors: string[] = [];
+        const inside = [
+          "button",
+          "filterchip-select",
+          "filterchip-remove",
+          "menu-item",
+          "popover",
+          "popover-body",
+          "toast-action",
+          "toast-close",
+        ];
+        const outside = [
+          "link",
+          "toast",
+          "toast-viewport",
+          "togglebutton",
+          "togglebutton[aria-pressed]",
+        ];
+        for (const name of [...inside, ...outside]) {
+          const node = document.createElement("button");
+          const pressed = name === "togglebutton[aria-pressed]";
+          if (forced) node.style.setProperty("forced-color-adjust", "none");
+          node.className = pressed ? "kb-togglebutton" : `kb-${name}`;
+          if (pressed) node.setAttribute("aria-pressed", "true");
+          root.replaceChildren(node);
+          node.focus();
+          const style = getComputedStyle(node);
+          const defaultColor = pressed ? "var(--kb-color-accent-ink)" : "currentColor";
+          const defaultOffset = inside.includes(name) ? "-2px" : "2px";
+          for (const custom of [false, true]) {
+            root.style.cssText = custom
+              ? "--kb-control-focus-ring: rgb(12, 34, 56); --kb-control-focus-offset: 5px"
+              : "";
+            const offset = custom ? "5px" : defaultOffset;
+            const color = style.outlineColor;
+            node.style.outlineColor = forced
+              ? "Highlight"
+              : custom
+                ? "rgb(12, 34, 56)"
+                : defaultColor;
+            if (
+              !node.matches(":focus-visible") ||
+              style.outlineWidth !== "2px" ||
+              style.outlineOffset !== offset ||
+              color !== style.outlineColor
+            ) {
+              errors.push(
+                `${name} custom=${custom}: ${color} ${style.outlineWidth} ${style.outlineOffset}`,
+              );
+            }
+            node.style.removeProperty("outline-color");
+          }
+        }
+        return errors;
+      },
+      { theme, forced },
+    );
+    expect(failures, theme).toEqual([]);
+  }
+});

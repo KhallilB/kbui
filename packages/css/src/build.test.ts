@@ -242,6 +242,16 @@ describe("buildCss", () => {
     expect(fieldsetCss).toContain("margin-block-end: var(--kb-fieldset-gap)");
   });
 
+  test("component focus rings cannot hard-code the default color", async () => {
+    const dir = join(src, "components");
+    for (const file of await readdir(dir)) {
+      if (!file.endsWith(".css")) continue;
+      expect(await readFile(join(dir, file), "utf8"), file).not.toMatch(
+        /\boutline\s*:\s*2px\s+solid\s+currentColor\b/i,
+      );
+    }
+  });
+
   test("every component stylesheet references only defined tokens and styles.css imports stay sorted", async () => {
     const bundled = await readFile(join(dist, "styles.css"), "utf8");
     const definedVars = new Set(

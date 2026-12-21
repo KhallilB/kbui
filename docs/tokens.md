@@ -26,6 +26,12 @@ In forced colors, both fills use `Highlight`, their text uses `HighlightText` an
 | Motion | `--kb-motion-duration-fast`, `--kb-motion-duration-base`, `--kb-motion-duration-slow`, `--kb-motion-duration-theme`, `--kb-motion-easing-standard`, `--kb-motion-easing-enter`, `--kb-motion-easing-exit`, `--kb-motion-easing-smooth` | Transitions that respond to a user action. Pair `--kb-motion-easing-spring-<name>` with `--kb-motion-duration-spring-<name>`. See [Motion](guides/motion.md) for curves and reduced-motion examples. |
 | Component | `--kb-button-height-md`, `--kb-input-height-md`, `--kb-dialog-width`, `--kb-panel-radius`, `--kb-status-running` | One component each. Override one to adjust that component without affecting others. [Restyling kbui](guides/restyling.md) lists the groups a restyle usually sets. |
 
+## Control focus rings
+
+Set `--kb-control-focus-ring` to a color and `--kb-control-focus-offset` to a signed length for Button, FilterChip, Link, Menu items, Popover, Toast and ToggleButton. Both default to `initial` so each control uses its own fallback. Forced colors use `Highlight`.
+
+Rings use the text color or the accent ink for pressed toggles. They sit 2px outside links, toggles, toasts and toast viewports, and 2px inside other controls, including toast actions and close buttons. Overlay footers can apply their own action styles.
+
 ## Control sizes
 
 Buttons, fields and other controls share one size scale, so a row of controls lines up when they use the same `size`. Override a `--kb-control-*` token on `:root` to change every control at once. The `--kb-button-height-*` and `--kb-input-height-*` tokens alias the shared scale. Existing Button height overrides still reach CopyableText and Tabs. A default ToggleButton now follows the medium Button height. Set `--kb-togglebutton-min-size` for its own default height.

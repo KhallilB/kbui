@@ -289,14 +289,14 @@
 /* Rings follow text color like Button: inset on controls, outside on containers. */
 .kb-toast:focus-visible,
 .kb-toast-viewport:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+  outline: 2px solid var(--kb-control-focus-ring, currentColor);
+  outline-offset: var(--kb-control-focus-offset, 2px);
 }
 
 .kb-toast-action:focus-visible,
 .kb-toast-close:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: -2px;
+  outline: 2px solid var(--kb-control-focus-ring, currentColor);
+  outline-offset: var(--kb-control-focus-offset, -2px);
 }
 
 /* Content lifts in just behind the message's own entrance. */
