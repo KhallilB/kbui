@@ -89,3 +89,45 @@ test("lockfile edits limited to the Storybook workspace or release versions skip
     ),
   ).toBe(true);
 });
+
+test("Storybook-only resolutions skip publication while shared dependencies still trigger", () => {
+  const lock = (docs: boolean, shared = "1") => ({
+    workspaces: {
+      "apps/storybook": {
+        name: "@kb.ui/storybook",
+        devDependencies: docs ? { markdown: "1" } : {},
+      },
+      "packages/react": { dependencies: { react: "1" } },
+    },
+    packages: {
+      react: ["react@1", "", { dependencies: { shared: "*" } }],
+      shared: [`shared@${shared}`],
+      ...(docs && {
+        markdown: ["markdown@1", "", { dependencies: { parser: "2", shared: "1" } }],
+        "markdown/parser": ["parser@2"],
+      }),
+    },
+  });
+  const before = () => lock(false);
+  const after = () => lock(true);
+  expect(hasPackageChange(["bun.lock"], before, after)).toBe(false);
+  expect(hasPackageChange(["bun.lock"], after, before)).toBe(false);
+  expect(hasPackageChange(["bun.lock"], after, () => lock(true, "2"))).toBe(true);
+});
+
+test("adding a workspace import to Storybook keeps the package resolution stable", () => {
+  const lock = (dependencies: Record<string, string>) => ({
+    workspaces: {
+      "apps/storybook": { dependencies },
+      "packages/tokens": { name: "tokens" },
+    },
+    packages: { tokens: ["tokens@workspace:packages/tokens"] },
+  });
+  expect(
+    hasPackageChange(
+      ["bun.lock"],
+      () => lock({}),
+      () => lock({ tokens: "workspace:*" }),
+    ),
+  ).toBe(false);
+});

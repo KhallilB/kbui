@@ -25,12 +25,50 @@ export function nextPrereleaseVersion(stable: string, histories: string[][]) {
 type ManifestReader = (path: string) => {
   version?: string;
   workspaces?: Record<string, Record<string, unknown>>;
+  packages?: Record<string, unknown[]>;
   [key: string]: unknown;
 };
 
-function buildLock({ workspaces = {}, ...shared }: ReturnType<ManifestReader>) {
+function buildLock({ workspaces = {}, packages = {}, ...shared }: ReturnType<ManifestReader>) {
+  const story = new Set<string>();
+  const build = new Set<string>();
+  function visit(meta: Record<string, unknown>, parents: string[], seen: Set<string>) {
+    for (const field of [
+      "dependencies",
+      "devDependencies",
+      "optionalDependencies",
+      "peerDependencies",
+    ]) {
+      for (const name of Object.keys(meta[field] ?? {})) {
+        // Bun stores nested resolutions under the nearest parent that overrides the root.
+        const key =
+          parents.map((parent) => `${parent}/${name}`).find((id) => Object.hasOwn(packages, id)) ??
+          name;
+        const entry = packages[key];
+        if (!entry || seen.has(key)) continue;
+        seen.add(key);
+        const deps = entry[2];
+        if (deps && typeof deps === "object") {
+          visit(
+            deps as Record<string, unknown>,
+            [key, ...parents.filter((p) => key.startsWith(`${p}/`))],
+            seen,
+          );
+        }
+      }
+    }
+  }
+  for (const [path, workspace] of Object.entries(workspaces)) {
+    const seen = path === "apps/storybook" ? story : build;
+    const name = typeof workspace.name === "string" ? workspace.name : undefined;
+    if (name) seen.add(name);
+    visit(workspace, name ? [name] : [], seen);
+  }
   return {
     ...shared,
+    packages: Object.fromEntries(
+      Object.entries(packages).filter(([key]) => !story.has(key) || build.has(key)),
+    ),
     workspaces: Object.fromEntries(
       Object.entries(workspaces)
         .filter(([name]) => name !== "apps/storybook")
