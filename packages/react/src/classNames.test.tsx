@@ -26,6 +26,7 @@ import {
   Gallery,
   Image,
   Input,
+  Kbd,
   Link,
   MultiSelect,
   NumberField,
@@ -63,6 +64,7 @@ const every = new Proxy({} as Record<string, string>, {
 const camel = (part: string) => part.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 
 const cases: [string, () => ReactElement][] = [
+  ["kbd", () => <Kbd keys={["K"]} classNames={every} />],
   [
     "filterchip",
     () => (

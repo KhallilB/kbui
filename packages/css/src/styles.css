@@ -36,6 +36,7 @@
 @import "./components/image.css" layer(kbui.components);
 @import "./components/inline.css" layer(kbui.components);
 @import "./components/input.css" layer(kbui.components);
+@import "./components/kbd.css" layer(kbui.components);
 @import "./components/link.css" layer(kbui.components);
 @import "./components/menu.css" layer(kbui.components);
 @import "./components/multiselect.css" layer(kbui.components);

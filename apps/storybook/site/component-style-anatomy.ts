@@ -40,6 +40,7 @@ const anatomy: Record<string, ComponentStyleAnatomy> = {
   Image: { selector: ".kb-image" },
   Inline: { selector: ".kb-inline" },
   Input: { selector: ".kb-input-control", slot: "control" },
+  Kbd: { selector: ".kb-kbd-key", slot: "key" },
   Link: { selector: ".kb-link" },
   Menu: { selector: ".kb-menu", member: "Content" },
   MultiSelect: { selector: ".kb-multiselect-shell", slot: "shell" },

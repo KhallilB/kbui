@@ -713,6 +713,22 @@ export const accessibilityGuides = {
     ],
     standards: ["1.3.1", "1.4.3", "1.4.4", "1.4.10", "1.4.12"],
   },
+  Kbd: {
+    provides: [
+      "One visually hidden phrase describes the shortcut. The visible key caps are hidden from assistive technology.",
+      "The hint adds no Tab stop or keyboard handler.",
+    ],
+    authoring: [
+      "Supply a spoken `label` for symbols and name the action beside the keys.",
+      "Provide an operable control that runs the same action without the shortcut.",
+    ],
+    verify: [
+      "Read the hint with a screen reader and confirm the shortcut is spoken once in the correct order.",
+      "Tab past the hint to the action and confirm both the shortcut and the control work.",
+      "Switch to forced colors and check that each key and its boundary stay visible.",
+    ],
+    standards: ["1.3.1", "1.4.3", "2.1.1"],
+  },
   Link: {
     provides: [
       "`Link` renders a native anchor with `href`, keyboard focus styling, and normal link activation.",

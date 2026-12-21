@@ -1,0 +1,33 @@
+/* Anatomy: .kb-kbd [data-size=sm|md] > .kb-kbd-key */
+.kb-kbd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--kb-space-1);
+  font-family: var(--kb-font-mono);
+  font-size: var(--kb-kbd-font-size);
+}
+
+.kb-kbd[data-size="sm"] {
+  font-size: calc(var(--kb-kbd-font-size) * 0.875);
+}
+
+.kb-kbd-key {
+  display: inline-grid;
+  place-items: center;
+  min-block-size: var(--kb-kbd-height);
+  min-inline-size: var(--kb-kbd-height);
+  padding-inline: var(--kb-kbd-padding-inline);
+  border-radius: var(--kb-kbd-radius);
+  background: var(--kb-kbd-background);
+  border: 1px solid var(--kb-kbd-border);
+  box-shadow: var(--kb-kbd-shadow);
+  color: var(--kb-color-fg);
+  font: inherit;
+  line-height: 1.2;
+}
+
+@media (forced-colors: active) {
+  .kb-kbd-key {
+    color: CanvasText;
+  }
+}

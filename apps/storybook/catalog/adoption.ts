@@ -110,6 +110,7 @@ export const adoptionRelationships: Record<string, AdoptionRelationship> = {
   Image: pending("Discoverable media composition that renders Image itself"),
   Inline: frame("Wrapping navigation and footer actions"),
   Input: planner("Planner rename field with retained value", "Rename"),
+  Kbd: pending("Keyboard shortcut hints beside search actions"),
   Link: frame("Native site links retain theme, query, hash and caller props"),
   Menu: pending("Contextual workspace actions"),
   MultiSelect: intake(

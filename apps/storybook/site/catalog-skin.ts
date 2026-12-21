@@ -104,6 +104,7 @@ const presets: Record<string, (accent: string, radius: string, text: string) => 
   FileInput: fill,
   Grid: () => ["gap: 2rem;"],
   Input: outline,
+  Kbd: outline,
   Menu: outline,
   NumberField: outline,
   Panel: (_, r) => [`border-radius: ${r};`],
