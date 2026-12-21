@@ -69,3 +69,7 @@ export const TokenOverrides: Story = {
     ).toBeLessThan(1);
   },
 };
+
+export const CustomIndicator: Story = {
+  args: { label: "Starred", checked: true, indicator: "★" },
+};

@@ -121,3 +121,19 @@ describe("FilterChip", () => {
     expect(onRemove).not.toHaveBeenCalled();
   });
 });
+
+test("the decorative icon precedes the label without changing the button name", () => {
+  render(
+    <FilterChip
+      label="Starred"
+      icon="star"
+      selected
+      onSelectedChange={vi.fn()}
+      classNames={{ icon: "custom" }}
+    />,
+  );
+  const button = screen.getByRole("button", { name: "Starred" });
+  const icon = button.querySelector(".custom");
+  expect(icon).toHaveAttribute("aria-hidden", "true");
+  expect(icon?.nextElementSibling).toHaveTextContent("Starred");
+});

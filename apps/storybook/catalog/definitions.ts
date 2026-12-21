@@ -219,7 +219,13 @@ export const definitions: Record<string, Definition> = {
   Checkbox: {
     group: "Forms",
     description: "Let people select options independently, including a mixed selection.",
-    examples: { Default: "Default", Mixed: "Mixed", Disabled: "Disabled", Invalid: "Invalid" },
+    examples: {
+      Default: "Default",
+      CustomIndicator: "Custom indicator",
+      Mixed: "Mixed",
+      Disabled: "Disabled",
+      Invalid: "Invalid",
+    },
   },
   RadioGroup: {
     group: "Forms",
@@ -291,6 +297,7 @@ export const definitions: Record<string, Definition> = {
       Default: "Default",
       Removable: "Removable",
       SelectableAndRemovable: "Selectable and Removable",
+      WithIcon: "With icon",
       Disabled: "Disabled",
     },
   },

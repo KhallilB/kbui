@@ -94,3 +94,19 @@ it("preserves read-only mixed DOM state and announces read-only", async () => {
   expect(box).not.toBeChecked();
   expect(change).not.toHaveBeenCalled();
 });
+
+it("keeps native keyboard focus and exposes state with a custom mark", async () => {
+  const props = { label: "Starred", indicator: "star", onCheckedChange: vi.fn() };
+  const { rerender } = render(<Checkbox {...props} checked={false} indeterminate />);
+  const input = screen.getByRole("checkbox", { name: "Starred" });
+  await userEvent.tab();
+  expect(input).toHaveFocus();
+  expect(input.parentElement).toHaveAttribute("data-indeterminate");
+  expect(input.parentElement).not.toHaveAttribute("data-checked");
+  const mark = screen.getByText("star");
+  expect(mark).toHaveAttribute("aria-hidden", "true");
+  expect(mark.querySelector("svg")).toBeNull();
+  rerender(<Checkbox {...props} checked />);
+  expect(input.parentElement).toHaveAttribute("data-checked");
+  expect(input.parentElement).not.toHaveAttribute("data-indeterminate");
+});

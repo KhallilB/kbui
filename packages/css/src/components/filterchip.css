@@ -1,4 +1,4 @@
-/* Anatomy: .kb-filterchip[data-selected][data-disabled][hidden] > (.kb-filterchip-select > (.kb-filterchip-indicator + .kb-filterchip-label) | .kb-filterchip-label) + .kb-filterchip-remove */
+/* Anatomy: .kb-filterchip[data-selected][data-disabled][hidden] > (.kb-filterchip-select > (.kb-filterchip-indicator + .kb-filterchip-icon? + .kb-filterchip-label) | .kb-filterchip-icon? + .kb-filterchip-label) + .kb-filterchip-remove */
 .kb-filterchip {
   --_filterchip-hover: var(--kb-filterchip-hover-background);
 
@@ -105,6 +105,19 @@
   border-end-end-radius: 0;
 }
 
+.kb-filterchip-icon {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+}
+
+.kb-filterchip > .kb-filterchip-icon {
+  margin-inline-start: var(--kb-filterchip-label-padding);
+}
+
+.kb-filterchip-icon,
+.kb-filterchip-icon > svg,
 .kb-filterchip-indicator,
 .kb-filterchip-remove > svg {
   flex: none;
@@ -142,12 +155,12 @@
   }
 
   .kb-filterchip-select[data-kb-resin-mode="css"]:not(:disabled, [aria-disabled="true"])
-    > :is(.kb-filterchip-label, .kb-filterchip-indicator) {
+    > :is(.kb-filterchip-label, .kb-filterchip-icon, .kb-filterchip-indicator) {
     translate: 0 calc(-1 * var(--kb-surface-lift) * var(--kb-depth-lift-scale));
   }
 
   .kb-filterchip-select[data-kb-resin-mode="css"]:not(:disabled, [aria-disabled="true"])
-    > .kb-filterchip-label {
+    > :is(.kb-filterchip-label, .kb-filterchip-icon) {
     transition: var(--_filterchip-cap-transition);
   }
 }
