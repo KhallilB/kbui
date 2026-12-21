@@ -20,6 +20,11 @@
 .kb-heading[data-size="lg"] {
   font-size: var(--kb-heading-size-lg);
 }
+.kb-heading[data-size="display"],
+.kb-heading[data-size="xl"] {
+  font-family: var(--kb-font-display);
+  font-weight: var(--kb-font-weight-display);
+}
 .kb-heading[data-size="display"] {
   font-size: var(--kb-heading-size-display);
 }
