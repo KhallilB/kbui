@@ -29,13 +29,14 @@ const readWorkflow = (name: string) =>
 
 test("close cleanup runs trusted base code for merged and unmerged same-repository PRs", () => {
   const workflow = readWorkflow("cleanup-preview");
-  expect(workflow.on.pull_request_target?.types).toEqual(["closed"]);
+  expect(workflow.on.pull_request?.types).toEqual(["closed"]);
+  expect(workflow.on.pull_request_target).toBeUndefined();
   const job = workflow.jobs.cleanup;
   expect(job?.if).toBe("github.event.pull_request.head.repo.full_name == github.repository");
   expect(job?.environment).toBe("kbui-preview");
   expect(job?.permissions).toEqual({ contents: "read", "pull-requests": "read" });
   const checkout = job?.steps.find((step) => step.uses === "actions/checkout@v4");
-  expect(checkout?.with?.ref).toBe(`\${{ github.sha }}`);
+  expect(checkout?.with?.ref).toBe(`\${{ github.event.pull_request.base.ref }}`);
   expect(checkout?.with?.["persist-credentials"]).toBe(false);
   expect(JSON.stringify(job?.steps)).not.toMatch(/head.sha|npm ci|bun install/);
   const cleanup = job?.steps.find((step) => step.with?.script?.includes("cleanupPreview"));

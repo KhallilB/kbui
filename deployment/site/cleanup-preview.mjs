@@ -32,9 +32,11 @@ export async function cleanupPreview({
     });
     const body = await response.json();
     if (!response.ok || body.success !== true) {
-      throw new Error(
+      const error = new Error(
         `Cloudflare ${method} ${path} failed (${response.status}): ${JSON.stringify(body.errors ?? [])}`,
       );
+      error.codes = Array.isArray(body.errors) ? body.errors.map((item) => item?.code) : [];
+      throw error;
     }
     return body;
   }
@@ -67,8 +69,17 @@ export async function cleanupPreview({
   if (versions.some((id) => active.some((version) => version.version_id === id))) {
     throw new Error("Refusing to delete a preview version serving live traffic");
   }
-  for (const id of versions) await request(`${versionsPath}/${id}`, "DELETE");
-  if ((await listMatchingVersions()).length > 0)
+  const kept = [];
+  for (const id of versions) {
+    try {
+      await request(`${versionsPath}/${id}`, "DELETE");
+    } catch (error) {
+      // Cloudflare refuses to delete the newest upload (10339); the next upload supersedes it.
+      if (!error.codes?.includes(10339)) throw error;
+      kept.push(id);
+    }
+  }
+  if ((await listMatchingVersions()).some((id) => !kept.includes(id)))
     throw new Error("Cloudflare still contains PR preview versions; retry cleanup");
   return true;
 }

@@ -13,6 +13,7 @@ function fixture({
   pages = [[version(ids[0])]],
   active = [],
   pageCount = true,
+  latest,
 } = {}) {
   const calls = [];
   const deleted = [];
@@ -36,6 +37,10 @@ function fixture({
     if (options.method === "DELETE") {
       const id = parsed.pathname.split("/").at(-1);
       assert.ok(pages.flat().some((item) => item.id === id));
+      if (id === latest) {
+        const errors = [{ code: 10339, message: "The latest version cannot be deleted." }];
+        return Response.json({ success: false, errors }, { status: 409 });
+      }
       deleted.push(id);
       return Response.json({ success: true });
     }
@@ -92,6 +97,12 @@ test("listing without a page count reads pages until a short page", async () => 
   const f = fixture({ pages: [[version(ids[0]), ...others], [version(ids[2])]], pageCount: false });
   assert.equal(await cleanupPreview(f.options), true);
   assert.deepEqual(f.deleted, [ids[0], ids[2]]);
+});
+
+test("newest worker upload is left for the next upload to supersede", async () => {
+  const f = fixture({ pages: [[version(ids[0]), version(ids[1])]], latest: ids[1] });
+  assert.equal(await cleanupPreview(f.options), true);
+  assert.deepEqual(f.deleted, [ids[0]]);
 });
 
 test("reopened and fork PRs never contact Cloudflare", async () => {
