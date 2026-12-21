@@ -89,8 +89,44 @@ export const Confirm: Story = {
     const popup = await page.findByRole("dialog", { name: "Delete project" });
     await waitFor(() => expect(page.getByRole("button", { name: "Cancel" })).toHaveFocus());
     await userEvent.click(within(popup).getByRole("button", { name: "Delete project" }));
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    await expect(canvas.getByRole("status")).toHaveTextContent("Project deleted.");
+    await waitFor(() => expect(trigger).toHaveFocus());
+  },
+};
+
+// The play settles the deletion, so a slow frame cannot end it before the pending checks.
+function heldRequest() {
+  let finish = () => {};
+  const done = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  return { done, finish };
+}
+let deletion = heldRequest();
+
+export const PendingConfirmation: Story = {
+  tags: ["!dev", "!autodocs"],
+  beforeEach: () => {
+    deletion = heldRequest();
+  },
+  render: () => <ConfirmationExample onConfirm={() => deletion.done} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getByRole("button", { name: "Delete project" });
+    await userEvent.click(trigger);
+    const popup = await page.findByRole("dialog", { name: "Delete project" });
+    await waitFor(() => expect(page.getByRole("button", { name: "Cancel" })).toHaveFocus());
+    await userEvent.click(within(popup).getByRole("button", { name: "Delete project" }));
     await expect(popup).toHaveAttribute("aria-busy", "true");
+    await expect(within(popup).getByRole("button", { name: "Deleting…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await userEvent.keyboard("{Escape}");
+    await expect(page.getByRole("dialog", { name: "Delete project" })).toBe(popup);
+    deletion.finish();
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
     await expect(canvas.getByRole("status")).toHaveTextContent("Project deleted.");
     await waitFor(() => expect(trigger).toHaveFocus());
