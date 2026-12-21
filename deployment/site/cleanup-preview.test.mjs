@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cleanupPreview } from "./cleanup-preview.mjs";
+import { cleanupPreview, sweepPreviews } from "./cleanup-preview.mjs";
 
-const context = { repo: { owner: "example", repo: "ui" }, payload: { number: 59 } };
+const context = {
+  repo: { owner: "example", repo: "ui" },
+  ref: "refs/heads/main",
+  payload: { number: 59 },
+};
 const sha = "a".repeat(40);
 const version = (id, pr = 59) => ({ id, annotations: { "workers/message": `PR ${pr} ${sha}` } });
 const ids = [1, 2, 3].map((n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`);
@@ -13,16 +17,46 @@ function fixture({
   pages = [[version(ids[0])]],
   active = [],
   pageCount = true,
+  latest,
+  states = {},
+  open = [],
+  deployments = [],
 } = {}) {
   const calls = [];
   const deleted = [];
+  const inactive = [];
+  const removedDeployments = [];
   const github = {
+    paginate: async (method, parameters) => (await method(parameters)).data,
     rest: {
+      repos: {
+        listDeployments: async ({ environment, ...repo }) => {
+          assert.deepEqual(repo, { ...context.repo, per_page: 100 });
+          assert.equal(environment, "kbui-preview");
+          return { data: deployments };
+        },
+        createDeploymentStatus: async ({ deployment_id, state }) => {
+          assert.equal(state, "inactive");
+          inactive.push(deployment_id);
+        },
+        deleteDeployment: async ({ deployment_id }) => {
+          // GitHub refuses to delete an active deployment.
+          assert.ok(inactive.includes(deployment_id));
+          removedDeployments.push(deployment_id);
+        },
+      },
       pulls: {
-        get: async (parameters) => {
-          assert.deepEqual(parameters, { ...context.repo, pull_number: 59 });
+        list: async ({ state }) => {
+          assert.equal(state, "open");
+          return { data: open.map((ref) => ({ head: { ref } })) };
+        },
+        get: async ({ pull_number, ...repo }) => {
+          assert.deepEqual(repo, context.repo);
           return {
-            data: { state, head: { repo: { full_name: fork ? "other/ui" : "example/ui" } } },
+            data: {
+              state: states[pull_number] ?? state,
+              head: { repo: { full_name: fork ? "other/ui" : "example/ui" } },
+            },
           };
         },
       },
@@ -36,6 +70,10 @@ function fixture({
     if (options.method === "DELETE") {
       const id = parsed.pathname.split("/").at(-1);
       assert.ok(pages.flat().some((item) => item.id === id));
+      if (id === latest) {
+        const errors = [{ code: 10339, message: "The latest version cannot be deleted." }];
+        return Response.json({ success: false, errors }, { status: 409 });
+      }
       deleted.push(id);
       return Response.json({ success: true });
     }
@@ -63,6 +101,7 @@ function fixture({
   return {
     calls,
     deleted,
+    removedDeployments,
     options: {
       github,
       context,
@@ -92,6 +131,12 @@ test("listing without a page count reads pages until a short page", async () => 
   const f = fixture({ pages: [[version(ids[0]), ...others], [version(ids[2])]], pageCount: false });
   assert.equal(await cleanupPreview(f.options), true);
   assert.deepEqual(f.deleted, [ids[0], ids[2]]);
+});
+
+test("newest worker upload is left for the next upload to supersede", async () => {
+  const f = fixture({ pages: [[version(ids[0]), version(ids[1])]], latest: ids[1] });
+  assert.equal(await cleanupPreview(f.options), true);
+  assert.deepEqual(f.deleted, [ids[0]]);
 });
 
 test("reopened and fork PRs never contact Cloudflare", async () => {
@@ -175,4 +220,35 @@ test("missing credentials and unsafe version identifiers fail before deletion", 
   const unsafe = fixture({ pages: [[version("latest")]] });
   await assert.rejects(cleanupPreview(unsafe.options), /version ID/);
   assert.deepEqual(unsafe.deleted, []);
+});
+
+test("sweep removes versions of every closed PR and leaves open PRs", async () => {
+  const f = fixture({
+    pages: [[version(ids[0]), version(ids[1], 60), version(ids[2], 61)]],
+    states: { 60: "open" },
+  });
+  assert.deepEqual(await sweepPreviews(f.options), { versions: [59, 61], deployments: 0 });
+  assert.deepEqual(f.deleted, [ids[0], ids[2]]);
+});
+
+test("sweep keeps cleaning other PRs when one PR is blocked, then reports it", async () => {
+  const f = fixture({ pages: [[version(ids[0]), version(ids[2], 61)]], active: [ids[0]] });
+  await assert.rejects(sweepPreviews(f.options), /PR 59: .*serving live traffic/);
+  assert.deepEqual(f.deleted, [ids[2]]);
+});
+
+test("sweep keeps only the newest deployment record of each open PR and of its own run", async () => {
+  const f = fixture({
+    pages: [[]],
+    open: ["feat/open"],
+    deployments: [
+      { id: 1, ref: "feat/open", created_at: "2026-12-02T00:00:00Z" },
+      { id: 2, ref: "feat/closed", created_at: "2026-12-03T00:00:00Z" },
+      { id: 3, ref: "feat/open", created_at: "2026-12-01T00:00:00Z" },
+      { id: 4, ref: "main", created_at: "2026-12-04T00:00:00Z" },
+      { id: 5, ref: "main", created_at: "2026-11-30T00:00:00Z" },
+    ],
+  });
+  assert.deepEqual(await sweepPreviews(f.options), { versions: [], deployments: 3 });
+  assert.deepEqual(f.removedDeployments, [2, 3, 5]);
 });
