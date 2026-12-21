@@ -844,15 +844,24 @@ test("every npm publication and recovery verifies registry READMEs after publish
   expect(steps.some((step) => step.uses === "actions/checkout@v4")).toBe(true);
 });
 
-test("prerelease workflow triggers only on manual dispatch with strict next inputs", () => {
+test("push and manual runs share a publication lock and select main only", () => {
   const pre = workflow("prerelease");
-  expect(Object.keys(pre.on)).toEqual(["workflow_dispatch"]);
-  expect(pre.on.push).toBeUndefined();
+  expect(pre.concurrency).toBe("prerelease");
+  expect(pre.on.push?.branches).toEqual(["main"]);
+  expect(pre.on.push?.paths).toEqual([
+    "packages/**",
+    "!packages/**/*.md",
+    "!packages/**/docs/**",
+    "!packages/**/*.stories.*",
+    "!packages/**/*.test.*",
+  ]);
   expect(pre.on.pull_request).toBeUndefined();
-  expect(pre.on.workflow_dispatch?.inputs.version).toMatchObject({
-    required: true,
-    type: "string",
-  });
+  expect(pre.on.workflow_dispatch?.inputs.version).toBeUndefined();
+  expect(job("prerelease", "prerelease").if).toBe("github.ref == 'refs/heads/main'");
+  expect(
+    job("prerelease", "prerelease").steps.find((s) => s.uses?.startsWith("actions/checkout"))?.with
+      ?.ref,
+  ).toBe(`\${{ github.sha }}`);
   expect(pre.on.workflow_dispatch?.inputs.dry_run).toMatchObject({
     required: false,
     type: "boolean",
@@ -866,39 +875,10 @@ test("prerelease workflow triggers only on manual dispatch with strict next inpu
   expect(serialized).not.toContain("release-please");
 });
 
-test("prerelease workflow rejects non-next versions immediately", () => {
-  const step = job("prerelease", "prerelease").steps.find(
-    (s) => s.name === "Validate prerelease version",
-  );
-  if (!step?.run) throw new Error("Missing Validate prerelease version step");
-  expect(step.env?.VERSION).toBe(`\${{ inputs.version }}`);
-  for (const valid of ["0.15.0-next.0", "0.15.0-next.12", "1.0.0-next.1"]) {
-    const result = Bun.spawnSync(["bash", "-euo", "pipefail", "-c", step.run], {
-      env: { ...process.env, VERSION: valid },
-    });
-    expect(result.exitCode, valid).toBe(0);
-  }
-  for (const invalid of [
-    "",
-    "0.15.0",
-    "v0.15.0-next.0",
-    "0.15.0-alpha.0",
-    "0.15.0-next",
-    "0.15.0-next.0; echo pwn",
-    "0.15.0-next.0-extra",
-  ]) {
-    const result = Bun.spawnSync(["bash", "-euo", "pipefail", "-c", step.run], {
-      env: { ...process.env, VERSION: invalid },
-    });
-    expect(result.exitCode, invalid).not.toBe(0);
-  }
-});
-
 test("prerelease workflow sets workspace lockstep versions and publishes under next in order", () => {
   const steps = job("prerelease", "prerelease").steps;
   const setVersion = steps.find((s) => s.name === "Set temporary prerelease version");
   if (!setVersion?.run) throw new Error("Missing Set temporary prerelease version step");
-  expect(setVersion.env?.VERSION).toBe(`\${{ inputs.version }}`);
 
   const dir = mkdtempSync(resolve(tmpdir(), "kbui-prerelease-ver-"));
   try {
@@ -949,7 +929,9 @@ test("prerelease workflow sets workspace lockstep versions and publishes under n
 
   const publish = steps.find((s) => s.name === "Publish prerelease tarballs to npm");
   if (!publish?.run) throw new Error("Missing Publish prerelease tarballs to npm step");
-  expect(publish.if).toBe(`\${{ inputs.dry_run != true }}`);
+  expect(publish.if).toBe(
+    `\${{ steps.scope.outputs.changed == 'true' && inputs.dry_run != true }}`,
+  );
 
   const pubDir = mkdtempSync(resolve(tmpdir(), "kbui-prerelease-pub-"));
   try {
@@ -963,6 +945,7 @@ test("prerelease workflow sets workspace lockstep versions and publishes under n
       resolve(pubDir, "bin/npm"),
       `#!/usr/bin/env node
 const fs = require("node:fs");
+if(process.env.REGISTRY){ console.log(process.env.REGISTRY); process.exit(0); }
 fs.appendFileSync(process.env.CALLS, process.argv.slice(2).join(" ") + "\\n");
 if (process.argv[2] === "view") process.exit(1);
 if (process.argv[2] === "publish" && (!process.argv[3].startsWith("./") || !fs.existsSync(process.argv[3]))) process.exit(23);
@@ -970,6 +953,41 @@ process.exit(0);
 `,
     );
     chmodSync(resolve(pubDir, "bin/npm"), 0o755);
+    const recheck = steps.find((s) => s.name === "Reject stale source or occupied version");
+    if (!recheck?.run) throw new Error("Missing pre-publish validation");
+    writeFileSync(
+      resolve(pubDir, "bin/git"),
+      `#!/bin/sh
+case "$1" in
+  show) echo '{"version":"0.14.2"}';;
+  diff) printf '%s' "$CHANGED";;
+esac
+`,
+    );
+    chmodSync(resolve(pubDir, "bin/git"), 0o755);
+    mkdirSync(resolve(pubDir, "scripts"));
+    writeFileSync(
+      resolve(pubDir, "scripts/next-prerelease-version.ts"),
+      readFileSync(resolve(root, "scripts/next-prerelease-version.ts")),
+    );
+    mkdirSync(resolve(pubDir, "packages/tokens"), { recursive: true });
+    writeFileSync(resolve(pubDir, "packages/tokens/package.json"), '{"version":"0.15.0-next.0"}');
+    const validationScript = recheck.run;
+    const validate = (changed: string, versions: string[]) =>
+      Bun.spawnSync(["bash", "-eo", "pipefail", "-c", validationScript], {
+        cwd: pubDir,
+        env: {
+          ...process.env,
+          PATH: `${resolve(pubDir, "bin")}:${process.env.PATH}`,
+          VERSION: "0.15.0-next.0",
+          CHANGED: changed,
+          REGISTRY: JSON.stringify({ "dist-tags": {}, versions }),
+        },
+      });
+    const fresh = validate("", ["0.14.2"]);
+    expect(fresh.exitCode, fresh.stderr.toString()).toBe(0);
+    expect(validate("packages/react/src/index.ts", ["0.14.2"]).exitCode).not.toBe(0);
+    expect(validate("", ["0.15.0-next.0"]).exitCode).not.toBe(0);
     const pubResult = Bun.spawnSync(["bash", "-euo", "pipefail", "-c", publish.run], {
       cwd: pubDir,
       env: {
@@ -982,11 +1000,8 @@ process.exit(0);
     expect(pubResult.exitCode, pubResult.stderr.toString()).toBe(0);
     expect(readFileSync(callsFile, "utf8")).toBe(
       `${[
-        "view @kb.ui/tokens@0.15.0-next.0 version",
         "publish ./release/kb.ui-tokens-0.15.0-next.0.tgz --tag next --access public",
-        "view @kb.ui/css@0.15.0-next.0 version",
         "publish ./release/kb.ui-css-0.15.0-next.0.tgz --tag next --access public",
-        "view @kb.ui/react@0.15.0-next.0 version",
         "publish ./release/kb.ui-react-0.15.0-next.0.tgz --tag next --access public",
       ].join("\n")}\n`,
     );
@@ -996,7 +1011,7 @@ process.exit(0);
 
   const verify = steps.find((s) => s.name === "Verify next dist-tag and unchanged latest");
   if (!verify?.run) throw new Error("Missing Verify next dist-tag and unchanged latest step");
-  expect(verify.if).toBe(`\${{ inputs.dry_run != true }}`);
+  expect(verify.if).toBe(`\${{ steps.scope.outputs.changed == 'true' && inputs.dry_run != true }}`);
   expect(verify.run).toContain("npm view");
   expect(verify.run).toContain("@next");
   expect(verify.run).toContain("dist-tags.latest");
