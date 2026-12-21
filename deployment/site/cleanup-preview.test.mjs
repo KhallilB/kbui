@@ -2,11 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { cleanupPreview, sweepPreviews } from "./cleanup-preview.mjs";
 
-const context = {
-  repo: { owner: "example", repo: "ui" },
-  ref: "refs/heads/main",
-  payload: { number: 59 },
-};
+// Mirrors github-script's Context: `repo` is a prototype getter that object spread drops.
+class Context {
+  ref = "refs/heads/main";
+  payload = { number: 59 };
+  get repo() {
+    return { owner: "example", repo: "ui" };
+  }
+}
+const context = new Context();
 const sha = "a".repeat(40);
 const version = (id, pr = 59) => ({ id, annotations: { "workers/message": `PR ${pr} ${sha}` } });
 const ids = [1, 2, 3].map((n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`);

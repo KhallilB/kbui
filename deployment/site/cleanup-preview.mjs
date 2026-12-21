@@ -69,7 +69,7 @@ export async function sweepPreviews({
   const failures = [];
   for (const number of [...numbers].sort((a, b) => a - b)) {
     try {
-      const pr = { ...context, payload: { number } };
+      const pr = { repo: context.repo, payload: { number } };
       if (await cleanupPreview({ github, context: pr, fetch, env })) cleaned.push(number);
     } catch (error) {
       failures.push(`PR ${number}: ${error.message}`);
