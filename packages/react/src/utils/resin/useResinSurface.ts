@@ -8,7 +8,7 @@ import {
 } from "react";
 import { hitTest } from "../motion/gesture";
 import { usePrefersReducedMotion } from "../motion/usePrefersReducedMotion";
-import { registerSurface } from "./compositor";
+import { registerSurface, usesCssRenderer } from "./compositor";
 import { createSurface, type ResinMode, type ResinSurfaceOptions } from "./surface";
 
 interface HeldPointer {
@@ -98,15 +98,33 @@ export function useResinSurface<T extends HTMLElement>(
       }
     }
     mode("css");
-    const motionOff =
-      reduced ||
-      view?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ||
-      view?.matchMedia?.("(forced-colors: active)")?.matches;
-    const surface = createSurface(element, latest.current, setTransform);
-    const registration = motionOff ? undefined : registerSurface(surface, mode);
-    if (registration)
-      live.current = { surface, wake: registration.wake, invalidate: registration.invalidate };
+    const motion = view?.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const colors = view?.matchMedia?.("(forced-colors: active)");
+    let registration: ReturnType<typeof registerSurface>;
+    const sync = () => {
+      if (motion?.matches || colors?.matches || usesCssRenderer(element)) {
+        if (!registration) return;
+        registration.dispose();
+        registration = undefined;
+        live.current = null;
+        mode("css");
+      } else if (!registration) {
+        const surface = createSurface(element, latest.current, setTransform);
+        registration = registerSurface(surface, mode);
+        if (registration)
+          live.current = { surface, wake: registration.wake, invalidate: registration.invalidate };
+      }
+    };
+    let observer: MutationObserver | undefined;
+    if (view && !reduced) {
+      observer = new view.MutationObserver(sync);
+      for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+        observer.observe(node, { attributeFilter: ["data-kb-renderer"] });
+      }
+      sync();
+    }
     return () => {
+      observer?.disconnect();
       held.current?.stop();
       live.current = null;
       registration?.dispose();

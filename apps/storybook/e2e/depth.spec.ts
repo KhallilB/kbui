@@ -345,3 +345,41 @@ test.describe("accented trigger cap", () => {
     }
   }
 });
+
+test.describe("CSS renderer", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("retains depth and cap travel without allocating WebGL", async ({ page }) => {
+    await page.route("**/storybook/iframe.html?*", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace("<html", '<html data-kb-renderer="css"');
+      await route.fulfill({ response, body });
+    });
+    await page.addInitScript(() => {
+      const canvas = HTMLCanvasElement.prototype;
+      canvas.getContext = new Proxy(canvas.getContext, {
+        apply(target, self, args) {
+          if (/webgl/.test(args[0])) document.documentElement.dataset.requestedWebgl = "true";
+          return Reflect.apply(target, self, args);
+        },
+      });
+    });
+    await page.goto(`${origin}/storybook/iframe.html?id=components-button--primary&viewMode=story`);
+    const button = page.getByRole("button", { name: "Save changes" });
+    const label = button.locator(".kb-button-label");
+    await expect(button).toHaveAttribute("data-kb-resin-mode", "css");
+    await expect(button).not.toHaveCSS("box-shadow", "none");
+    await expect(label).not.toHaveCSS("transition-duration", "0s");
+    const top = () => label.evaluate((node) => node.getBoundingClientRect().top);
+    const rest = await top();
+    await button.hover();
+    await expect.poll(top).toBeLessThan(rest);
+    await page.mouse.down();
+    await expect.poll(top).toBeGreaterThan(rest);
+    await page.mouse.up();
+    await expect(page.locator("[data-kb-resin-compositor]")).toHaveCount(0);
+    await expect(page.locator("html")).not.toHaveAttribute("data-requested-webgl", "true");
+    await button.evaluate((node) => node.setAttribute("data-kb-renderer", "auto"));
+    await expect(button).toHaveAttribute("data-kb-resin-mode", "webgl");
+  });
+});

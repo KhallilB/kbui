@@ -475,6 +475,14 @@ function createCompositor(document: Document, view: View) {
   };
 }
 
+export function usesCssRenderer(element: Element) {
+  return (
+    element
+      .closest('[data-kb-renderer="css"],[data-kb-renderer="auto"]')
+      ?.getAttribute("data-kb-renderer") === "css"
+  );
+}
+
 export function registerSurface(surface: Surface, onMode: Registration["onMode"]) {
   const document = surface.element.ownerDocument;
   const view = document.defaultView;

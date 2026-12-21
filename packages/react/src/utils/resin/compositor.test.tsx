@@ -463,3 +463,87 @@ test.each(["data-kb-theme", "data-kb-scheme", "data-complete"])(
     document.documentElement.removeAttribute(attribute);
   },
 );
+
+test("switches renderer at the closest scope and preserves sibling registrations", async () => {
+  render(
+    <main data-kb-renderer="css">
+      <section>
+        <Surface />
+      </section>
+      <Surface />
+    </main>,
+  );
+  const main = screen.getByRole("main");
+  const [first, second] = screen.getAllByRole("button") as [HTMLElement, HTMLElement];
+  const region = first.closest("section") as HTMLElement;
+  frame(16);
+  expect(webgl).not.toHaveBeenCalled();
+  expect(document.querySelector("canvas")).toBeNull();
+
+  await act(async () => {
+    region.dataset.kbRenderer = "auto";
+  });
+  frame(32);
+  expect(first).toHaveAttribute("data-kb-resin-mode", "webgl");
+  expect(second).toHaveAttribute("data-kb-resin-mode", "css");
+  await act(async () => {
+    main.removeAttribute("data-kb-renderer");
+  });
+  frame(48);
+  expect(second).toHaveAttribute("data-kb-resin-mode", "webgl");
+  await act(async () => {
+    first.dataset.kbRenderer = "css";
+  });
+  frame(64);
+  expect(first).toHaveAttribute("data-kb-resin-mode", "css");
+  expect(second).toHaveAttribute("data-kb-resin-mode", "webgl");
+  expect(webgl).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    main.dataset.kbRenderer = "css";
+  });
+  expect(document.querySelector("canvas")).toBeNull();
+  expect(frames.size).toBe(0);
+});
+
+test.each(["(forced-colors: active)", "(prefers-reduced-motion: reduce)"])(
+  "auto respects %s",
+  (query) => {
+    media.set(query, Object.assign(new EventTarget(), { matches: true }));
+    render(
+      <main data-kb-renderer="css">
+        <section data-kb-renderer="auto">
+          <Surface />
+        </section>
+      </main>,
+    );
+    frame(16);
+    expect(webgl).not.toHaveBeenCalled();
+    expect(screen.getByRole("button")).toHaveAttribute("data-kb-resin-mode", "css");
+  },
+);
+
+test("auto checks live forced colors before the preference event arrives", async () => {
+  render(
+    <main data-kb-renderer="css">
+      <Surface />
+    </main>,
+  );
+  const button = screen.getByRole("button");
+  const forced = media.get("(forced-colors: active)");
+  if (!forced) throw new Error("Expected a forced colors subscription");
+  await act(async () => {
+    forced.matches = true;
+    button.dataset.kbRenderer = "auto";
+  });
+  frame(16);
+  expect(webgl).not.toHaveBeenCalled();
+  act(() => {
+    forced.dispatchEvent(new Event("change"));
+  });
+  act(() => {
+    forced.matches = false;
+    forced.dispatchEvent(new Event("change"));
+  });
+  frame(32);
+  expect(button).toHaveAttribute("data-kb-resin-mode", "webgl");
+});
