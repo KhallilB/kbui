@@ -77,9 +77,11 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-radius-lg: 0.875rem;
   --kb-radius-full: 9999px;
   --kb-font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --kb-font-display: var(--kb-font-sans);
   --kb-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --kb-font-weight-regular: 400;
   --kb-font-weight-medium: 500;
+  --kb-font-weight-display: var(--kb-font-weight-strong);
   --kb-font-weight-strong: 600;
   --kb-size-xs: 0.75rem;
   --kb-size-sm: 0.875rem;
@@ -290,7 +292,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-progress-glow: 0px;
   --kb-progress-radius: var(--kb-radius-full);
   --kb-stat-display-size: var(--kb-size-display);
-  --kb-stat-display-weight: 600;
+  --kb-stat-display-weight: var(--kb-font-weight-display);
   --kb-stat-gap: 10px;
   --kb-stat-value-size: 24px;
   --kb-status-neutral: var(--kb-color-muted);

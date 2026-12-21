@@ -24,6 +24,7 @@
 }
 
 .kb-stat[data-size="display"] .kb-stat-value {
+  font-family: var(--kb-font-display);
   font-size: var(--kb-stat-display-size);
   font-weight: var(--kb-stat-display-weight);
   letter-spacing: -0.035em;

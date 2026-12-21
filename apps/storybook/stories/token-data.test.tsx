@@ -24,10 +24,11 @@ test("component token documentation renders existing nested token leaves", () =>
 
 test("font documentation separates family leaves from nested weights", () => {
   const families = fontFamilyVariables();
-  expect(families).toEqual(["--kb-font-sans", "--kb-font-mono"]);
+  expect(families).toEqual(["--kb-font-sans", "--kb-font-display", "--kb-font-mono"]);
   expect(fontWeightVariables()).toEqual([
     "--kb-font-weight-regular",
     "--kb-font-weight-medium",
+    "--kb-font-weight-display",
     "--kb-font-weight-strong",
   ]);
   expect(() =>

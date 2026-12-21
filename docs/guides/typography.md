@@ -72,6 +72,18 @@ CSS-only headings default to `lg` when no size attribute exists. Render the appr
 | `--kb-code-header-background`, `--kb-code-gutter-color`, `--kb-code-line-highlight-background`, `-border` | Block header bar, line-number gutter and highlighted line emphasis |
 | `--kb-code-syntax-keyword`, `-string`, `-comment`, `-number`, `-tag`, `-attribute`, `-type`, `-function`, `-operator`, `-property` | Theme-aware syntax highlighting colors in light, dark and forced-colors modes |
 
+Set `--kb-font-display` and `--kb-font-weight-display` on `:root` to style `xl` and `display` headings and the value of a `display` Stat. They default to `--kb-font-sans` and `--kb-font-weight-strong`. Smaller headings still use `--kb-heading-weight`.
+
+An explicit `--kb-stat-display-weight` takes precedence for Stat. To change the shared weight inside a subtree, rebind the Stat alias there too.
+
+```css
+.hero {
+  --kb-font-display: Georgia, serif;
+  --kb-font-weight-display: 700;
+  --kb-stat-display-weight: var(--kb-font-weight-display);
+}
+```
+
 Override tokens at the root or set component tokens on the relevant subtree. [Token alias rules](../tokens.md#aliases) explain why aliases declared at root do not follow every wrapper-level override. Set theme on `html` or a wrapper using `data-theme="light"` or `data-theme="dark"`.
 
 ## Accessibility and content
