@@ -3,7 +3,13 @@ on:
   push:
     branches: [main]
     paths:
+      - "bun.lock"
+      - "package.json"
+      - "tsconfig.base.json"
       - "packages/**"
+      - "!packages/react/src/protocol/**"
+      - "!packages/react/src/**/*.card.ts"
+      - "!packages/react/src/**/*.placement.*"
       - "!packages/**/*.md"
       - "!packages/**/docs/**"
       - "!packages/**/*.stories.*"

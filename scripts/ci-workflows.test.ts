@@ -851,7 +851,13 @@ test("push and manual runs share a publication lock and select main only", () =>
   expect(pre.concurrency).toEqual({ group: "prerelease", queue: "max" });
   expect(pre.on.push?.branches).toEqual(["main"]);
   expect(pre.on.push?.paths).toEqual([
+    "bun.lock",
+    "package.json",
+    "tsconfig.base.json",
     "packages/**",
+    "!packages/react/src/protocol/**",
+    "!packages/react/src/**/*.card.ts",
+    "!packages/react/src/**/*.placement.*",
     "!packages/**/*.md",
     "!packages/**/docs/**",
     "!packages/**/*.stories.*",
@@ -961,8 +967,10 @@ process.exit(0);
       resolve(pubDir, "bin/git"),
       `#!/bin/sh
 case "$1" in
-  show) echo '{"version":"0.14.2"}';;
-  diff) printf '%s' "$CHANGED";;
+  show) if [ "$2" = "HEAD:bun.lock" ]; then echo '{"packages":{"react":[]}}'; exit; fi
+    echo '{"version":"0.14.2"}';;
+  diff) case " $* " in *" bun.lock "*) ;; *) [ "$CHANGED" != bun.lock ] || exit 0;; esac
+    printf '%s' "$CHANGED";;
 esac
 `,
     );
@@ -986,6 +994,22 @@ esac
           REGISTRY: JSON.stringify({ "dist-tags": {}, versions }),
         },
       });
+    const select = steps.find((s) => s.name === "Select package changes");
+    if (!select?.run) throw new Error("Missing push selection");
+    const output = resolve(pubDir, "output");
+    const push = Bun.spawnSync(["bash", "-eo", "pipefail", "-c", select.run], {
+      cwd: pubDir,
+      env: {
+        ...process.env,
+        PATH: `${resolve(pubDir, "bin")}:${process.env.PATH}`,
+        BEFORE: "parent",
+        CHANGED: "bun.lock",
+        GITHUB_EVENT_NAME: "push",
+        GITHUB_OUTPUT: output,
+      },
+    });
+    expect(push.exitCode, push.stderr.toString()).toBe(0);
+    expect(readFileSync(output, "utf8").trim()).toBe("changed=true");
     const fresh = validate("", ["0.14.2"]);
     expect(fresh.exitCode, fresh.stderr.toString()).toBe(0);
     expect(validate("packages/react/src/index.ts", ["0.14.2"]).exitCode).not.toBe(0);

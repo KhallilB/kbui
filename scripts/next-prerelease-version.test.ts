@@ -51,3 +51,41 @@ test("release-only version bumps do not trigger publication", () => {
     ),
   ).toBe(false);
 });
+
+test("Storybook inputs cannot invalidate or schedule a package build", () => {
+  const paths = [
+    "packages/react/src/protocol/placement-story.tsx",
+    "packages/react/src/components/Card/Card.placement.ts",
+    "packages/react/src/components/Card/Card.card.ts",
+  ];
+  expect(
+    hasPackageChange(
+      paths,
+      () => ({}),
+      () => ({}),
+    ),
+  ).toBe(false);
+});
+
+test("lockfile edits limited to the Storybook workspace or release versions skip publication", () => {
+  const lock = (version: string) => ({
+    workspaces: {
+      "apps/storybook": { dependencies: { axe: version } },
+      "packages/css": { version },
+    },
+  });
+  expect(
+    hasPackageChange(
+      ["bun.lock"],
+      () => lock("1"),
+      () => lock("2"),
+    ),
+  ).toBe(false);
+  expect(
+    hasPackageChange(
+      ["bun.lock"],
+      () => ({ packages: {} }),
+      () => ({ packages: { react: [] } }),
+    ),
+  ).toBe(true);
+});

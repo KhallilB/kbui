@@ -22,10 +22,33 @@ export function nextPrereleaseVersion(stable: string, histories: string[][]) {
   return candidate;
 }
 
-type ManifestReader = (path: string) => { version?: string; [key: string]: unknown };
+type ManifestReader = (path: string) => {
+  version?: string;
+  workspaces?: Record<string, Record<string, unknown>>;
+  [key: string]: unknown;
+};
+
+function buildLock({ workspaces = {}, ...shared }: ReturnType<ManifestReader>) {
+  return {
+    ...shared,
+    workspaces: Object.fromEntries(
+      Object.entries(workspaces)
+        .filter(([name]) => name !== "apps/storybook")
+        .map(([name, workspace]) => [name, { ...workspace, version: undefined }]),
+    ),
+  };
+}
+
 export function hasPackageChange(paths: string[], before: ManifestReader, after: ManifestReader) {
   return paths.some((path) => {
-    if (path === "bun.lock" || path === "tsconfig.base.json") return true;
+    if (path === "bun.lock")
+      return !isDeepStrictEqual(buildLock(before(path)), buildLock(after(path)));
+    if (path === "tsconfig.base.json") return true;
+    if (
+      path.startsWith("packages/react/src/") &&
+      (path.startsWith("packages/react/src/protocol/") || /\.card\.ts$|\.placement\./.test(path))
+    )
+      return false;
     if (
       (path !== "package.json" && !path.startsWith("packages/")) ||
       /\/docs\/|\.md$|\.(stories|test)\./.test(path)
@@ -46,8 +69,8 @@ if (import.meta.main) {
   const [command, from, to] = Bun.argv.slice(2);
   if (command === "changed" && from && to) {
     const manifest = (ref: string) => (path: string) =>
-      JSON.parse(run("git", "show", `${ref}:${path}`));
-    const inputs = to === "FETCH_HEAD" ? ["bun.lock", "tsconfig.base.json", "package.json"] : [];
+      Bun.JSONC.parse(run("git", "show", `${ref}:${path}`)) as ReturnType<ManifestReader>;
+    const inputs = ["bun.lock", "tsconfig.base.json", "package.json"];
     const paths = run(
       "git",
       "diff",
