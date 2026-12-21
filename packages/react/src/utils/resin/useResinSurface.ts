@@ -8,7 +8,7 @@ import {
 } from "react";
 import { hitTest } from "../motion/gesture";
 import { usePrefersReducedMotion } from "../motion/usePrefersReducedMotion";
-import { registerSurface } from "./compositor";
+import { registerSurface, usesCssRenderer } from "./compositor";
 import { createSurface, type ResinMode, type ResinSurfaceOptions } from "./surface";
 
 interface HeldPointer {
@@ -98,15 +98,51 @@ export function useResinSurface<T extends HTMLElement>(
       }
     }
     mode("css");
-    const motionOff =
-      reduced ||
-      view?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ||
-      view?.matchMedia?.("(forced-colors: active)")?.matches;
-    const surface = createSurface(element, latest.current, setTransform);
-    const registration = motionOff ? undefined : registerSurface(surface, mode);
-    if (registration)
-      live.current = { surface, wake: registration.wake, invalidate: registration.invalidate };
+    const motion = view?.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const colors = view?.matchMedia?.("(forced-colors: active)");
+    let registration: ReturnType<typeof registerSurface>;
+    const sync = () => {
+      if (motion?.matches || colors?.matches || usesCssRenderer(element)) {
+        if (!registration) return;
+        registration.dispose();
+        registration = undefined;
+        live.current = null;
+        mode("css");
+      } else if (!registration) {
+        const surface = createSurface(element, latest.current, setTransform);
+        registration = registerSurface(surface, mode);
+        if (registration)
+          live.current = { surface, wake: registration.wake, invalidate: registration.invalidate };
+      }
+    };
+    let observer: MutationObserver | undefined;
+    if (view && !reduced) {
+      const ancestors = new Set<Node>();
+      const watch = (observer: MutationObserver) => {
+        observer.disconnect();
+        ancestors.clear();
+        for (let node: Element | null = element; node; node = node.parentElement) {
+          ancestors.add(node);
+          observer.observe(node, { attributeFilter: ["data-kb-renderer"], childList: true });
+        }
+        // A detached host can reconnect anywhere in the document.
+        if (!element.isConnected)
+          observer.observe(element.ownerDocument, { childList: true, subtree: true });
+      };
+      observer = new view.MutationObserver((records, observer) => {
+        const moved = records.some(
+          (record) =>
+            Array.from(record.removedNodes).some((node) => ancestors.has(node)) ||
+            Array.from(record.addedNodes).some((node) => node.contains(element)),
+        );
+        if (moved) watch(observer);
+        if (moved || records.some((record) => record.type === "attributes")) sync();
+      });
+      watch(observer);
+      sync();
+    }
     return () => {
+      observer?.disconnect();
       held.current?.stop();
       live.current = null;
       registration?.dispose();

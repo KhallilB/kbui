@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { usesCssRenderer } from "./compositor";
 import { fragmentSource } from "./shaders";
 import { createSurface } from "./surface";
 
@@ -160,4 +161,14 @@ describe("resin shader optical craft contracts", () => {
     } as unknown as CSSStyleDeclaration);
     expect(surface.paint().dark).toBe(1);
   });
+});
+
+test("renderer scopes include the document root and ignore unknown values", () => {
+  const doc = document.implementation.createHTMLDocument();
+  doc.documentElement.dataset.kbRenderer = "css";
+  doc.body.dataset.kbRenderer = "unknown";
+  const button = doc.body.appendChild(doc.createElement("button"));
+  expect(usesCssRenderer(button)).toBe(true);
+  button.dataset.kbRenderer = "auto";
+  expect(usesCssRenderer(button)).toBe(false);
 });

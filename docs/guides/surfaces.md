@@ -83,6 +83,18 @@ The hook also accepts `material: "dock"` for a custom active indicator. Use
 the indicator enough room for both lobes. The shader fits them within the
 registered element's bounds and bleed.
 
+## Choose the renderer
+
+Set `data-kb-renderer="css"` on `<html>`, a region or a control to paint resin
+surfaces with CSS. This keeps depth shadows, hover lift and press transitions
+when motion is enabled. If every surface uses CSS, kbui creates no WebGL
+context or compositor canvas.
+
+The closest setting in the DOM wins, even when you change it after mount.
+Use `data-kb-renderer="auto"` inside a CSS region to restore the default.
+WebGL still requires browser support, a compatible layout, depth enabled,
+normal motion and forced colors off.
+
 ## Form fields
 
 Field wells in `Input`, `Textarea`, `Select`, `Combobox`, `MultiSelect`,

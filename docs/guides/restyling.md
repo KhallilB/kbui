@@ -168,6 +168,9 @@ and shadow. Set `data-kb-depth` on `<html>`, a region or the surface itself.
 Use `subtle` for softer depth, `expressive` for stronger depth, `standard` to
 restore the default or `off` for static paint. The closest setting wins.
 
+To keep your CSS fills visible during interaction, set `data-kb-renderer="css"`.
+Use `data-kb-renderer="auto"` on a nested region to [restore automatic rendering](surfaces.md#choose-the-renderer).
+
 For custom transitions, pair the `--kb-motion-easing-spring-<name>` token with
 its matching duration. Use the [motion guide](motion.md) for browser fallbacks
 and reduced-motion handling. Existing kbui components use the component tokens
