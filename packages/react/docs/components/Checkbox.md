@@ -6,6 +6,8 @@ Use `Checkbox` when people can select options independently. It includes a label
 
 The box sits flush when clear and rises when checked or mixed. Hovering or pressing the label moves the box while the text stays still. Reduced motion turns off the movement.
 
+The built-in check draws in and retracts when you switch between clear and checked. A mixed box switches directly to the check. Custom indicators keep their own styling.
+
 ## Usage
 
 ```tsx
