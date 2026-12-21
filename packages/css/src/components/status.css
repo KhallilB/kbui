@@ -1,4 +1,4 @@
-/* Anatomy: .kb-status [data-tone=neutral|info|running|success|warning|blocked] [data-appearance=plain|chip] [data-compact] > .kb-status-icon, .kb-status-text */
+/* Anatomy: .kb-status [data-tone=neutral|info|running|success|attention|warning|blocked] [data-appearance=plain|chip] [data-compact] > .kb-status-icon, .kb-status-text */
 .kb-status {
   --_status-ink: var(--kb-status-neutral);
   display: inline-flex;
@@ -22,6 +22,10 @@
 
 .kb-status[data-tone="success"] {
   --_status-ink: var(--kb-status-success);
+}
+
+.kb-status[data-tone="attention"] {
+  --_status-ink: var(--kb-status-attention);
 }
 
 .kb-status[data-tone="warning"] {

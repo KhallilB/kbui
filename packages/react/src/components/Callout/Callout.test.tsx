@@ -20,6 +20,14 @@ describe("Callout", () => {
     expect(root).not.toHaveAttribute("role");
   });
 
+  test("attention keeps the requested action visible without opting into announcements", () => {
+    const { container } = render(<Callout tone="attention">Review the request</Callout>);
+    const root = container.querySelector(".kb-callout");
+    expect(root).toHaveAttribute("data-tone", "attention");
+    expect(root).toHaveTextContent("Review the request");
+    expect(root).not.toHaveAttribute("role");
+  });
+
   test("icon is decorative, tone applies, live adds role=status", () => {
     render(
       <Callout tone="warning" icon={<svg />} live>

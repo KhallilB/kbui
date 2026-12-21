@@ -28,6 +28,20 @@ async function fixture(files: Record<string, string>): Promise<string> {
 }
 
 describe("buildCss", () => {
+  test("attention maps status and callout to their own tone tokens", async () => {
+    for (const component of ["status", "callout"]) {
+      const css = await readFile(join(src, "components", `${component}.css`), "utf8");
+      const rule = css.split(`.kb-${component}[data-tone="attention"] {`)[1]?.split("}")[0];
+      if (component === "status") {
+        expect(rule).toContain("--_status-ink: var(--kb-status-attention)");
+      } else {
+        for (const part of ["accent", "ink", "bg"]) {
+          expect(rule).toContain(`--_callout-${part}: var(--kb-callout-${part}-attention)`);
+        }
+      }
+    }
+  });
+
   test("bundles tokens, reset and every component into styles.css", async () => {
     const css = await readFile(join(dist, "styles.css"), "utf8");
     expect(css).toContain("--kb-color-bg:");

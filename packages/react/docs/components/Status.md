@@ -2,6 +2,8 @@
 
 Use `Status` for a state such as running, blocked, or complete. Always include text so the meaning is clear without relying on color or an icon.
 
+Use `attention` for a state that needs a response, such as “Needs review”. Use `warning` for a risk, such as “Storage nearly full”.
+
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-status--docs)
 
 ## Usage
@@ -37,7 +39,7 @@ export function Example() {
 | Prop         | Values                                                             | Default   | Notes                                                                   |
 | ------------ | ------------------------------------------------------------------ | --------- | ----------------------------------------------------------------------- |
 | `children`   | `ReactNode`                                                        | unset     | State text such as Running or Blocked; keep it meaningful without color |
-| `tone`       | `neutral` / `info` / `running` / `success` / `warning` / `blocked` | `neutral` | Reinforces the written state                                            |
+| `tone`       | `neutral` / `info` / `running` / `success` / `attention` / `warning` / `blocked` | `neutral` | Reinforces the written state                                            |
 | `appearance` | `plain` / `chip`                                                   | `plain`   | Plain stays inline; chip adds separation with a tinted surface          |
 | `icon`       | `ReactNode`                                                        | unset     | Decorative; the text still names the state. Replaces a chip's dot       |
 | `live`       | `boolean`                                                          | `false`   | Adds `role=status` for changing text; does not move focus                 |

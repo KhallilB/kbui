@@ -3,7 +3,15 @@ import { createRef } from "react";
 import { describe, expect, test } from "vitest";
 import { Status, type StatusTone } from "./Status";
 
-const tones: StatusTone[] = ["neutral", "info", "running", "success", "warning", "blocked"];
+const tones: StatusTone[] = [
+  "neutral",
+  "info",
+  "running",
+  "success",
+  "attention",
+  "warning",
+  "blocked",
+];
 
 describe("Status", () => {
   test("renders text with the neutral tone by default", () => {
