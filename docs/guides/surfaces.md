@@ -104,8 +104,9 @@ inset shading follows `data-kb-depth`. Unlike moving surfaces, field wells
 keep their shading under reduced motion, because a well never moves. `off`
 and forced colors remove it.
 
-`Checkbox` and `RadioGroup` start as recessed wells. A checked box seats a
-flush lens and a checked radio seats a raised dot. `Fieldset`, `Form`,
+`Checkbox` starts flush and uses a raised accent face when checked or mixed.
+Only the mark moves on hover and press. `RadioGroup` keeps a recessed well
+with a raised dot for the selected option. `Fieldset`, `Form`,
 `FormSection`, `FormActions` and `ErrorSummary` stay flat containers with no
 depth.
 
