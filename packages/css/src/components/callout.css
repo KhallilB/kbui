@@ -1,4 +1,4 @@
-/* Anatomy: .kb-callout [data-tone=neutral|info|success|warning|danger] > .kb-callout-icon, .kb-callout-content > .kb-callout-title, .kb-callout-body, .kb-callout-actions */
+/* Anatomy: .kb-callout [data-tone=neutral|info|success|attention|warning|danger] > .kb-callout-icon, .kb-callout-content > .kb-callout-title, .kb-callout-body, .kb-callout-actions */
 .kb-callout {
   --_callout-accent: var(--kb-callout-accent-neutral);
   --_callout-ink: var(--kb-callout-ink-neutral);
@@ -36,6 +36,7 @@
 .kb-callout:is(
   [data-tone="info"],
   [data-tone="success"],
+  [data-tone="attention"],
   [data-tone="warning"],
   [data-tone="danger"]
 ) {
@@ -52,6 +53,12 @@
   --_callout-accent: var(--kb-callout-accent-success);
   --_callout-ink: var(--kb-callout-ink-success);
   --_callout-bg: var(--kb-callout-bg-success);
+}
+
+.kb-callout[data-tone="attention"] {
+  --_callout-accent: var(--kb-callout-accent-attention);
+  --_callout-ink: var(--kb-callout-ink-attention);
+  --_callout-bg: var(--kb-callout-bg-attention);
 }
 
 .kb-callout[data-tone="warning"] {

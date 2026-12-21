@@ -2,6 +2,8 @@
 
 Keep a useful message close to the content it explains. Give people a concrete next step when they can resolve the issue.
 
+Use `attention` to request an action, such as “Choose a reviewer”. Use `warning` to explain a risk, such as “Saving will overwrite this file”.
+
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-callout--docs)
 
 ## Usage
@@ -30,7 +32,7 @@ export function Example() {
 | ------------ | ----------------------------------------------------- | --------- | --------------------------------------------------------------- |
 | `children`   | `ReactNode`                                           | unset     | Message body; explain what happened and what to do next         |
 | `title`      | `ReactNode`                                           | unset     | Short summary above the message                                 |
-| `tone`       | `neutral` / `info` / `success` / `warning` / `danger` | `neutral` | Reinforces the message without replacing its wording            |
+| `tone`       | `neutral` / `info` / `success` / `attention` / `warning` / `danger` | `neutral` | Reinforces the message without replacing its wording            |
 | `icon`       | `ReactNode`                                           | unset     | Decorative icon; hidden from assistive technology               |
 | `actions`    | `ReactNode`                                           | unset     | Named buttons or links that help resolve the message; end-aligned, primary last |
 | `live`       | `boolean`                                             | `false`   | Adds `role=status` for changing message text; does not move focus |

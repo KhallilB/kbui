@@ -338,6 +338,7 @@ export const componentGuides: Record<string, ComponentGuide> = {
         "A short title summarizes the issue; the body gives enough context to choose a next step. The actions example shows where a resolution belongs.",
     },
     tips: [
+      "Use `attention` to request a response and `warning` to explain a risk.",
       "Write the message first, then choose its tone.",
       "Set `live` when the message changes while someone is using the page.",
     ],
@@ -671,6 +672,7 @@ export const componentGuides: Record<string, ComponentGuide> = {
         "Text carries the meaning; `tone` and an optional icon reinforce it. Compare plain text with a chip when the state needs more separation.",
     },
     tips: [
+      "Choose `attention` for “Needs review” and `warning` for a risk such as low storage.",
       'Use `appearance="chip"` for a tinted surface and `compact` for tighter layouts. A chip leads with a dot unless you pass an `icon`.',
       "Set `live` for changing text that should be announced. Static status text does not need it.",
     ],

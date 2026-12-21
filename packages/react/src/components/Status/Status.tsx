@@ -2,7 +2,14 @@ import { clsx } from "clsx";
 import type { ComponentProps, ReactNode } from "react";
 import { type ClassNames, kb } from "../../utils/kb";
 
-export type StatusTone = "neutral" | "info" | "running" | "success" | "warning" | "blocked";
+export type StatusTone =
+  | "neutral"
+  | "info"
+  | "running"
+  | "success"
+  | "attention"
+  | "warning"
+  | "blocked";
 export type StatusAppearance = "plain" | "chip";
 
 /** Text is mandatory: tone is never conveyed by color alone. */

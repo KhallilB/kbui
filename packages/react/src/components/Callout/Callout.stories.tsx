@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
+import { textContrast } from "../../protocol/text-check";
 import { Button } from "../Button/Button";
 import { Callout } from "./Callout";
 
@@ -13,6 +14,8 @@ function Alert() {
   );
 }
 
+const tones = ["neutral", "info", "success", "attention", "warning", "danger"] as const;
+
 const meta = {
   title: "Components/Callout",
   component: Callout,
@@ -22,7 +25,7 @@ const meta = {
     children: "Choose whether to replace the existing file or keep both versions.",
   },
   argTypes: {
-    tone: { control: "select", options: ["neutral", "info", "success", "warning", "danger"] },
+    tone: { control: "select", options: tones },
   },
 } satisfies Meta<typeof Callout>;
 
@@ -67,13 +70,13 @@ export const WithActions: Story = {
 export const Tones: Story = {
   render: (args) => (
     <div style={{ ...box, display: "grid", gap: 12 }}>
-      {(["neutral", "info", "success", "warning", "danger"] as const).map((tone) => (
+      {tones.map((tone) => (
         <Callout {...args} key={tone} tone={tone} title={tone} />
       ))}
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const tones = ["neutral", "info", "success", "warning", "danger"] as const;
+    const forced = matchMedia("(forced-colors: active)").matches;
     const backgrounds = new Set<string>();
     const borders = new Set<string>();
     const titles = new Set<string>();
@@ -91,19 +94,25 @@ export const Tones: Story = {
       const titleStyle = getComputedStyle(title);
       const bodyStyle = getComputedStyle(body);
 
+      if (tone === "attention") {
+        expect(textContrast(title)).toBeGreaterThanOrEqual(4.5);
+        expect(textContrast(body)).toBeGreaterThanOrEqual(4.5);
+      }
+
       backgrounds.add(rootStyle.backgroundColor);
       borders.add(rootStyle.borderTopColor);
       titles.add(titleStyle.color);
 
-      if (tone === "neutral") {
+      if (forced || tone === "neutral") {
         expect(titleStyle.color).toBe(bodyStyle.color);
       } else {
         expect(titleStyle.color).not.toBe(bodyStyle.color);
       }
     }
 
-    expect(backgrounds.size).toBe(tones.length);
-    expect(borders.size).toBe(tones.length);
-    expect(titles.size).toBe(tones.length);
+    const paletteSize = forced ? 1 : tones.length;
+    expect(backgrounds.size).toBe(paletteSize);
+    expect(borders.size).toBe(paletteSize);
+    expect(titles.size).toBe(paletteSize);
   },
 };

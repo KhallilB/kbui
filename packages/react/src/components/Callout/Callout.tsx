@@ -2,7 +2,7 @@ import { clsx } from "clsx";
 import type { ComponentProps, ReactNode } from "react";
 import { type ClassNames, kb } from "../../utils/kb";
 
-export type CalloutTone = "neutral" | "info" | "success" | "warning" | "danger";
+export type CalloutTone = "neutral" | "info" | "success" | "attention" | "warning" | "danger";
 
 /** Inline message with optional actions; text carries the meaning, tone only reinforces it. */
 export type CalloutProps = Omit<ComponentProps<"div">, "title"> & {

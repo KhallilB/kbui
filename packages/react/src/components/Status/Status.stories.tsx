@@ -1,13 +1,23 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
+import { textContrast } from "../../protocol/text-check";
 import { Status, type StatusTone } from "./Status";
 
-const tones: StatusTone[] = ["neutral", "info", "running", "success", "warning", "blocked"];
+const tones: StatusTone[] = [
+  "neutral",
+  "info",
+  "running",
+  "success",
+  "attention",
+  "warning",
+  "blocked",
+];
 const labels: Record<StatusTone, string> = {
   neutral: "Idle",
   info: "Queued",
   running: "Running",
   success: "Passed",
+  attention: "Needs review",
   warning: "Degraded",
   blocked: "Blocked",
 };
@@ -99,6 +109,9 @@ export const Chip: Story = {
     for (const chip of chips(canvasElement)) {
       const icon = chip.querySelector<HTMLElement>(".kb-status-icon");
       if (!icon) throw new Error("Missing status icon");
+      if (chip.dataset.tone === "attention") {
+        expect(textContrast(chip)).toBeGreaterThanOrEqual(4.5);
+      }
       const style = getComputedStyle(chip);
       expect(getComputedStyle(chip, "::before").content).toBe("none");
       expect(style.paddingInlineStart).toBe(style.paddingInlineEnd);
