@@ -124,6 +124,8 @@ describe("Textarea submit shortcut", () => {
     ["MacIntel", { ctrlKey: true }, false],
     ["Win32", { ctrlKey: true }, true],
     ["Linux x86_64", { metaKey: true }, false],
+    ["MacIntel", { metaKey: true, ctrlKey: true }, false],
+    ["Win32", { metaKey: true, ctrlKey: true }, false],
     ["Win32", {}, false],
     ["Win32", { shiftKey: true }, false],
     ["Win32", { ctrlKey: true, shiftKey: true }, false],
@@ -187,6 +189,10 @@ describe("Textarea submit shortcut", () => {
     expect(shortcuts("Sends")).toBe("Meta+Enter Control+Enter");
     expect(shortcuts("Passes")).toBe("Alt+S");
     expect(shortcuts("Plain")).toBeNull();
+    // Without a handler the key is left for the surrounding app.
+    onPlatform("Win32");
+    const plain = screen.getByLabelText("Plain");
+    expect(fireEvent.keyDown(plain, { key: "Enter", ctrlKey: true })).toBe(true);
   });
 });
 
@@ -268,6 +274,65 @@ describe("Textarea autoGrow", () => {
     render(<Textarea label="Message" autoGrow style={{ overflowY: "scroll" }} />);
     expect(control().style.height).toBe("80px");
     expect(control().style.overflowY).toBe("scroll");
+  });
+
+  const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+  test("ignores other forms' resets and height-only resizes, and follows width both ways", async () => {
+    render(
+      <>
+        <form>
+          <Textarea label="Message" autoGrow />
+        </form>
+        <form aria-label="Other" />
+      </>,
+    );
+    contentHeight = 50;
+    fireEvent.reset(screen.getByRole("form", { name: "Other" }));
+    for (const notify of resized) notify();
+    await nextFrame();
+    expect(control().style.height).toBe("80px");
+
+    for (const next of [200, 300]) {
+      contentHeight = next;
+      width = next;
+      for (const notify of resized) notify();
+      await waitFor(() => expect(control().style.height).toBe(`${next}px`));
+    }
+  });
+
+  test("remeasures once React has restored a rejected controlled edit", async () => {
+    vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockImplementation(function (
+      this: HTMLTextAreaElement,
+    ) {
+      return this.value ? 80 : 40;
+    });
+    render(<Textarea label="Message" autoGrow value="" onChange={() => {}} />);
+    fireEvent.input(control(), { target: { value: "rejected" } });
+    await waitFor(() => expect(control().style.height).toBe("40px"));
+  });
+
+  test("drops a pending measurement when turned off", async () => {
+    const view = render(
+      <form>
+        <Textarea label="Message" autoGrow />
+      </form>,
+    );
+    fireEvent.reset(control().form as HTMLFormElement);
+    view.rerender(
+      <form>
+        <Textarea label="Message" />
+      </form>,
+    );
+    await nextFrame();
+    expect(control().style.height).toBe("");
+  });
+
+  test("leaves a dragged height alone without autoGrow", () => {
+    const view = render(<Textarea label="Message" />);
+    control().style.height = "200px";
+    view.rerender(<Textarea label="Message" description="Still here" />);
+    expect(control().style.height).toBe("200px");
   });
 
   test("removes its height when turned off and keeps the caller ref and style", () => {
