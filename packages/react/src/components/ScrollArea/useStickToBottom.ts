@@ -6,20 +6,35 @@ const THRESHOLD = 8;
 // Scroll events further apart than this are separate movements.
 const REST_MS = 150;
 
-/** The row at the middle of the view, never part of a nested scroller or a sticky row. */
-function findRowInView(viewport: Element, content: Element): Element | null {
-  const { left, top, width, height } = viewport.getBoundingClientRect();
-  const root = viewport.getRootNode() as Document | ShadowRoot;
-  const hit = root
-    .elementsFromPoint?.(left + width / 2, top + height / 2)
-    .find((element) => element !== content && content.contains(element));
-  let row: Element | null = hit ?? null;
-  for (let element = row; element && element !== content; element = element.parentElement) {
+/** The row holding `hit`: a nested scroller counts as one, and a sticky row never moves. */
+function rowAround(hit: Element, content: Element): Element | null {
+  let row = hit;
+  for (let element: Element | null = hit; element && element !== content; ) {
     const { position, overflowY } = getComputedStyle(element);
     if (position === "sticky" || position === "fixed") return null;
-    if (overflowY !== "visible" && overflowY !== "clip") row = element;
+    const scrolls = overflowY !== "visible" && overflowY !== "clip";
+    // Text overhanging its line leaves a few pixels to scroll, too few to matter here.
+    if (scrolls && element.scrollHeight - element.clientHeight > THRESHOLD) row = element;
+    element = element.parentElement;
   }
   return row;
+}
+
+/** A row in view whose movement is the reader's, whatever the layout does elsewhere. */
+function findRowInView(viewport: Element, content: Element): Element | null {
+  const box = viewport.getBoundingClientRect();
+  const top = Math.max(box.top, 0);
+  const height = Math.min(box.bottom, window.innerHeight) - top;
+  const root = viewport.getRootNode() as Document | ShadowRoot;
+  // The middle can fall in a gap or a sticky row, so look around it too.
+  for (const at of [0.5, 0.4, 0.6, 0.25, 0.75]) {
+    const hit = root
+      .elementsFromPoint?.(box.left + box.width / 2, top + height * at)
+      .find((element) => element !== content && content.contains(element));
+    const row = hit && rowAround(hit, content);
+    if (row && row.getBoundingClientRect().height <= viewport.clientHeight) return row;
+  }
+  return null;
 }
 
 export function useStickToBottom(
@@ -80,10 +95,8 @@ export function useStickToBottom(
     const travelled = () => {
       const moved = viewport.scrollTop - lastTop;
       if (!moved) return 0;
-      const height = row?.getBoundingClientRect().height ?? 0;
       // Anchoring is off at the very top, where trimmed rows would read as travel.
-      if (row && lastTop > 0 && height && height <= viewport.clientHeight)
-        return rowTop - place(row);
+      if (lastTop > 0 && row?.getBoundingClientRect().height) return rowTop - place(row);
       // Offset alone: movement that brought the end no closer was anchoring.
       return moved < 0 || gapBelow() < lastGap - 1 ? moved : 0;
     };
@@ -138,9 +151,21 @@ export function useStickToBottom(
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
     observer?.observe(viewport);
     observer?.observe(content);
+    // Rows can turn over without a resize or a scroll, leaving the watched row's place stale.
+    let frame = 0;
+    const edits = new MutationObserver(() => {
+      if (stuck.current || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        onUserScroll();
+      });
+    });
+    edits.observe(content, { childList: true, characterData: true, subtree: true });
     return () => {
       viewport.removeEventListener("scroll", onUserScroll);
       observer?.disconnect();
+      edits.disconnect();
+      cancelAnimationFrame(frame);
       viewport.style.overflowAnchor = "";
     };
   }, [enabled]);

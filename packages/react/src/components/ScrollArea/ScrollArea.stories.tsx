@@ -393,6 +393,31 @@ export const FollowWithAnchoring: Story = {
     await following();
     await atBottom(region);
 
+    // The same jump with a gap, a sideways scroller or the window's edge at mid-view.
+    for (const style of [
+      "display: grid; gap: 60px",
+      "overflow-x: auto",
+      "overflow: hidden",
+      "transform: none",
+    ]) {
+      rows.style.cssText = style;
+      const outside = style === "transform: none";
+      region.style.marginTop = outside ? `${window.innerHeight - 60}px` : "";
+      await settle();
+      region.scrollTop = region.scrollHeight;
+      await following();
+      await settle();
+      await pause(200);
+      region.scrollTop = region.scrollHeight;
+      trim();
+      append();
+      await following();
+      await atBottom(region);
+    }
+    rows.removeAttribute("style");
+    region.style.marginTop = "";
+    await settle();
+
     // The same rows inside one wrapper, from just above the end.
     await pause(10);
     region.scrollTop = region.scrollHeight;

@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { createRef, type ReactNode, StrictMode, Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ScrollArea } from "./ScrollArea";
@@ -25,6 +25,7 @@ describe("ScrollArea", () => {
 describe("ScrollArea stickToBottom", () => {
   let layout = { height: 0, client: 0, top: 0 };
   let reducedMotion = false;
+  let host: HTMLElement = document.body;
   const observers = new Set<FakeResizeObserver>();
   const scrollTo = vi.fn((options: ScrollToOptions) => {
     if (options.behavior === "instant") layout.top = max();
@@ -47,6 +48,7 @@ describe("ScrollArea stickToBottom", () => {
   beforeEach(() => {
     layout = { height: 500, client: 100, top: 0 };
     reducedMotion = false;
+    host = document.body;
     observers.clear();
     scrollTo.mockClear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
@@ -78,7 +80,7 @@ describe("ScrollArea stickToBottom", () => {
     }
   });
 
-  const region = () => screen.getByRole("region", { name: "Log" });
+  const region = () => within(host).getByRole("region", { name: "Log" });
   function mount(
     props: { stickToBottom?: boolean; onStickChange?: (stuck: boolean) => void },
     children: ReactNode = <p>row</p>,
@@ -88,7 +90,7 @@ describe("ScrollArea stickToBottom", () => {
         {children}
       </ScrollArea>
     );
-    const result = render(view(props));
+    const result = render(view(props), host === document.body ? {} : { container: host });
     return { ...result, update: (next: typeof props) => result.rerender(view(next)) };
   }
   // The follower watches the viewport and its content together.
@@ -156,10 +158,12 @@ describe("ScrollArea stickToBottom", () => {
   });
 
   /** Puts `row` at the middle of the view, starting at `start()` in content coordinates. */
-  function showRow(row: Element, start: () => number, height = 20) {
-    vi.spyOn(region(), "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 100));
+  function showRow(row: Element, start: () => number, height = 20, viewTop = 0) {
+    vi.spyOn(region(), "getBoundingClientRect").mockReturnValue(new DOMRect(0, viewTop, 100, 100));
     vi.spyOn(row, "getBoundingClientRect").mockImplementation(() =>
-      row.isConnected ? new DOMRect(0, start() - region().scrollTop, 100, height) : new DOMRect(),
+      row.isConnected
+        ? new DOMRect(0, viewTop + start() - region().scrollTop, 100, height)
+        : new DOMRect(),
     );
     Object.defineProperty(document, "elementsFromPoint", {
       configurable: true,
@@ -256,6 +260,189 @@ describe("ScrollArea stickToBottom", () => {
     expect(onStickChange.mock.calls).toEqual(paused);
   });
 
+  /** Answers with the row only where `hit` says it is drawn. */
+  function drawRowAt(hit: (y: number) => boolean) {
+    const stack = [screen.getByText("row"), region().firstElementChild, region()];
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: (_: number, y: number) => (hit(y) ? stack : stack.slice(1)),
+    });
+  }
+  /** Replays a jump whose rows turned over before its scroll event. */
+  function jumpInCappedLog(onStickChange: ReturnType<typeof vi.fn>, viewTop = 0) {
+    // Two steps up, so the movement starts after the caller's layout is in place.
+    scrollEvent(99);
+    scrollEvent(98);
+    showRow(screen.getByText("row"), () => 130, 20, viewTop);
+    scrollEvent(380);
+    expect(onStickChange.mock.calls).toEqual(resumed);
+  }
+
+  test.each([25, 40, 60, 75])(
+    "finds the row at %d%% when the middle of the view is a gap",
+    (at) => {
+      const onStickChange = mountPaused(100);
+      drawRowAt((y) => Math.abs(y - at) < 5);
+      jumpInCappedLog(onStickChange);
+    },
+  );
+
+  test.each([
+    ["below", window.innerHeight - 10, (y: number) => y < window.innerHeight],
+    ["above", -90, (y: number) => y >= 0],
+  ])("finds a row when most of the view is %s the window", (_, viewTop, hit) => {
+    const onStickChange = mountPaused(100);
+    showRow(screen.getByText("row"), () => 150, 20, viewTop);
+    drawRowAt((y) => hit(y) && y < viewTop + 100 && y > viewTop);
+    jumpInCappedLog(onStickChange, viewTop);
+  });
+
+  test.each(["auto", "hidden", "clip", "visible"] as const)(
+    "sees through a wrapper with overflow %s",
+    (overflowY) => {
+      const onStickChange = mountPaused(
+        100,
+        <div data-testid="wrapper" style={{ overflowY }}>
+          <p>row</p>
+        </div>,
+      );
+      const wrapper = screen.getByTestId("wrapper");
+      // Clipped and visible overflow never scroll; text overhanging the others barely does.
+      const scrollHeight = overflowY === "clip" || overflowY === "visible" ? 900 : 508;
+      Object.defineProperties(wrapper, {
+        clientHeight: { value: 500 },
+        scrollHeight: { value: scrollHeight },
+      });
+      vi.spyOn(wrapper, "getBoundingClientRect").mockImplementation(
+        () => new DOMRect(0, -region().scrollTop, 100, 500),
+      );
+      jumpInCappedLog(onStickChange);
+    },
+  );
+
+  test("finds rows inside a shadow root", () => {
+    const shadow = document.body.appendChild(document.createElement("div"));
+    const root = shadow.attachShadow({ mode: "open" });
+    host = root.appendChild(document.createElement("div"));
+    const onStickChange = vi.fn();
+    mount({ stickToBottom: true, onStickChange });
+    const row = within(host).getByText("row");
+    showRow(row, () => 150);
+    Object.defineProperties(root, {
+      elementsFromPoint: { value: () => [row, region().firstElementChild, region()] },
+    });
+    // From outside, everything in the tree is just its host.
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => [shadow],
+    });
+    scrollEvent(100);
+    vi.spyOn(row, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, 130 - region().scrollTop, 100, 20),
+    );
+    scrollEvent(380);
+    expect(onStickChange.mock.calls).toEqual(resumed);
+    shadow.remove();
+  });
+
+  /** Queues animation frames until `run`. */
+  function holdFrames() {
+    const queue = new Map<number, FrameRequestCallback>();
+    let last = 0;
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      queue.set(++last, callback);
+      return last;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => queue.delete(id));
+    const run = () => {
+      const due = [...queue.values()];
+      queue.clear();
+      for (const callback of due) callback(0);
+    };
+    return { queue, run };
+  }
+  const edits: [string, (row: HTMLElement) => void][] = [
+    ["a new row", (row) => row.after(document.createElement("p"))],
+    ["a new element inside a row", (row) => row.append(document.createElement("b"))],
+    ["grown text", (row) => (row.firstChild as Text).appendData("new")],
+  ];
+
+  // Without scroll anchoring, a turnover moves rows while the reader stays put.
+  test.each(edits.flatMap(([name, edit]) => [180, 195].map((top) => [name, top, edit] as const)))(
+    "reads the rows again after %s, before a scroll to %d",
+    async (_, top, edit) => {
+      const frames = holdFrames();
+      const onStickChange = mountPaused(190);
+      const row = screen.getByText("row");
+      for (const start of [-300, -900]) {
+        edit(row);
+        await Promise.resolve();
+        const first = [...frames.queue.keys()];
+        expect(first).toHaveLength(1);
+        // A stream that edits in every frame must not keep putting the check off.
+        edit(row);
+        await Promise.resolve();
+        expect([...frames.queue.keys()]).toEqual(first);
+        showRow(row, () => start);
+        frames.run();
+      }
+      scrollEvent(top);
+      expect(onStickChange.mock.calls).toEqual(paused);
+    },
+  );
+
+  test("stops reading edits once turned off", async () => {
+    const frames = holdFrames();
+    const view = mount({ stickToBottom: true });
+    const edit = async () => {
+      screen.getByText("row").after("more");
+      await Promise.resolve();
+    };
+    for (const pending of [1, 0]) {
+      view.update({ stickToBottom: true });
+      scrollEvent(400);
+      scrollEvent(100);
+      if (pending) await edit();
+      expect(frames.queue.size).toBe(pending);
+      view.update({ stickToBottom: false });
+      await edit();
+      expect(frames.queue.size).toBe(0);
+    }
+  });
+
+  test("ignores the page moving the whole area", () => {
+    const onStickChange = mountPaused(100);
+    showRow(screen.getByText("row"), () => 150, 20, -400);
+    scrollEvent(101);
+    expect(onStickChange.mock.calls).toEqual(paused);
+  });
+
+  test.each([
+    [150, resumed],
+    [151, paused],
+  ])("events %d ms apart are one movement or two", (apart, calls) => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(1000);
+    const onStickChange = mountPaused(100);
+    // Three steps, so the pause is measured from the last one and not the first.
+    for (const top of [200, 300, 400]) {
+      layout.height += 60;
+      now.mockReturnValue(now() + apart);
+      scrollEvent(top);
+    }
+    expect(onStickChange.mock.calls).toEqual(calls);
+  });
+
+  test("pausing again starts a new movement", () => {
+    vi.spyOn(performance, "now").mockReturnValue(1000);
+    const onStickChange = mountPaused(100);
+    layout.height = 510;
+    scrollEvent(400);
+    scrollEvent(200);
+    layout.height = 900;
+    scrollEvent(210);
+    expect(onStickChange.mock.calls).toEqual([...resumed, [false]]);
+  });
+
   // Anchoring is off at the very top, so trimmed rows slide up under a still reader.
   test("stays disengaged at the top of a log that turned over", () => {
     const onStickChange = mountPaused(0);
@@ -292,7 +479,9 @@ describe("ScrollArea stickToBottom", () => {
   test.each([
     ["is gone", (row: Element) => row.remove()],
     ["is taller than the view", (row: Element) => showRow(row, () => 0, 500)],
+    ["has no height", (row: Element) => showRow(row, () => 0, 0)],
     ["is sticky", (row: Element) => (row as HTMLElement).style.setProperty("position", "sticky")],
+    ["is fixed", (row: Element) => (row as HTMLElement).style.setProperty("position", "fixed")],
   ])("falls back to the offset when the row %s", (_, change) => {
     for (const [height, top, calls] of [
       [520, 400, resumed],
