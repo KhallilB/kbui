@@ -336,6 +336,31 @@ describe("ScrollArea stickToBottom", () => {
     expect(onStickChange).not.toHaveBeenCalled();
   });
 
+  test("stops listening once turned off", () => {
+    const onStickChange = vi.fn();
+    const view = mount({ stickToBottom: true, onStickChange });
+    view.update({ onStickChange });
+    scrollEvent(100);
+    expect(onStickChange).not.toHaveBeenCalled();
+  });
+
+  test("resumes within a few pixels of the end, not from further up", () => {
+    const onStickChange = vi.fn();
+    mount({ stickToBottom: true, onStickChange });
+    scrollEvent(100);
+    scrollEvent(380);
+    expect(onStickChange.mock.calls).toEqual([[false]]);
+    scrollEvent(395);
+    expect(onStickChange.mock.calls).toEqual([[false], [true]]);
+  });
+
+  test("positions instantly when first shown after mounting hidden", () => {
+    Object.assign(layout, { height: 0, client: 0 });
+    mount({ stickToBottom: true });
+    resize({ height: 500, client: 100 });
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 500, behavior: "instant" });
+  });
+
   test("keeps observers across callback changes and releases them when turned off or unmounted", () => {
     const first = vi.fn();
     const second = vi.fn();
