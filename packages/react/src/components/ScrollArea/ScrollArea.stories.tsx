@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useRef, useState } from "react";
+import * as React from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../Button/Button";
+import { Panel } from "../Panel/Panel";
+import { Stack } from "../Stack/Stack";
+import { Status } from "../Status/Status";
+import { Text } from "../Text/Text";
 import { ScrollArea } from "./ScrollArea";
 
 const lines = Array.from({ length: 40 }, (_, i) => `line ${i + 1}: compiling package ${i % 7}`);
@@ -33,9 +37,9 @@ export const Default: Story = {
 };
 
 function LiveLog() {
-  const root = useRef<HTMLDivElement>(null);
-  const [rows, setRows] = useState(lines);
-  const [stuck, setStuck] = useState(true);
+  const root = React.useRef<HTMLDivElement>(null);
+  const [rows, setRows] = React.useState(lines);
+  const [stuck, setStuck] = React.useState(true);
 
   function append() {
     setRows((current) => [...current, `line ${current.length + 1}: done`]);
@@ -72,7 +76,169 @@ const gap = (element: HTMLElement) =>
 const atBottom = (element: HTMLElement) => waitFor(() => expect(gap(element)).toBeLessThan(2));
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
+// The jump control floats over the log, so showing it moves nothing.
+const deployStyles = `
+.deploy-log { position: relative; }
+.deploy-log-line { font-family: var(--kb-font-mono); overflow-wrap: anywhere; }
+.deploy-log-jump {
+  position: absolute;
+  inset-block-end: var(--kb-space-2);
+  inset-inline: var(--kb-space-4);
+  inline-size: fit-content;
+  margin-inline: auto;
+  border-radius: var(--kb-button-radius);
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .deploy-log-jump {
+    animation: deploy-log-jump-in
+      calc(var(--kb-motion-duration-spring-engage) * var(--kb-surface-depth-motion))
+      var(--kb-motion-easing-enter);
+  }
+  @supports (animation-timing-function: linear(0, 1)) {
+    .deploy-log-jump { animation-timing-function: var(--kb-motion-easing-spring-engage); }
+  }
+}
+@keyframes deploy-log-jump-in {
+  from { opacity: 0; translate: 0 var(--kb-space-2); }
+}
+/* The button draws its own system border. */
+@media (forced-colors: active) {
+  .deploy-log-jump { border: 0; }
+}
+`;
+
+const steps = [
+  "Fetching the release branch",
+  "Installing dependencies",
+  "Compiling packages",
+  "Running unit tests",
+  "Building the container image",
+  "Uploading the image",
+  "Applying database migrations",
+  "Starting new instances",
+  "Waiting for health checks",
+  "Shifting traffic",
+  "Draining old instances",
+  "Release is live",
+];
+
+function DeployWatch() {
+  const title = React.useId();
+  const root = React.useRef<HTMLDivElement>(null);
+  const jump = React.useRef<HTMLButtonElement>(null);
+  const [count, setCount] = React.useState(steps.length);
+  const [target, setTarget] = React.useState(steps.length);
+  // Line count when the reader scrolled up; `null` while following.
+  const [seen, setSeen] = React.useState<number | null>(null);
+  const deploying = count < target;
+  const added = seen === null ? 0 : count - seen;
+
+  React.useEffect(() => {
+    if (count >= target) return;
+    const timer = setTimeout(() => setCount(count + 1), 100);
+    return () => clearTimeout(timer);
+  }, [count, target]);
+
+  const region = () => root.current?.querySelector<HTMLElement>('[role="region"]');
+  function jumpToLatest() {
+    const log = region();
+    if (!log) return;
+    log.scrollTop = log.scrollHeight;
+    log.focus({ preventScroll: true });
+  }
+  function onStickChange(stuck: boolean) {
+    // Scrolling back by hand removes a focused button too.
+    if (stuck && document.activeElement === jump.current) region()?.focus({ preventScroll: true });
+    setSeen(stuck ? null : count);
+  }
+
+  return (
+    <Panel aria-labelledby={title} style={{ width: "100%" }}>
+      <style>{deployStyles}</style>
+      <Panel.Header>
+        <h3 id={title}>Deploy log</h3>
+        <Panel.Toolbar>
+          <Status live tone={deploying ? "running" : "success"}>
+            {deploying ? "Deploying" : "Deployed"}
+          </Status>
+          <Button size="sm" loading={deploying} onClick={() => setTarget(count + steps.length)}>
+            Deploy
+          </Button>
+        </Panel.Toolbar>
+      </Panel.Header>
+      <Panel.Body>
+        <div className="deploy-log">
+          <ScrollArea
+            ref={root}
+            label="Deploy output"
+            maxHeight="12rem"
+            stickToBottom
+            onStickChange={onStickChange}
+          >
+            <Stack gap="none">
+              {Array.from({ length: count }, (_, index) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the log only appends.
+                <Text as="div" size="sm" className="deploy-log-line" key={index}>
+                  {index + 1}. {steps[index % steps.length]}
+                </Text>
+              ))}
+            </Stack>
+          </ScrollArea>
+          {seen === null ? null : (
+            <div className="deploy-log-jump" data-kb-surface="floating" data-kb-renderer="css">
+              <Button ref={jump} size="sm" variant="ghost" onClick={jumpToLatest}>
+                Jump to latest
+                {added > 0 ? ` (${added} new ${added === 1 ? "line" : "lines"})` : ""}
+              </Button>
+            </div>
+          )}
+        </div>
+      </Panel.Body>
+    </Panel>
+  );
+}
+
+export const DeployLog: Story = {
+  render: () => <DeployWatch />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const region = canvas.getByRole("region", { name: "Deploy output" });
+    const deploy = canvas.getByRole("button", { name: "Deploy" });
+    const jump = () => canvas.queryByRole("button", { name: /^Jump to latest/ });
+    const deployed = () =>
+      waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("Deployed"), {
+        timeout: 5000,
+      });
+    await atBottom(region);
+    await expect(jump()).toBeNull();
+
+    region.scrollTop -= 80;
+    await waitFor(() => expect(jump()).toHaveAccessibleName("Jump to latest"));
+    const reading = region.scrollTop;
+    const { height } = region.getBoundingClientRect();
+    await userEvent.click(deploy);
+    await deployed();
+    await expect(jump()).toHaveAccessibleName("Jump to latest (12 new lines)");
+    await expect(region.scrollTop).toBe(reading);
+    await expect(region.getBoundingClientRect().height).toBe(height);
+
+    await userEvent.click(canvas.getByRole("button", { name: /^Jump to latest/ }));
+    await waitFor(() => expect(jump()).toBeNull());
+    await expect(region).toHaveFocus();
+    await atBottom(region);
+
+    region.scrollTop -= 80;
+    await waitFor(() => expect(jump()).toBeVisible());
+    canvas.getByRole("button", { name: /^Jump to latest/ }).focus();
+    region.scrollTop = region.scrollHeight;
+    await waitFor(() => expect(jump()).toBeNull());
+    await expect(region).toHaveFocus();
+  },
+};
+
 export const StickToBottom: Story = {
+  // A stress test of the follow behaviour, not an example to copy.
+  tags: ["!dev", "!autodocs"],
   render: () => <LiveLog />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
