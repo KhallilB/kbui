@@ -1,0 +1,91 @@
+/* Shared by all seven: kbui controls stripped to their behaviour. Each material dresses them. */
+@layer snippets {
+  .snip {
+    --pad: max(clamp(22px, 4vw, 64px), (100vw - 1480px) / 2);
+    font-size: 17px;
+    line-height: 1.45;
+    overflow: clip;
+  }
+  .snip > :not(.x-scene) {
+    position: relative;
+    /* Reordered items would otherwise be painted under the canvas. */
+    z-index: 1;
+  }
+  .snip h2 {
+    color: inherit;
+    font-family: inherit;
+    text-wrap: balance;
+  }
+  .snip p {
+    text-wrap: pretty;
+  }
+  .snip .kb-button {
+    border: 0;
+    box-shadow: none;
+    font: inherit;
+    font-weight: 700;
+    min-height: 48px;
+    height: auto;
+    white-space: nowrap;
+    color: inherit;
+    background: none;
+  }
+  .snip .kb-button:focus-visible,
+  .snip .x-bare .kb-numberfield-input:focus-visible,
+  .snip .kb-switch-control:focus-visible + .kb-switch-track,
+  .snip .kb-radiogroup-item:has(:focus-visible) {
+    outline: 3px solid var(--focus, currentColor);
+    outline-offset: 4px;
+  }
+  .snip .s-link {
+    padding: 0;
+    text-decoration: underline 1.5px;
+    text-underline-offset: 5px;
+  }
+  .snip .s-link:hover:not(:disabled) {
+    background: none;
+    text-decoration-thickness: 3px;
+  }
+  .snip .s-said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .snip .kb-radiogroup {
+    color: inherit;
+  }
+  .snip .kb-radiogroup-item {
+    position: relative;
+    display: block;
+    padding: 0;
+    border-radius: 6px;
+  }
+  .snip .kb-radiogroup-control {
+    position: absolute;
+    opacity: 0;
+  }
+  .snip .kb-radiogroup-content {
+    display: block;
+    font-size: inherit;
+  }
+  @media (forced-colors: active) {
+    .snip,
+    .snip :is(h2, p, span, label, button) {
+      color: CanvasText;
+    }
+    .snip .kb-radiogroup-item:has([data-checked]) {
+      outline: 3px solid Highlight;
+    }
+    .snip .s-link {
+      padding-inline: 12px;
+      text-decoration: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .snip * {
+      transition: none;
+    }
+  }
+}

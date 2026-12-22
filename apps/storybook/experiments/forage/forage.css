@@ -1,0 +1,397 @@
+.forage {
+  --ink: #1c0a3a;
+  min-height: max(100svh, 760px);
+  display: grid;
+  grid-template: auto 1fr auto / 1fr auto;
+  padding: 40px clamp(24px, 3.4vw, 56px) 36px;
+  background: #cabbf3;
+  color: var(--ink);
+  font:
+    500 18px / 1.4 "Familjen Grotesk",
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+}
+.forage > :is(header, .forage-flow, .forage-map, .forage-act) {
+  position: relative;
+  z-index: 1;
+}
+.forage-intro {
+  max-width: 620px;
+}
+.forage h2 {
+  width: fit-content;
+  font:
+    700 clamp(66px, 8vw, 132px) / 0.84 "Familjen Grotesk",
+    sans-serif;
+  letter-spacing: -0.065em;
+  margin-left: -0.05em;
+  padding: 0.08em 0.06em 0.14em 0;
+  color: inherit;
+}
+.forage-intro p {
+  width: fit-content;
+  max-width: 24.5em;
+  margin-top: 18px;
+}
+.forage-flow {
+  grid-column: 2;
+  justify-self: end;
+  width: 250px;
+  height: fit-content;
+}
+.forage-flow p {
+  margin-top: 10px;
+  max-width: 14em;
+  line-height: 1.25;
+  font-weight: 600;
+}
+.forage-number .kb-numberfield-group {
+  display: grid;
+  grid-template: "input input" auto "less more" 48px / 1fr 1fr;
+  gap: 6px;
+  height: auto;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  border-radius: 0;
+}
+.forage-number .kb-numberfield-input {
+  grid-area: input;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  font:
+    700 128px / 0.86 "Familjen Grotesk",
+    sans-serif;
+  letter-spacing: -0.05em;
+  text-align: left;
+  color: inherit;
+}
+.forage-number .kb-numberfield-input:focus-visible,
+.forage-number button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.forage-number .kb-numberfield-decrement {
+  grid-area: less;
+}
+.forage-number .kb-numberfield-increment {
+  grid-area: more;
+}
+.forage-number :is(.kb-numberfield-decrement, .kb-numberfield-increment) {
+  width: 100%;
+  height: 48px;
+  border: 2.5px solid var(--ink);
+  border-radius: 24px;
+  background: none;
+  color: inherit;
+  font-size: 28px;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.forage-number :is(.kb-numberfield-decrement, .kb-numberfield-increment):hover {
+  background: var(--ink);
+  color: #fff;
+}
+
+.forage-field {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.forage-spot {
+  pointer-events: auto;
+  width: 104px;
+  height: 60px;
+  margin: -30px 0 0 -52px;
+  display: grid;
+  place-items: center;
+}
+.forage-spot span {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: 84px;
+  height: 48px;
+  padding: 0 13px;
+  border-radius: 24px;
+  background: #fffaf0;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  transition: scale 0.16s;
+}
+.forage-spot small {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.forage-spot span[data-tap] {
+  background: #2438c9;
+  color: #fff;
+  font-size: 20px;
+}
+.forage-spot:hover span {
+  scale: 1.06;
+}
+.forage-spot[data-held] span {
+  scale: 0.96;
+}
+.forage-spot:focus-visible {
+  outline: 0;
+}
+.forage-spot:focus-visible span {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.forage-map {
+  grid-row: 3;
+  align-self: end;
+  width: fit-content;
+}
+.forage-gardens {
+  color: inherit;
+}
+.forage-gardens .kb-radiogroup-options {
+  flex-direction: row;
+  gap: 0 24px;
+}
+.forage-gardens .kb-radiogroup-item {
+  position: relative;
+  min-block-size: 48px;
+  padding: 0;
+}
+.forage-gardens .kb-radiogroup-control {
+  position: absolute;
+  opacity: 0;
+}
+.forage-gardens .kb-radiogroup-content {
+  font-size: 28px;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  border-bottom: 4px solid transparent;
+}
+.forage-gardens .kb-radiogroup-item:hover .kb-radiogroup-content {
+  border-bottom-color: rgb(28 10 58 / 0.35);
+}
+.forage-gardens .kb-radiogroup-item:has([data-checked]) .kb-radiogroup-content {
+  font-weight: 700;
+  border-bottom-color: var(--ink);
+}
+.forage-gardens .kb-radiogroup-item:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.forage .kb-switch {
+  margin-top: 10px;
+  color: inherit;
+}
+.forage .kb-switch-label {
+  font-size: 18px;
+  font-weight: 600;
+}
+.forage .kb-switch-track {
+  --on: #2b52f5;
+  color: var(--ink);
+}
+.forage .kb-switch-control:focus-visible + .kb-switch-track {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.forage-act {
+  grid-area: 3 / 2;
+  justify-self: end;
+  width: 280px;
+}
+/* The scale bar is what makes the plan a plan. */
+.forage-scale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.forage-scale i {
+  height: 9px;
+  border: solid var(--ink);
+  border-width: 0 2.5px 2.5px;
+}
+
+.forage-act {
+  display: grid;
+  align-content: end;
+  /* Held at its fullest size, because the mould grows round this box. */
+  min-height: 326px;
+}
+.forage-act p[aria-live] {
+  margin: 8px 0 14px;
+  font-size: 17px;
+  line-height: 1.3;
+}
+.forage .kb-table {
+  --rule: rgb(28 10 58 / 0.4);
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  width: 100%;
+  border-collapse: collapse;
+}
+.forage .kb-table :is(caption, th, td) {
+  background: none;
+  color: inherit;
+}
+.forage .kb-table caption {
+  padding: 0 0 4px;
+  text-align: left;
+  font:
+    700 34px / 1 "Familjen Grotesk",
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.forage .kb-table :is(th, td) {
+  padding: 5px 0;
+  border: 0;
+  border-top: 1.5px solid var(--rule);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.forage .kb-table i {
+  display: inline-block;
+  width: 34px;
+  margin-right: 10px;
+  vertical-align: middle;
+  border-top: 2px solid var(--ink);
+}
+.forage .kb-table i[data-size="19"] {
+  border-top-width: 5px;
+}
+.forage .kb-table i[data-size="25"] {
+  border-top-width: 9px;
+}
+.forage-pipes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.forage-pipes path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.forage-pipes path[data-size="19"] {
+  stroke-width: 5;
+}
+.forage-pipes path[data-size="25"] {
+  stroke-width: 9;
+}
+
+.forage-word {
+  font:
+    700 34px / 1 "Familjen Grotesk",
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.forage-act .kb-button {
+  width: 100%;
+  height: 68px;
+  border: 0;
+  border-radius: 34px;
+  background: var(--ink);
+  color: #fff;
+  box-shadow: none;
+  font:
+    700 25px / 1 "Familjen Grotesk",
+    sans-serif;
+  letter-spacing: -0.03em;
+  transition: scale 0.15s;
+}
+.forage-act .kb-button:hover:not(:disabled) {
+  background: #3c1f70;
+}
+.forage-act .kb-button:active {
+  scale: 0.97;
+}
+.forage-act .kb-button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.forage-flat rect {
+  fill: #5d4b8c;
+  fill-opacity: 0.55;
+}
+.forage-flat rect[data-keep] {
+  fill-opacity: 1;
+}
+
+@media (max-width: 900px) {
+  .forage {
+    display: block;
+    padding: 30px 22px;
+  }
+  .forage-flow {
+    justify-self: start;
+    margin-top: 26px;
+    width: 200px;
+  }
+  .forage-number .kb-numberfield-input {
+    font-size: 96px;
+  }
+  .forage-act {
+    min-height: 0;
+  }
+  .forage-field {
+    position: relative;
+    inset: auto;
+    height: 520px;
+    margin: 18px -22px;
+  }
+  .forage-act {
+    justify-self: stretch;
+    margin-top: 28px;
+    width: auto;
+  }
+  .forage-gardens .kb-radiogroup-options {
+    gap: 0 18px;
+  }
+  .forage-gardens .kb-radiogroup-content {
+    font-size: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #forage * {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .forage-pipes path {
+    stroke: CanvasText;
+  }
+  .forage-flat rect {
+    fill: GrayText;
+  }
+  .forage-gardens .kb-radiogroup-content {
+    border-bottom-color: Canvas;
+  }
+  .forage-gardens .kb-radiogroup-item:has([data-checked]) .kb-radiogroup-content {
+    border-bottom-color: Highlight;
+  }
+  .forage-spot span {
+    border: 2px solid ButtonText;
+  }
+}

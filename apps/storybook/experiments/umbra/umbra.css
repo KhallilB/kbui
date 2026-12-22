@@ -1,0 +1,340 @@
+.umbra {
+  --ink: #26081c;
+  --pen: var(--ink);
+  color: var(--ink);
+  min-height: max(100svh, 760px);
+  --a: #ffbe0b;
+  --b: #ff4d7d;
+  display: grid;
+  grid-template: minmax(420px, 1fr) auto auto / repeat(6, minmax(0, 1fr));
+  background: linear-gradient(90deg, var(--a) 50%, var(--b) 50%);
+  font-family: "Instrument Sans", system-ui, sans-serif;
+}
+.umbra-room {
+  position: relative;
+  grid-column: 1 / -1;
+  overflow: hidden;
+  background: #3a1020;
+}
+.umbra-turn {
+  position: absolute;
+  left: 50%;
+  top: 12%;
+  width: min(36%, 420px);
+  height: 66%;
+  translate: -50% 0;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.umbra-turn:active {
+  cursor: grabbing;
+}
+.umbra-wall {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 440px;
+  height: 64px;
+  transform-origin: 0 0;
+  pointer-events: none;
+  font:
+    700 40px / 64px "Unbounded",
+    sans-serif;
+  letter-spacing: -0.03em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.umbra-term,
+.umbra-price {
+  grid-column: span 2;
+  padding: 34px clamp(24px, 3.4vw, 56px) 8px;
+}
+.umbra-term[data-term="rate"] {
+  transition: background-color 0.4s;
+}
+/* The price sits on the seam: half of it is on your colour, half on theirs. */
+.umbra-price {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 14px;
+  padding-inline: 0;
+}
+.umbra-side {
+  grid-column: span 3;
+  padding: 26px clamp(24px, 3.4vw, 56px) 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 24px clamp(24px, 3vw, 52px);
+  align-items: start;
+}
+.umbra h2 {
+  font:
+    800 clamp(40px, 3.6vw, 58px) / 0.94 "Unbounded",
+    sans-serif;
+  letter-spacing: -0.065em;
+  margin-left: -0.05em;
+  color: inherit;
+}
+.umbra-intro p {
+  margin-top: 16px;
+  font-size: 17px;
+  line-height: 1.4;
+  max-width: 21em;
+}
+
+.umbra-keep {
+  color: inherit;
+}
+.umbra-keep .kb-radiogroup-options {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+.umbra-keep .kb-radiogroup-item {
+  position: relative;
+  min-block-size: 44px;
+  padding: 0;
+  font-weight: 600;
+}
+.umbra-keep .kb-radiogroup-content {
+  font-size: 17px;
+  border-bottom: 3px solid transparent;
+  line-height: 1.5;
+}
+.umbra-keep .kb-radiogroup-control {
+  position: absolute;
+  opacity: 0;
+}
+.umbra-keep .kb-radiogroup-item:has([data-checked]) .kb-radiogroup-content {
+  font-weight: 750;
+  border-bottom-color: var(--ink);
+}
+.umbra-keep .kb-radiogroup-item:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.umbra-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+  font:
+    600 18px / 1 "Instrument Sans",
+    sans-serif;
+}
+.umbra-figure .x-bare,
+.umbra-figure b {
+  font:
+    800 clamp(58px, 5.5vw, 92px) / 0.9 "Unbounded",
+    sans-serif;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  margin-left: -0.05em;
+}
+.umbra-figure b + .x-bare {
+  margin-left: -10px;
+}
+.umbra .x-ruler {
+  margin-top: 18px;
+  --tick-long: 18;
+  --tick-short: 9;
+  --tick-weight: 1.5;
+  color: var(--ink);
+  font-size: 14px;
+}
+.umbra .kb-switch {
+  color: inherit;
+}
+.umbra .kb-switch-label {
+  font-size: 17px;
+  font-weight: 600;
+}
+.umbra .kb-switch-track {
+  --on: var(--ink);
+  --on-thumb: var(--b);
+  color: var(--pen);
+}
+.umbra .kb-switch-control:focus-visible + .kb-switch-track {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.umbra-seal .kb-button {
+  width: 100%;
+  height: 76px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+  color: #fff;
+  font:
+    700 21px / 1 "Unbounded",
+    sans-serif;
+  letter-spacing: -0.04em;
+  box-shadow: none;
+  transition: scale 0.15s;
+}
+.umbra-seal .kb-button:hover:not(:disabled) {
+  background: #46142f;
+}
+.umbra-seal .kb-button:active {
+  scale: 0.98;
+}
+.umbra-seal .kb-button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+.umbra-seal {
+  min-height: 236px;
+}
+.umbra-seal p {
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.umbra .kb-copyabletext {
+  margin-top: 8px;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #fff;
+  color: var(--ink);
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+.umbra .kb-copyabletext-value,
+.umbra .kb-copyabletext-copy {
+  color: inherit;
+  font:
+    500 16px / 1.4 "Instrument Sans",
+    sans-serif;
+}
+.umbra .kb-copyabletext-copy {
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline 1.5px;
+  text-underline-offset: 4px;
+}
+.umbra .kb-input-label {
+  color: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+.umbra .kb-input-shell {
+  border: 0;
+  border-bottom: 3px solid var(--ink);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.umbra .kb-input-control {
+  padding-inline: 0;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  color: inherit;
+  background: none;
+  font:
+    700 22px / 1.2 "Unbounded",
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.umbra .kb-radiogroup-label {
+  color: inherit;
+  font-size: 16px;
+  text-align: center;
+}
+.umbra-keep .kb-radiogroup-options {
+  justify-content: center;
+}
+
+/* A fixed price switches off the pink lamp, and the rate goes dark with it. */
+.umbra[data-hidden] .umbra-term[data-term="rate"] {
+  background: #2a0a20;
+  color: #ffe9ee;
+}
+.umbra[data-hidden] .umbra-term[data-term="rate"] .x-ruler {
+  color: #ffe9ee;
+}
+
+.umbra-flat-a {
+  fill: var(--a);
+}
+.umbra-flat-b {
+  fill: var(--b);
+}
+.umbra-flat-floor {
+  fill: color-mix(in oklab, var(--a), var(--b));
+}
+.umbra-flat-number {
+  fill: var(--ink);
+  font:
+    900 190px "Unbounded",
+    sans-serif;
+  letter-spacing: -0.06em;
+  transition: opacity 0.3s;
+}
+.umbra[data-state="proposed"] .umbra-flat-number {
+  opacity: 0.45;
+}
+.umbra[data-hidden] .umbra-flat-b {
+  fill: #2a0a20;
+}
+
+@media (max-width: 1000px) {
+  .umbra-side {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .umbra-term,
+  .umbra-price {
+    padding-inline: 24px;
+  }
+  .umbra-figure .x-bare,
+  .umbra-figure b {
+    font-size: 7vw;
+  }
+  .umbra-price {
+    padding-inline: 0;
+  }
+}
+@media (max-width: 620px) {
+  .umbra {
+    grid-template: 400px / 1fr;
+    background: var(--b);
+  }
+  .umbra-term,
+  .umbra-price,
+  .umbra-side {
+    grid-column: 1;
+    padding: 30px 22px;
+  }
+  .umbra-term[data-term="hours"],
+  .umbra-yours {
+    background: var(--a);
+  }
+  .umbra-price {
+    background: linear-gradient(90deg, var(--a) 50%, var(--b) 50%);
+  }
+  .umbra-figure .x-bare,
+  .umbra-figure b {
+    font-size: 64px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #umbra * {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .umbra-keep .kb-radiogroup-content {
+    border-bottom-color: Canvas;
+  }
+  .umbra-keep .kb-radiogroup-item:has([data-checked]) .kb-radiogroup-content {
+    border-bottom-color: Highlight;
+  }
+}

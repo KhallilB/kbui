@@ -1,0 +1,232 @@
+/* Print does not move, so nothing here has a transition. Square corners, 3px rules, one family. */
+.poster {
+  --ink: #111;
+  --focus: #111;
+  padding: 48px var(--pad);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+  gap: clamp(32px, 5vw, 88px);
+  align-items: center;
+  background: var(--bright);
+  color: var(--ink);
+  font-family: Archivo, "Arial Narrow", Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+}
+.poster-form {
+  display: grid;
+  gap: 24px;
+  max-width: 720px;
+}
+.poster h2 {
+  font-size: clamp(64px, 9vw, 138px);
+  font-weight: 900;
+  font-variation-settings: "wdth" 62;
+  line-height: 0.8;
+  letter-spacing: -0.03em;
+  word-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-left: -0.03em;
+}
+.poster-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 24px 32px;
+}
+.poster .kb-input-label,
+.poster .kb-radiogroup-label,
+.poster legend {
+  color: inherit;
+  font-size: 18px;
+  font-weight: 700;
+}
+.poster .kb-input-shell {
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid var(--ink);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.poster .kb-input-control {
+  height: 48px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  color: inherit;
+  background: none;
+  font:
+    800 25px / 1.2 Archivo,
+    Arial,
+    sans-serif;
+  font-stretch: 78%;
+  word-spacing: 0.12em;
+}
+.poster .poster-what .kb-input-control {
+  height: 76px;
+  font-size: clamp(38px, 4.6vw, 62px);
+  font-weight: 900;
+  font-stretch: 62%;
+  letter-spacing: -0.02em;
+  word-spacing: 0.16em;
+}
+.poster .kb-input-shell:focus-within {
+  outline: 0;
+  border-bottom-width: 8px;
+  margin-bottom: -5px;
+}
+.poster .kb-radiogroup-options {
+  flex-direction: row;
+  gap: 14px;
+  margin-top: 8px;
+}
+.poster-scenes canvas {
+  display: block;
+  width: 92px;
+  height: 92px;
+  border: 3px solid var(--ink);
+}
+.poster-scenes .kb-radiogroup-item,
+.poster-inks .kb-radiogroup-item {
+  border-radius: 0;
+}
+.poster-scenes .kb-radiogroup-content {
+  text-align: center;
+}
+.poster-scenes .kb-radiogroup-item:has([data-checked]) canvas {
+  outline: 6px solid var(--ink);
+}
+.poster-scenes .kb-radiogroup-content > span {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.3;
+}
+.poster-scenes .kb-radiogroup-item:has([data-checked]) span {
+  background: var(--ink);
+  /* As wide as the frame above it. */
+  box-shadow:
+    6px 0 var(--ink),
+    -6px 0 var(--ink);
+  color: #fff;
+}
+.poster .kb-radiogroup-item:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 8px;
+}
+.poster-inks .kb-radiogroup-options {
+  gap: 10px;
+}
+.poster-inks i {
+  position: relative;
+  display: block;
+  width: 72px;
+  height: 52px;
+  background: #f7f7f2;
+  border: 3px solid var(--ink);
+  isolation: isolate;
+}
+.poster-inks i::before,
+.poster-inks i::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 9px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bright);
+  mix-blend-mode: multiply;
+}
+.poster-inks i::after {
+  left: 25px;
+  background: var(--dark);
+}
+.poster-inks .kb-radiogroup-item:has([data-checked]) i {
+  outline: 6px solid var(--ink);
+}
+.poster .kb-switch {
+  --line: 3px;
+  --kb-switch-inset: 5px;
+  margin-top: 18px;
+  font-weight: 700;
+}
+.poster .kb-switch-track {
+  border-radius: 0;
+}
+.poster .kb-switch-thumb {
+  border-radius: 0;
+}
+.poster-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 32px;
+}
+.poster .poster-print {
+  word-spacing: 0.16em;
+  height: 88px;
+  padding: 0 28px 4px;
+  margin: 0 8px 8px 0;
+  border-radius: 0;
+  background: var(--ink);
+  color: #fff;
+  font-size: 54px;
+  font-weight: 900;
+  font-variation-settings: "wdth" 66;
+  letter-spacing: -0.025em;
+  box-shadow: 8px 8px 0 var(--dark);
+}
+.poster .poster-print:hover {
+  background: #2c2c2c;
+}
+.poster .poster-print:active {
+  translate: 8px 8px;
+  box-shadow: none;
+}
+.poster .s-link {
+  font-size: 20px;
+}
+.poster-form > p {
+  min-height: 1.45em;
+}
+.poster-sheet {
+  position: relative;
+  cursor: crosshair;
+}
+.poster-sheet > canvas:first-child {
+  display: block;
+  width: 100%;
+  background: #f7f7f2;
+}
+.poster-loupe {
+  position: absolute;
+  z-index: 2;
+  width: 220px;
+  height: 220px;
+  border: 5px solid var(--ink);
+  border-radius: 50%;
+  background: #f7f7f2;
+  pointer-events: none;
+}
+.poster * {
+  transition: none;
+}
+@media (max-width: 1040px) {
+  .poster {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .poster-form {
+    width: 100%;
+  }
+  .poster-sheet {
+    width: min(100%, 560px);
+  }
+}
+@media (forced-colors: active) {
+  .poster canvas,
+  .poster-inks i {
+    forced-color-adjust: none;
+  }
+}

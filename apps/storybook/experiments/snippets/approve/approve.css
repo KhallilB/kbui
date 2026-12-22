@@ -1,0 +1,240 @@
+.approve {
+  --dye: oklch(0.46 0.17 262);
+  --film: oklch(0.8 0.11 248);
+  --focus: var(--film);
+  --on-thumb: #14161b;
+  min-height: 760px;
+  padding: 54px var(--pad) 40px;
+  display: grid;
+  grid-template: auto minmax(330px, 1fr) auto / minmax(220px, 1fr) minmax(420px, 640px) minmax(
+      220px,
+      1fr
+    );
+  grid-template-areas: "name name name" "why stage queue" "why act queue";
+  gap: 6px 28px;
+  background: #08090b;
+  color: #f3f5f8;
+  font-family: Recursive, system-ui, sans-serif;
+}
+.approve[data-final] {
+  --dye: oklch(0.45 0.17 27);
+  --film: oklch(0.78 0.13 42);
+}
+.approve h2 {
+  grid-area: name;
+  text-align: center;
+  font-size: clamp(38px, 5.6vw, 84px);
+  font-weight: 800;
+  font-variation-settings:
+    "CASL" 1,
+    "MONO" 0;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+}
+.approve h2 .x-bare {
+  display: inline-block;
+  vertical-align: baseline;
+  border-bottom: 4px solid var(--film);
+}
+.approve h2 .kb-numberfield-input {
+  font-variation-settings: inherit;
+  letter-spacing: -0.035em;
+}
+.approve-why {
+  grid-area: why;
+  align-self: center;
+  display: grid;
+  gap: 18px;
+  max-width: 300px;
+  font-size: 18px;
+}
+.approve-trains .kb-radiogroup-options {
+  gap: 4px;
+}
+.approve-trains .kb-radiogroup-item {
+  min-height: 44px;
+  display: grid;
+  align-items: center;
+  color: #a9b0bc;
+}
+.approve-trains .kb-radiogroup-item:has([data-checked]) {
+  color: #fff;
+  font-weight: 700;
+}
+.approve-trains .kb-radiogroup-item .kb-radiogroup-content::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 12px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+}
+.approve-trains .kb-radiogroup-item:has([data-checked]) .kb-radiogroup-content::before {
+  background: currentColor;
+}
+.approve-stage {
+  grid-area: stage;
+  position: relative;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.approve-stage:active {
+  cursor: grabbing;
+}
+.approve-act {
+  grid-area: act;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  text-align: center;
+}
+.approve-act:focus {
+  outline: none;
+}
+.approve-act p {
+  max-width: 27em;
+  min-height: 2.9em;
+  display: grid;
+  align-items: end;
+}
+.approve-act > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+}
+.approve .kb-button.approve-hold,
+.approve .kb-button.approve-next {
+  min-height: 60px;
+  padding: 0 34px;
+  border-radius: 18px;
+  font-size: 19px;
+  font-variation-settings:
+    "CASL" 0.8,
+    "MONO" 0;
+  color: #fff;
+}
+.approve .kb-button.approve-hold {
+  --at: calc(var(--held, 0) * 115% - 15%);
+  background: linear-gradient(100deg, var(--dye) var(--at), #2a2e37 calc(var(--at) + 15%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  min-width: 232px;
+}
+.approve .kb-button.approve-hold:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 0 0 2px var(--film);
+}
+.approve .kb-button.approve-next {
+  background: #f3f5f8;
+  color: #08090b;
+}
+.approve-queue {
+  grid-area: queue;
+  align-self: center;
+  justify-self: end;
+}
+.approve-queue .kb-radiogroup-label,
+.approve-queue legend {
+  color: #a9b0bc;
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 14px;
+}
+.approve-queue .kb-radiogroup-options {
+  gap: 18px;
+}
+.approve-queue .kb-radiogroup-content {
+  display: grid;
+  grid-template-columns: 48px auto;
+  gap: 16px;
+  align-items: center;
+  color: #a9b0bc;
+  font-size: 16px;
+  min-height: 52px;
+}
+.approve-queue canvas {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+  filter: grayscale(1) brightness(0.72);
+}
+.approve-queue b {
+  display: block;
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.approve-queue .kb-radiogroup-item:has([data-checked]) canvas,
+.approve-queue [data-answer="approved"] canvas {
+  filter: none;
+}
+.approve-queue .kb-radiogroup-item:has([data-checked]) b {
+  color: #fff;
+  font-weight: 800;
+  text-decoration: underline 2.5px var(--film);
+  text-underline-offset: 4px;
+}
+.approve-queue .kb-radiogroup-item:hover b {
+  color: #fff;
+}
+.approve-stage > i {
+  position: absolute;
+  inset: 8% 6%;
+  display: grid;
+  place-items: center;
+  border: 3px solid #a9b0bc;
+  border-radius: 24px;
+  background: #15171b;
+}
+.approve[data-answer="approved"] .approve-stage > i {
+  background: var(--dye);
+  border-color: var(--film);
+}
+.approve-stage > i canvas {
+  width: 160px;
+  height: 160px;
+  image-rendering: pixelated;
+}
+@media (max-width: 1080px) {
+  .approve {
+    min-height: 0;
+    grid-template: auto auto 340px auto auto / minmax(0, 1fr);
+    grid-template-areas: "name" "why" "stage" "act" "queue";
+    gap: 18px;
+    padding-block: 40px 44px;
+  }
+  .approve-why {
+    justify-self: center;
+    justify-items: center;
+    text-align: center;
+    max-width: 30em;
+  }
+  .approve-queue {
+    justify-self: stretch;
+    margin-top: 22px;
+  }
+  .approve-queue .kb-radiogroup-options {
+    flex-direction: row;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 620px) {
+  .approve {
+    grid-template-rows: auto auto min(66vw, 340px) auto auto;
+  }
+  .approve-queue .kb-radiogroup-options {
+    flex-direction: column;
+  }
+}
