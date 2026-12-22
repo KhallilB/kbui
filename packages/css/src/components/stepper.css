@@ -81,8 +81,11 @@
 .kb-stepper-indicator > * {
   grid-area: 1 / 1;
 }
-.kb-stepper-tick {
+.kb-stepper-indicator > svg {
+  inline-size: var(--kb-space-4);
   block-size: var(--kb-space-4);
+}
+.kb-stepper-tick {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;

@@ -128,9 +128,24 @@ export const CustomIndicators: Story = {
   args: {
     steps: [
       { id: "account", label: "Account", indicator: "★" },
-      { id: "profile", label: "Profile", indicator: "✎" },
+      {
+        id: "profile",
+        label: "Profile",
+        indicator: (
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <circle cx="12" cy="8" r="4" strokeWidth="2" />
+            <path d="M4 21a8 8 0 0 1 16 0" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        ),
+      },
       { id: "review", label: "Review", indicator: "⚑" },
     ],
+  },
+  play: async ({ canvasElement }) => {
+    const icon = canvasElement.querySelector(".kb-stepper-indicator svg") as SVGElement;
+    const cap = (icon.parentElement as HTMLElement).getBoundingClientRect();
+    // Clear of the current ring on every side.
+    await expect(icon.getBoundingClientRect().width).toBeLessThanOrEqual(cap.width - 8);
   },
 };
 
