@@ -23,9 +23,9 @@
 .kb-stepper-item:not(:last-child)::after {
   content: "";
   position: absolute;
-  inset-block-start: 100%;
+  inset-block-start: var(--kb-stepper-indicator-size);
   inset-inline-start: calc(var(--kb-stepper-indicator-size) / 2);
-  block-size: var(--kb-stepper-gap);
+  block-size: calc(100% - var(--kb-stepper-indicator-size) + var(--kb-stepper-gap));
   border-inline-start: 2px solid var(--_stepper-connector);
 }
 
@@ -67,7 +67,7 @@
   border-color: var(--kb-stepper-current-border);
   outline: 2px solid var(--kb-stepper-current-border);
   /* Inside the indicator, so the ring is never clipped at a container edge. */
-  outline-offset: -0.45em;
+  outline-offset: calc(var(--kb-stepper-indicator-size) * -0.15);
   background: var(--kb-stepper-current-background);
   color: var(--kb-stepper-current-color);
 }
