@@ -189,8 +189,13 @@ const ComposerDemo = () => {
         </Text>
         <Button type="submit">Send reply</Button>
       </Inline>
-      <Text role="status" size="sm" tone="muted">
-        {sent.length > 0 && `Replies sent: ${sent.length}`}
+      {sent.length > 0 && (
+        <Text size="sm" tone="muted">
+          Replies sent: {sent.length}
+        </Text>
+      )}
+      <Text className="kb-sr-only" role="status">
+        {error ?? (sent.length > 0 && `Replies sent: ${sent.length}`)}
       </Text>
     </Stack>
   );
@@ -212,7 +217,11 @@ export const Composer: Story = {
     await userEvent.click(send);
     expect(reply).toHaveAttribute("aria-invalid", "true");
     expect(reply).toHaveFocus();
+    await userEvent.clear(reply);
+    expect(canvas.getByRole("status")).toBeEmptyDOMElement();
+    // Focus is already in the field, so only the status can announce this rejection.
     await userEvent.keyboard(`   ${shortcut}`);
+    expect(canvas.getByRole("status")).toHaveTextContent("Write a reply before sending.");
     expect(replies.queryAllByRole("listitem")).toHaveLength(0);
 
     await userEvent.clear(reply);

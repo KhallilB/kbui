@@ -68,6 +68,9 @@ export function Composer({ send }: { send: (message: string) => void }) {
         </Text>
         <Button type="submit">Send reply</Button>
       </Inline>
+      <Text className="kb-sr-only" role="status">
+        {error}
+      </Text>
     </Stack>
   );
 }
