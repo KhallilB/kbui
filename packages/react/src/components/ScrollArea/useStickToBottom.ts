@@ -6,6 +6,20 @@ const THRESHOLD = 8;
 // Scroll events further apart than this are separate movements.
 const REST_MS = 150;
 
+/** Whether `element` can move, or stay put, against the content around it. */
+function isDetached(element: Element) {
+  const { position, overflowAnchor } = getComputedStyle(element);
+  return position === "sticky" || position === "fixed" || overflowAnchor === "none";
+}
+
+/** Whether the rows inside `element` can move without the reader leaving their place. */
+function scrollsItself(element: Element) {
+  const { overflowY } = getComputedStyle(element);
+  // Text overhanging its line leaves a few pixels to scroll, too few to matter here.
+  const overflows = element.scrollHeight - element.clientHeight > THRESHOLD;
+  return overflows && (overflowY === "auto" || overflowY === "scroll");
+}
+
 /** The first row from `start` whose movement on screen is the reader's. */
 function findRow(
   start: Element | null,
@@ -16,14 +30,10 @@ function findRow(
     const box = element.getBoundingClientRect();
     // No height can also mean `display: contents`, so look inside.
     if (box.height && (box.bottom <= view.top || box.top >= view.bottom)) continue;
-    const { position, overflowY, overflowAnchor } = getComputedStyle(element);
-    // These can move, or stay put, against the content around them.
-    if (position === "sticky" || position === "fixed" || overflowAnchor === "none") continue;
+    if (isDetached(element)) continue;
     // Content can grow inside a row cut off at the top, moving its top but not the reader.
     if (box.height && box.height <= view.height && box.top >= view.top) return element;
-    // Text overhanging its line leaves a few pixels to scroll, too few to matter here.
-    const scrolls = element.scrollHeight - element.clientHeight > THRESHOLD;
-    if (scrolls && (overflowY === "auto" || overflowY === "scroll")) continue;
+    if (scrollsItself(element)) continue;
     const row = findRow(element.firstElementChild, view);
     if (row) return row;
   }
@@ -80,6 +90,11 @@ export function useStickToBottom(
       element.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
     // Starts from the last row, because searching a long log from the top is slow.
     const nextRow = (view: DOMRect) => {
+      // A block can start scrolling itself after one of its rows was chosen.
+      for (let around = row?.parentElement; around && around !== content; ) {
+        if (isDetached(around) || scrollsItself(around)) row = null;
+        around = around.parentElement;
+      }
       const above = !row || row.getBoundingClientRect().top < view.top;
       const step = above ? "nextElementSibling" : "previousElementSibling";
       return findRow(row, view, step) ?? findRow(content.firstElementChild, view);

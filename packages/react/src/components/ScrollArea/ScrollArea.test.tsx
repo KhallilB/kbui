@@ -352,6 +352,32 @@ describe("ScrollArea stickToBottom", () => {
     expect(onStickChange.mock.calls).toEqual(paused);
   });
 
+  // A capped output block starts scrolling itself once enough lines have landed.
+  test.each([
+    ["scrolls itself", { overflowY: "auto" }, 9],
+    ["is sticky", { position: "sticky" }, 0],
+    ["opts out of anchoring", { overflowAnchor: "none" }, 0],
+  ] as const)("drops the watched row once a block around it %s", (_, style, overflow) => {
+    const onStickChange = mountPaused(
+      100,
+      <div data-testid="block">
+        <div>
+          <p>row</p>
+        </div>
+      </div>,
+    );
+    const block = screen.getByTestId("block");
+    Object.assign(block.style, style);
+    Object.defineProperties(block, {
+      clientHeight: { value: 150 },
+      scrollHeight: { value: 150 + overflow },
+    });
+    scrollEvent(99);
+    showRow(screen.getByText("row"), () => -600);
+    scrollEvent(104);
+    expect(onStickChange.mock.calls).toEqual(paused);
+  });
+
   test("stops watching a row that has just left below the view", () => {
     const onStickChange = mountPaused(300);
     showRow(screen.getByText("later"), () => 900);
