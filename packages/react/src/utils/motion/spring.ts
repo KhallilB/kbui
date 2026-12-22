@@ -13,7 +13,7 @@ export function tune(response: number, damping: number): SpringTuning {
   return [k, 2 * damping * Math.sqrt(k)];
 }
 
-export type SpringName = "press" | "engage" | "snap" | "exhale";
+export type SpringName = "press" | "engage" | "snap" | "settle" | "exhale";
 
 export interface SpringConfig {
   /** Name of the paired `motion.easing.*` and `motion.duration.*` tokens. */
@@ -49,6 +49,7 @@ export const SPRINGS: Readonly<Record<SpringName, SpringConfig>> = Object.freeze
   press: preset("press", 320, 0.16, 0.68),
   engage: preset("engage", 360, 0.22, 0.82),
   snap: preset("snap", 400, 0.24, 0.78),
+  settle: preset("settle", 480, 0.41, 0.68),
   exhale: preset("exhale", 640, 0.48, 0.92),
 });
 

@@ -51,7 +51,7 @@ describe("buildCss", () => {
 
   test("retains spring easing in the minified consumer bundle", async () => {
     const css = await readFile(join(dist, "styles.css"), "utf8");
-    for (const spring of ["engage", "press", "exhale", "snap"] as const) {
+    for (const spring of ["engage", "press", "exhale", "snap", "settle"] as const) {
       const name = `spring-${spring}` as const;
       const curve = tokens.motion.easing[name].$value;
       const stops = (linear: string) => linear.slice(7, -1).split(",").map(Number);

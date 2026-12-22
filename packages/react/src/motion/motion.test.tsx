@@ -11,6 +11,18 @@ const tokens = tokenFile as unknown as {
 const rest: SpringState = { value: 0, velocity: 0, settled: true };
 
 describe("spring presets", () => {
+  test("every CSS spring has a duration and a JavaScript preset", () => {
+    const springs = (group: "easing" | "duration") =>
+      Object.keys(tokens.motion[group])
+        .filter((name) => name.startsWith("spring-"))
+        .sort();
+    const presets = Object.values(SPRINGS)
+      .map((config) => config.token)
+      .sort();
+    expect(springs("duration")).toEqual(springs("easing"));
+    expect(presets).toEqual(springs("easing"));
+  });
+
   test.each(Object.entries(SPRINGS))("%s follows its CSS linear() curve", (_, config) => {
     const curve = tokens.motion.easing[config.token]?.$value ?? "";
     const stops = curve.slice(7, -1).split(",").map(Number);
