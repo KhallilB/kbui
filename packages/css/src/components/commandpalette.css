@@ -198,6 +198,15 @@
     outline-color: Highlight;
   }
 
+  .kb-commandpalette-input::placeholder {
+    color: GrayText;
+  }
+
+  /* A transparent border would be painted here and frame every row. */
+  .kb-commandpalette-item {
+    border-color: Canvas;
+  }
+
   .kb-commandpalette-item[data-highlighted] {
     border-color: Highlight;
     background: Highlight;
