@@ -4,6 +4,16 @@ import { usePrefersReducedMotion } from "../../utils/motion/usePrefersReducedMot
 // Distance from the end that counts as back at the bottom.
 const THRESHOLD = 8;
 
+// The last row drawn, through wrappers; rows without height and sticky footers are passed over.
+function findLastRow(parent: Element): Element | null {
+  for (let child = parent.lastElementChild; child; child = child.previousElementSibling) {
+    const { position } = getComputedStyle(child);
+    if (position === "sticky" || position === "fixed") continue;
+    if (child.getBoundingClientRect().height) return findLastRow(child) ?? child;
+  }
+  return null;
+}
+
 export function useStickToBottom(
   enabled: boolean,
   onStickChange: ((stuck: boolean) => void) | undefined,
@@ -29,6 +39,7 @@ export function useStickToBottom(
     let followedTo = 0;
     let lastGap = Number.NaN;
     let lastRow: Element | null = null;
+    let lastRowAt = 0;
 
     const setStuck = (next: boolean) => {
       // Browser scroll anchoring would move a followed viewport off the bottom.
@@ -45,19 +56,23 @@ export function useStickToBottom(
       positioned = false;
       return true;
     };
+    const place = (row: Element) =>
+      row.getBoundingClientRect().bottom - viewport.getBoundingClientRect().top;
     const record = () => {
       lastTop = viewport.scrollTop;
       lastGap = gapBelow();
-      lastRow = content.lastElementChild;
+      lastRow = findLastRow(content);
+      lastRowAt = lastRow ? place(lastRow) : 0;
     };
-    // Content can land before the scroll event, so measure against the end as last seen.
-    const reachedSeenEnd = () =>
-      viewport.scrollTop >= lastTop + lastGap - THRESHOLD &&
-      // Anchored prepends keep the gap; a taller new row does not, but leaves the old one in view.
-      (gapBelow() < lastGap - 1 ||
-        (!!lastRow?.isConnected &&
-          lastRow.getBoundingClientRect().bottom <=
-            viewport.getBoundingClientRect().bottom + THRESHOLD));
+    // Scroll anchoring moves offsets but not rows, so watch the row that was last.
+    const reachedSeenEnd = () => {
+      if (viewport.scrollTop === lastTop) return false;
+      if (lastRow?.getBoundingClientRect().height) {
+        return lastRowAt - place(lastRow) >= Math.max(1, lastGap - THRESHOLD);
+      }
+      // The row is gone: offsets alone, so anything doubtful stays disengaged.
+      return viewport.scrollTop >= lastTop + lastGap - THRESHOLD && gapBelow() < lastGap - 1;
+    };
     const follow = () => {
       if (hidden()) return;
       // Restarting a glide that has not landed lets a fast stream outrun it, so jump instead.
@@ -73,10 +88,15 @@ export function useStickToBottom(
       if (hidden()) return;
       const top = viewport.scrollTop;
       const gap = gapBelow();
-      if (top < lastTop && gap > 1) setStuck(false);
-      else if (gap <= 1 || (top > lastTop && (gap <= THRESHOLD || reachedSeenEnd())))
-        setStuck(true);
+      if (stuck.current && top < lastTop && gap > 1) setStuck(false);
+      else if (gap <= 1 || (top > lastTop && gap <= THRESHOLD) || reachedSeenEnd()) setStuck(true);
       record();
+    };
+    // A capped log changes no size, so catching up after resuming cannot wait for a resize.
+    const onUserScroll = () => {
+      const paused = !stuck.current;
+      onScroll();
+      if (paused && stuck.current && gapBelow() > THRESHOLD) follow();
     };
     // A resize can beat the scroll event, so read any movement before following over it.
     const onResize = () => {
@@ -88,12 +108,12 @@ export function useStickToBottom(
     setStuck(turnedOff.current || stuck.current);
     turnedOff.current = false;
     onResize();
-    viewport.addEventListener("scroll", onScroll, { passive: true });
+    viewport.addEventListener("scroll", onUserScroll, { passive: true });
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
     observer?.observe(viewport);
     observer?.observe(content);
     return () => {
-      viewport.removeEventListener("scroll", onScroll);
+      viewport.removeEventListener("scroll", onUserScroll);
       observer?.disconnect();
       viewport.style.overflowAnchor = "";
     };

@@ -339,3 +339,94 @@ export const StickToBottom: Story = {
     await expect(jump()).toBeNull();
   },
 };
+
+// Empty on purpose: the play function edits the rows, so real scroll anchoring applies.
+function AnchoredLog() {
+  const [stuck, setStuck] = React.useState(true);
+  return (
+    <div style={{ width: "100%" }}>
+      <ScrollArea label="Capped log" maxHeight="12rem" stickToBottom onStickChange={setStuck}>
+        <div data-rows />
+        <div data-tail />
+      </ScrollArea>
+      <Text>{stuck ? "Following" : "Paused"}</Text>
+    </div>
+  );
+}
+
+export const FollowWithAnchoring: Story = {
+  tags: ["!dev", "!autodocs"],
+  render: () => <AnchoredLog />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const region = canvas.getByRole("region", { name: "Capped log" });
+    const rows = region.querySelector("[data-rows]") as HTMLElement;
+    const tail = region.querySelector("[data-tail]") as HTMLElement;
+    const row = (height = 20) => {
+      const element = document.createElement("div");
+      element.textContent = "line";
+      element.style.height = `${height}px`;
+      return element;
+    };
+    const append = (count = 1, height = 20) =>
+      rows.append(...Array.from({ length: count }, () => row(height)));
+    const trim = () => rows.firstElementChild?.remove();
+    const settle = async () => {
+      for (let count = 0; count < 3; count++) await frame();
+    };
+    const following = () => waitFor(() => expect(canvas.getByText("Following")).toBeVisible());
+    const pause = async (distance: number) => {
+      region.scrollTop -= distance;
+      await waitFor(() => expect(canvas.getByText("Paused")).toBeVisible());
+      await settle();
+    };
+    append(40);
+    await following();
+    await atBottom(region);
+
+    // A full log drops a row and gains one between a jump and its scroll event.
+    await pause(200);
+    region.scrollTop = region.scrollHeight;
+    trim();
+    append();
+    await following();
+    await atBottom(region);
+
+    // The same rows inside one wrapper, from just above the end.
+    await pause(10);
+    region.scrollTop = region.scrollHeight;
+    append(1, 40);
+    await following();
+    await atBottom(region);
+
+    // Prepended history must not pull the reader down, whatever the last child is.
+    for (const style of [{ display: "none" }, { position: "sticky", bottom: "0" }]) {
+      tail.removeAttribute("style");
+      Object.assign(tail.style, style);
+      tail.textContent = "End of output";
+      await settle();
+      region.scrollTop = region.scrollHeight;
+      await following();
+      await settle();
+      await pause(200);
+      rows.prepend(...Array.from({ length: 30 }, () => row()));
+      await settle();
+      await expect(canvas.getByText("Paused")).toBeVisible();
+    }
+    tail.removeAttribute("style");
+    tail.textContent = "";
+
+    // Scrolling against the end while a full log turns over every frame.
+    region.scrollTop = region.scrollHeight;
+    await following();
+    await pause(100);
+    for (let count = 0; count < 30; count++) {
+      region.scrollTop += 30;
+      trim();
+      append();
+      await frame();
+    }
+    await following();
+    await atBottom(region);
+  },
+};

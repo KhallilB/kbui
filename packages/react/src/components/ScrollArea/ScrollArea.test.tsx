@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
-import { createRef, StrictMode, Suspense } from "react";
+import { createRef, type ReactNode, StrictMode, Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ScrollArea } from "./ScrollArea";
 
@@ -70,6 +70,7 @@ describe("ScrollArea stickToBottom", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     for (const key of ["scrollHeight", "clientHeight", "scrollTop", "scrollTo"]) {
       Reflect.deleteProperty(HTMLElement.prototype, key);
@@ -77,10 +78,13 @@ describe("ScrollArea stickToBottom", () => {
   });
 
   const region = () => screen.getByRole("region", { name: "Log" });
-  function mount(props: { stickToBottom?: boolean; onStickChange?: (stuck: boolean) => void }) {
+  function mount(
+    props: { stickToBottom?: boolean; onStickChange?: (stuck: boolean) => void },
+    children: ReactNode = <p>row</p>,
+  ) {
     const view = (next: typeof props) => (
       <ScrollArea label="Log" {...next}>
-        <p>row</p>
+        {children}
       </ScrollArea>
     );
     const result = render(view(props));
@@ -147,16 +151,17 @@ describe("ScrollArea stickToBottom", () => {
     expect(scrollTo).toHaveBeenCalledTimes(1);
   });
 
-  // jsdom has no boxes: place the last row and the viewport edge by hand.
-  function lastRowEndsAt(end: number) {
-    const row = region().firstElementChild?.lastElementChild as Element;
-    vi.spyOn(row, "getBoundingClientRect").mockImplementation(
-      () => ({ bottom: end - region().scrollTop }) as DOMRect,
-    );
+  // Place a row's end in content coordinates; a removed or hidden one has no box.
+  function place(row: Element, end: () => number) {
     vi.spyOn(region(), "getBoundingClientRect").mockImplementation(
-      () => ({ bottom: layout.client }) as DOMRect,
+      () => ({ top: 0, bottom: layout.client }) as DOMRect,
     );
+    vi.spyOn(row, "getBoundingClientRect").mockImplementation(() => {
+      const shown = row.isConnected && !row.closest("[hidden]");
+      return { height: shown ? 20 : 0, bottom: shown ? end() - region().scrollTop : 0 } as DOMRect;
+    });
   }
+  const lastChild = () => region().firstElementChild?.lastElementChild as Element;
 
   test.each([
     ["a short row", 100, 520],
@@ -165,24 +170,103 @@ describe("ScrollArea stickToBottom", () => {
   ])("resumes when %s lands before the scroll event for reaching the end", (_, from, height) => {
     const onStickChange = vi.fn();
     mount({ stickToBottom: true, onStickChange });
-    lastRowEndsAt(500);
+    place(lastChild(), () => 500);
     scrollEvent(from);
     layout.height = height;
     scrollEvent(400);
     expect(onStickChange.mock.calls).toEqual([[false], [true]]);
-    resize();
-    expect(region().scrollTop + layout.client).toBeGreaterThanOrEqual(500);
+    // A capped log never resizes, so resuming itself has to catch up.
     expect(scrollTo).toHaveBeenLastCalledWith({ top: height, behavior: "smooth" });
   });
 
-  // Scroll anchoring moves the offset down by what was added above; the end gets no closer.
+  // Scroll anchoring moves the offset by what was added above, so no row moves on screen.
   test.each([500, 500.3])("stays disengaged when history prepends above (offset %d)", (top) => {
     const onStickChange = vi.fn();
     mount({ stickToBottom: true, onStickChange });
-    lastRowEndsAt(900);
+    place(lastChild(), () => layout.height);
     scrollEvent(100);
     layout.height = 900;
     scrollEvent(top);
+    expect(onStickChange.mock.calls).toEqual([[false]]);
+  });
+
+  test.each([
+    ["a hidden element", { hidden: true }, 0],
+    ["a sticky footer", { style: { position: "sticky" as const } }, 100],
+  ])("stays disengaged when history prepends and the last child is %s", (_, props, shownAt) => {
+    const onStickChange = vi.fn();
+    mount(
+      { stickToBottom: true, onStickChange },
+      <>
+        <p>row</p>
+        <p {...props}>footer</p>
+      </>,
+    );
+    place(screen.getByText("row"), () => layout.height);
+    vi.spyOn(lastChild(), "getBoundingClientRect").mockImplementation(
+      () => ({ height: "hidden" in props ? 0 : 20, bottom: shownAt }) as DOMRect,
+    );
+    scrollEvent(100);
+    layout.height = 900;
+    scrollEvent(500);
+    expect(onStickChange.mock.calls).toEqual([[false]]);
+  });
+
+  // The cap drops a row above, so anchoring lowers the offset by the height just appended.
+  test("resumes when a capped log trims and appends before the scroll event of a jump", () => {
+    const onStickChange = vi.fn();
+    mount({ stickToBottom: true, onStickChange });
+    let end = 500;
+    place(lastChild(), () => end);
+    scrollEvent(100);
+    end = 480;
+    scrollEvent(380);
+    expect(onStickChange.mock.calls).toEqual([[false], [true]]);
+  });
+
+  test("resumes when a row lands inside a wrapper around all rows", () => {
+    const onStickChange = vi.fn();
+    mount(
+      { stickToBottom: true, onStickChange },
+      <div>
+        <p>first</p>
+        <p>row</p>
+      </div>,
+    );
+    place(screen.getByText("row"), () => 500);
+    place(lastChild(), () => layout.height);
+    place(screen.getByText("first"), () => 480);
+    scrollEvent(390);
+    layout.height = 520;
+    scrollEvent(400);
+    expect(onStickChange.mock.calls).toEqual([[false], [true]]);
+  });
+
+  // A virtualiser can unmount the row that was last, leaving only offsets to go by.
+  test.each([
+    ["resumes on a jump", 520, 400, [[false], [true]]],
+    ["stays disengaged when history prepends", 900, 500, [[false]]],
+  ])("with the last row gone, %s", (_, height, top, calls) => {
+    const onStickChange = vi.fn();
+    mount({ stickToBottom: true, onStickChange });
+    const row = lastChild();
+    place(row, () => 500);
+    scrollEvent(100);
+    row.remove();
+    layout.height = height;
+    scrollEvent(top);
+    expect(onStickChange.mock.calls).toEqual(calls);
+  });
+
+  // Without scroll anchoring, trimming moves rows up while the reader stays put.
+  test("stays disengaged when rows move but the offset does not", () => {
+    const onStickChange = vi.fn();
+    mount({ stickToBottom: true, onStickChange });
+    let end = 500;
+    place(lastChild(), () => end);
+    scrollEvent(390);
+    end = 480;
+    scrollEvent();
     expect(onStickChange.mock.calls).toEqual([[false]]);
   });
 
