@@ -1014,7 +1014,7 @@ function tokenizeDiffSide({ text, lines }: DiffSide, language: CodeLanguage): Co
 }
 
 const diffPath = /^(?:---|\+\+\+) [^\t]*\.([a-z\d][a-z\d_-]*)"?\s*(?:\t|$)/i;
-const mailStart = /^From [\da-f]{40} /;
+const commitStart = /^(?:From|commit) [\da-f]{40,64}\b/;
 const diffHunk = /^@@(?: -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@| .*@@|\s*$)/;
 
 /** Hunk line counts tell file headers and mail signatures from removed lines like them. */
@@ -1030,7 +1030,10 @@ export function analyzeDiff(
   let added: DiffSide = { text: "", lines: [] };
   let removedLeft = 0;
   let addedLeft = 0;
-  let inMetadata = /^(?:From|Subject): /.test(lines[0] ?? "");
+  // Text before the first file header is a commit message or statistics, not changes.
+  let inMetadata = Boolean(
+    lines.find((line) => /^(?:diff --git |@@)/.test(line))?.startsWith("diff --git "),
+  );
   let offset = 0;
 
   const flush = () => {
@@ -1065,7 +1068,7 @@ export function analyzeDiff(
       (removedLeft <= 0 &&
         addedLeft <= 0 &&
         ((line.startsWith("--- ") && next.startsWith("+++ ")) ||
-          mailStart.test(line) ||
+          commitStart.test(line) ||
           (/^-- ?\r?$/.test(line) && /^\d+\.\d/.test(next))));
     if (startsMetadata) {
       flush();
@@ -1075,7 +1078,7 @@ export function analyzeDiff(
     if (inMetadata || line.startsWith("\\")) {
       if (line) tokens.push([start, start + line.length, "comment"]);
       grammar = language ?? languageForExtension(diffPath.exec(line)?.[1]) ?? grammar;
-      if (line.startsWith("+++ ")) inMetadata = false;
+      if (line.startsWith("+++ ") && lines[index - 1]?.startsWith("--- ")) inMetadata = false;
       continue;
     }
 

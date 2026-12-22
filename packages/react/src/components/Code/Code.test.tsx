@@ -426,6 +426,22 @@ describe("Code", () => {
       ];
       expect(changed(source)).toEqual(expected);
       expect(changed(source.slice(1))).toEqual(expected);
+      expect(changed(["+++ note", "- bullet", ...source.slice(4)])).toEqual(expected);
+      const log = (sha: string) => [
+        `commit ${sha}`,
+        "",
+        "    Raise",
+        "---",
+        ...source.slice(5, 13),
+      ];
+      expect(changed([...log("a".repeat(40)), "", ...log("b".repeat(64))])).toEqual([
+        ["removed", "-one"],
+        ["added", "+b"],
+        ["removed", "-one"],
+        ["added", "+b"],
+      ]);
+      expect(changed(["Subject: Welcome", "-Hello", "+Hi"])).toHaveLength(2);
+      expect(changed(["@@ -1 +1 @@", "-a", "+b", "+c", "diff --git a/b b/b"])).toHaveLength(3);
       expect(changed(["-- ", "+a"])).toEqual([
         ["removed", "-- "],
         ["added", "+a"],
