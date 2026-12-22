@@ -1,4 +1,4 @@
-/* Anatomy: .kb-textarea [data-resize=vertical|none|both] [data-invalid] [data-disabled] [data-readonly] > .kb-textarea-label, .kb-textarea-control, .kb-textarea-description, .kb-textarea-error */
+/* Anatomy: .kb-textarea [data-resize=vertical|none|both] [data-autogrow] [data-invalid] [data-disabled] [data-readonly] > .kb-textarea-label, .kb-textarea-control, .kb-textarea-description, .kb-textarea-error */
 .kb-textarea {
   display: flex;
   flex-direction: column;
@@ -36,6 +36,19 @@
 }
 .kb-textarea[data-resize="both"] .kb-textarea-control {
   resize: both;
+}
+.kb-textarea[data-autogrow] .kb-textarea-control {
+  field-sizing: content;
+  /* field-sizing ignores `rows`, so rows set the bounds; an unset cap computes to none. */
+  min-block-size: calc(var(--_kb-textarea-rows) * 1lh + 2 * var(--kb-textarea-padding-block) + 2px);
+  max-block-size: calc(
+    var(--_kb-textarea-max-rows) *
+    1lh +
+    2 *
+    var(--kb-textarea-padding-block) +
+    2px
+  );
+  resize: none;
 }
 .kb-textarea-control::placeholder {
   color: var(--kb-color-muted);

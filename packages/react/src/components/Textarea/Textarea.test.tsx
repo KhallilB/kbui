@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRef, useState } from "react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { renderToString } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { Textarea } from "./Textarea";
 
 afterEach(cleanup);
@@ -108,5 +109,197 @@ describe("Textarea", () => {
     const data = new FormData(form);
     expect(data.get("payload")).toBe('{"ok":true}');
     expect(data.get("archived")).toBeNull();
+  });
+});
+
+describe("Textarea submit shortcut", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const onPlatform = (platform: string) =>
+    vi.spyOn(navigator, "platform", "get").mockReturnValue(platform);
+
+  test.each([
+    ["MacIntel", { metaKey: true }, true],
+    ["iPhone", { metaKey: true }, true],
+    ["MacIntel", { ctrlKey: true }, false],
+    ["Win32", { ctrlKey: true }, true],
+    ["Linux x86_64", { metaKey: true }, false],
+    ["Win32", {}, false],
+    ["Win32", { shiftKey: true }, false],
+    ["Win32", { ctrlKey: true, shiftKey: true }, false],
+    ["Win32", { ctrlKey: true, altKey: true }, false],
+    ["Win32", { ctrlKey: true, isComposing: true }, false],
+    ["Win32", { ctrlKey: true, keyCode: 229 }, false],
+    ["Win32", { ctrlKey: true, repeat: true }, false],
+  ])("on %s, Enter with %o submits: %s", (platform, init, fires) => {
+    onPlatform(platform);
+    const onSubmit = vi.fn();
+    const onKeyDown = vi.fn();
+    render(
+      <Textarea
+        label="Reply"
+        defaultValue="Ship it"
+        onKeyDown={onKeyDown}
+        onSubmitShortcut={onSubmit}
+      />,
+    );
+
+    const allowed = fireEvent.keyDown(screen.getByLabelText("Reply"), { key: "Enter", ...init });
+
+    expect(onSubmit.mock.calls.map(([value]) => value)).toEqual(fires ? ["Ship it"] : []);
+    expect(allowed).toBe(!fires);
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+  });
+
+  test("stays quiet when disabled, read-only, or already handled by the caller", () => {
+    onPlatform("Win32");
+    const onSubmit = vi.fn();
+    render(
+      <>
+        <Textarea label="Disabled" disabled onSubmitShortcut={onSubmit} />
+        <fieldset disabled>
+          <Textarea label="Grouped" onSubmitShortcut={onSubmit} />
+        </fieldset>
+        <Textarea label="Read only" readOnly onSubmitShortcut={onSubmit} />
+        <Textarea
+          label="Handled"
+          onKeyDown={(event) => event.preventDefault()}
+          onSubmitShortcut={onSubmit}
+        />
+      </>,
+    );
+    for (const label of ["Disabled", "Grouped", "Read only", "Handled"]) {
+      fireEvent.keyDown(screen.getByLabelText(label), { key: "Enter", ctrlKey: true });
+    }
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  test("advertises the shortcut only when a handler exists", () => {
+    render(
+      <>
+        <Textarea label="Sends" aria-keyshortcuts="Alt+S" onSubmitShortcut={() => {}} />
+        <Textarea label="Passes" aria-keyshortcuts="Alt+S" />
+        <Textarea label="Plain" />
+      </>,
+    );
+    const shortcuts = (label: string) =>
+      screen.getByLabelText(label).getAttribute("aria-keyshortcuts");
+    expect(shortcuts("Sends")).toBe("Meta+Enter Control+Enter");
+    expect(shortcuts("Passes")).toBe("Alt+S");
+    expect(shortcuts("Plain")).toBeNull();
+  });
+});
+
+describe("Textarea autoGrow", () => {
+  let contentHeight = 80;
+  let width = 300;
+  let supported = false;
+  const resized = new Set<() => void>();
+
+  beforeEach(() => {
+    contentHeight = 80;
+    width = 300;
+    supported = false;
+    vi.stubGlobal("CSS", { supports: () => supported });
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private callback: () => void) {}
+        observe() {
+          resized.add(this.callback);
+        }
+        disconnect() {
+          resized.delete(this.callback);
+        }
+      },
+    );
+    vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockImplementation(
+      () => contentHeight,
+    );
+    vi.spyOn(HTMLTextAreaElement.prototype, "offsetWidth", "get").mockImplementation(() => width);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    resized.clear();
+  });
+
+  const border = { borderTop: "1px solid", borderBottom: "1px solid" };
+  const control = () => screen.getByLabelText("Message") as HTMLTextAreaElement;
+
+  test("measures on mount and follows typing and parent value updates", () => {
+    const view = render(<Textarea label="Message" autoGrow style={border} />);
+    expect(control().style.height).toBe("82px");
+
+    contentHeight = 120;
+    fireEvent.input(control(), { target: { value: "typed" } });
+    expect(control().style.height).toBe("122px");
+
+    contentHeight = 40;
+    view.rerender(<Textarea label="Message" autoGrow style={border} value="" readOnly />);
+    expect(control().style.height).toBe("42px");
+  });
+
+  test("remeasures after a form reset and after the width changes", async () => {
+    render(
+      <form>
+        <Textarea label="Message" autoGrow />
+      </form>,
+    );
+
+    contentHeight = 50;
+    fireEvent.reset(control().form as HTMLFormElement);
+    await waitFor(() => expect(control().style.height).toBe("50px"));
+
+    contentHeight = 90;
+    width = 200;
+    for (const notify of resized) notify();
+    await waitFor(() => expect(control().style.height).toBe("90px"));
+  });
+
+  test("removes its height when turned off and keeps the caller ref and style", () => {
+    const ref = createRef<HTMLTextAreaElement>();
+    const view = render(<Textarea ref={ref} label="Message" autoGrow style={{ color: "red" }} />);
+    expect(ref.current).toBe(control());
+    expect(control().style.height).toBe("80px");
+
+    view.rerender(<Textarea ref={ref} label="Message" style={{ color: "red" }} />);
+    expect(control().style.height).toBe("");
+    expect(control().style.color).toBe("red");
+  });
+
+  test("leaves a caller-set height alone", () => {
+    const view = render(<Textarea label="Message" autoGrow />);
+    view.rerender(<Textarea label="Message" autoGrow style={{ height: 200 }} />);
+    expect(control().style.height).toBe("200px");
+  });
+
+  test("does no measuring when the browser supports field-sizing", () => {
+    supported = true;
+    render(<Textarea label="Message" autoGrow />);
+    fireEvent.input(control(), { target: { value: "typed" } });
+    expect(control().style.height).toBe("");
+    expect(resized.size).toBe(0);
+  });
+
+  test.each([
+    [{ rows: 2, maxRows: 6 }, "2", "6"],
+    [{ rows: 4, maxRows: 2 }, "4", "4"],
+    [{ rows: 1 }, "1", ""],
+  ])("hands %o to CSS as a floor of %s and a cap of %s rows", (props, floor, cap) => {
+    render(<Textarea label="Message" autoGrow {...props} />);
+    expect(control().style.getPropertyValue("--_kb-textarea-rows")).toBe(floor);
+    expect(control().style.getPropertyValue("--_kb-textarea-max-rows")).toBe(cap);
+  });
+
+  test("renders on the server without browser APIs", () => {
+    vi.stubGlobal("CSS", undefined);
+    vi.stubGlobal("ResizeObserver", undefined);
+    vi.stubGlobal("navigator", undefined);
+    const html = renderToString(
+      <Textarea label="Message" autoGrow maxRows={4} onSubmitShortcut={() => {}} />,
+    );
+    expect(html).toContain("data-autogrow");
   });
 });

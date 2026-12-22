@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { useState } from "react";
+import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
+import { Button } from "../Button/Button";
 import { Grid } from "../Grid/Grid";
 import { Textarea } from "./Textarea";
 
@@ -53,5 +55,115 @@ export const ResizeModes: Story = {
     expect(fixed.closest(".kb-textarea")).toHaveAttribute("data-resize", "none");
     await userEvent.type(vertical, "Added form primitives.");
     expect(vertical).toHaveValue("Added form primitives.");
+  },
+};
+
+const paragraph = "One line\nTwo\nThree\nFour\nFive\nSix\nSeven\nEight";
+
+const AutoGrowDemo = () => {
+  const [value, setValue] = useState("");
+  return (
+    <Grid layout="stack">
+      <Textarea label="Uncontrolled" autoGrow rows={2} maxRows={5} />
+      <Textarea
+        label="Controlled"
+        autoGrow
+        rows={2}
+        maxRows={5}
+        value={value}
+        onValueChange={setValue}
+      />
+      <Button onClick={() => setValue(paragraph)}>Insert template</Button>
+      <Button onClick={() => setValue("")}>Clear</Button>
+      <Textarea label="Prefilled" autoGrow rows={2} defaultValue={paragraph} />
+    </Grid>
+  );
+};
+
+const playAutoGrow: NonNullable<Story["play"]> = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const height = (element: HTMLElement) => element.getBoundingClientRect().height;
+  const uncontrolled = canvas.getByLabelText("Uncontrolled");
+  const controlled = canvas.getByLabelText("Controlled");
+  const prefilled = canvas.getByLabelText("Prefilled");
+  const start = height(uncontrolled);
+
+  // Unbounded: every line is visible without scrolling.
+  expect(prefilled.scrollHeight - prefilled.clientHeight).toBeLessThanOrEqual(1);
+  expect(height(prefilled)).toBeGreaterThan(start * 2);
+
+  await userEvent.type(uncontrolled, "a{Enter}b{Enter}c");
+  await waitFor(() => expect(height(uncontrolled)).toBeGreaterThan(start));
+  await userEvent.type(uncontrolled, "{Enter}d{Enter}e{Enter}f{Enter}g");
+  const capped = height(uncontrolled);
+  await userEvent.type(uncontrolled, "{Enter}h{Enter}i");
+  expect(height(uncontrolled)).toBe(capped);
+  expect(uncontrolled.scrollHeight).toBeGreaterThan(uncontrolled.clientHeight);
+  await userEvent.clear(uncontrolled);
+  await waitFor(() => expect(height(uncontrolled)).toBe(start));
+
+  await userEvent.click(canvas.getByRole("button", { name: "Insert template" }));
+  await waitFor(() => expect(height(controlled)).toBe(capped));
+  await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
+  await waitFor(() => expect(height(controlled)).toBe(start));
+};
+
+export const AutoGrow: Story = {
+  render: () => <AutoGrowDemo />,
+  play: playAutoGrow,
+};
+
+/** Forces the script fallback used by browsers without `field-sizing`. */
+export const AutoGrowMeasured: Story = {
+  tags: ["!autodocs"],
+  beforeEach: () => {
+    const supports = spyOn(CSS, "supports").mockReturnValue(false);
+    return () => supports.mockRestore();
+  },
+  render: () => <AutoGrowDemo />,
+  play: async (context) => {
+    // Turn off the native sizing so only the measured height can move the box.
+    for (const control of within(context.canvasElement).getAllByRole("textbox"))
+      control.style.fieldSizing = "fixed";
+    await playAutoGrow(context);
+    const prefilled = within(context.canvasElement).getByLabelText("Prefilled");
+    expect(prefilled.style.height).not.toBe("");
+    // A narrower control rewraps and is measured again.
+    await userEvent.type(prefilled, " and a much longer closing sentence that has to wrap");
+    const wide = prefilled.getBoundingClientRect().height;
+    prefilled.style.width = "8rem";
+    await waitFor(() => expect(prefilled.getBoundingClientRect().height).toBeGreaterThan(wide));
+  },
+};
+
+const ComposerDemo = () => {
+  const [sent, setSent] = useState<string[]>([]);
+  return (
+    <Grid layout="stack">
+      <Textarea
+        label="Reply"
+        description="Press Command+Enter or Control+Enter to send."
+        autoGrow
+        rows={1}
+        maxRows={6}
+        onSubmitShortcut={(value) => setSent((all) => [...all, value])}
+      />
+      <p role="status">Replies sent: {sent.length}</p>
+    </Grid>
+  );
+};
+
+export const SubmitShortcut: Story = {
+  render: () => <ComposerDemo />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const reply = canvas.getByLabelText("Reply");
+    expect(reply).toHaveAttribute("aria-keyshortcuts", "Meta+Enter Control+Enter");
+    await userEvent.type(reply, "Looks good{Enter}Merging{Shift>}{Enter}{/Shift}now");
+    expect(canvas.getByRole("status")).toHaveTextContent("Replies sent: 0");
+    const mod = /mac|iphone|ipad|ipod/i.test(navigator.platform) ? "Meta" : "Control";
+    await userEvent.keyboard(`{${mod}>}{Enter}{/${mod}}`);
+    expect(canvas.getByRole("status")).toHaveTextContent("Replies sent: 1");
+    expect(reply).toHaveValue("Looks good\nMerging\nnow");
   },
 };
