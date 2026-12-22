@@ -121,5 +121,26 @@ export const StickToBottom: Story = {
     await expect(region).toHaveFocus();
     append.click();
     await atBottom(region);
+
+    // A row can land between a jump and its scroll event, whether the reader was far up or barely.
+    for (const distance of [80, 10]) {
+      region.scrollTop -= distance;
+      await waitFor(() => expect(jump()).toBeVisible());
+      canvas.getByRole("button", { name: "Jump to latest" }).click();
+      append.click();
+      await waitFor(() => expect(jump()).toBeNull());
+      await atBottom(region);
+    }
+
+    // Jumping while a row lands every frame resumes following.
+    region.scrollTop -= 80;
+    await waitFor(() => expect(jump()).toBeVisible());
+    for (let count = 0; count < 30; count++) {
+      append.click();
+      await frame();
+      if (count === 10) canvas.getByRole("button", { name: "Jump to latest" }).click();
+    }
+    await waitFor(() => expect(jump()).toBeNull());
+    await atBottom(region);
   },
 };

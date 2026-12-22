@@ -147,6 +147,45 @@ describe("ScrollArea stickToBottom", () => {
     expect(scrollTo).toHaveBeenCalledTimes(1);
   });
 
+  // jsdom has no boxes: place the last row and the viewport edge by hand.
+  function lastRowEndsAt(end: number) {
+    const row = region().firstElementChild?.lastElementChild as Element;
+    vi.spyOn(row, "getBoundingClientRect").mockImplementation(
+      () => ({ bottom: end - region().scrollTop }) as DOMRect,
+    );
+    vi.spyOn(region(), "getBoundingClientRect").mockImplementation(
+      () => ({ bottom: layout.client }) as DOMRect,
+    );
+  }
+
+  test.each([
+    ["a short row", 100, 520],
+    ["a row taller than the gap left behind", 390, 560],
+    ["a row exactly as tall as the gap", 390, 510],
+  ])("resumes when %s lands before the scroll event for reaching the end", (_, from, height) => {
+    const onStickChange = vi.fn();
+    mount({ stickToBottom: true, onStickChange });
+    lastRowEndsAt(500);
+    scrollEvent(from);
+    layout.height = height;
+    scrollEvent(400);
+    expect(onStickChange.mock.calls).toEqual([[false], [true]]);
+    resize();
+    expect(region().scrollTop + layout.client).toBeGreaterThanOrEqual(500);
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: height, behavior: "smooth" });
+  });
+
+  // Scroll anchoring moves the offset down by what was added above; the end gets no closer.
+  test.each([500, 500.3])("stays disengaged when history prepends above (offset %d)", (top) => {
+    const onStickChange = vi.fn();
+    mount({ stickToBottom: true, onStickChange });
+    lastRowEndsAt(900);
+    scrollEvent(100);
+    layout.height = 900;
+    scrollEvent(top);
+    expect(onStickChange.mock.calls).toEqual([[false]]);
+  });
+
   test("smooth follow never disengages itself, and an upward scroll wins at once", () => {
     const onStickChange = vi.fn();
     mount({ stickToBottom: true, onStickChange });
