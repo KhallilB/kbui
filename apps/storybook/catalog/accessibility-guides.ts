@@ -154,11 +154,13 @@ export const accessibilityGuides = {
   CodeBlock: {
     provides: [
       "Native `pre`/`code` preserves source. Line-number decorations are hidden from assistive technology and excluded from clipboard text.",
+      "Changed diff lines are native `ins` and `del` elements with visible signs and edge marks. Forced colors keep the signs, with solid edges for added lines and dashed edges for removed lines.",
       "Copy uses the same pending, success and error feedback as `CopyableText`. Copy remains available for the complete source while collapsed.",
       "The named viewport is keyboard focusable for scrolling. Collapse controls expose `aria-expanded` and `aria-controls` without moving focus.",
     ],
     authoring: [
       "Provide a descriptive title for the listing and its scroll region. Customize `copyLabel` when several blocks need distinct names.",
+      "Summarize what a diff changes in nearby prose. Screen readers differ in how they announce `ins`, `del` and leading signs.",
       "Use `highlightLines` only as additional emphasis; explain important lines in prose. Confirm syntax and feedback contrast after token changes.",
       "Do not put secrets in source. Clipboard writes require HTTPS or localhost and can fail under browser policy; preserve manual-copy recovery.",
     ],
@@ -543,6 +545,7 @@ export const accessibilityGuides = {
   Code: {
     provides: [
       "Block copy controls have accessible action text and a polite completion status.",
+      "Diff lines keep visible plus and minus signs inside native `ins` and `del` elements, so changes do not depend on color.",
       "Decorative line numbers are hidden from assistive technology; collapse controls expose expanded state and their controlled viewport.",
     ],
     authoring: [

@@ -72,6 +72,34 @@ export const LineNumbersAndHighlights: Story = {
   },
 };
 
+export const Diff: Story = {
+  render: () => (
+    <Code title="src/SaveBanner.tsx" language="diff">
+      {` export function SaveBanner({ dirty }: { dirty: boolean }) {
+-  return <Status tone="success">Saved</Status>;
++  return (
++    <Status tone={dirty ? "warning" : "success"}>
++      {dirty ? "Unsaved changes" : "Saved"}
++    </Status>
++  );
+ }`}
+    </Code>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    expect(canvas.getAllByRole("deletion")).toHaveLength(1);
+    expect(canvas.getAllByRole("insertion")).toHaveLength(5);
+    expect(canvasElement.querySelectorAll("[data-diff] [data-syntax='tag']").length).toBe(4);
+
+    const left = (selector: string) => {
+      const line = canvasElement.querySelector(`${selector} .kb-code-line-text`);
+      if (!line) throw new Error(`Missing ${selector}`);
+      return line.getBoundingClientRect().left;
+    };
+    expect(left("[data-diff='added']")).toBeCloseTo(left(".kb-code-line:not([data-diff])"), 1);
+  },
+};
+
 export const Collapsible: Story = {
   render: () => (
     <Code
