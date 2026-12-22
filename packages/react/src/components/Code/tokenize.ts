@@ -1,4 +1,5 @@
 import type { HeadingLevel } from "../Heading/Heading";
+import { languageForFile } from "./fileSource";
 
 export type CodeLanguage =
   | "tsx"
@@ -16,6 +17,7 @@ export type CodeLanguage =
   | "sh"
   | "shell"
   | "shellscript"
+  | "diff"
   | "plain"
   | "text";
 
@@ -49,6 +51,7 @@ const LANGUAGE_LABELS: Record<CodeLanguage, string | undefined> = {
   sh: "Shell",
   shell: "Shell",
   shellscript: "Shell",
+  diff: "Diff",
   plain: undefined,
   text: undefined,
 };
@@ -985,6 +988,121 @@ export function analyzeMarkdown(lines: readonly string[]) {
   return { tokens, rows };
 }
 
+export type DiffLanguage = Exclude<CodeLanguage, "diff">;
+
+type DiffSide = { text: string; lines: { from: number; to: number; source: number }[] };
+
+/** Tokens map back per line, because a multi-line token skips the other side's lines. */
+function tokenizeDiffSide({ text, lines }: DiffSide, language: DiffLanguage): CodeToken[] {
+  const tokens: CodeToken[] = [];
+  let first = 0;
+  for (const [start, end, kind] of tokenizeCode(text, language)) {
+    for (let index = first; index < lines.length; index++) {
+      const line = lines[index];
+      if (!line || line.from >= end) break;
+      if (line.to <= start) {
+        first = index + 1;
+        continue;
+      }
+      const from = Math.max(start, line.from) - line.from;
+      const to = Math.min(end, line.to) - line.from;
+      if (to > from) tokens.push([line.source + from, line.source + to, kind]);
+    }
+  }
+  return tokens;
+}
+
+function diffLanguageForFile(path?: string): DiffLanguage | undefined {
+  const language = languageForFile(path);
+  return language === "diff" ? "plain" : language;
+}
+
+const diffHunk = /^@@(?: -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@| .*@@|\s*$)/;
+
+/** Hunk line counts tell a `--- file` header from a removed line that starts with `--`. */
+export function analyzeDiff(
+  lines: readonly string[],
+  { language, title }: { language?: DiffLanguage | undefined; title?: string | undefined } = {},
+) {
+  let tokens: CodeToken[] = [];
+  const fallback = language ?? diffLanguageForFile(title) ?? "plain";
+  let grammar = fallback;
+  const rows = new Map<number, "added" | "removed">();
+  let removed: DiffSide = { text: "", lines: [] };
+  let added: DiffSide = { text: "", lines: [] };
+  let removedLeft = 0;
+  let addedLeft = 0;
+  let inFileHeader = false;
+  let offset = 0;
+
+  const flush = () => {
+    tokens = tokens.concat(tokenizeDiffSide(removed, grammar), tokenizeDiffSide(added, grammar));
+    removed = { text: "", lines: [] };
+    added = { text: "", lines: [] };
+  };
+  const append = (side: DiffSide, text: string, source?: number) => {
+    const from = side.text.length;
+    side.text += `${text}\n`;
+    if (source !== undefined) side.lines.push({ from, to: from + text.length, source });
+  };
+
+  for (const [index, line] of lines.entries()) {
+    const start = offset;
+    offset += line.length + 1;
+
+    const hunk = diffHunk.exec(line);
+    if (hunk) {
+      flush();
+      tokens.push([start, start + hunk[0].trimEnd().length, "keyword"]);
+      const counted = line.startsWith("@@ -");
+      removedLeft = counted ? Number(hunk[1] ?? 1) : 0;
+      addedLeft = counted ? Number(hunk[2] ?? 1) : 0;
+      inFileHeader = false;
+      continue;
+    }
+
+    const startsFile =
+      line.startsWith("diff --git ") ||
+      (removedLeft <= 0 &&
+        addedLeft <= 0 &&
+        line.startsWith("--- ") &&
+        lines[index + 1]?.startsWith("+++ "));
+    if (startsFile) {
+      flush();
+      grammar = fallback;
+      inFileHeader = true;
+      removedLeft = 0;
+      addedLeft = 0;
+    }
+    if (inFileHeader || line.startsWith("\\")) {
+      if (line) tokens.push([start, start + line.length, "comment"]);
+      const path = /^(?:---|\+\+\+) (?:[ab]\/)?([^\t]+)/.exec(line)?.[1];
+      grammar = language ?? diffLanguageForFile(path) ?? grammar;
+      if (line.startsWith("+++ ")) inFileHeader = false;
+      continue;
+    }
+
+    const sign = line[0];
+    if (sign === "-") {
+      rows.set(index, "removed");
+      removedLeft--;
+      append(removed, line.slice(1), start + 1);
+    } else if (sign === "+") {
+      rows.set(index, "added");
+      addedLeft--;
+      append(added, line.slice(1), start + 1);
+    } else {
+      const indent = sign === " " ? 1 : 0;
+      removedLeft--;
+      addedLeft--;
+      append(removed, line.slice(indent));
+      append(added, line.slice(indent), start + indent);
+    }
+  }
+  flush();
+  return { tokens: tokens.sort((a, b) => a[0] - b[0]), rows };
+}
+
 export function tokenizeCode(code: string, language: CodeLanguage = "tsx"): CodeToken[] {
   if (!code || language === "plain" || language === "text") return [];
   switch (language) {
@@ -997,6 +1115,8 @@ export function tokenizeCode(code: string, language: CodeLanguage = "tsx"): Code
     case "md":
     case "markdown":
       return analyzeMarkdown(code.split("\n")).tokens;
+    case "diff":
+      return analyzeDiff(code.split("\n")).tokens;
     case "bash":
     case "sh":
     case "shell":
