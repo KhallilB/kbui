@@ -861,6 +861,7 @@ export const accessibilityGuides = {
     authoring: [
       "Use a specific region name and preserve the viewport’s focus indicator.",
       "Keep content semantics inside the region and avoid unnecessary nested scrolling or clipping overflow without a way to reach it.",
+      "With `stickToBottom`, new content is not announced; add a live region when readers need updates, and keep focus in place if a jump button disappears.",
     ],
     verify: [
       "Tab into the viewport, scroll with the keyboard, and Tab out to the next control without a trap.",

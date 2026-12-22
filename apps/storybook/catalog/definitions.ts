@@ -477,7 +477,7 @@ export const definitions: Record<string, Definition> = {
   ScrollArea: {
     group: "Layout",
     description: "Keep longer content in a scrollable, keyboard-accessible region.",
-    examples: { Default: "Default" },
+    examples: { Default: "Default", DeployLog: "Deploy log" },
   },
   Stat: {
     group: "Feedback",
