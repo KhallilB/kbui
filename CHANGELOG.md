@@ -1,5 +1,84 @@
 # Changelog
 
+## [0.17.0](https://github.com/KhallilB/kbui/compare/v0.16.0...v0.17.0) (2026-12-22)
+
+
+### Features
+
+* **css:** mark added and removed code lines without relying on color ([898a5d9](https://github.com/KhallilB/kbui/commit/898a5d945623298d0f112c55b22a74a1e4b4af10))
+* **css:** seat Stepper steps in a milled track with raised caps ([7da206d](https://github.com/KhallilB/kbui/commit/7da206dd50f7079328d47d45750a86c6b0022fc0))
+* **css:** style CommandPalette and add command-palette tokens ([61348d1](https://github.com/KhallilB/kbui/commit/61348d1498bb7ea929f05c2c3f380e7a8a558f45))
+* **react:** add CommandPalette for searching pages and actions ([948a9ad](https://github.com/KhallilB/kbui/commit/948a9ad9209c7a05c54a05338b8704bf2141ffff))
+* **react:** add CommandPalette over Dialog and an inline autocomplete ([3c1cf00](https://github.com/KhallilB/kbui/commit/3c1cf001263af9d44b4085fd974bd5127e81f463))
+* **react:** add Stepper for linear workflow progress ([221f04b](https://github.com/KhallilB/kbui/commit/221f04b1efd9c1c61adeb018edc577efed98992b))
+* **react:** add Stepper for multi-step workflows ([2fb19bb](https://github.com/KhallilB/kbui/commit/2fb19bb0a8e5901bf32a6094e72878ca5a55489a))
+* **react:** add Textarea auto-grow and submit shortcut ([bd0bef5](https://github.com/KhallilB/kbui/commit/bd0bef56a2eb8b36ee56592a46b553e9bb37d497))
+* **react:** add the Stepper identity card ([9ed6bd7](https://github.com/KhallilB/kbui/commit/9ed6bd7c2b7b09fe2e0795096a4b0ae857b50a5c))
+* **react:** follow live logs in `ScrollArea` ([56268a0](https://github.com/KhallilB/kbui/commit/56268a019c8de2abd2ba1041b846bfadec23378e))
+* **react:** group command palette results and show shortcuts and loading feedback ([3b2c6bd](https://github.com/KhallilB/kbui/commit/3b2c6bd498aad9b048fcd269afcc746f54084b6c))
+* **react:** group command palette results and show shortcuts and loading feedback ([841405b](https://github.com/KhallilB/kbui/commit/841405b2e7af8cc9c712051adf5b6b4bcf8c1369))
+* **react:** group command palette results and show shortcuts and loading feedback ([#295](https://github.com/KhallilB/kbui/issues/295)) ([3b2c6bd](https://github.com/KhallilB/kbui/commit/3b2c6bd498aad9b048fcd269afcc746f54084b6c))
+* **react:** let `ScrollArea` follow new content with `stickToBottom` ([74a142b](https://github.com/KhallilB/kbui/commit/74a142b3578f7030c492168296e325737e1a9c98))
+* **react:** let Textarea grow with its content and send with a shortcut ([1926314](https://github.com/KhallilB/kbui/commit/1926314120ca6f319309c4387c7a70a6c8d5a0d6))
+* **react:** read unified diffs in Code and CodeBlock ([b230daa](https://github.com/KhallilB/kbui/commit/b230daad39e0ad3ed80dfcdefe2128d63bf6f171))
+* **react:** show added and removed lines in Code and CodeBlock ([4ad40eb](https://github.com/KhallilB/kbui/commit/4ad40eb2cd23697de949ae1a4b10b5dc1d954662))
+* **tokens:** add tints and edge colors for changed code lines ([7d268e7](https://github.com/KhallilB/kbui/commit/7d268e754438140b9b7b7d6317119974bd8314dd))
+* **tokens:** complete the settle motion spring ([ebae9ba](https://github.com/KhallilB/kbui/commit/ebae9baef0735c53ab6ca5f9a6bc22cc192c929c))
+* **tokens:** complete the settle motion spring ([31f89f9](https://github.com/KhallilB/kbui/commit/31f89f9d2e9808f5cc219bf5b9c948cad9fdc257))
+
+
+### Bug Fixes
+
+* **css:** centre Stepper labels on their cap ([531e22c](https://github.com/KhallilB/kbui/commit/531e22c201d8848408822124d4fb5a0b47dfb781))
+* **css:** fill Stepper tracks by logical size so every direction and layout holds ([96f2cc0](https://github.com/KhallilB/kbui/commit/96f2cc0f4347d059acefa52d7af8ce00416047c3))
+* **css:** give hand-written auto-grow textareas a four-line floor ([dad288f](https://github.com/KhallilB/kbui/commit/dad288f44bed3aeab36e2613df5d41989bd4538f))
+* **css:** join Stepper connectors and keep the current ring clear of its icon ([910533b](https://github.com/KhallilB/kbui/commit/910533b4fdf8a276ea7e9c0c646432f1ab4c4d42))
+* **css:** keep CommandPalette rows unframed in forced colors ([8058609](https://github.com/KhallilB/kbui/commit/8058609006e42e18ac0ce11c8454d7bb8d62069b))
+* **css:** keep CommandPalette text readable over any page ([08e9c7c](https://github.com/KhallilB/kbui/commit/08e9c7c5d244f5b0d600048e1ebb0a067bd674f7))
+* **css:** keep drag resizing where auto-grow cannot size a textarea ([5dfd9f0](https://github.com/KhallilB/kbui/commit/5dfd9f033bfb2b1e1bca7611de6483bd19e2864a))
+* **css:** size custom Stepper icons to sit inside the cap ([5ed32d3](https://github.com/KhallilB/kbui/commit/5ed32d3a924c16f4cb0f8b5e7f2205f3ce3fb138))
+* **react:** advertise only the Textarea shortcut that works on this platform ([edd3684](https://github.com/KhallilB/kbui/commit/edd3684ca0c52b25a390ecd5e60917b80d6a3415))
+* **react:** drop a watched `ScrollArea` row when its block starts scrolling ([4bdf142](https://github.com/KhallilB/kbui/commit/4bdf142d4fd2be2e47faa6037bc64f271142d5e1))
+* **react:** find a `ScrollArea` row through gaps, wrappers and edits ([fdaa04a](https://github.com/KhallilB/kbui/commit/fdaa04a8b4f3c901853bb15fd6e501a9ec75e5d3))
+* **react:** hide Textarea scrollbar while measuring ([7ccc8f4](https://github.com/KhallilB/kbui/commit/7ccc8f4c7ae8bdb41604435166c89e0150ccdd54))
+* **react:** keep a scrolled-up `ScrollArea` in place across a Suspense re-suspend ([ab95fdd](https://github.com/KhallilB/kbui/commit/ab95fdd04011e6785778301d8ac02ac6730fbebf))
+* **react:** keep CommandPalette steady while results stream in ([121a824](https://github.com/KhallilB/kbui/commit/121a824ae0fbc6977e3eb471b57400e1ddfcbeef))
+* **react:** keep CommandPalette's keyboard and active item steady ([abf862a](https://github.com/KhallilB/kbui/commit/abf862ab7a1bb907c9a2e229cde57b3e65213ea3))
+* **react:** keep one current Stepper step when repeated ids change ([02d4acd](https://github.com/KhallilB/kbui/commit/02d4acd58f2254a90283226d2b9d840c26e53683))
+* **react:** keep patch messages and signatures out of code diffs ([396662a](https://github.com/KhallilB/kbui/commit/396662a47995b8093e643b2ea64b70dcfdceb071))
+* **react:** keep scroll position while Textarea measures ([421abc3](https://github.com/KhallilB/kbui/commit/421abc3a6208dfa219554ad54742f3c0e1cf2315))
+* **react:** keep the reading place while `ScrollArea` is hidden ([e34ac3b](https://github.com/KhallilB/kbui/commit/e34ac3b80d18cc6399858fcf1d73de44690e670f))
+* **react:** leave a browsed CommandPalette list in place after key presses ([09c77f8](https://github.com/KhallilB/kbui/commit/09c77f84aa117a50447309f52bae480606971c6b))
+* **react:** never let `ScrollArea` content above the reader resume following ([f08ca4d](https://github.com/KhallilB/kbui/commit/f08ca4d93a3c50cf0b9a713a1e56a64d659261bf))
+* **react:** resume `ScrollArea` following by how far the reader travelled ([f8dcb4c](https://github.com/KhallilB/kbui/commit/f8dcb4cf6202d92683bac99d067b71f351aeecaa))
+* **react:** resume `ScrollArea` following by where the last row went ([dddc3ba](https://github.com/KhallilB/kbui/commit/dddc3ba4234393eb38fd105b0224ccba67f68265))
+* **react:** resume `ScrollArea` following when content lands before the scroll event ([07cadee](https://github.com/KhallilB/kbui/commit/07cadee26cdb80fd419565384faff59c19e642ab))
+* **react:** show the step number when a Stepper indicator is empty ([7450509](https://github.com/KhallilB/kbui/commit/74505096545b4d99631a9cc1c384b3f487f68767))
+* **react:** track Textarea height ownership without comparing strings ([786ce19](https://github.com/KhallilB/kbui/commit/786ce199b097969d5aec566e79aeb4f33ae7da47))
+* **react:** treat text before a diff's first file header as its message ([738febf](https://github.com/KhallilB/kbui/commit/738febf2bfdcebde43dcbc5bc6fe3aa0573a1a2d))
+* **react:** walk to a `ScrollArea` row in view instead of sampling points ([f4a5f34](https://github.com/KhallilB/kbui/commit/f4a5f344007a311f932a872516b7f2cff98af513))
+* run every story file of a changed component ([b207284](https://github.com/KhallilB/kbui/commit/b2072840012ae2e5a8a635d62fb40068a52f3148))
+* **storybook:** give the Stepper preview room for its row layout ([eb4feaa](https://github.com/KhallilB/kbui/commit/eb4feaa49d035dff0f025cc95aeb789d847d896d))
+
+
+### Documentation
+
+* document and catalog CommandPalette ([751fb99](https://github.com/KhallilB/kbui/commit/751fb993dd103dd3e97e49cf0db6a6e56bdbe3d8))
+* explain how CommandPalette behaves on changing lists and phones ([f445089](https://github.com/KhallilB/kbui/commit/f4450894b4d1facb1a1dbd574f88b78a7aeea82c))
+* keep the code diff parts inside their table row ([0856583](https://github.com/KhallilB/kbui/commit/0856583075b0066a7313d0e83684f9b0af7e5f6c))
+* list Stepper in the surface guide and component counts ([638da87](https://github.com/KhallilB/kbui/commit/638da87f5803a687de2ec72b2e2926fb6c2278b5))
+* list the CommandPalette stylesheet beside the dialog it builds on ([ee0f725](https://github.com/KhallilB/kbui/commit/ee0f725bb842c12cd0c138c970b5ca11d25de9c9))
+* list the diff row parts and the limits of code diffs ([d0c85db](https://github.com/KhallilB/kbui/commit/d0c85db22fc93603566b72dab87ed85d838ba3c6))
+* **react:** announce a rejected empty reply in the composer ([1250271](https://github.com/KhallilB/kbui/commit/1250271f3906906928085b90c1fd7e85abbf1f5b))
+* **react:** count new `ScrollArea` lines by id in a capped log ([1a967a1](https://github.com/KhallilB/kbui/commit/1a967a1a9e66bb144f2dd487ef2b12c74c327d43))
+* **react:** float the `ScrollArea` jump control over the log ([d79c103](https://github.com/KhallilB/kbui/commit/d79c103dc6630f27ba40908cf9c978d7dbb3881c))
+* **react:** say a caller height stays within the Textarea row bounds ([55bf938](https://github.com/KhallilB/kbui/commit/55bf938b53f00c25e35120143531201df9f396d6))
+* **react:** seat the Textarea composer story in a panel ([bb8d763](https://github.com/KhallilB/kbui/commit/bb8d763ee1d4dc3b6770dd937ebdcfa22b178183))
+* **react:** show Textarea in a reply composer ([0bb81e2](https://github.com/KhallilB/kbui/commit/0bb81e2b0b5ad2b49b72dff12c4a4cfe6667de8b))
+* **react:** state Textarea auto-grow bounds exactly ([938c491](https://github.com/KhallilB/kbui/commit/938c491ef920ba3efb37f851f5112bc83abb24bc))
+* show and document code diffs ([506ede3](https://github.com/KhallilB/kbui/commit/506ede336fb5cbb30ea1094c2eeeb0bd4f85dff0))
+* **storybook:** show `ScrollArea` following a deploy log ([bbe62a7](https://github.com/KhallilB/kbui/commit/bbe62a784ba3c774bf38b73e289f0bf0c0eda0a9))
+
 ## [0.16.0](https://github.com/KhallilB/kbui/compare/v0.15.0...v0.16.0) (2026-12-22)
 
 
