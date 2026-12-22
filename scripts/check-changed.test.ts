@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { affectedComponents, changedPaths, plan } from "./check-changed";
+import { affectedComponents, changedPaths, plan, readComponents } from "./check-changed";
 
 const sources = {
   Button: "",
@@ -11,6 +11,10 @@ const sources = {
   ConfirmAction:
     'import { Dialog } from "../Dialog/Dialog";\nimport { Button } from "../Button/Button";',
 };
+
+const stories = Object.fromEntries(
+  Object.keys(sources).map((name) => [name, [`${name}.stories.tsx`]]),
+);
 
 test("source, stylesheet, docs and story changes all name their component", () => {
   for (const path of [
@@ -50,6 +54,25 @@ test("changing a component also tests the components built on it", () => {
   ).toEqual(["Dialog"]);
 });
 
+test("every story file of an affected component runs", () => {
+  const files = ["Dialog.placement.stories.tsx", "Dialog.stories.tsx"];
+  const steps = plan(
+    ["packages/react/src/components/Dialog/Dialog.placement.stories.tsx"],
+    sources,
+    {
+      ...stories,
+      Dialog: files,
+    },
+  );
+  for (const step of steps.slice(-2))
+    expect(step.command.filter((part) => part.endsWith(".stories.tsx"))).toEqual(
+      files.map((file) => `../../packages/react/src/components/Dialog/${file}`),
+    );
+  const real = readComponents(resolve(import.meta.dir, ".."));
+  expect(real.stories.Dialog).toContain("Dialog.placement.stories.tsx");
+  expect(real.sources.ConfirmAction).toContain('from "../Dialog/');
+});
+
 test("unknown and shared files name no component", () => {
   expect(
     affectedComponents(
@@ -60,9 +83,9 @@ test("unknown and shared files name no component", () => {
 });
 
 test("the plan runs browser stories only for affected components", () => {
-  const names = (paths: string[]) => plan(paths, sources).map((step) => step.name);
+  const names = (paths: string[]) => plan(paths, sources, stories).map((step) => step.name);
   expect(names(["README.md"])).toEqual(["lint", "types", "packages", "repository"]);
-  const steps = plan(["packages/css/src/components/dialog.css"], sources);
+  const steps = plan(["packages/css/src/components/dialog.css"], sources, stories);
   expect(steps.map((step) => step.name)).toEqual([
     "lint",
     "types",

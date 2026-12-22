@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 export type Step = { name: string; command: string[]; env?: Record<string, string> };
 // Component name to its non-test source text.
 type Sources = Record<string, string>;
+// Component name to its story file names, placement stories included.
+type Stories = Record<string, string[]>;
 
 const componentRoot = "packages/react/src/components";
 const testOnly = /\.(?:test|stories)\.tsx?$/;
@@ -34,15 +36,15 @@ export function affectedComponents(paths: string[], sources: Sources): string[] 
   return [...new Set([...affected, ...own])].sort();
 }
 
-export function plan(paths: string[], sources: Sources): Step[] {
+export function plan(paths: string[], sources: Sources, storyFiles: Stories): Step[] {
   const steps: Step[] = [
     { name: "lint", command: ["bun", "run", "lint"] },
     { name: "types", command: ["bun", "run", "typecheck"] },
     { name: "packages", command: ["bun", "run", "--filter", "./packages/*", "test"] },
     { name: "repository", command: ["bun", "test", "scripts", "apps/storybook/stories"] },
   ];
-  const stories = affectedComponents(paths, sources).map(
-    (name) => `../../${componentRoot}/${name}/${name}.stories.tsx`,
+  const stories = affectedComponents(paths, sources).flatMap((name) =>
+    (storyFiles[name] ?? []).map((file) => `../../${componentRoot}/${name}/${file}`),
   );
   if (stories.length === 0) return steps;
   // Two workers: browser timing tests fail on an overloaded machine.
@@ -73,25 +75,27 @@ export function changedPaths(base: string, cwd: string): string[] {
     .sort();
 }
 
-function readSources(root: string): Sources {
-  return Object.fromEntries(
-    readdirSync(resolve(root, componentRoot), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map(({ name }) => {
-        const directory = resolve(root, componentRoot, name);
-        const files = readdirSync(directory).filter(
-          (file) => /\.tsx?$/.test(file) && !testOnly.test(file),
-        );
-        return [name, files.map((file) => readFileSync(resolve(directory, file), "utf8")).join()];
-      }),
-  );
+export function readComponents(root: string): { sources: Sources; stories: Stories } {
+  const sources: Sources = {};
+  const stories: Stories = {};
+  for (const entry of readdirSync(resolve(root, componentRoot), { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const directory = resolve(root, componentRoot, entry.name);
+    const files = readdirSync(directory).sort();
+    stories[entry.name] = files.filter((file) => file.endsWith(".stories.tsx"));
+    sources[entry.name] = files
+      .filter((file) => /\.tsx?$/.test(file) && !testOnly.test(file))
+      .map((file) => readFileSync(resolve(directory, file), "utf8"))
+      .join();
+  }
+  return { sources, stories };
 }
 
 if (import.meta.main) {
   const root = resolve(import.meta.dir, "..");
   const base = process.argv[2] ?? "origin/main";
   const paths = changedPaths(base, root);
-  const sources = readSources(root);
+  const { sources, stories } = readComponents(root);
   const components = affectedComponents(paths, sources);
   console.log(`${paths.length} changed files since ${base}`);
   console.log(`Browser checks: ${components.join(", ") || "none"}`);
@@ -115,7 +119,7 @@ if (import.meta.main) {
     return code === 0;
   };
 
-  const steps = plan(paths, sources);
+  const steps = plan(paths, sources, stories);
   const browser = steps.filter(({ name }) => name === "stories" || name === "themes");
   const quick = steps.filter((step) => !browser.includes(step));
   let passed = await run({ name: "build", command: ["bun", "run", "build"] });
