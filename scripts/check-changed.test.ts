@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { affectedComponents, changedPaths, plan } from "./check-changed";
 
 const sources = {
@@ -28,7 +28,23 @@ test("changing a component also tests the components built on it", () => {
     "ConfirmAction",
     "Dialog",
   ]);
-  // Its stories and tests cannot break another component.
+  expect(
+    affectedComponents(["packages/react/src/components/Dialog/Dialog.tsx"], {
+      ...sources,
+      Launcher: 'import { CommandPalette } from "../CommandPalette/CommandPalette";',
+    }),
+  ).toContain("Launcher");
+  // Collection is not CollectionList.
+  expect(
+    affectedComponents(["packages/css/src/components/collection.css"], {
+      Collection: "",
+      Dashboard: 'import { CollectionList } from "../CollectionList/CollectionList";',
+    }),
+  ).toEqual(["Collection"]);
+  // Its stories, tests and docs cannot break another component.
+  expect(affectedComponents(["packages/react/docs/components/Dialog.md"], sources)).toEqual([
+    "Dialog",
+  ]);
   expect(
     affectedComponents(["packages/react/src/components/Dialog/Dialog.test.tsx"], sources),
   ).toEqual(["Dialog"]);
@@ -98,6 +114,37 @@ test("changed paths cover commits, edits and new files since the base", () => {
     writeFileSync(join(directory, "new dir/added"), "b");
     expect(changedPaths("main", directory)).toEqual(["committed", "edited", "new dir/added"]);
     expect(() => changedPaths("missing", directory)).toThrow("missing");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("one failed step fails the command and names the step", () => {
+  const directory = mkdtempSync(join(tmpdir(), "kbui-changed-"));
+  try {
+    const bun = join(directory, "bun");
+    writeFileSync(bun, '#!/bin/sh\n[ "$*" != "$FAIL_COMMAND" ] || { echo broken; exit 1; }\n');
+    chmodSync(bun, 0o755);
+    const check = (failure: string) => {
+      const result = Bun.spawnSync([process.execPath, "scripts/check-changed.ts", "HEAD"], {
+        cwd: resolve(import.meta.dir, ".."),
+        env: {
+          ...process.env,
+          PATH: `${directory}:${process.env.PATH}`,
+          FAIL_COMMAND: failure,
+        },
+      });
+      return { code: result.exitCode, output: result.stdout.toString() };
+    };
+    expect(check("").code).toBe(0);
+    const lint = check("run lint");
+    expect(lint.code).toBe(1);
+    expect(lint.output).toContain("FAIL  lint");
+    expect(lint.output).toContain("broken");
+    const build = check("run build");
+    expect(build.code).toBe(1);
+    // Later checks would only repeat a build failure.
+    expect(build.output).not.toContain("lint");
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
