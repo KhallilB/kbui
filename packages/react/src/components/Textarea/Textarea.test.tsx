@@ -352,6 +352,23 @@ describe("Textarea autoGrow", () => {
     expect(control().style.height).toBe("200px");
   });
 
+  test("stops listening for resets and font loads once turned off", async () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, "fonts", { configurable: true, value: fonts });
+    const view = (autoGrow: boolean) => (
+      <form>
+        <Textarea label="Message" autoGrow={autoGrow} />
+      </form>
+    );
+    const { rerender } = render(view(true));
+    rerender(view(false));
+    control().style.height = "200px";
+    fireEvent.reset(control().form as HTMLFormElement);
+    fonts.dispatchEvent(new Event("loadingdone"));
+    await new Promise(requestAnimationFrame);
+    expect(control().style.height).toBe("200px");
+  });
+
   test("does not measure over a caller-set block size", () => {
     render(<Textarea label="Message" autoGrow style={{ blockSize: 200 }} />);
     expect(control().style.height).toBe("");
