@@ -10,22 +10,17 @@ import {
 } from "react";
 import type { ClassNames } from "../../utils/kb";
 import { useMergeRefs } from "../../utils/useMergeRefs";
+import type { ComboboxOption, ComboboxProps } from "../Combobox/Combobox";
 import { Dialog, type DialogContentProps } from "../Dialog/Dialog";
 
 /** One page or action offered by the CommandPalette. */
-export type CommandPaletteItem = {
-  /** Unique, stable id. */
-  value: string;
-  /** Visible name of the option. */
-  label: string;
+export type CommandPaletteItem = ComboboxOption & {
   /** Second line, read after the label. */
   description?: string | undefined;
   /** Decorative icon shown before the label. */
   icon?: ReactNode;
   /** Extra words the default filter matches. */
   keywords?: readonly string[] | undefined;
-  /** Shown but never highlighted or selected. */
-  disabled?: boolean | undefined;
 };
 
 /** Styleable parts of CommandPalette. */
@@ -40,38 +35,25 @@ export type CommandPaletteSlot =
   | "description"
   | "empty";
 
-export type CommandPaletteProps = {
-  /** Pages and actions, shown in this order. */
-  items: readonly CommandPaletteItem[];
-  /** Called with the chosen item just before the palette closes. */
-  onSelect: (item: CommandPaletteItem) => void;
-  /** Controlled open state. */
-  open?: boolean | undefined;
-  /** Initial open state when uncontrolled. */
-  defaultOpen?: boolean | undefined;
-  /** Called when the palette asks to open or close. */
-  onOpenChange?: ((open: boolean) => void) | undefined;
-  /** Button element that opens the palette. */
-  trigger?: ReactElement | undefined;
-  /** Accessible name of the dialog, input and list. */
-  label?: string | undefined;
-  /** Hint shown in the empty input. */
-  placeholder?: string | undefined;
-  /** Replaces the default case- and accent-insensitive term match. */
-  filter?: ((item: CommandPaletteItem, query: string) => boolean) | undefined;
-  /** Shown and announced when nothing matches. */
-  emptyMessage?: ReactNode;
-  /** Name of the screen reader close button. */
-  closeLabel?: string | undefined;
-  /** Portal target; defaults to document.body. */
-  container?: DialogContentProps["container"];
-  /** Extra class for the dialog surface. */
-  className?: string | undefined;
-  /** Extra classes for inner parts, keyed by part. */
-  classNames?: ClassNames<CommandPaletteSlot> | undefined;
-  /** Ref to the search input. */
-  ref?: Ref<HTMLInputElement> | undefined;
-};
+export type CommandPaletteProps = Pick<DialogContentProps, "container" | "className"> &
+  Pick<ComboboxProps, "open" | "defaultOpen" | "onOpenChange" | "placeholder" | "emptyMessage"> & {
+    /** Pages and actions, shown in this order. */
+    items: readonly CommandPaletteItem[];
+    /** Called with the chosen item just before the palette closes. */
+    onSelect: (item: CommandPaletteItem) => void;
+    /** Button element that opens the palette. */
+    trigger?: ReactElement | undefined;
+    /** Accessible name of the dialog, input and list. */
+    label?: string | undefined;
+    /** Replaces the default case- and accent-insensitive term match. */
+    filter?: ((item: CommandPaletteItem, query: string) => boolean) | undefined;
+    /** Name of the screen reader close button. */
+    closeLabel?: string | undefined;
+    /** Extra classes for inner parts, keyed by part. */
+    classNames?: ClassNames<CommandPaletteSlot> | undefined;
+    /** Ref to the search input. */
+    ref?: Ref<HTMLInputElement> | undefined;
+  };
 
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
@@ -85,15 +67,10 @@ function matchesQuery(item: CommandPaletteItem, query: string) {
 // The held key would otherwise click the opener that regains focus, reopening the palette.
 function swallowRepeatedEnter(doc: Document) {
   const listen = (event: globalThis.KeyboardEvent) => {
-    if (event.type === "keydown" && event.repeat) {
-      if (event.key === "Enter") event.preventDefault();
-      return;
-    }
-    doc.removeEventListener("keydown", listen, true);
-    doc.removeEventListener("keyup", listen, true);
+    if (!event.repeat) doc.removeEventListener("keydown", listen, true);
+    else if (event.key === "Enter") event.preventDefault();
   };
   doc.addEventListener("keydown", listen, true);
-  doc.addEventListener("keyup", listen, true);
 }
 
 /** Searchable list of pages and actions in a dialog. Your app binds any global shortcut. */
@@ -172,7 +149,7 @@ export function CommandPalette({
           {item.icon}
         </span>
       ) : null}
-      <span className="kb-commandpalette-text">
+      <span>
         <span className={clsx("kb-commandpalette-label", classNames?.label)}>{item.label}</span>
         {item.description ? (
           <span className={clsx("kb-commandpalette-description", classNames?.description)}>
@@ -210,15 +187,6 @@ export function CommandPalette({
             className={clsx("kb-commandpalette-field", classNames?.field)}
             data-kb-surface="recessed"
           >
-            <svg className="kb-commandpalette-search" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 4 4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
             <Autocomplete.Input
               ref={mergedRef}
               aria-label={label}

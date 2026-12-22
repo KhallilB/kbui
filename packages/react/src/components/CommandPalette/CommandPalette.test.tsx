@@ -129,7 +129,7 @@ describe("CommandPalette", () => {
     const opener = screen.getByRole("button", { name: "Open palette" });
     await waitFor(() => expect(opener).toHaveFocus());
     expect(fireEvent.keyDown(opener, { key: "Enter", repeat: true })).toBe(false);
-    fireEvent.keyUp(opener, { key: "Enter" });
+    fireEvent.keyDown(opener, { key: "Enter" });
     expect(fireEvent.keyDown(opener, { key: "Enter", repeat: true })).toBe(true);
     expect(onSelect).toHaveBeenCalledOnce();
   });

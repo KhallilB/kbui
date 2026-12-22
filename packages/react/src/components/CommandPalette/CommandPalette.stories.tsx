@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type ReactNode, useEffect, useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { useLayoutEffect, useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../Button/Button";
 import { Stack } from "../Stack/Stack";
 import { Text } from "../Text/Text";
@@ -19,7 +19,7 @@ const items: CommandPaletteItem[] = [
   { value: "export", label: "Export project data", keywords: ["download", "csv"] },
 ];
 
-const icon = (path: string): ReactNode => (
+const icon = (path: string) => (
   <svg
     aria-hidden="true"
     viewBox="0 0 24 24"
@@ -83,14 +83,14 @@ const meta = {
   title: "Components/CommandPalette",
   component: CommandPalette,
   tags: ["autodocs"],
-  args: { items, onSelect: fn() },
+  args: { items, onSelect: () => {} },
   render: (args) => <Demo {...args} />,
 } satisfies Meta<typeof CommandPalette>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-async function open(canvasElement: HTMLElement) {
+async function openPalette(canvasElement: HTMLElement) {
   const opener = within(canvasElement).getByRole("button", { name: "Search project" });
   await userEvent.click(opener);
   const body = within(canvasElement.ownerDocument.body);
@@ -109,7 +109,7 @@ const expectActive = (input: HTMLElement, name: string) =>
 
 export const Default: Story = {
   play: async ({ canvasElement }) => {
-    const { input } = await open(canvasElement);
+    const { input } = await openPalette(canvasElement);
     await expectActive(input, "Go to overview");
   },
 };
@@ -117,7 +117,7 @@ export const Default: Story = {
 export const DescriptionsAndIcons: Story = {
   args: { items: detailed },
   play: async ({ canvasElement }) => {
-    const { input } = await open(canvasElement);
+    const { input } = await openPalette(canvasElement);
     await userEvent.keyboard("{ArrowDown}");
     await expectActive(input, "Create a task");
   },
@@ -131,7 +131,7 @@ export const CustomFilter: Story = {
     filter: (item, query) => item.value.startsWith(query.trim().toLowerCase()),
   },
   play: async ({ canvasElement }) => {
-    const { body } = await open(canvasElement);
+    const { body } = await openPalette(canvasElement);
     await userEvent.keyboard("ta");
     await expect(body.getAllByRole("option")).toHaveLength(1);
   },
@@ -140,7 +140,7 @@ export const CustomFilter: Story = {
 export const Empty: Story = {
   args: { emptyMessage: "No page or action matches. Try a shorter word." },
   play: async ({ canvasElement }) => {
-    const { body, input } = await open(canvasElement);
+    const { body, input } = await openPalette(canvasElement);
     await userEvent.keyboard("zebra{Enter}");
     await expect(body.getByRole("dialog")).toBeVisible();
     await expect(body.getByText(/No page or action matches/)).toBeVisible();
@@ -156,7 +156,7 @@ export const LongList: Story = {
     })),
   },
   play: async ({ canvasElement }) => {
-    const { body, input } = await open(canvasElement);
+    const { body, input } = await openPalette(canvasElement);
     const list = body.getByRole("listbox");
     const inView = () => {
       const option = activeOption(input);
@@ -193,7 +193,7 @@ export const DisabledItems: Story = {
     ],
   },
   play: async ({ canvasElement }) => {
-    const { body, input } = await open(canvasElement);
+    const { body, input } = await openPalette(canvasElement);
     await expectActive(input, "Preview draft");
     await userEvent.keyboard("{ArrowDown}");
     await expectActive(input, "Rename project");
@@ -204,15 +204,15 @@ export const DisabledItems: Story = {
 };
 
 export const KeyboardInteraction: Story = {
-  play: async ({ args, canvasElement }) => {
-    const { body, input, opener } = await open(canvasElement);
+  play: async ({ canvasElement }) => {
+    const { body, input, opener } = await openPalette(canvasElement);
     await userEvent.keyboard("{End}");
     await expectActive(input, "Export project data");
     await userEvent.keyboard("{Home}{ArrowDown}");
     await expectActive(input, "Go to tasks");
     await expect(input).toHaveFocus();
     await userEvent.keyboard("{Enter}");
-    await expect(args.onSelect).toHaveBeenCalledTimes(1);
+    await expect(within(canvasElement).getByRole("status")).toHaveTextContent("Chose: Go to tasks");
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(opener).toHaveFocus());
   },
@@ -220,7 +220,7 @@ export const KeyboardInteraction: Story = {
 
 export const EscapeReturnsFocus: Story = {
   play: async ({ canvasElement }) => {
-    const { body, opener } = await open(canvasElement);
+    const { body, opener } = await openPalette(canvasElement);
     await userEvent.keyboard("task{Escape}");
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(opener).toHaveFocus());
@@ -229,7 +229,8 @@ export const EscapeReturnsFocus: Story = {
 
 function ShortcutDemo(props: CommandPaletteProps) {
   const [open, setOpen] = useState(false);
-  useEffect(() => {
+  // Catalog snippets already import useEffect, so this demo uses the layout variant.
+  useLayoutEffect(() => {
     const toggle = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
       event.preventDefault();
