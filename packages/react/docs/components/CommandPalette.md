@@ -48,11 +48,15 @@ export function Example() {
 }
 ```
 
-The search field takes focus when the palette opens and keeps it. Up and Down move the active item and wrap; Home and End go to the first and last. The first enabled match is active after every query change. Enter or a click calls `onSelect` once, then closes. Escape closes on the first press. Focus returns to where it was, and the query starts empty next time.
+The search field takes focus when the palette opens and keeps it, even when someone clicks elsewhere in the panel. Up and Down move the active item and wrap; Home and End go to the first and last. The first enabled match is active after every query change. If your app adds, removes or reorders `items` while the palette is open, the same item stays active for as long as it still matches. Enter or a click calls `onSelect` once, then closes. Escape closes on the first press. Focus returns to where it was, and the query starts empty next time.
 
 By default every word you type must appear in the label, description or keywords, ignoring case and accents. Items keep your order. `filter` replaces that rule.
 
 `disabled` items stay visible, but the keyboard skips them and they cannot be chosen.
+
+Set `--kb-command-palette-width` and `--kb-command-palette-max-height` to resize the panel. It is opaque, unlike other dialogs, so the text stays readable over any page.
+
+On a phone the on-screen keyboard can cover the lower rows. Typing more words brings the match up, and closing the keyboard shows the whole list.
 
 Groups, shortcut hints and loading states are not included.
 

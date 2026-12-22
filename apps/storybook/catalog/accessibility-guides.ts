@@ -743,7 +743,7 @@ export const accessibilityGuides = {
     verify: [
       "Open by keyboard, move with arrows, Home and End, choose with Enter, then reopen and press Escape; confirm focus returns each time.",
       "With a screen reader, confirm the active option is announced while you type and the no-match message is heard.",
-      "On a touch device with a screen reader, confirm the close button is reachable and the list scrolls above the on-screen keyboard.",
+      "On a touch device with a screen reader, confirm the close button is reachable. The on-screen keyboard can cover the lower rows, so confirm people can narrow the list or close the keyboard to reach them.",
       "Switch to forced colors and confirm the active and disabled rows differ.",
     ],
     standards: ["1.4.1", "1.4.3", "2.1.1", "2.4.3", "4.1.2", "4.1.3"],
