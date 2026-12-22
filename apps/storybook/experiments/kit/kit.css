@@ -78,6 +78,9 @@ p {
   -webkit-user-select: none;
   cursor: ns-resize;
 }
+.x-allotment-part[data-rigid] {
+  cursor: default;
+}
 .x-allotment-part:focus-visible {
   outline: 0;
   z-index: 2;

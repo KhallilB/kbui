@@ -118,20 +118,28 @@ export function Allotment({
   function down(event: PointerEvent<HTMLDivElement>, id: string) {
     const element = root.current;
     const place = places.get(id);
-    if (!element || !place) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    const part = parts.find((candidate) => candidate.id === id);
+    if (!element || !place || !part?.give) return;
     const size = element.getBoundingClientRect();
     const x = event.clientX - size.left;
     const y = event.clientY - size.top;
     const row = rows.findIndex((ids) => ids.includes(id));
     const alone = rows[row].length === 1;
     const reach: [Edge, number][] = [];
-    // Outer edges of the whole cannot move, so the nearest inner edge is the one you hold.
+    // You hold the nearest edge that can move: not an outer one, nor one against a fixed part.
     if (row > 0) reach.push(["top", y - place.y]);
     if (row < rows.length - 1) reach.push(["bottom", place.y + place.height - y]);
     if (!alone && rows[row][0] !== id) reach.push(["left", x - place.x]);
     if (!alone && rows[row].at(-1) !== id) reach.push(["right", place.x + place.width - x]);
-    const edge = reach.sort((a, b) => a[1] - b[1])[0]?.[0] ?? "bottom";
+    const least = apportion(parts, shares, id, part.min);
+    const greatest = apportion(parts, shares, id, total);
+    const edge = reach
+      .sort((a, b) => a[1] - b[1])
+      .find(
+        ([to]) => Math.abs(edgeAt(id, to, least, size) - edgeAt(id, to, greatest, size)) > 1,
+      )?.[0];
+    if (!edge) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
     const pointer = edge === "left" || edge === "right" ? x : y;
     grab.current = {
       from: { ...shares },
@@ -187,6 +195,7 @@ export function Allotment({
     const next = wanted[event.key];
     if (next === undefined) return;
     event.preventDefault();
+    if (!part.give) return;
     onSharesChange(settle(apportion(parts, shares, part.id, next), step, part.id));
   }
 
@@ -221,6 +230,7 @@ export function Allotment({
               role="slider"
               tabIndex={0}
               aria-label={part.label}
+              aria-readonly={part.give === 0 || undefined}
               aria-valuemin={part.min}
               aria-valuemax={most(part)}
               aria-valuenow={clamp(Math.round(shares[id] / step) * step, part.min, most(part))}

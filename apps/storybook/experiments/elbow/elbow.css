@@ -201,7 +201,7 @@
   background: var(--pale);
   color: var(--word);
 }
-.elbow .x-allotment-part:not([data-part="rent"]) {
+.elbow .x-allotment-part:not([data-part="rent"], [data-rigid]) {
   cursor: move;
 }
 .elbow .x-allotment-part[data-part="rent"] {

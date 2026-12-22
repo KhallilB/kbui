@@ -42,7 +42,7 @@ export function repay(
   const now = sum(Object.values(shares));
   const change = Math.max(snap(pay, STEP), leastPay(parts, shares)) - now;
   // The difference is a part of its own that is squeezed to nothing, or grown from nothing.
-  const gap = { id: "gap", min: 0, give: 0 };
+  const gap = { id: "gap", min: 0, give: 1 };
   const from = { ...shares, gap: Math.max(0, change) };
   const { gap: _, ...rest } = apportion([...parts, gap], from, "gap", Math.max(0, -change));
   const fixed = Object.fromEntries(parts.filter(({ give }) => !give).map(({ id }) => [id, true]));

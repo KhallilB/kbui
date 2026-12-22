@@ -31,6 +31,10 @@ describe("apportion", () => {
     const held = parts.map((part) => (part.id === "sleep" ? { ...part, give: 0 } : part));
     expect(apportion(held, day, "work", 24).sleep).toBe(8);
   });
+  test("leaves a held part alone when it is the one being set", () => {
+    const held = parts.map((part) => (part.id === "sleep" ? { ...part, give: 0 } : part));
+    for (const wanted of [3, 7, 12]) expect(apportion(held, day, "sleep", wanted)).toEqual(day);
+  });
 });
 
 describe("settle", () => {

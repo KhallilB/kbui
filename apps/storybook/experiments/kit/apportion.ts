@@ -3,7 +3,7 @@ import { clamp } from "./math";
 export interface Part {
   readonly id: string;
   readonly min: number;
-  /** How readily this part gives way: 0 is rigid. */
+  /** How readily this part gives way: 0 is fixed, even when it is the one being set. */
   readonly give: number;
 }
 
@@ -17,7 +17,7 @@ export function apportion(
   const others = parts.filter((part) => part.id !== id);
   const self = parts.find((part) => part.id === id);
   const before = shares[id];
-  if (!self || before === undefined) return { ...shares };
+  if (!self?.give || before === undefined) return { ...shares };
   const spare = others.reduce(
     (sum, part) => sum + (part.give > 0 ? Math.max(0, shares[part.id] - part.min) : 0),
     0,
