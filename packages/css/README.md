@@ -66,7 +66,7 @@ The first line of each stylesheet describes the markup it expects. The table sho
 | `text.css` | `p`, `span` or `div` with `.kb-text`, `data-size` (`sm`, `md`, `lg`) and `data-tone` (`default`, `muted`) |
 | `link.css` | Native anchor with href and `.kb-link`; underline and visible keyboard focus |
 | `kbd.css` | `.kb-kbd` with `data-size` (`sm`, `md`), a `.kb-sr-only` spoken label and `aria-hidden` `.kb-kbd-key` caps |
-| `stepper.css` | `.kb-stepper` with `.kb-stepper-list`, `.kb-stepper-item[data-state]` (`complete`, `current`, `upcoming`), `.kb-stepper-step`, `.kb-stepper-indicator` and `.kb-stepper-label`; a column that becomes a row from 48rem of its own width |
+| `stepper.css` | `.kb-stepper` with `.kb-stepper-list`, `.kb-stepper-item[data-state]` (`complete`, `current`, `upcoming`), `.kb-stepper-step`, `.kb-stepper-indicator` and `.kb-stepper-label`; linked steps also need `.kb-link`; a column that becomes a row from 48rem of its own width |
 | `code.css` | Inline `code.kb-code` or `.kb-code[data-block]` wrapping `-header`, `-viewport`, `-pre`, `-content`, `-line` (`[data-highlighted]`), `-line-number`, `-line-text` and `[data-syntax]` spans |
 | `copyabletext.css` | `.kb-copyabletext` with field/plain appearance, size, copy state, content tones, expandable full-value view and label/value/actions/toggle/copy/feedback/link/highlight/code slots; also load `link.css` and `code.css` for automatic recognition |
 | `codeblock.css` | `.kb-codeblock` block toolbar; also import `code.css` for shared listing anatomy and tokens |

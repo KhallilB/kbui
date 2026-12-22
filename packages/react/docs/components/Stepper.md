@@ -29,7 +29,7 @@ Steps before `current` are complete and steps after it are upcoming. An unknown 
 
 A step with `href` renders through `Link`, so [`Link.Provider`](Link.md#router-links) routes it with your router. A step without `href` is plain text.
 
-The steps stack in a column and become one row from `48rem` of the component's own width.
+The steps stack in a column and become one row from `48rem` of the component's own width. Keep a workflow to about seven steps: in a row, more than that leaves too little room for whole words.
 
 ## More examples
 
