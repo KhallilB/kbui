@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { createRef } from "react";
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ScrollArea } from "./ScrollArea";
 
 describe("ScrollArea", () => {
@@ -18,5 +18,226 @@ describe("ScrollArea", () => {
     const root = container.querySelector(".kb-scrollarea") as HTMLElement;
     expect(ref.current).toBe(root);
     expect(root.style.getPropertyValue("--_scrollarea-max-height")).toBe("10rem");
+  });
+});
+
+// jsdom has no layout: model one scroller whose offset clamps like a browser's.
+describe("ScrollArea stickToBottom", () => {
+  let layout = { height: 0, client: 0, top: 0 };
+  let reducedMotion = false;
+  const observers = new Set<FakeResizeObserver>();
+  const scrollTo = vi.fn((options: ScrollToOptions) => {
+    if (options.behavior === "instant") layout.top = max();
+  });
+  const max = () => Math.max(0, layout.height - layout.client);
+
+  class FakeResizeObserver {
+    targets: Element[] = [];
+    constructor(readonly callback: () => void) {}
+    observe(target: Element) {
+      this.targets.push(target);
+      observers.add(this);
+    }
+    unobserve() {}
+    disconnect() {
+      observers.delete(this);
+    }
+  }
+
+  beforeEach(() => {
+    layout = { height: 500, client: 100, top: 0 };
+    reducedMotion = false;
+    observers.clear();
+    scrollTo.mockClear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: reducedMotion && query.includes("reduced-motion"),
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    Object.defineProperties(HTMLElement.prototype, {
+      scrollHeight: { configurable: true, get: () => layout.height },
+      clientHeight: { configurable: true, get: () => layout.client },
+      scrollTop: {
+        configurable: true,
+        get: () => Math.min(layout.top, max()),
+        set: (top: number) => {
+          layout.top = Math.min(Math.max(0, top), max());
+        },
+      },
+      scrollTo: { configurable: true, value: scrollTo },
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    for (const key of ["scrollHeight", "clientHeight", "scrollTop", "scrollTo"]) {
+      Reflect.deleteProperty(HTMLElement.prototype, key);
+    }
+  });
+
+  const region = () => screen.getByRole("region", { name: "Log" });
+  function mount(props: { stickToBottom?: boolean; onStickChange?: (stuck: boolean) => void }) {
+    const view = (next: typeof props) => (
+      <ScrollArea label="Log" {...next}>
+        <p>row</p>
+      </ScrollArea>
+    );
+    const result = render(view(props));
+    return { ...result, update: (next: typeof props) => result.rerender(view(next)) };
+  }
+  // The follower watches the viewport and its content together.
+  const followers = () =>
+    [...observers].filter(
+      (o) =>
+        o.targets.includes(region()) && o.targets.includes(region().firstElementChild as Element),
+    );
+  function resize(change: Partial<typeof layout> = {}) {
+    Object.assign(layout, change);
+    layout.top = Math.min(layout.top, max());
+    act(() => {
+      for (const observer of followers()) observer.callback();
+    });
+  }
+  function scrollEvent(top = layout.top) {
+    layout.top = top;
+    act(() => {
+      region().dispatchEvent(new Event("scroll"));
+    });
+  }
+
+  test("starts at the bottom instantly, then follows content and viewport resizes", () => {
+    mount({ stickToBottom: true });
+    expect(region().scrollTop).toBe(400);
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 500, behavior: "instant" });
+    resize({ height: 600 });
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 600, behavior: "smooth" });
+    scrollEvent(500);
+    resize({ client: 60 });
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 600, behavior: "smooth" });
+  });
+
+  test("leaves scrolling alone when not requested", () => {
+    mount({});
+    expect(followers()).toHaveLength(0);
+    expect(region().scrollTop).toBe(0);
+    expect(region().style.overflowAnchor).toBe("");
+  });
+
+  test("reports each disengage and re-engage once", () => {
+    const onStickChange = vi.fn();
+    mount({ stickToBottom: true, onStickChange });
+    resize();
+    scrollEvent();
+    expect(onStickChange).not.toHaveBeenCalled();
+
+    scrollEvent(300);
+    scrollEvent(200);
+    expect(onStickChange.mock.calls).toEqual([[false]]);
+    scrollTo.mockClear();
+    resize({ height: 600 });
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    scrollEvent(300);
+    expect(onStickChange).toHaveBeenCalledTimes(1);
+    scrollEvent(495);
+    scrollEvent(500);
+    expect(onStickChange.mock.calls).toEqual([[false], [true]]);
+    resize({ height: 700 });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  test("smooth follow never disengages itself, and an upward scroll wins at once", () => {
+    const onStickChange = vi.fn();
+    mount({ stickToBottom: true, onStickChange });
+    resize({ height: 700 });
+    scrollEvent(430);
+    scrollEvent(480);
+    layout.height = 900;
+    scrollEvent(560);
+    expect(onStickChange).not.toHaveBeenCalled();
+
+    scrollEvent(550);
+    scrollTo.mockClear();
+    resize({ height: 1300 });
+    expect(onStickChange.mock.calls).toEqual([[false]]);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  test("an upward scroll wins when a resize is delivered before its scroll event", () => {
+    const onStickChange = vi.fn();
+    mount({ stickToBottom: true, onStickChange });
+    scrollTo.mockClear();
+    layout.top = 320;
+    resize({ height: 600 });
+    expect(onStickChange.mock.calls).toEqual([[false]]);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  // Restarting a smooth scroll on every append never lets it catch up.
+  test("jumps when content arrives before the last follow has landed", () => {
+    mount({ stickToBottom: true });
+    resize({ height: 600 });
+    scrollEvent(430);
+    resize({ height: 700 });
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 700, behavior: "instant" });
+    resize({ height: 800 });
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 800, behavior: "smooth" });
+  });
+
+  test("content shrinking does not disengage, even if it regrows before the scroll event", () => {
+    const onStickChange = vi.fn();
+    mount({ stickToBottom: true, onStickChange });
+    resize({ height: 300 });
+    scrollEvent();
+    resize({ height: 200 });
+    layout.height = 600;
+    scrollEvent();
+    expect(onStickChange).not.toHaveBeenCalled();
+  });
+
+  test("content shrinking to the reading position re-engages without a scroll event", () => {
+    const onStickChange = vi.fn();
+    mount({ stickToBottom: true, onStickChange });
+    scrollEvent(100);
+    resize({ height: 200 });
+    expect(onStickChange.mock.calls).toEqual([[false], [true]]);
+  });
+
+  test("follows instantly under reduced motion", () => {
+    reducedMotion = true;
+    mount({ stickToBottom: true });
+    resize({ height: 600 });
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 600, behavior: "instant" });
+  });
+
+  test("turns off scroll anchoring only while following", () => {
+    mount({ stickToBottom: true });
+    expect(region().style.overflowAnchor).toBe("none");
+    scrollEvent(100);
+    expect(region().style.overflowAnchor).toBe("");
+  });
+
+  test("keeps observers across callback changes and releases them when turned off or unmounted", () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const view = mount({ stickToBottom: true, onStickChange: first });
+    const [observer] = followers();
+    view.update({ stickToBottom: true, onStickChange: second });
+    expect(followers()).toEqual([observer]);
+    scrollEvent(100);
+    expect(first).not.toHaveBeenCalled();
+    expect(second.mock.calls).toEqual([[false]]);
+
+    view.update({ onStickChange: second });
+    expect(followers()).toHaveLength(0);
+    expect(region().style.overflowAnchor).toBe("");
+
+    view.update({ stickToBottom: true, onStickChange: second });
+    expect(region().scrollTop).toBe(400);
+    expect(second.mock.calls).toEqual([[false], [true]]);
+
+    view.unmount();
+    expect(observers.size).toBe(0);
   });
 });
