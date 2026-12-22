@@ -94,7 +94,7 @@ test("hides default and custom indicators from assistive technology", () => {
       steps={[
         { id: "account", label: "Account" },
         { id: "profile", label: "Profile", indicator: <svg data-testid="custom" /> },
-        { id: "review", label: "Review" },
+        { id: "review", label: "Review", indicator: false },
       ]}
     />,
   );

@@ -1,6 +1,6 @@
 import { clsx } from "clsx";
 import type { ComponentProps, ReactNode } from "react";
-import { type ClassNames, kb } from "../../utils/kb";
+import { type ClassNames, hasSlot, kb } from "../../utils/kb";
 import { Link } from "../Link/Link";
 
 export type StepperState = "complete" | "current" | "upcoming";
@@ -67,7 +67,7 @@ export function Stepper({
                 aria-hidden="true"
                 className={clsx("kb-stepper-indicator", classNames?.indicator)}
               >
-                {indicator ?? (state === "complete" ? "✓" : index + 1)}
+                {hasSlot(indicator) ? indicator : state === "complete" ? "✓" : index + 1}
               </span>
               <span className={clsx("kb-stepper-label", classNames?.label)}>{name}</span>{" "}
               <span className="kb-sr-only">
