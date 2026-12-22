@@ -5,6 +5,7 @@ import { Button } from "../Button/Button";
 import { Grid } from "../Grid/Grid";
 import { Inline } from "../Inline/Inline";
 import { Kbd } from "../Kbd/Kbd";
+import { Panel } from "../Panel/Panel";
 import { Stack } from "../Stack/Stack";
 import { Text } from "../Text/Text";
 import { Textarea } from "./Textarea";
@@ -144,64 +145,112 @@ export const AutoGrowMeasured: Story = {
   },
 };
 
+const messageStyles = `
+.reply-thread { inline-size: 100%; max-inline-size: 36rem; }
+/* Holds the error line, so showing it does not push the send button down. */
+.reply-field:not([data-invalid]) {
+  padding-block-end: calc(var(--kb-space-1) + var(--kb-text-small-size) * var(--kb-text-leading-body));
+}
+/* The header seam sits half a panel gap up, so this makes the top inset match the sides. */
+.reply-thread .kb-panel-body { padding-block-start: calc(var(--kb-panel-padding) - var(--kb-space-3) / 2); }
+.reply-send { margin-inline-start: auto; }
+.reply-message {
+  inline-size: fit-content;
+  max-inline-size: 85%;
+  padding: var(--kb-space-2) var(--kb-space-3);
+  border-radius: var(--kb-radius-md);
+}
+/* Side and squared corner say who spoke without colour. */
+.reply-message[data-from="priya"] { border-end-start-radius: 0; }
+.reply-message[data-from="you"] { margin-inline-start: auto; border-end-end-radius: 0; }
+.reply-message p { white-space: pre-wrap; overflow-wrap: anywhere; }
+`;
+
+const Message = ({ from, children }: { from: "Priya" | "You"; children: string }) => (
+  <li className="reply-message" data-from={from.toLowerCase()} data-kb-surface="flat">
+    <Stack gap="none">
+      <Text size="sm">
+        <strong>{from}</strong>
+      </Text>
+      <Text>{children}</Text>
+    </Stack>
+  </li>
+);
+
 const ComposerDemo = () => {
   const [draft, setDraft] = useState("");
   const [sent, setSent] = useState<string[]>([]);
   const [error, setError] = useState<string>();
   const field = useRef<HTMLTextAreaElement>(null);
+  const titleId = useId();
   const hintId = useId();
   return (
-    <Stack
-      as="form"
-      gap="sm"
-      onSubmit={(event) => {
-        event.preventDefault();
-        field.current?.focus();
-        if (!draft.trim()) return setError("Write a reply before sending.");
-        setSent((all) => [...all, draft.trim()]);
-        setDraft("");
-      }}
-    >
-      <Text>Priya: Can the release notes go out today?</Text>
-      <Stack as="ul" gap="sm" aria-label="Sent replies">
-        {sent.map((reply, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: Replies are append-only.
-          <li key={index}>
-            <Text style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>You: {reply}</Text>
-          </li>
-        ))}
-      </Stack>
-      <Textarea
-        ref={field}
-        label="Reply to Priya"
-        aria-describedby={hintId}
-        rows={2}
-        autoGrow
-        maxRows={6}
-        value={draft}
-        error={error}
-        onValueChange={(value) => {
-          setDraft(value);
-          setError(undefined);
-        }}
-        onSubmitShortcut={(_, event) => event.currentTarget.form?.requestSubmit()}
-      />
-      <Inline justify="between">
-        <Text id={hintId} size="sm" tone="muted">
-          <Kbd size="sm" keys={["⌘", "Enter"]} label="Command Enter" /> or{" "}
-          <Kbd size="sm" keys={["Ctrl", "Enter"]} label="Control Enter" /> to send
-        </Text>
-        <Button type="submit">Send reply</Button>
-      </Inline>
-      {sent.length > 0 && (
-        <Text size="sm" tone="muted">
-          Replies sent: {sent.length}
-        </Text>
-      )}
-      <Text className="kb-sr-only" role="status">
-        {error ?? (sent.length > 0 && `Replies sent: ${sent.length}`)}
-      </Text>
-    </Stack>
+    <Panel className="reply-thread" aria-labelledby={titleId}>
+      <style>{messageStyles}</style>
+      <Panel.Header>
+        <h3 id={titleId}>Release notes</h3>
+        <Panel.Toolbar>
+          {sent.length > 0 && (
+            <Text as="span" size="sm" tone="muted">
+              Replies sent: {sent.length}
+            </Text>
+          )}
+        </Panel.Toolbar>
+      </Panel.Header>
+      <Panel.Body>
+        <Stack gap="lg">
+          <Stack as="ul" gap="sm" aria-label="Messages">
+            <Message from="Priya">Can the release notes go out today?</Message>
+            {sent.map((reply, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: Replies are append-only.
+              <Message from="You" key={index}>
+                {reply}
+              </Message>
+            ))}
+          </Stack>
+          <Stack
+            as="form"
+            gap="sm"
+            onSubmit={(event) => {
+              event.preventDefault();
+              field.current?.focus();
+              if (!draft.trim()) return setError("Write a reply before sending.");
+              setSent((all) => [...all, draft.trim()]);
+              setDraft("");
+            }}
+          >
+            <Textarea
+              ref={field}
+              className="reply-field"
+              label="Reply to Priya"
+              aria-describedby={hintId}
+              rows={2}
+              autoGrow
+              maxRows={6}
+              value={draft}
+              error={error}
+              onValueChange={(value) => {
+                setDraft(value);
+                setError(undefined);
+              }}
+              onSubmitShortcut={(_, event) => event.currentTarget.form?.requestSubmit()}
+            />
+            <Inline justify="between">
+              <Text id={hintId} size="sm" tone="muted">
+                <Kbd size="sm" keys={["⌘", "Enter"]} label="Command Enter" /> or{" "}
+                <Kbd size="sm" keys={["Ctrl", "Enter"]} label="Control Enter" /> to send
+              </Text>
+              <Button type="submit" className="reply-send">
+                Send reply
+              </Button>
+            </Inline>
+            <Text className="kb-sr-only" role="status">
+              {error ?? (sent.length > 0 && `Replies sent: ${sent.length}`)}
+            </Text>
+          </Stack>
+        </Stack>
+      </Panel.Body>
+    </Panel>
   );
 };
 
@@ -212,35 +261,44 @@ export const Composer: Story = {
     const canvas = within(canvasElement);
     const reply = canvas.getByLabelText("Reply to Priya");
     const send = canvas.getByRole("button", { name: "Send reply" });
-    const replies = within(canvas.getByRole("list", { name: "Sent replies" }));
+    const replies = within(canvas.getByRole("list", { name: "Messages" }));
     const height = () => reply.getBoundingClientRect().height;
     const start = height();
     const mod = /mac|iphone|ipad|ipod/i.test(navigator.platform) ? "Meta" : "Control";
     const shortcut = `{${mod}>}{Enter}{/${mod}}`;
 
+    // Distance from the field's top, so page scrolling cannot hide a shift.
+    const sendOffset = () => send.getBoundingClientRect().top - reply.getBoundingClientRect().top;
+    const resting = sendOffset();
+
     await userEvent.click(send);
     expect(reply).toHaveAttribute("aria-invalid", "true");
+    // The error uses space already held for it, so the send button stays put.
+    expect(Math.abs(sendOffset() - resting)).toBeLessThan(1);
     expect(reply).toHaveFocus();
     await userEvent.keyboard("   ");
     expect(canvas.getByRole("status")).toBeEmptyDOMElement();
     // Focus is already in the field, so only the status can announce this rejection.
     await userEvent.keyboard(shortcut);
     expect(canvas.getByRole("status")).toHaveTextContent("Write a reply before sending.");
-    expect(replies.queryAllByRole("listitem")).toHaveLength(0);
+    expect(replies.getAllByRole("listitem")).toHaveLength(1);
 
     await userEvent.clear(reply);
-    await userEvent.type(reply, "Yes.{Enter}Merging{Shift>}{Enter}{/Shift}now.");
+    await userEvent.type(
+      reply,
+      "Yes, this afternoon.{Enter}I am checking the links first.{Shift>}{Enter}{/Shift}Anything to add?",
+    );
     expect(reply).not.toHaveAttribute("aria-invalid", "true");
-    expect(replies.queryAllByRole("listitem")).toHaveLength(0);
+    expect(replies.getAllByRole("listitem")).toHaveLength(1);
     await waitFor(() => expect(height()).toBeGreaterThan(start));
     await userEvent.click(send);
-    expect(replies.getAllByRole("listitem")).toHaveLength(1);
+    expect(replies.getAllByRole("listitem")).toHaveLength(2);
     expect(reply).toHaveValue("");
     expect(reply).toHaveFocus();
     await waitFor(() => expect(height()).toBe(start));
 
-    await userEvent.keyboard(`Notes are attached.{Enter}{Enter}Thanks.${shortcut}`);
-    expect(replies.getAllByRole("listitem")).toHaveLength(2);
+    await userEvent.keyboard(`They are live now.${shortcut}`);
+    expect(replies.getAllByRole("listitem")).toHaveLength(3);
     expect(canvas.getByRole("status")).toHaveTextContent("Replies sent: 2");
     expect(reply).toHaveValue("");
     expect(reply).toHaveFocus();
