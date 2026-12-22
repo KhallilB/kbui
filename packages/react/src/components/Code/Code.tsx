@@ -242,7 +242,7 @@ export function Code({
   const markdown = isDocument ? analyzeMarkdown(lines) : undefined;
   const diff =
     displayLanguage === "diff" && typeof children === "string"
-      ? analyzeDiff(lines, { language: diffLanguage, title: displayTitle })
+      ? analyzeDiff(lines, { language: diffLanguage, inferred: inferredLanguage })
       : undefined;
   const resolvedTokens =
     typeof children === "string"

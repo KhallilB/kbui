@@ -1,5 +1,5 @@
 import type { HeadingLevel } from "../Heading/Heading";
-import { languageForFile } from "./fileSource";
+import { languageForExtension } from "./fileSource";
 
 export type CodeLanguage =
   | "tsx"
@@ -993,7 +993,8 @@ export type DiffLanguage = Exclude<CodeLanguage, "diff">;
 type DiffSide = { text: string; lines: { from: number; to: number; source: number }[] };
 
 /** Tokens map back per line, because a multi-line token skips the other side's lines. */
-function tokenizeDiffSide({ text, lines }: DiffSide, language: DiffLanguage): CodeToken[] {
+function tokenizeDiffSide({ text, lines }: DiffSide, language: CodeLanguage): CodeToken[] {
+  if (language === "diff") return [];
   const tokens: CodeToken[] = [];
   let first = 0;
   for (const [start, end, kind] of tokenizeCode(text, language)) {
@@ -1012,27 +1013,24 @@ function tokenizeDiffSide({ text, lines }: DiffSide, language: DiffLanguage): Co
   return tokens;
 }
 
-function diffLanguageForFile(path?: string): DiffLanguage | undefined {
-  const language = languageForFile(path);
-  return language === "diff" ? "plain" : language;
-}
-
+const diffPath = /^(?:---|\+\+\+) [^\t]*\.([a-z\d][a-z\d_-]*)"?\s*(?:\t|$)/i;
+const mailStart = /^From [\da-f]{40} /;
 const diffHunk = /^@@(?: -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@| .*@@|\s*$)/;
 
-/** Hunk line counts tell a `--- file` header from a removed line that starts with `--`. */
+/** Hunk line counts tell file headers and mail signatures from removed lines like them. */
 export function analyzeDiff(
   lines: readonly string[],
-  { language, title }: { language?: DiffLanguage | undefined; title?: string | undefined } = {},
+  { language, inferred }: Partial<Record<"language" | "inferred", CodeLanguage | undefined>> = {},
 ) {
   let tokens: CodeToken[] = [];
-  const fallback = language ?? diffLanguageForFile(title) ?? "plain";
+  const fallback = language ?? inferred ?? "plain";
   let grammar = fallback;
   const rows = new Map<number, "added" | "removed">();
   let removed: DiffSide = { text: "", lines: [] };
   let added: DiffSide = { text: "", lines: [] };
   let removedLeft = 0;
   let addedLeft = 0;
-  let inFileHeader = false;
+  let inMetadata = /^(?:From|Subject): /.test(lines[0] ?? "");
   let offset = 0;
 
   const flush = () => {
@@ -1057,26 +1055,27 @@ export function analyzeDiff(
       const counted = line.startsWith("@@ -");
       removedLeft = counted ? Number(hunk[1] ?? 1) : 0;
       addedLeft = counted ? Number(hunk[2] ?? 1) : 0;
-      inFileHeader = false;
+      inMetadata = false;
       continue;
     }
 
-    const startsFile =
+    const next = lines[index + 1] ?? "";
+    const startsMetadata =
       line.startsWith("diff --git ") ||
       (removedLeft <= 0 &&
         addedLeft <= 0 &&
-        line.startsWith("--- ") &&
-        lines[index + 1]?.startsWith("+++ "));
-    if (startsFile) {
+        ((line.startsWith("--- ") && next.startsWith("+++ ")) ||
+          mailStart.test(line) ||
+          (/^-- ?\r?$/.test(line) && /^\d+\.\d/.test(next))));
+    if (startsMetadata) {
       flush();
       grammar = fallback;
-      inFileHeader = true;
+      inMetadata = true;
     }
-    if (inFileHeader || line.startsWith("\\")) {
+    if (inMetadata || line.startsWith("\\")) {
       if (line) tokens.push([start, start + line.length, "comment"]);
-      const path = /^(?:---|\+\+\+) (?:[ab]\/)?([^\t]+)/.exec(line)?.[1];
-      grammar = language ?? diffLanguageForFile(path) ?? grammar;
-      if (line.startsWith("+++ ")) inFileHeader = false;
+      grammar = language ?? languageForExtension(diffPath.exec(line)?.[1]) ?? grammar;
+      if (line.startsWith("+++ ")) inMetadata = false;
       continue;
     }
 

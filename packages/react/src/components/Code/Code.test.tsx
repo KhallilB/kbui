@@ -392,6 +392,57 @@ describe("Code", () => {
       ).toEqual(expected);
     });
 
+    test("leaves mail patch messages, statistics and signatures unmarked", () => {
+      const patch = (subject: string) => [
+        "From 4b825dc642cb6eb9a060e54bf8d69288fbee4904 Mon Sep 17 00:00:00 2001",
+        `Subject: ${subject}`,
+        "",
+        "- raise attempts",
+        "---",
+        " a.ts | 2 +-",
+        "",
+        "diff --git a/a.ts b/a.ts",
+        "--- a/a.ts",
+        "+++ b/a.ts",
+        "@@ -1 +1 @@",
+        `-${subject}`,
+        "+b",
+        "-- ",
+        "2.39.0",
+        "",
+      ];
+      const source = [...patch("one"), ...patch("two")];
+      const changed = (lines: string[]) => {
+        const { container, unmount } = render(<Code title="fix.patch">{lines.join("\n")}</Code>);
+        const found = rows(container).filter(([kind]) => kind !== "context");
+        unmount();
+        return found;
+      };
+      const expected = [
+        ["removed", "-one"],
+        ["added", "+b"],
+        ["removed", "-two"],
+        ["added", "+b"],
+      ];
+      expect(changed(source)).toEqual(expected);
+      expect(changed(source.slice(1))).toEqual(expected);
+      expect(changed(["-- ", "+a"])).toEqual([
+        ["removed", "-- "],
+        ["added", "+a"],
+      ]);
+      expect(changed(["@@ -1,2 +0,0 @@", "-- ", "-2.39.0"])).toHaveLength(2);
+    });
+
+    test("reads grammar from header paths with spaces, brackets or quotes", () => {
+      for (const path of ["b/app/[id]/(shop)/page.ts", "b/my file.ts", '"b/caf\\303\\251.ts"']) {
+        const { container, unmount } = render(
+          <Code language="diff">{`--- /dev/null\n+++ ${path}\n@@ -0,0 +1 @@\n+const a = 1;`}</Code>,
+        );
+        expect(syntax(container), path).toContainEqual(["const", "keyword"]);
+        unmount();
+      }
+    });
+
     test("recovers when a hunk header overstates its line counts", () => {
       const source = [
         "@@ -1,9 +1,9 @@",
@@ -551,11 +602,18 @@ describe("Code", () => {
       const writeText = vi.fn().mockResolvedValue(undefined);
       Object.assign(navigator, { clipboard: { writeText } });
       const source = "src/a.ts\n10 | -let a = 1;\r\n11 | +const a = 1;\n";
-      const { container } = render(<Code language="diff">{source}</Code>);
+      const { container, rerender } = render(<Code language="diff">{source}</Code>);
       expect(rows(container).slice(0, 2)).toEqual([
         ["removed", "-let a = 1;\r"],
         ["added", "+const a = 1;"],
       ]);
+      expect(syntax(container)).toContainEqual(["const", "keyword"]);
+
+      rerender(
+        <Code language="diff" title="Rename helper">
+          {source}
+        </Code>,
+      );
       expect(syntax(container)).toContainEqual(["const", "keyword"]);
 
       fireEvent.click(screen.getByRole("button", { name: "Copy code" }));

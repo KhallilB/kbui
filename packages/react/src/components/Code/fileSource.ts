@@ -25,7 +25,11 @@ const languagesByExtension: Readonly<Record<string, CodeLanguage>> = {
 };
 
 export function languageForFile(path?: string): CodeLanguage | undefined {
-  const extension = path && filePath.exec(path.trim())?.[1]?.toLowerCase();
+  return languageForExtension(path && filePath.exec(path.trim())?.[1]);
+}
+
+export function languageForExtension(name?: string): CodeLanguage | undefined {
+  const extension = name?.toLowerCase();
   if (!extension) return undefined;
   return Object.hasOwn(languagesByExtension, extension) ? languagesByExtension[extension] : "plain";
 }
