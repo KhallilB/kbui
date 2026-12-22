@@ -11,6 +11,7 @@ export function useStickToBottom(
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const stuck = useRef(true);
+  const turnedOff = useRef(false);
   const reduced = usePrefersReducedMotion();
   const latest = useRef({ reduced, onStickChange });
   useLayoutEffect(() => {
@@ -20,11 +21,13 @@ export function useStickToBottom(
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
     const content = contentRef.current;
+    if (!enabled) turnedOff.current = true;
     if (!enabled || !viewport || !content) return;
-    let lastTop = 0;
+    // NaN until first recorded, so a re-run never reads the current offset as movement.
+    let lastTop = Number.NaN;
     let positioned = false;
     let followedTo = 0;
-    let lastGap = 0;
+    let lastGap = Number.NaN;
     let lastRow: Element | null = null;
 
     const setStuck = (next: boolean) => {
@@ -81,8 +84,10 @@ export function useStickToBottom(
       if (stuck.current) follow();
     };
 
-    setStuck(true);
-    follow();
+    // Only turning the option on resets: Suspense also re-runs this effect, mid-read.
+    setStuck(turnedOff.current || stuck.current);
+    turnedOff.current = false;
+    onResize();
     viewport.addEventListener("scroll", onScroll, { passive: true });
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
     observer?.observe(viewport);

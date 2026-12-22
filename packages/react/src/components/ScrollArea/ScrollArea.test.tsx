@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
-import { createRef } from "react";
+import { createRef, StrictMode, Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ScrollArea } from "./ScrollArea";
 
@@ -289,6 +289,51 @@ describe("ScrollArea stickToBottom", () => {
     expect(region().style.overflowAnchor).toBe("none");
     scrollEvent(100);
     expect(region().style.overflowAnchor).toBe("");
+  });
+
+  // Re-suspending hides the children and re-runs their layout effects on reveal.
+  function Suspends({ on }: { on?: Promise<never> | undefined }) {
+    if (on) throw on;
+    return null;
+  }
+  const suspendable = (onStickChange: (stuck: boolean) => void, on?: Promise<never>) => (
+    <StrictMode>
+      <Suspense fallback={<p>loading</p>}>
+        <ScrollArea label="Log" stickToBottom onStickChange={onStickChange}>
+          <p>row</p>
+        </ScrollArea>
+        <Suspends on={on} />
+      </Suspense>
+    </StrictMode>
+  );
+
+  test.each([
+    ["far up", 100],
+    ["5px up", 395],
+  ])("leaves a reader %s in place across a Suspense re-suspend", (_, top) => {
+    const onStickChange = vi.fn();
+    const view = render(suspendable(onStickChange));
+    scrollEvent(top);
+    view.rerender(suspendable(onStickChange, new Promise<never>(() => {})));
+    expect(screen.getByText("loading")).toBeVisible();
+    scrollTo.mockClear();
+    view.rerender(suspendable(onStickChange));
+    expect(screen.queryByText("loading")).toBeNull();
+    expect(region().scrollTop).toBe(top);
+    expect(region().style.overflowAnchor).toBe("");
+    resize({ height: 600 });
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(onStickChange.mock.calls).toEqual([[false]]);
+  });
+
+  test("keeps following after a Suspense re-suspend", () => {
+    const onStickChange = vi.fn();
+    const view = render(suspendable(onStickChange));
+    view.rerender(suspendable(onStickChange, new Promise<never>(() => {})));
+    layout.height = 600;
+    view.rerender(suspendable(onStickChange));
+    expect(region().scrollTop).toBe(500);
+    expect(onStickChange).not.toHaveBeenCalled();
   });
 
   test("keeps observers across callback changes and releases them when turned off or unmounted", () => {
