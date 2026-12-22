@@ -226,6 +226,7 @@ test("previewKind classifies layout, surface, and compact catalog previews", () 
     "separator",
     "panel",
     "scrollarea",
+    "stepper",
   ]) {
     expect(previewKind(id), id).toBe("layout");
   }
