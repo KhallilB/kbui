@@ -35,6 +35,13 @@ export function useStickToBottom(
       latest.current.onStickChange?.(next);
     };
     const gapBelow = () => viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+    // A hidden area measures zero everywhere: compare nothing and start over once shown.
+    const hidden = () => {
+      if (viewport.clientHeight) return false;
+      lastTop = lastGap = Number.NaN;
+      positioned = false;
+      return true;
+    };
     const record = () => {
       lastTop = viewport.scrollTop;
       lastGap = gapBelow();
@@ -49,16 +56,18 @@ export function useStickToBottom(
           lastRow.getBoundingClientRect().bottom <=
             viewport.getBoundingClientRect().bottom + THRESHOLD));
     const follow = () => {
+      if (hidden()) return;
       // Restarting a glide that has not landed lets a fast stream outrun it, so jump instead.
       const landed = viewport.scrollTop >= followedTo - 1;
       const behavior = positioned && landed && !latest.current.reduced ? "smooth" : "instant";
       followedTo = viewport.scrollHeight - viewport.clientHeight;
       viewport.scrollTo?.({ top: viewport.scrollHeight, behavior });
-      positioned = viewport.clientHeight > 0;
+      positioned = true;
       record();
     };
     // Only upward movement disengages: our own scrolls go down, and a clamp lands on the end.
     const onScroll = () => {
+      if (hidden()) return;
       const top = viewport.scrollTop;
       const gap = gapBelow();
       if (top < lastTop && gap > 1) setStuck(false);

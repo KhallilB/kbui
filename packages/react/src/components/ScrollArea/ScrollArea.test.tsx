@@ -243,6 +243,40 @@ describe("ScrollArea stickToBottom", () => {
     expect(onStickChange.mock.calls).toEqual([[false], [true]]);
   });
 
+  // Under a display:none ancestor every size reads 0; browsers may or may not keep the offset.
+  const hide = () => resize({ height: 0, client: 0 });
+  const show = (height: number, top: number) => {
+    Object.assign(layout, { height, client: 100, top });
+    scrollEvent();
+    resize();
+  };
+
+  test.each([
+    ["kept", 100],
+    ["lost", 0],
+  ])("keeps a reader disengaged through hiding when the offset is %s", (_, top) => {
+    const onStickChange = vi.fn();
+    mount({ stickToBottom: true, onStickChange });
+    scrollEvent(100);
+    scrollTo.mockClear();
+    hide();
+    scrollEvent();
+    show(600, top);
+    expect(onStickChange.mock.calls).toEqual([[false]]);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  test("returns a following log to the bottom instantly when shown again", () => {
+    const onStickChange = vi.fn();
+    mount({ stickToBottom: true, onStickChange });
+    scrollTo.mockClear();
+    hide();
+    expect(scrollTo).not.toHaveBeenCalled();
+    show(600, 0);
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 600, behavior: "instant" });
+    expect(onStickChange).not.toHaveBeenCalled();
+  });
+
   test("follows instantly under reduced motion", () => {
     reducedMotion = true;
     mount({ stickToBottom: true });

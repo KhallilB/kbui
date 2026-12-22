@@ -142,5 +142,34 @@ export const StickToBottom: Story = {
     }
     await waitFor(() => expect(jump()).toBeNull());
     await atBottom(region);
+
+    // Hiding an ancestor zeroes every size; it is not the reader scrolling.
+    const root = region.parentElement as HTMLElement;
+    const settle = async () => {
+      await frame();
+      await frame();
+    };
+    region.scrollTop -= 80;
+    await waitFor(() => expect(jump()).toBeVisible());
+    const place = region.scrollTop;
+    root.style.display = "none";
+    await settle();
+    root.style.display = "";
+    await settle();
+    await expect(jump()).toBeVisible();
+    await expect(region.scrollTop).toBe(place);
+
+    canvas.getByRole("button", { name: "Jump to latest" }).click();
+    await waitFor(() => expect(jump()).toBeNull());
+    await atBottom(region);
+    root.style.display = "none";
+    await settle();
+    await expect(jump()).toBeNull();
+    for (let count = 0; count < 5; count++) append.click();
+    await settle();
+    root.style.display = "";
+    await settle();
+    await expect(gap(region)).toBeLessThan(2);
+    await expect(jump()).toBeNull();
   },
 };
