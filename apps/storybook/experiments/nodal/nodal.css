@@ -1,0 +1,362 @@
+.nodal {
+  --ink: #160504;
+  --bench: #e4371f;
+  min-height: max(100svh, 740px);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  background: var(--bench);
+  color: var(--ink);
+  font:
+    500 18px / 1.4 "Instrument Sans",
+    system-ui,
+    sans-serif;
+}
+.nodal-grid {
+  position: relative;
+  display: grid;
+  grid-template: 1fr auto / minmax(270px, 1fr) minmax(0, min(calc(100svh - 220px), 50vw)) 132px;
+  grid-template-areas: "intro plate plates" "act plate plates";
+  gap: 14px clamp(24px, 3.4vw, 60px);
+  padding: 32px clamp(24px, 3.4vw, 56px) 20px;
+  align-items: start;
+}
+.nodal-intro {
+  grid-area: intro;
+}
+.nodal h2 {
+  font:
+    900 clamp(64px, 6.2vw, 94px) / 0.84 "Big Shoulders Display",
+    sans-serif;
+  letter-spacing: -0.025em;
+  margin-left: -0.03em;
+  color: inherit;
+}
+.nodal-intro p {
+  margin-top: 20px;
+  max-width: 19em;
+}
+/* The bar is one instrument: the note, what you hear, and every other note beside it. */
+.nodal-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  background: var(--ink);
+  color: #fff;
+}
+.nodal-pitch {
+  display: grid;
+  grid-template-columns: auto 13.5em;
+  grid-template-rows: 1fr auto auto 1fr;
+  column-gap: 18px;
+  padding: 0 24px 0 clamp(24px, 3.4vw, 56px);
+}
+.nodal-number {
+  grid-row: 1 / -1;
+  align-self: center;
+  min-width: 1.32em;
+  font:
+    900 148px / 0.8 "Big Shoulders Display",
+    sans-serif;
+}
+.nodal-number .kb-numberfield-input {
+  line-height: 0.86;
+  font-feature-settings: "tnum";
+}
+.nodal-unit {
+  grid-row: 2;
+  font:
+    800 30px / 1 "Big Shoulders Display",
+    sans-serif;
+}
+.nodal-heard {
+  grid-row: 3;
+  margin-top: 8px;
+  min-height: 2.8em;
+}
+.nodal-plate {
+  grid-area: plate;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  align-self: center;
+}
+
+/* The floor plan is the interface: its two sides are the two sizes. */
+.nodal-room {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--x0) * 100%);
+  top: calc(var(--y0) * 100%);
+  width: calc(var(--w) * 100%);
+  height: calc(var(--h) * 100%);
+}
+.nodal-side {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+  font:
+    800 30px / 1 "Big Shoulders Display",
+    sans-serif;
+}
+.nodal-side .x-bare {
+  font: inherit;
+}
+.nodal-side .kb-numberfield-input {
+  min-height: 44px;
+}
+.nodal-side[data-side="width"] {
+  left: 50%;
+  bottom: calc((1 - var(--y0)) * 100% - 2px);
+  translate: -50% 0;
+}
+.nodal-side[data-side="depth"] {
+  left: calc(var(--x0) * 100%);
+  top: 50%;
+  transform-origin: 0 0;
+  transform: rotate(-90deg) translate(-50%, -100%);
+}
+
+/* A cabinet seen from above, with its cone facing the room. */
+.nodal-speaker span {
+  width: 42px;
+  height: 36px;
+  border-radius: 3px;
+  background:
+    radial-gradient(circle at 50% 104%, #2a0603 0 30%, #ff8f75 31% 35%, transparent 36%),
+    linear-gradient(#ff5a3c, #e4371f);
+  box-shadow: 5px 8px 0 -1px rgb(0 0 0 / 0.55);
+}
+/* An armchair from above: seat, back and two arms. */
+.nodal-chair span {
+  width: 44px;
+  height: 42px;
+  border: solid #ffc9bb;
+  border-width: 0 9px 12px;
+  border-radius: 5px 5px 14px 14px;
+  background: #fff;
+  box-shadow: 5px 8px 0 -1px rgb(0 0 0 / 0.55);
+}
+
+.nodal-room .x-point {
+  width: 60px;
+  height: 60px;
+  margin: -30px 0 0 -30px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.nodal-room[data-guided] .nodal-speaker {
+  transition:
+    left 0.7s cubic-bezier(0.3, 0, 0.1, 1),
+    top 0.7s cubic-bezier(0.3, 0, 0.1, 1);
+}
+.nodal-room .x-point span {
+  display: block;
+  transition: scale 0.18s;
+}
+.nodal-room .x-point:hover span {
+  scale: 1.08;
+}
+.nodal-room .x-point[data-held] span {
+  scale: 0.95;
+}
+.nodal-plates {
+  grid-area: plates;
+  align-self: center;
+  color: inherit;
+}
+.nodal-plates .kb-radiogroup-options {
+  gap: 22px;
+}
+.nodal-plates .kb-radiogroup-item {
+  position: relative;
+  display: block;
+  padding: 0;
+  text-align: center;
+  border-radius: 4px;
+}
+.nodal-plates .kb-radiogroup-control {
+  position: absolute;
+  opacity: 0;
+}
+.nodal-plates .kb-radiogroup-content {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.nodal-plates svg {
+  width: 92px;
+  height: 74px;
+  overflow: visible;
+}
+.nodal-plates rect {
+  fill: transparent;
+  stroke: var(--ink);
+  stroke-width: 0.26;
+  transition: fill 0.2s;
+}
+.nodal-plates .kb-radiogroup-item:hover rect {
+  fill: rgb(22 5 4 / 0.16);
+}
+.nodal-plates .kb-radiogroup-item:has([data-checked]) rect {
+  fill: var(--ink);
+}
+.nodal-plates .kb-radiogroup-item:has([data-checked]) .kb-radiogroup-content {
+  font-weight: 800;
+  text-decoration: underline 3px;
+  text-underline-offset: 5px;
+}
+.nodal-plates .kb-radiogroup-item:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 6px;
+}
+
+.nodal-act {
+  grid-area: act;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  align-items: center;
+}
+.nodal-act .kb-button {
+  height: 64px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+  color: #fff;
+  box-shadow: none;
+  font:
+    800 30px / 1 "Big Shoulders Display",
+    sans-serif;
+  transition: scale 0.14s;
+}
+.nodal-act .kb-button:hover:not(:disabled) {
+  background: #3a0d08;
+}
+.nodal-act .kb-button[data-variant="secondary"] {
+  background: none;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+.nodal-act .kb-button[data-variant="secondary"]:hover:not(:disabled) {
+  background: rgb(22 5 4 / 0.14);
+}
+.nodal-act .kb-button:active {
+  scale: 0.97;
+}
+.nodal-act .kb-button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+.nodal-act .kb-switch {
+  color: inherit;
+  white-space: nowrap;
+}
+.nodal-act .kb-switch-label {
+  font-size: 18px;
+  font-weight: 600;
+}
+.nodal-act .kb-switch-track {
+  --on: #fff;
+  --on-thumb: var(--ink);
+  color: var(--ink);
+  border-radius: 0;
+}
+.nodal-act .kb-switch-thumb {
+  border-radius: 0;
+}
+.nodal-act .kb-switch-control:focus-visible + .kb-switch-track {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.nodal-act p {
+  width: 100%;
+  min-height: 92px;
+  font-size: 16.5px;
+  line-height: 1.4;
+}
+
+.nodal-ruler {
+  position: relative;
+  height: 168px;
+  --mark: #ff5a3c;
+  --tick-long: 22;
+  --tick-short: 10;
+  --tick-weight: 1.5;
+  font:
+    700 22px "Big Shoulders Display",
+    sans-serif;
+}
+.nodal-ruler:focus-visible {
+  outline: 4px solid #fff;
+  outline-offset: -6px;
+}
+
+.nodal-flat {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 1080px) {
+  .nodal-grid {
+    grid-template: auto auto auto / minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "intro act" "plate plate" "plates plates";
+  }
+  .nodal-plate {
+    max-width: 640px;
+    justify-self: center;
+  }
+  .nodal-plates .kb-radiogroup-options {
+    flex-direction: row;
+    justify-content: center;
+    gap: 34px;
+  }
+  .nodal-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nodal-pitch {
+    padding: 20px 24px 0;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .nodal-grid {
+    grid-template: auto / minmax(0, 1fr);
+    grid-template-areas: "intro" "plate" "plates" "act";
+    padding: 30px 22px;
+  }
+  .nodal-plates .kb-radiogroup-options {
+    gap: 14px;
+    justify-content: space-between;
+  }
+  .nodal-plate {
+    margin-top: 14px;
+  }
+  .nodal-number {
+    font-size: 112px;
+  }
+}
+@media (forced-colors: active) {
+  .nodal-room .x-point span {
+    border: 6px solid Highlight;
+    background: Canvas;
+  }
+  .nodal-plates rect {
+    stroke: CanvasText;
+  }
+  .nodal-plates .kb-radiogroup-item:has([data-checked]) rect {
+    fill: Highlight;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #nodal * {
+    transition: none;
+  }
+}

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-experiments/
 storybook-static/
 coverage/
 *.log

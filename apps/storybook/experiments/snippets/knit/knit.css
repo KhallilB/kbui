@@ -1,0 +1,380 @@
+.knit {
+  --focus: #f5efe2;
+  --ink: #1b2557;
+  padding: 48px var(--pad) 44px;
+  background: #1c2758;
+  color: #f5efe2;
+  font-family: Nunito, system-ui, sans-serif;
+  font-weight: 600;
+}
+.knit-top {
+  display: grid;
+  grid-template: auto auto / minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0 40px;
+}
+.knit h2 {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.knit-title {
+  container-type: inline-size;
+  grid-row: 2;
+}
+.knit-title [class*="kb-input"],
+.knit-gauge [class*="kb-numberfield"] {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+.knit-title input {
+  width: 100%;
+  height: auto;
+  padding: 0;
+  margin-left: -0.05em;
+  font:
+    900 clamp(64px, 8.6vw, 124px) / 1.08 Nunito,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.055em;
+  text-shadow: 0 3px 5px rgb(5 8 30 / 0.5);
+}
+.knit-title input:focus-visible {
+  outline: 0;
+  text-decoration: underline dashed 4px #ff8aa8;
+  text-underline-offset: 0.1em;
+}
+.knit-size {
+  grid-area: 1 / 2 / span 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  align-items: end;
+  gap: 8px 36px;
+  padding-bottom: 20px;
+}
+.knit-heads .kb-radiogroup-options,
+.knit-yarns .kb-radiogroup-options {
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+}
+.knit-heads .kb-radiogroup-item {
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 2px dashed transparent;
+  border-radius: 24px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.knit-heads .kb-radiogroup-item:hover {
+  background: rgb(245 239 226 / 0.12);
+}
+.knit-heads .kb-radiogroup-item:has([data-checked]) {
+  border-color: #ff8aa8;
+}
+.knit-heads small {
+  font-size: 15px;
+  font-weight: 600;
+}
+.knit-gauge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+}
+.knit-gauge label {
+  font-size: 16px;
+  font-weight: 700;
+}
+.knit .knit-gauge .kb-numberfield-input {
+  width: 2ch;
+  padding: 0;
+  border-bottom: 3px dashed #ff8aa8;
+  font:
+    900 30px / 1 Nunito,
+    system-ui,
+    sans-serif;
+  text-align: center;
+}
+.knit-cast {
+  font-size: 18px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.knit-cast b {
+  margin-left: 4px;
+  font-size: 58px;
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.knit-band {
+  margin: 26px calc(var(--pad) * -1) 44px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.knit-band[data-over="needles"] {
+  cursor: ns-resize;
+}
+.knit-band:active {
+  cursor: grabbing;
+}
+.knit-band > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.knit-patch {
+  --focus: var(--ink);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 24px clamp(28px, 4vw, 64px);
+  align-items: center;
+  min-height: 236px;
+  margin-inline: auto;
+  padding: 36px 44px;
+  border-radius: 34px;
+  color: var(--ink);
+}
+[data-mode="flat"] ~ .knit-patch {
+  background: #ece1cb;
+}
+.knit-yarns .kb-radiogroup-options {
+  gap: 20px;
+}
+.knit-yarns .kb-radiogroup-item {
+  padding: 4px;
+  font-weight: 800;
+  text-align: center;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+[data-mode="flat"] ~ .knit-patch .knit-yarns i {
+  box-shadow: inset 0 0 0 2px #4a3a33;
+}
+.knit-yarns i {
+  display: block;
+  width: 62px;
+  height: 62px;
+  margin: 6px auto 14px;
+  border-radius: 50%;
+}
+[data-mode="live"] ~ .knit-patch i {
+  background: none !important;
+}
+.knit-yarns .kb-radiogroup-item:has([data-checked]) {
+  color: #981040;
+  text-decoration: underline 2.5px;
+  text-underline-offset: 5px;
+}
+.knit-row {
+  min-height: 158px;
+  align-content: center;
+}
+.knit h3 {
+  color: inherit;
+  font-family: inherit;
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+.knit h3 small {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.knit-runs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+}
+.knit-runs span {
+  min-width: 27px;
+  padding: 3px 6px;
+  border: 1.5px solid rgb(27 37 87 / 0.5);
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.knit-runs [data-yarn="blue"] {
+  color: #fff;
+}
+.knit-runs [data-yarn="pink"],
+.knit-runs [data-yarn="gold"] {
+  color: #17061a;
+}
+.knit-runs b {
+  margin-left: 8px;
+  font-size: 22px;
+  font-weight: 900;
+}
+.knit-seed {
+  margin-top: 8px;
+  font-size: 22px;
+  font-weight: 800;
+}
+.knit-hint {
+  margin-top: 8px;
+}
+.knit-long {
+  margin-top: 8px;
+  color: #981040;
+  font-weight: 800;
+}
+.knit-act {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  justify-items: center;
+  gap: 4px 22px;
+}
+.knit .knit-go {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 260px;
+  min-height: 82px;
+  border-radius: 26px;
+  color: #1a0a2c;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.knit .knit-go:hover {
+  background: none;
+  text-decoration: underline 3px;
+  text-underline-offset: 6px;
+}
+[data-mode="flat"] ~ .knit-patch .knit-go {
+  background: #e58a9d;
+}
+.knit .knit-act .s-link {
+  font-size: 16px;
+}
+.knit .knit-all {
+  color: inherit;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  margin: 34px auto 0;
+}
+.knit .knit-all :is(.kb-disclosure-panel-content, .kb-copyabletext, .kb-copyabletext-value) {
+  color: inherit;
+}
+.knit .knit-all .kb-disclosure-trigger {
+  justify-content: start;
+  gap: 10px;
+  width: auto;
+  min-height: 48px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+}
+.knit-all .kb-copyabletext {
+  display: grid;
+  grid-template-columns: minmax(0, 62em);
+  color: inherit;
+  justify-items: start;
+  gap: 8px;
+  padding: 0;
+  background: none;
+}
+.knit-all :is(.kb-copyabletext-value, .kb-copyabletext-copy) {
+  color: inherit;
+  font:
+    600 17px / 1.6 Nunito,
+    system-ui,
+    sans-serif;
+  white-space: pre-line;
+}
+.knit-all .kb-copyabletext-copy {
+  order: -1;
+  padding: 0;
+  min-height: 46px;
+  font-weight: 800;
+  text-decoration: underline 1.5px;
+  text-underline-offset: 5px;
+}
+@media (max-width: 1280px) {
+  .knit-top {
+    grid-template: none / minmax(0, 1fr);
+  }
+  .knit-title {
+    grid-row: auto;
+  }
+  .knit-size {
+    grid-area: auto;
+    justify-content: start;
+    padding: 12px 0 0;
+  }
+  .knit-heads {
+    margin-left: -16px;
+  }
+}
+@media (max-width: 1080px) {
+  .knit-patch {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .knit-row {
+    grid-area: 1 / 1 / auto / -1;
+  }
+}
+@media (max-width: 640px) {
+  .knit {
+    padding: 32px 22px 36px;
+  }
+  .knit-heads .kb-radiogroup-options {
+    gap: 0;
+    margin-left: 4px;
+  }
+  .knit-heads .kb-radiogroup-item {
+    padding: 10px 11px;
+    white-space: nowrap;
+  }
+  .knit-patch {
+    grid-template-columns: minmax(0, 1fr);
+    margin-inline: -8px;
+    padding: 34px 26px 26px;
+  }
+  .knit-row {
+    order: -1;
+    grid-area: auto;
+  }
+  .knit-yarns .kb-radiogroup-options {
+    justify-content: space-between;
+  }
+  .knit-band {
+    margin-block: 20px 30px;
+  }
+}
+@media (forced-colors: active) {
+  .knit-patch {
+    border: 2px solid CanvasText;
+  }
+  .knit-runs span,
+  .knit-yarns i,
+  .knit .knit-go {
+    forced-color-adjust: none;
+  }
+  .knit .knit-go {
+    border: 2px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+}

@@ -1,0 +1,389 @@
+.alarm {
+  --focus: #15181b;
+  padding: 44px max(3vw, 14px) 60px;
+  background: #1c2017;
+  color: #1b1d1f;
+  font-family: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+}
+.alarm-plate {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 40px 52px 38px;
+  border-radius: 24px;
+  display: grid;
+  grid-template: auto minmax(270px, auto) auto / minmax(0, 1.62fr) minmax(0, 1fr);
+  grid-template-areas: "name sensor" "gauge wait" "paper power";
+  gap: 22px 56px;
+  box-shadow:
+    0 2px 2px rgb(0 0 0 / 0.35),
+    0 18px 30px -8px rgb(0 0 0 / 0.45),
+    0 60px 90px -20px rgb(0 0 0 / 0.55);
+}
+.alarm-plate > :not(.x-scene) {
+  position: relative;
+}
+.alarm-metal,
+.alarm-metal canvas {
+  border-radius: 24px;
+}
+.alarm h2 {
+  grid-area: name;
+  align-self: center;
+  font-size: clamp(30px, 3.5vw, 48px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+  text-wrap: pretty;
+}
+.alarm-number {
+  white-space: nowrap;
+  color: #8f2a08;
+}
+.alarm h2 .x-bare {
+  display: inline-block;
+  border-bottom: 3px solid currentColor;
+}
+.alarm h2 .kb-numberfield-input {
+  letter-spacing: -0.022em;
+}
+.alarm h3 {
+  margin: 0;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  color: inherit;
+}
+.alarm-cell p {
+  margin-top: 12px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.alarm-gauge {
+  grid-area: gauge;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.alarm-dial,
+.alarm-chart {
+  position: relative;
+  border-radius: 10px;
+  touch-action: none;
+}
+.alarm-dial {
+  min-height: 240px;
+  cursor: ew-resize;
+}
+.alarm-chart {
+  height: 188px;
+  border-radius: 5px;
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.alarm-chart canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.alarm-chart::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 0 8px 12px -6px rgb(30 24 10 / 0.5),
+    inset 8px 0 10px -7px rgb(30 24 10 / 0.4),
+    inset 0 0 0 1px rgb(0 0 0 / 0.35);
+  border-radius: 5px;
+  pointer-events: none;
+}
+.alarm :is(.alarm-dial, .alarm-chart):focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 8px;
+}
+.alarm-flat-dial {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  border-radius: 10px;
+}
+.alarm-paper {
+  grid-area: paper;
+}
+.alarm-result {
+  min-height: 2.9em;
+  max-width: 38em;
+  font-size: 18px;
+}
+
+.alarm-sensor {
+  grid-area: sensor;
+  height: 178px;
+  width: 280px;
+  justify-self: center;
+}
+.alarm-knob {
+  position: absolute;
+  left: 80px;
+  top: 52px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+}
+.alarm-knob:active,
+.alarm-encoder:active {
+  cursor: grabbing;
+}
+.alarm-sensor .kb-radiogroup-item {
+  position: absolute;
+  min-width: 76px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 600;
+  color: #2c3033;
+}
+.alarm-sensor .kb-radiogroup-item:nth-child(1) {
+  left: 0;
+  top: 32px;
+}
+.alarm-sensor .kb-radiogroup-item:nth-child(2) {
+  left: 102px;
+  top: -8px;
+}
+.alarm-sensor .kb-radiogroup-item:nth-child(3) {
+  right: 0;
+  top: 32px;
+}
+.alarm-sensor .kb-radiogroup-item:has([data-checked]) {
+  color: #8f2a08;
+  font-weight: 700;
+  text-decoration: underline 2.5px;
+  text-underline-offset: 5px;
+}
+
+.alarm-wait {
+  grid-area: wait;
+  display: grid;
+  grid-template: auto 1fr / 164px minmax(0, 1fr);
+  gap: 34px 38px;
+  align-items: center;
+  padding: 0 0 0 22px;
+}
+.alarm-wait h3 {
+  grid-column: 1 / -1;
+  margin-left: -22px;
+}
+.alarm-encoder {
+  position: relative;
+  width: 164px;
+  height: 164px;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+}
+.alarm-lcd {
+  padding: 14px 16px 13px;
+  border-radius: 7px;
+  font:
+    500 15px / 1.1 "IBM Plex Mono",
+    ui-monospace,
+    monospace;
+  color: #93c79f;
+  text-align: right;
+}
+.alarm-lcd .kb-numberfield-input {
+  width: 100%;
+  font:
+    600 56px / 1 "IBM Plex Mono",
+    ui-monospace,
+    monospace;
+  letter-spacing: -0.04em;
+  color: #c4f5cf;
+  text-align: right;
+}
+.alarm-lcd .kb-numberfield-input:focus-visible {
+  outline-color: #ff7a2e;
+}
+
+.alarm-power {
+  grid-area: power;
+  display: flex;
+  gap: 36px;
+}
+.alarm-toggle {
+  position: relative;
+  flex: none;
+  width: 116px;
+  height: 186px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+}
+.alarm-toggle > span {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+.alarm-toggle > span:last-child {
+  inset: auto 0 0;
+}
+.alarm-toggle .kb-switch,
+.alarm-toggle .kb-switch * {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+}
+.alarm-toggle .kb-switch-track {
+  border: 0;
+  border-radius: 14px;
+  opacity: 1;
+}
+.alarm .alarm-toggle .kb-switch-control:checked + .kb-switch-track {
+  background: none;
+}
+.alarm-toggle .kb-switch-thumb {
+  display: none;
+}
+.alarm-test {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  gap: 30px;
+}
+.alarm-test > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.alarm-lamp {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.alarm .alarm-button {
+  height: 72px;
+  width: 100%;
+  border-radius: 15px;
+  font-size: 22px;
+  color: #260b00;
+}
+.alarm .alarm-button:hover {
+  background: none;
+}
+.alarm .alarm-button > * {
+  translate: 0 -7px;
+}
+.alarm .alarm-button[data-in] > * {
+  translate: 0 -2px;
+}
+.alarm .alarm-button:focus-visible {
+  outline-offset: 10px;
+}
+
+/* Flat: the same instrument, drawn as a diagram of itself. */
+.alarm:has([data-mode="flat"]) {
+  background: #51604f;
+}
+.alarm-plate:has([data-mode="flat"]) {
+  background: #cfcdc4;
+}
+[data-mode="flat"] ~ * :is(.alarm-dial, .alarm-chart) {
+  box-shadow: 0 0 0 3px #1b1d1f;
+}
+[data-mode="flat"] ~ * .alarm-lcd {
+  background: #101a13;
+}
+[data-mode="flat"] ~ * .alarm-button {
+  background: #ee6a2c;
+  box-shadow: 0 0 0 3px #1b1d1f;
+}
+[data-mode="flat"] ~ * .alarm-button > * {
+  translate: 0 0;
+}
+[data-mode="flat"] ~ * :is(.alarm-knob, .alarm-encoder) {
+  background: #26292b;
+}
+[data-mode="flat"] ~ * :is(.alarm-knob, .alarm-encoder)::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 3px);
+  top: 8px;
+  width: 6px;
+  height: 36%;
+  background: #fff;
+  transform-origin: 50% var(--reach, 52px);
+  rotate: var(--turn, 0deg);
+}
+[data-mode="flat"] ~ * .alarm-encoder::after {
+  --reach: 74px;
+}
+[data-mode="flat"] ~ * .alarm-toggle::after {
+  content: "";
+  position: absolute;
+  left: 40px;
+  top: 100px;
+  width: 36px;
+  height: 52px;
+  border-radius: 18px;
+  background: #26292b;
+  box-shadow: 0 0 0 3px #1b1d1f;
+}
+[data-mode="flat"] ~ * .alarm-toggle[data-on]::after {
+  top: 34px;
+}
+[data-mode="flat"] ~ * .alarm-lamp {
+  border: 4px solid #1b1d1f;
+}
+[data-mode="flat"] ~ * .alarm-lamp[data-on] {
+  background: #2fbf63;
+}
+
+@media (max-width: 1000px) {
+  .alarm-plate {
+    grid-template: none / minmax(0, 1fr);
+    grid-template-areas: "name" "sensor" "gauge" "wait" "paper" "power";
+    padding: 48px clamp(22px, 6vw, 48px) 40px;
+    gap: 30px;
+  }
+  .alarm-dial {
+    min-height: clamp(170px, 44vw, 270px);
+  }
+  .alarm-wait {
+    gap: 30px 32px;
+  }
+}
+@media (max-width: 480px) {
+  .alarm-wait {
+    grid-template-columns: 164px minmax(0, 1fr);
+    gap: 28px 22px;
+    padding-left: 12px;
+  }
+  .alarm-wait h3 {
+    margin-left: -12px;
+  }
+  .alarm-lcd {
+    padding-inline: 10px;
+  }
+  .alarm-lcd .kb-numberfield-input {
+    font-size: 44px;
+  }
+  .alarm-power {
+    gap: 14px;
+  }
+}
+@media (forced-colors: active) {
+  .alarm :is(.alarm-knob, .alarm-encoder, .alarm-lamp, .alarm-toggle)::after,
+  .alarm :is(.alarm-knob, .alarm-encoder, .alarm-lamp) {
+    forced-color-adjust: none;
+  }
+  .alarm :is(.alarm-knob, .alarm-encoder) {
+    border: 3px solid ButtonText;
+  }
+}
