@@ -442,6 +442,7 @@ describe("Code", () => {
       ]);
       expect(changed(["Subject: Welcome", "-Hello", "+Hi"])).toHaveLength(2);
       expect(changed(["@@ -1 +1 @@", "-a", "+b", "+c", "diff --git a/b b/b"])).toHaveLength(3);
+      expect(changed(["-x", "@@ -1 +1 @@", "-a", "+b", "diff --git a/b b/b"])).toHaveLength(3);
       expect(changed(["-- ", "+a"])).toEqual([
         ["removed", "-- "],
         ["added", "+a"],
