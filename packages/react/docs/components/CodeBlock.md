@@ -49,11 +49,11 @@ export function RetryChange() {
 }
 ```
 
-Pass a full `git diff` or only the changed lines. In a full diff, file headers and `@@` hunk lines stay unmarked, including when a removed line itself starts with `--`. The code inside each file uses the grammar for the filename in its header. Short snippets use the filename in `title`. Set `diffLanguage` to choose the grammar yourself.
+Pass a full `git diff` or only the changed lines. In a full diff, file headers and `@@` hunk lines stay unmarked, including when a removed line itself starts with `--`. The code inside each file uses the grammar for the filename in its header. Short snippets use the filename in `title`. Messages, statistics and signatures in `git format-patch` files stay unmarked. Set `diffLanguage` to choose the grammar yourself.
 
 Changed lines render as native `ins` and `del` elements. The signs are part of the text, so selecting or copying returns the exact source. `lineNumbers` counts the displayed diff lines, not the lines of the old or new file, and `highlightLines` uses those numbers.
 
-Customize rows with `--kb-code-diff-added-background`, `--kb-code-diff-added-border`, `--kb-code-diff-removed-background` and `--kb-code-diff-removed-border`. Forced colors drop the tints and use a solid edge for added lines and a dashed edge for removed lines. Side-by-side views, combined merge diffs (`@@@`) and word-level changes are not supported.
+Customize rows with `--kb-code-diff-added-background`, `--kb-code-diff-added-border`, `--kb-code-diff-removed-background` and `--kb-code-diff-removed-border`. Forced colors drop the tints and use a solid edge for added lines and a dashed edge for removed lines. Keep `--kb-code-line-padding-inline` at 3px or more so changed and unchanged text stays aligned. Side-by-side views, combined merge diffs (`@@@`) and word-level changes are not supported.
 
 ## More examples
 
