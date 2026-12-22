@@ -19,6 +19,7 @@ const anatomy: Record<string, ComponentStyleAnatomy> = {
   CollectionList: { selector: ".kb-collectionlist" },
   CollectionRow: { selector: ".kb-collectionrow" },
   Combobox: { selector: ".kb-combobox-shell, .kb-multiselect-shell", slot: "shell" },
+  CommandPalette: { selector: ".kb-commandpalette" },
   ConfirmAction: { selector: ".kb-confirmaction", slot: "popup" },
   Container: { selector: ".kb-container" },
   CopyableText: { selector: ".kb-copyabletext" },
