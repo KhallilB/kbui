@@ -167,3 +167,45 @@ export const SubmitShortcut: Story = {
     expect(reply).toHaveValue("Looks good\nMerging\nnow");
   },
 };
+
+const ScrollEndDemo = () => {
+  const [refreshes, setRefreshes] = useState(0);
+  return (
+    <Grid layout="stack">
+      <Button onClick={() => setRefreshes((count) => count + 1)}>Refresh ({refreshes})</Button>
+      {/* Without anchoring, as in WebKit, nothing puts a clamped position back. */}
+      <section
+        aria-label="Thread"
+        style={{ blockSize: "12rem", overflow: "auto", overflowAnchor: "none" }}
+      >
+        <div style={{ blockSize: "20rem" }}>Earlier messages</div>
+        <Textarea label="Draft" autoGrow rows={1} />
+      </section>
+    </Grid>
+  );
+};
+
+/** Measuring must not move an ancestor that is scrolled to its end. */
+export const AutoGrowMeasuredAtScrollEnd: Story = {
+  tags: ["!autodocs"],
+  beforeEach: () => {
+    const supports = spyOn(CSS, "supports").mockReturnValue(false);
+    return () => supports.mockRestore();
+  },
+  render: () => <ScrollEndDemo />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const draft = canvas.getByLabelText("Draft");
+    const thread = canvas.getByRole("region", { name: "Thread" });
+    draft.style.fieldSizing = "fixed";
+    await userEvent.type(draft, "a{Enter}b{Enter}c{Enter}d{Enter}e{Enter}f");
+    thread.scrollTop = thread.scrollHeight;
+    const end = thread.scrollTop;
+
+    await userEvent.type(draft, "g", { skipClick: true });
+    expect(thread.scrollTop).toBe(end);
+    await userEvent.click(canvas.getByRole("button", { name: "Refresh (0)" }));
+    await canvas.findByRole("button", { name: "Refresh (1)" });
+    expect(thread.scrollTop).toBe(end);
+  },
+};
