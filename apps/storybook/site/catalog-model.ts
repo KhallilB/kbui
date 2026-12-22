@@ -51,12 +51,12 @@ export const layoutPreviewComponents = [
   "descriptionlist",
   "collectionlist",
   "treelist",
+  "stepper",
   "collectionrow",
 ] as const;
 
 export const surfacePreviewComponents = [
   "tabs",
-  "stepper",
   "popover",
   "accordion",
   "disclosure",
