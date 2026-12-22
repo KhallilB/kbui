@@ -78,7 +78,7 @@ export function Composer({ send }: { send: (message: string) => void }) {
 
 `onSubmitShortcut(value, event)` fires on Command+Enter on Apple platforms and Control+Enter elsewhere. It stays silent during IME composition, on key repeat, when the control is disabled or read-only, and when your `onKeyDown` calls `preventDefault()`. Enter and Shift+Enter still insert newlines. Keep a visible send button: the shortcut is a convenience, and empty values are yours to reject.
 
-With `autoGrow`, `rows` is the floor and `maxRows` the cap: the control is never shorter than `rows`, grows with its content up to `maxRows`, then scrolls. A `maxRows` below `rows` counts as `rows`; without it there is no cap. Drag resizing (`resize`) and `--kb-textarea-min-height` do not apply, and a `style.height` or `style.blockSize` you set wins. Browsers without CSS `field-sizing` are measured in script, so server-rendered content grows once hydrated; assigning `ref.current.value` directly is not observed there.
+With `autoGrow`, `rows` is the floor and `maxRows` the cap: the control is never shorter than `rows`, grows with its content up to `maxRows`, then scrolls. A `maxRows` below `rows` counts as `rows`; without it there is no cap. Drag resizing (`resize`) and `--kb-textarea-min-height` do not apply, and a `style.height` or `style.blockSize` you set replaces the measured height, still within those row bounds. Browsers without CSS `field-sizing` are measured in script, so server-rendered content grows once hydrated; assigning `ref.current.value` directly is not observed there.
 
 ## More examples
 
