@@ -5,6 +5,7 @@ import {
   type ReactElement,
   type ReactNode,
   type Ref,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -107,6 +108,30 @@ export function CommandPalette({
   // Disabled rows stay out of Base UI's list, so no key or pointer can reach them.
   const enabled = matches.filter((item) => !item.disabled);
   const hasIcons = items.some((item) => item.icon);
+  const order = JSON.stringify(enabled.map((item) => item.value));
+  const activeRef = useRef<{ value?: string | undefined; order?: string }>({});
+
+  // Base UI has no highlight setter; hover moves it.
+  function highlight(index: number) {
+    const option = listRef.current?.querySelectorAll("[role=option]:not([aria-disabled=true])")[
+      index
+    ];
+    option?.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, movementX: 1 }));
+    option?.scrollIntoView?.({ block: "nearest" });
+  }
+
+  // Base UI highlights by position, so Enter would run another item when rows move.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `order` stands for `enabled`.
+  useLayoutEffect(() => {
+    if (!currentOpen) {
+      activeRef.current = {};
+      return;
+    }
+    const found = enabled.findIndex((item) => item.value === activeRef.current.value);
+    const index = Math.max(found, 0);
+    activeRef.current = { value: enabled[index]?.value, order };
+    highlight(index);
+  }, [currentOpen, order]);
 
   function changeOpen(next: boolean) {
     if (open === undefined) setUncontrolledOpen(next);
@@ -132,13 +157,10 @@ export function CommandPalette({
     } else if (key === "Enter") {
       swallowRepeatedEnter(event.currentTarget.ownerDocument);
     } else if ((key === "Home" || key === "End") && !composing && !modified) {
-      // Base UI keeps Home and End for the caret and has no highlight setter; hover moves it.
+      // Base UI keeps Home and End for the caret.
       event.preventDefault();
       event.preventBaseUIHandler();
-      const options = listRef.current?.querySelectorAll("[role=option]:not([aria-disabled=true])");
-      const option = options?.[key === "Home" ? 0 : options.length - 1];
-      option?.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, movementX: 1 }));
-      option?.scrollIntoView?.({ block: "nearest" });
+      highlight(key === "Home" ? 0 : enabled.length - 1);
     }
   }
 
@@ -168,6 +190,10 @@ export function CommandPalette({
         initialFocus={inputRef}
         className={clsx("kb-commandpalette", className)}
         classNames={{ backdrop: classNames?.backdrop ?? "" }}
+        // Keeps focus in the input.
+        onMouseDown={(event) => {
+          if (event.target !== inputRef.current) event.preventDefault();
+        }}
       >
         <Dialog.Title className="kb-sr-only">{label}</Dialog.Title>
         <Autocomplete.Root
@@ -180,7 +206,13 @@ export function CommandPalette({
           itemToStringValue={(item: CommandPaletteItem) => item.label}
           value={query}
           onValueChange={(next, details) => {
-            if (details.reason !== "item-press") setQuery(next);
+            if (details.reason === "item-press") return;
+            activeRef.current.value = undefined;
+            setQuery(next);
+          }}
+          onItemHighlighted={(item: CommandPaletteItem | undefined) => {
+            // A changed order reports the row that took the old position.
+            if (item && activeRef.current.order === order) activeRef.current.value = item.value;
           }}
         >
           <div
@@ -204,16 +236,7 @@ export function CommandPalette({
             {matches.map((item) => {
               const props = { className: clsx("kb-commandpalette-item", classNames?.item) };
               return item.disabled ? (
-                <div
-                  key={item.value}
-                  {...props}
-                  role="option"
-                  tabIndex={-1}
-                  aria-disabled="true"
-                  aria-selected="false"
-                  // Keeps focus in the input.
-                  onMouseDown={(event) => event.preventDefault()}
-                >
+                <div key={item.value} {...props} role="option" tabIndex={-1} aria-disabled="true">
                   {content(item)}
                 </div>
               ) : (

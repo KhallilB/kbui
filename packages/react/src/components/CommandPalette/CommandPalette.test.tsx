@@ -231,4 +231,36 @@ describe("CommandPalette", () => {
     rerender(<Palette />);
     await waitFor(() => expect(active()).toBe("New project"));
   });
+
+  it("keeps the same option active when items arrive around it", async () => {
+    const onSelect = vi.fn();
+    const added = { value: "added", label: "Added later" };
+    const { user, rerender } = await openPalette({ onSelect });
+    await waitFor(() => expect(active()).toBe("New project"));
+
+    rerender(<Palette onSelect={onSelect} items={[added, ...items]} />);
+    await waitFor(() => expect(active()).toBe("New project"));
+    // A query that leaves every match in place starts again from the first.
+    await user.keyboard(" ");
+    await waitFor(() => expect(active()).toBe("Added later"));
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    await waitFor(() => expect(active()).toMatch("Café settings"));
+    rerender(<Palette onSelect={onSelect} items={items} />);
+    await waitFor(() => expect(active()).toMatch("Café settings"));
+    rerender(<Palette onSelect={onSelect} items={[...items].reverse()} />);
+    await waitFor(() => expect(active()).toMatch("Café settings"));
+    await user.keyboard("{Enter}");
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(items[2]);
+  });
+
+  it("keeps the keyboard in the search field when anything else is pressed", async () => {
+    const { user, input } = await openPalette();
+
+    for (const role of ["dialog", "listbox", "status"]) {
+      await user.click(screen.getByRole(role));
+      expect(input).toHaveFocus();
+    }
+    await user.keyboard("cafe");
+    expect(names()).toEqual(["Café settingsOpening hours and menu"]);
+  });
 });
