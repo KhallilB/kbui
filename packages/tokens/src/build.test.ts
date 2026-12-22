@@ -200,6 +200,58 @@ describe("tokens.json", () => {
     return (hi + 0.05) / (lo + 0.05);
   };
 
+  // CSS Color 4 matrices, so the check matches what browsers paint for color-mix(in oklab).
+  const mixOklab = (tint: string, base: string, percent: number) => {
+    const apply = (rows: number[][], v: number[]) =>
+      rows.map((row) => row.reduce((sum, factor, i) => sum + factor * (v[i] ?? 0), 0));
+    const toLab = (h: string) => {
+      const linear = [1, 3, 5].map((i) => {
+        const c = Number.parseInt(h.slice(i, i + 2), 16) / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      const lms = apply(
+        [
+          [0.4122214708, 0.5363325363, 0.0514459929],
+          [0.2119034982, 0.6806995451, 0.1073969566],
+          [0.0883024619, 0.2817188376, 0.6299787005],
+        ],
+        linear,
+      ).map(Math.cbrt);
+      return apply(
+        [
+          [0.2104542553, 0.793617785, -0.0040720468],
+          [1.9779984951, -2.428592205, 0.4505937099],
+          [0.0259040371, 0.7827717662, -0.808675766],
+        ],
+        lms,
+      );
+    };
+    const [a, b] = [toLab(tint), toLab(base)];
+    const lms = apply(
+      [
+        [1, 0.3963377774, 0.2158037573],
+        [1, -0.1055613458, -0.0638541728],
+        [1, -0.0894841775, -1.291485548],
+      ],
+      a.map((v, i) => (v * percent + (b[i] ?? 0) * (100 - percent)) / 100),
+    ).map((v) => v ** 3);
+    const channels = apply(
+      [
+        [4.0767416621, -3.3077115913, 0.2309699292],
+        [-1.2684380046, 2.6097574011, -0.3413193965],
+        [-0.0041960863, -0.7034186147, 1.707614701],
+      ],
+      lms,
+    ).map((v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
+    return `#${channels
+      .map((c) =>
+        Math.round(Math.min(1, Math.max(0, c)) * 255)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")}`;
+  };
+
   test.each(["recessed", "flat", "flush", "raised", "floating"])(
     "%s has readable colors and an explicit forced-colors mapping",
     (level) => {
@@ -386,6 +438,38 @@ describe("tokens.json", () => {
             ).toBeGreaterThanOrEqual(4.5);
           }
         }
+      }
+    });
+
+    test("diff rows keep syntax and edge marks readable in both themes", () => {
+      for (const [kind, source] of [
+        ["added", "color.success"],
+        ["removed", "color.danger"],
+      ] as const) {
+        const background = node(`code.diff.${kind}.background`);
+        expect(node(`code.diff.${kind}.border`).$value).toBe(`{${source}}`);
+        for (const theme of ["light", "dark"] as const) {
+          const value = theme === "dark" ? background.$extensions?.["kb.dark"] : background.$value;
+          const [, tint, percent, base] =
+            /^color-mix\(in oklab, \{(.+)\} (\d+)%, \{(.+)\}\)$/.exec(String(value)) ?? [];
+          expect(tint).toBe(source);
+          const ground = mixOklab(hex(source, theme), hex(String(base), theme), Number(percent));
+          for (const role of [...syntaxRoles.map((name) => `code.syntax.${name}`), "color.fg"]) {
+            expect(
+              contrast(hex(role, theme), ground),
+              `${role} on ${kind} (${theme})`,
+            ).toBeGreaterThanOrEqual(4.5);
+          }
+          expect(contrast(hex(source, theme), ground)).toBeGreaterThanOrEqual(3);
+        }
+      }
+    });
+
+    test("diff rows drop their tint and keep edge marks under forced colors", () => {
+      const forced = css.slice(css.indexOf("@media (forced-colors: active)"));
+      for (const kind of ["added", "removed"]) {
+        expect(forced).toContain(`--kb-code-diff-${kind}-background: Canvas;`);
+        expect(forced).toContain(`--kb-code-diff-${kind}-border: CanvasText;`);
       }
     });
 
