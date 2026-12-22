@@ -300,6 +300,12 @@ export {
   type StatusTone,
 } from "./components/Status/Status";
 export {
+  Stepper,
+  type StepperProps,
+  type StepperState,
+  type StepperStep,
+} from "./components/Stepper/Stepper";
+export {
   SupportingPane,
   type SupportingPanePart,
   type SupportingPaneProps,

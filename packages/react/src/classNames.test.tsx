@@ -43,6 +43,7 @@ import {
   Stat,
   StatsRow,
   Status,
+  Stepper,
   SupportingPane,
   Switch,
   Table,
@@ -65,6 +66,17 @@ const camel = (part: string) => part.replace(/-(\w)/g, (_, c: string) => c.toUpp
 
 const cases: [string, () => ReactElement][] = [
   ["kbd", () => <Kbd keys={["K"]} classNames={every} />],
+  [
+    "stepper",
+    () => (
+      <Stepper
+        label="Progress"
+        current="a"
+        steps={[{ id: "a", label: "Account" }]}
+        classNames={every}
+      />
+    ),
+  ],
   [
     "filterchip",
     () => (

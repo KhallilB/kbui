@@ -444,6 +444,7 @@ describe("buildCss", () => {
       "togglegroup.css",
       "badge.css",
       "kbd.css",
+      "stepper.css",
       "status.css",
     ]) {
       expect(await read(file), file).toContain("@media (forced-colors: active)");

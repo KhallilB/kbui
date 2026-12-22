@@ -116,6 +116,7 @@ const presets: Record<string, (accent: string, radius: string, text: string) => 
   Spinner: ink,
   Stat: ink,
   Status: ink,
+  Stepper: outline,
   Switch: outline,
   Tabs: outline,
   Toast: outline,

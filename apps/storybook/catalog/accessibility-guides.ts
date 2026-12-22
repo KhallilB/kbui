@@ -729,6 +729,24 @@ export const accessibilityGuides = {
     ],
     standards: ["1.3.1", "1.4.3", "2.1.1"],
   },
+  Stepper: {
+    provides: [
+      'A named `nav` landmark holds an ordered list. Exactly one step has `aria-current="step"`.',
+      "Each step includes a visually hidden state label. Indicators are hidden from assistive technology, and depth, a check mark and label weight show state without color.",
+      "Steps with `href` are links; other steps are text with no Tab stop.",
+    ],
+    authoring: [
+      "Name the workflow with `label` and give each step a short, distinct `label`.",
+      "Translate the state text with `stateLabels`.",
+      "Do not put information only in a custom `indicator`, or interactive content inside it.",
+    ],
+    verify: [
+      "Read the list with a screen reader and confirm each step announces its name and state once.",
+      "Tab through the steps and confirm only linked steps receive a visible focus ring.",
+      "Switch to forced colors and confirm completed, current and upcoming indicators still differ.",
+    ],
+    standards: ["1.3.1", "1.4.1", "2.4.7"],
+  },
   Link: {
     provides: [
       "`Link` renders a native anchor with `href`, keyboard focus styling, and normal link activation.",

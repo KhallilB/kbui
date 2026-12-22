@@ -414,6 +414,12 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-multiselect-chip-gap: var(--kb-space-1);
   --kb-multiselect-chip-radius: var(--kb-radius-sm);
   --kb-multiselect-action-size: 1.75rem;
+  --kb-stepper-indicator-size: var(--kb-control-height-md);
+  --kb-stepper-gap: var(--kb-space-4);
+  --kb-stepper-track-size: var(--kb-progress-height);
+  --kb-stepper-complete-background: var(--kb-color-action);
+  --kb-stepper-complete-color: var(--kb-color-action-fg);
+  --kb-stepper-current-border: var(--kb-color-accent-ink);
   --kb-switch-width: 44px;
   --kb-switch-height: 24px;
   --kb-switch-inset: 2px;
@@ -953,6 +959,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-text-muted: var(--kb-color-muted);
   --kb-radiogroup-primary-background: var(--kb-color-action);
   --kb-radiogroup-primary-color: var(--kb-color-action-fg);
+  --kb-stepper-complete-background: var(--kb-color-action);
+  --kb-stepper-complete-color: var(--kb-color-action-fg);
+  --kb-stepper-current-border: var(--kb-color-accent-ink);
   --kb-switch-track-background: var(--kb-material-recessed-face);
   --kb-switch-track-border: var(--kb-material-raised-border);
   --kb-switch-track-shadow: var(--kb-material-field-shadow);
@@ -1212,6 +1221,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-text-muted: var(--kb-color-muted);
   --kb-radiogroup-primary-background: var(--kb-color-action);
   --kb-radiogroup-primary-color: var(--kb-color-action-fg);
+  --kb-stepper-complete-background: var(--kb-color-action);
+  --kb-stepper-complete-color: var(--kb-color-action-fg);
+  --kb-stepper-current-border: var(--kb-color-accent-ink);
   --kb-switch-track-background: var(--kb-material-recessed-face);
   --kb-switch-track-border: var(--kb-material-raised-border);
   --kb-switch-track-shadow: var(--kb-material-field-shadow);
@@ -1472,6 +1484,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-text-muted: var(--kb-color-muted);
     --kb-radiogroup-primary-background: var(--kb-color-action);
     --kb-radiogroup-primary-color: var(--kb-color-action-fg);
+    --kb-stepper-complete-background: var(--kb-color-action);
+    --kb-stepper-complete-color: var(--kb-color-action-fg);
+    --kb-stepper-current-border: var(--kb-color-accent-ink);
     --kb-switch-track-background: var(--kb-material-recessed-face);
     --kb-switch-track-border: var(--kb-material-raised-border);
     --kb-switch-track-shadow: var(--kb-material-field-shadow);
@@ -1652,6 +1667,9 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-surface-state-proposed-border: CanvasText;
     --kb-surface-state-committed-bg: Canvas;
     --kb-surface-state-committed-border: CanvasText;
+    --kb-stepper-complete-background: CanvasText;
+    --kb-stepper-complete-color: Canvas;
+    --kb-stepper-current-border: CanvasText;
     --kb-kbd-height: 1.75em;
     --kb-kbd-padding-inline: var(--kb-space-1);
     --kb-kbd-radius: var(--kb-radius-sm);

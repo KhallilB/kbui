@@ -250,6 +250,7 @@ for (const width of [320, 1280]) {
             if (alignment.text === "center") throw new Error("Example text became center-aligned");
             const fluidSelectors: Record<string, string> = {
               tabs: ".kb-tabs:not(.kb-tabs .kb-tabs)",
+              stepper: ".kb-stepper",
               codeblock: ".kb-codeblock",
               collection: ".kb-collection, .kb-collection-pagination",
               accordion: ".kb-accordion",

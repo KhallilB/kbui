@@ -1,0 +1,201 @@
+/* Anatomy: .kb-stepper > .kb-stepper-list > .kb-stepper-item [data-state=complete|current|upcoming] > .kb-stepper-step > .kb-stepper-indicator > custom indicator or .kb-stepper-number + .kb-stepper-tick; .kb-stepper-label */
+.kb-stepper {
+  container: kb-stepper / inline-size;
+  inline-size: 100%;
+}
+.kb-stepper-list {
+  display: grid;
+  gap: var(--kb-stepper-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kb-stepper-item {
+  position: relative;
+  min-inline-size: 0;
+  margin: 0;
+}
+/* A milled track (::before) and the fill that runs along it (::after). */
+.kb-stepper-item:not(:last-child)::before,
+.kb-stepper-item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-block-start: var(--kb-stepper-indicator-size);
+  inset-inline-start: calc((var(--kb-stepper-indicator-size) - var(--kb-stepper-track-size)) / 2);
+  block-size: calc(100% - var(--kb-stepper-indicator-size) + var(--kb-stepper-gap));
+  inline-size: var(--kb-stepper-track-size);
+}
+.kb-stepper-item::before {
+  border: 1px solid var(--kb-surface-recessed-border);
+  border-block-width: 0;
+  background-color: var(--kb-surface-recessed-bg);
+  box-shadow: var(--kb-surface-depth-field-shadow, var(--kb-surface-recessed-shadow));
+}
+.kb-stepper-item::after {
+  background-color: var(--kb-stepper-complete-background);
+  box-shadow:
+    inset 0 1px 0 var(--kb-material-fill-highlight),
+    inset 0 -1px 0 var(--kb-material-fill-shade);
+}
+.kb-stepper-item:not([data-state="complete"])::after {
+  block-size: 0;
+}
+.kb-stepper-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kb-space-2);
+  overflow-wrap: anywhere;
+}
+/* Upcoming is an empty seat; current and complete are caps raised out of it. */
+.kb-stepper-indicator {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--kb-stepper-indicator-size);
+  block-size: var(--kb-stepper-indicator-size);
+  border: 1px solid var(--kb-surface-recessed-border);
+  border-radius: var(--kb-radius-full);
+  background-color: var(--kb-surface-recessed-bg);
+  background-image: var(--kb-surface-recessed-face);
+  box-shadow: var(--kb-surface-depth-field-shadow, var(--kb-surface-recessed-shadow));
+  color: var(--kb-color-muted);
+  font-size: var(--kb-text-small-size);
+  line-height: 1;
+}
+.kb-stepper-item[data-state="complete"] .kb-stepper-indicator {
+  border-color: var(--kb-stepper-complete-background);
+  background-color: var(--kb-stepper-complete-background);
+  background-image: linear-gradient(180deg, var(--kb-material-action-sheen), transparent);
+  box-shadow: var(--kb-surface-depth-raised-shadow, var(--kb-surface-raised-shadow));
+  color: var(--kb-stepper-complete-color);
+}
+.kb-stepper-item[data-state="current"] .kb-stepper-indicator {
+  outline: 2px solid var(--kb-stepper-current-border);
+  /* Inside the cap, so the ring is never clipped at a container edge. */
+  outline-offset: -2px;
+  background-color: var(--kb-surface-raised-bg);
+  background-image: linear-gradient(180deg, transparent, var(--kb-surface-raised-wall));
+  box-shadow: var(--kb-surface-depth-raised-shadow, var(--kb-surface-raised-shadow));
+  color: var(--kb-surface-raised-fg);
+}
+.kb-stepper-indicator > * {
+  grid-area: 1 / 1;
+}
+.kb-stepper-indicator > svg {
+  inline-size: var(--kb-space-4);
+  block-size: var(--kb-space-4);
+}
+.kb-stepper-tick {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kb-stepper-tick path {
+  stroke-dasharray: 1 2;
+}
+.kb-stepper-item:not([data-state="complete"]) .kb-stepper-tick,
+.kb-stepper-item[data-state="complete"] .kb-stepper-number {
+  visibility: hidden;
+}
+/* Past the round line cap, so nothing shows before the tick draws. */
+.kb-stepper-item:not([data-state="complete"]) .kb-stepper-tick path {
+  stroke-dashoffset: 1.2;
+}
+.kb-stepper-label {
+  min-inline-size: 0;
+  padding-block: max(0px, calc((var(--kb-stepper-indicator-size) - 1lh) / 2));
+}
+/* Underline the label only, so the indicator glyph stays clean. */
+a.kb-stepper-step {
+  text-decoration-line: none;
+}
+a.kb-stepper-step > .kb-stepper-label {
+  text-decoration-line: underline;
+}
+.kb-stepper-item[data-state="current"] {
+  font-weight: var(--kb-font-weight-strong);
+}
+.kb-stepper-item[data-state="upcoming"] span.kb-stepper-step {
+  color: var(--kb-color-muted);
+}
+@container kb-stepper (width >= 48rem) {
+  .kb-stepper-list {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .kb-stepper-step {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .kb-stepper-item:not(:last-child)::before,
+  .kb-stepper-item:not(:last-child)::after {
+    inset-block-start: calc((var(--kb-stepper-indicator-size) - var(--kb-stepper-track-size)) / 2);
+    inset-inline-start: calc(50% + var(--kb-stepper-indicator-size) / 2);
+    block-size: var(--kb-stepper-track-size);
+    inline-size: calc(100% + var(--kb-stepper-gap) - var(--kb-stepper-indicator-size));
+  }
+  .kb-stepper-item::before {
+    border-block-width: 1px;
+    border-inline-width: 0;
+  }
+  .kb-stepper-item:not([data-state="complete"])::after {
+    inline-size: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .kb-stepper-item {
+    --_stepper-run: calc(var(--kb-motion-duration-slow) * var(--kb-surface-depth-motion));
+  }
+  .kb-stepper-item[data-state="complete"]::after {
+    transition-property: block-size, inline-size;
+    transition-duration: var(--_stepper-run);
+    transition-timing-function: var(--kb-motion-easing-standard);
+  }
+  .kb-stepper-indicator {
+    --_stepper-finish: calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))
+      var(--kb-motion-easing-standard);
+    translate: 0 calc(-1 * var(--_stepper-lift, 0px) * var(--kb-depth-lift-scale));
+    transition:
+      background-color var(--_stepper-finish),
+      border-color var(--_stepper-finish),
+      box-shadow var(--_stepper-finish),
+      translate
+      calc(
+        var(--_stepper-duration, var(--kb-motion-duration-spring-exhale)) *
+        var(--kb-surface-depth-motion)
+      )
+      var(--_stepper-easing, var(--kb-motion-easing-spring-exhale));
+  }
+  .kb-stepper-item[data-state="complete"] .kb-stepper-tick path {
+    transition: stroke-dashoffset var(--_stepper-run) var(--kb-motion-easing-enter);
+  }
+  /* Only caps move, inside a fixed hit area; an empty seat has nothing to lift. */
+  @media (hover: hover) {
+    .kb-stepper-item:not([data-state="upcoming"]) > a.kb-stepper-step:hover {
+      --_stepper-lift: var(--kb-surface-flush-lift);
+      --_stepper-duration: var(--kb-motion-duration-spring-engage);
+      --_stepper-easing: var(--kb-motion-easing-spring-engage);
+    }
+  }
+  .kb-stepper-item:not([data-state="upcoming"]) > a.kb-stepper-step:active {
+    --_stepper-lift: var(--kb-surface-flush-press);
+    --_stepper-duration: var(--kb-motion-duration-spring-press);
+    --_stepper-easing: var(--kb-motion-easing-spring-press);
+  }
+}
+@media (forced-colors: active) {
+  /* System colors remove the depth, so a dashed edge marks the empty seat. */
+  .kb-stepper-item[data-state] .kb-stepper-indicator {
+    background-image: none;
+  }
+  .kb-stepper-item[data-state="upcoming"] .kb-stepper-indicator {
+    border-style: dashed;
+  }
+  .kb-stepper-item::after,
+  .kb-stepper-item[data-state="complete"] .kb-stepper-indicator {
+    forced-color-adjust: none;
+  }
+}

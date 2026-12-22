@@ -62,6 +62,7 @@ const anatomy: Record<string, ComponentStyleAnatomy> = {
   StatsRow: { selector: ".kb-statsrow" },
   Status: { selector: ".kb-status" },
   SupportingPane: { selector: ".kb-supportingpane" },
+  Stepper: { selector: ".kb-stepper-indicator", slot: "indicator" },
   Switch: { selector: ".kb-switch-track", slot: "track" },
   Table: { selector: ".kb-table" },
   Tabs: { selector: ".kb-tabs" },

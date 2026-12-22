@@ -51,6 +51,7 @@ export const layoutPreviewComponents = [
   "descriptionlist",
   "collectionlist",
   "treelist",
+  "stepper",
   "collectionrow",
 ] as const;
 

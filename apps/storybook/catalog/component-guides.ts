@@ -517,6 +517,19 @@ export const componentGuides: Record<string, ComponentGuide> = {
     ],
     accessibility: accessibilityGuides.Kbd,
   },
+  Stepper: {
+    use: "Show where someone is in an ordered, multi-step task. Use `Tabs` for peer sections and `Progress` for one measured value.",
+    example: {
+      title: "Follow an account setup",
+      description:
+        "Completed steps link back, the current step is marked and later steps are plain text.",
+    },
+    tips: [
+      "Keep the current step id in your router or application state and pass it as `current`.",
+      "Give a step an `href` only when the person can visit it now.",
+    ],
+    accessibility: accessibilityGuides.Stepper,
+  },
   Link: {
     use: "Navigate to a destination with a real anchor. Use `Button` for an action that changes the current interface.",
     example: {
