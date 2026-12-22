@@ -584,6 +584,16 @@ export const definitions: Record<string, Definition> = {
       SizesAndTones: "Sizes and Tones",
     },
   },
+  Stepper: {
+    group: "Navigation",
+    description: "Show progress through a linear workflow and link to its steps.",
+    examples: {
+      Default: "Default",
+      LongLabels: "Long Labels",
+      CustomIndicators: "Custom Indicators",
+      RightToLeft: "Right To Left",
+    },
+  },
   Tabs: {
     group: "Navigation",
     description:

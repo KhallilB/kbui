@@ -1,0 +1,132 @@
+/* Anatomy: .kb-stepper > .kb-stepper-list > .kb-stepper-item [data-state=complete|current|upcoming] > .kb-stepper-step > .kb-stepper-indicator + .kb-stepper-label */
+.kb-stepper {
+  container: kb-stepper / inline-size;
+  inline-size: 100%;
+  color: var(--kb-color-fg);
+}
+
+.kb-stepper-list {
+  display: grid;
+  gap: var(--kb-stepper-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kb-stepper-item {
+  --_stepper-connector: var(--kb-stepper-connector);
+  position: relative;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.kb-stepper-item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: calc(var(--kb-stepper-indicator-size) / 2);
+  block-size: var(--kb-stepper-gap);
+  border-inline-start: 2px solid var(--_stepper-connector);
+}
+
+.kb-stepper-item[data-state="complete"] {
+  --_stepper-connector: var(--kb-stepper-complete-background);
+}
+
+.kb-stepper-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kb-space-2);
+  min-block-size: var(--kb-stepper-indicator-size);
+  overflow-wrap: anywhere;
+}
+
+/* Border style carries the state without color: filled, ringed or dashed. */
+.kb-stepper-indicator {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--kb-stepper-indicator-size);
+  block-size: var(--kb-stepper-indicator-size);
+  border: 2px dashed var(--kb-stepper-upcoming-border);
+  border-radius: var(--kb-stepper-radius);
+  color: var(--kb-stepper-upcoming-color);
+  font-size: var(--kb-text-small-size);
+  line-height: 1;
+}
+
+.kb-stepper-item[data-state="complete"] .kb-stepper-indicator {
+  border-style: solid;
+  border-color: var(--kb-stepper-complete-background);
+  background: var(--kb-stepper-complete-background);
+  color: var(--kb-stepper-complete-color);
+}
+
+.kb-stepper-item[data-state="current"] .kb-stepper-indicator {
+  border-style: solid;
+  border-color: var(--kb-stepper-current-border);
+  outline: 2px solid var(--kb-stepper-current-border);
+  /* Inside the indicator, so the ring is never clipped at a container edge. */
+  outline-offset: -0.45em;
+  background: var(--kb-stepper-current-background);
+  color: var(--kb-stepper-current-color);
+}
+
+.kb-stepper-label {
+  min-inline-size: 0;
+  padding-block: var(--kb-space-1);
+}
+
+/* Underline the label only, so the indicator glyph stays clean. */
+a.kb-stepper-step {
+  text-decoration-line: none;
+}
+
+a.kb-stepper-step > .kb-stepper-label {
+  text-decoration-line: underline;
+  text-underline-offset: var(--kb-link-underline-offset);
+}
+
+.kb-stepper-item[data-state="current"] .kb-stepper-label {
+  font-weight: var(--kb-font-weight-strong);
+}
+
+@container kb-stepper (width >= 48rem) {
+  .kb-stepper-list {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .kb-stepper-step {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .kb-stepper-item:not(:last-child)::after {
+    inset-block-start: calc(var(--kb-stepper-indicator-size) / 2);
+    inset-inline-start: calc(50% + var(--kb-stepper-indicator-size) / 2 + var(--kb-space-2));
+    block-size: 0;
+    inline-size: calc(
+      100% +
+      var(--kb-stepper-gap) -
+      var(--kb-stepper-indicator-size) -
+      2 *
+      var(--kb-space-2)
+    );
+    border-inline-start: 0;
+    border-block-start: 2px solid var(--_stepper-connector);
+  }
+}
+
+@media (forced-colors: active) {
+  .kb-stepper-item[data-state="complete"] .kb-stepper-indicator {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: CanvasText;
+    color: Canvas;
+  }
+  .kb-stepper-item[data-state="current"] .kb-stepper-indicator {
+    outline-color: CanvasText;
+  }
+}

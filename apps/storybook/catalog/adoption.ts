@@ -145,6 +145,7 @@ export const adoptionRelationships: Record<string, AdoptionRelationship> = {
   StatsRow: pending("Operations and workspace totals"),
   Status: request("Request state announcements"),
   SupportingPane: pending("Workspace context retaining original ListDetail semantics"),
+  Stepper: pending("A multi-step setup flow with linked completed steps"),
   Switch: composed(
     "site/ThemeToggle.tsx",
     "stories/ThemeToggle.stories.tsx",

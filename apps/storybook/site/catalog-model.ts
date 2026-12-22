@@ -56,6 +56,7 @@ export const layoutPreviewComponents = [
 
 export const surfacePreviewComponents = [
   "tabs",
+  "stepper",
   "popover",
   "accordion",
   "disclosure",
