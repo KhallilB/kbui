@@ -54,9 +54,7 @@ describe("CommandPalette", () => {
     const list = screen.getByRole("listbox", { name: "Command palette" });
     expect(input).toHaveAttribute("aria-controls", list.id);
     await waitFor(() => expect(active()).toBe("New project"));
-    expect(screen.getByRole("option", { name: "Café settings" })).toHaveAccessibleDescription(
-      "Opening hours and menu",
-    );
+    expect(screen.getByRole("option", { name: /Café settings.*Opening hours/ })).toBeVisible();
   });
 
   it("moves the active option with arrows, Home and End, skipping disabled items", async () => {

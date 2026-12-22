@@ -5,7 +5,6 @@ import {
   type ReactElement,
   type ReactNode,
   type Ref,
-  useId,
   useRef,
   useState,
 } from "react";
@@ -17,9 +16,9 @@ import { Dialog, type DialogContentProps } from "../Dialog/Dialog";
 export type CommandPaletteItem = {
   /** Unique, stable id. */
   value: string;
-  /** Visible name, and the option's accessible name. */
+  /** Visible name of the option. */
   label: string;
-  /** Second line, read as the option's description. */
+  /** Second line, read after the label. */
   description?: string | undefined;
   /** Decorative icon shown before the label. */
   icon?: ReactNode;
@@ -115,7 +114,6 @@ export function CommandPalette({
   classNames,
   ref,
 }: CommandPaletteProps) {
-  const uid = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const mergedRef = useMergeRefs(inputRef, ref);
@@ -167,7 +165,7 @@ export function CommandPalette({
     }
   }
 
-  const content = (item: CommandPaletteItem, id: string) => (
+  const content = (item: CommandPaletteItem) => (
     <>
       {hasIcons ? (
         <span aria-hidden="true" className={clsx("kb-commandpalette-icon", classNames?.icon)}>
@@ -175,14 +173,9 @@ export function CommandPalette({
         </span>
       ) : null}
       <span className="kb-commandpalette-text">
-        <span id={`${id}-label`} className={clsx("kb-commandpalette-label", classNames?.label)}>
-          {item.label}
-        </span>
+        <span className={clsx("kb-commandpalette-label", classNames?.label)}>{item.label}</span>
         {item.description ? (
-          <span
-            id={`${id}-description`}
-            className={clsx("kb-commandpalette-description", classNames?.description)}
-          >
+          <span className={clsx("kb-commandpalette-description", classNames?.description)}>
             {item.description}
           </span>
         ) : null}
@@ -240,13 +233,8 @@ export function CommandPalette({
             aria-label={label}
             className={clsx("kb-commandpalette-list", classNames?.list)}
           >
-            {matches.map((item, index) => {
-              const id = `${uid}-${index}`;
-              const props = {
-                "aria-labelledby": `${id}-label`,
-                "aria-describedby": item.description ? `${id}-description` : undefined,
-                className: clsx("kb-commandpalette-item", classNames?.item),
-              };
+            {matches.map((item) => {
+              const props = { className: clsx("kb-commandpalette-item", classNames?.item) };
               return item.disabled ? (
                 <div
                   key={item.value}
@@ -258,7 +246,7 @@ export function CommandPalette({
                   // Keeps focus in the input.
                   onMouseDown={(event) => event.preventDefault()}
                 >
-                  {content(item, id)}
+                  {content(item)}
                 </div>
               ) : (
                 <Autocomplete.Item
@@ -267,7 +255,7 @@ export function CommandPalette({
                   value={item}
                   onClick={(event) => select(item, event.detail)}
                 >
-                  {content(item, id)}
+                  {content(item)}
                 </Autocomplete.Item>
               );
             })}
