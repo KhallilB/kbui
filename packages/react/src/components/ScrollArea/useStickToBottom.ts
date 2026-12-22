@@ -6,25 +6,25 @@ const THRESHOLD = 8;
 // Scroll events further apart than this are separate movements.
 const REST_MS = 150;
 
-const inView = (box: DOMRect, view: DOMRect) => box.bottom > view.top && box.top < view.bottom;
-// Anchoring can work inside a row taller than the view, so its top would mislead.
-const isWitness = (box: DOMRect, view: DOMRect) =>
-  box.height > 0 && box.height <= view.height && inView(box, view);
-
-/** The first row in view whose movement on screen is the reader's. */
-function findRowInView(parent: Element, view: DOMRect): Element | null {
-  for (const element of parent.children) {
+/** The first row from `start` whose movement on screen is the reader's. */
+function findRow(
+  start: Element | null,
+  view: DOMRect,
+  step: "nextElementSibling" | "previousElementSibling" = "nextElementSibling",
+): Element | null {
+  for (let element = start; element; element = element[step]) {
     const box = element.getBoundingClientRect();
     // No height can also mean `display: contents`, so look inside.
-    if (box.height && !inView(box, view)) continue;
+    if (box.height && (box.bottom <= view.top || box.top >= view.bottom)) continue;
     const { position, overflowY, overflowAnchor } = getComputedStyle(element);
     // These can move, or stay put, against the content around them.
     if (position === "sticky" || position === "fixed" || overflowAnchor === "none") continue;
-    if (isWitness(box, view)) return element;
+    // Content can grow inside a row cut off at the top, moving its top but not the reader.
+    if (box.height && box.height <= view.height && box.top >= view.top) return element;
     // Text overhanging its line leaves a few pixels to scroll, too few to matter here.
     const scrolls = element.scrollHeight - element.clientHeight > THRESHOLD;
     if (scrolls && (overflowY === "auto" || overflowY === "scroll")) continue;
-    const row = findRowInView(element, view);
+    const row = findRow(element.firstElementChild, view);
     if (row) return row;
   }
   return null;
@@ -78,14 +78,16 @@ export function useStickToBottom(
     };
     const place = (element: Element) =>
       element.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+    // Starts from the last row, because searching a long log from the top is slow.
+    const nextRow = (view: DOMRect) => {
+      const above = !row || row.getBoundingClientRect().top < view.top;
+      const step = above ? "nextElementSibling" : "previousElementSibling";
+      return findRow(row, view, step) ?? findRow(content.firstElementChild, view);
+    };
     const record = () => {
       lastTop = viewport.scrollTop;
       lastGap = gapBelow();
-      const view = viewport.getBoundingClientRect();
-      if (stuck.current) row = null;
-      // Searching a long log costs more than keeping a row that is still in view.
-      else if (!row || !isWitness(row.getBoundingClientRect(), view))
-        row = findRowInView(content, view);
+      row = stuck.current ? null : nextRow(viewport.getBoundingClientRect());
       rowTop = row ? place(row) : 0;
     };
     // Scroll anchoring moves the offset but not the rows, so a row in view is the better witness.
@@ -96,11 +98,12 @@ export function useStickToBottom(
       const anchored = [viewport, content].every(
         (element) => getComputedStyle(element).overflowAnchor === "auto",
       );
-      if (!anchored) return moved;
+      // Moving up never resumes, so it needs no witness.
+      if (!anchored || moved < 0) return moved;
       // Anchoring is off at the very top, where trimmed rows would read as travel.
       if (lastTop > 0 && row?.getBoundingClientRect().height) return rowTop - place(row);
       // Offset alone: movement that brought the end no closer was anchoring.
-      return moved < 0 || gapBelow() < lastGap - 1 ? moved : 0;
+      return gapBelow() < lastGap - 1 ? moved : 0;
     };
     const reachedSeenEnd = () => {
       const distance = travelled();
@@ -153,9 +156,21 @@ export function useStickToBottom(
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
     observer?.observe(viewport);
     observer?.observe(content);
+    // Positioned rows can turn over with no resize or anchoring, so note where they went.
+    let frame = 0;
+    const edits = new MutationObserver(() => {
+      if (stuck.current || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        onUserScroll();
+      });
+    });
+    edits.observe(content, { childList: true, characterData: true, subtree: true });
     return () => {
       viewport.removeEventListener("scroll", onUserScroll);
       observer?.disconnect();
+      edits.disconnect();
+      cancelAnimationFrame(frame);
       viewport.style.overflowAnchor = "";
     };
   }, [enabled]);

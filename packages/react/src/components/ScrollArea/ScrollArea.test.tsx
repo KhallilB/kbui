@@ -175,7 +175,7 @@ describe("ScrollArea stickToBottom", () => {
     const onStickChange = vi.fn();
     mount({ stickToBottom: true, onStickChange }, children);
     const later = screen.queryByText("later");
-    if (later) showRow(later, () => 380);
+    if (later) showRow(later, () => 395);
     showRow(screen.getByText("row"), () => at + 50);
     scrollEvent(at);
     expect(onStickChange.mock.calls).toEqual(paused);
@@ -331,6 +331,71 @@ describe("ScrollArea stickToBottom", () => {
     expect(onStickChange.mock.calls).toEqual(paused);
   });
 
+  test("watches a row that exactly fills the view", () => {
+    const onStickChange = mountPaused(100, <p>row</p>);
+    showRow(screen.getByText("row"), () => 98, 100);
+    scrollEvent(99);
+    scrollEvent(98);
+    showRow(screen.getByText("row"), () => 78, 100);
+    scrollEvent(380);
+    expect(onStickChange.mock.calls).toEqual(resumed);
+  });
+
+  test("stays disengaged when a row cut off at the top grows out of sight", () => {
+    const onStickChange = mountPaused(200);
+    let start = 150;
+    showRow(screen.getByText("row"), () => start, 80);
+    scrollEvent(199);
+    start = 100;
+    layout.height = 900;
+    scrollEvent(599);
+    expect(onStickChange.mock.calls).toEqual(paused);
+  });
+
+  test("stops watching a row that has just left below the view", () => {
+    const onStickChange = mountPaused(300);
+    showRow(screen.getByText("later"), () => 900);
+    let start = 350;
+    showRow(screen.getByText("row"), () => start);
+    scrollEvent(250);
+    // Content between the reader and that row collapses as more lands.
+    start = 50;
+    layout.height = 900;
+    scrollEvent(255);
+    expect(onStickChange.mock.calls).toEqual(paused);
+  });
+
+  test("measures only a few rows of a long log on each scroll", () => {
+    layout.height = 6000;
+    const lines = ["row", ...Array.from({ length: 299 }, (_, index) => `line ${index}`)];
+    mountPaused(
+      3000,
+      lines.map((line) => <p key={line}>{line}</p>),
+    );
+    let measured = 0;
+    [...(region().firstElementChild?.children ?? [])].forEach((row, index) => {
+      vi.spyOn(row, "getBoundingClientRect").mockImplementation(() => {
+        measured++;
+        return new DOMRect(0, index * 20 - region().scrollTop, 100, 20);
+      });
+    });
+    scrollEvent(3000);
+    for (const step of [40, -40]) {
+      for (let count = 0; count < 5; count++) {
+        measured = 0;
+        scrollEvent(layout.top + step);
+        expect(measured).toBeLessThan(20);
+      }
+    }
+  });
+
+  test("moving up is never travel towards the end", () => {
+    const onStickChange = mountPaused(100);
+    showRow(screen.getByText("row"), () => -600);
+    scrollEvent(99);
+    expect(onStickChange.mock.calls).toEqual(paused);
+  });
+
   test("moves on to another row when the watched one leaves the view", () => {
     const onStickChange = mountPaused(100);
     const start = { row: 150, later: 380 };
@@ -399,6 +464,74 @@ describe("ScrollArea stickToBottom", () => {
       scrollEvent(400);
       expect(onStickChange.mock.calls).toEqual(resumed);
     });
+  });
+
+  /** Queues animation frames until `run`. */
+  function holdFrames() {
+    const queue = new Map<number, FrameRequestCallback>();
+    let last = 0;
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      queue.set(++last, callback);
+      return last;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => queue.delete(id));
+    const run = () => {
+      const due = [...queue.values()];
+      queue.clear();
+      for (const callback of due) callback(0);
+    };
+    return { queue, run };
+  }
+  const edits: [string, (row: HTMLElement) => void][] = [
+    ["a new row", (row) => row.after(document.createElement("p"))],
+    ["a new element inside a row", (row) => row.append(document.createElement("b"))],
+    ["grown text", (row) => (row.firstChild as Text).appendData("new")],
+  ];
+
+  // Positioned rows move without anchoring, a resize or a scroll.
+  test.each(edits.flatMap(([name, edit]) => [180, 195].map((top) => [name, top, edit] as const)))(
+    "reads the rows again after %s, before a scroll to %d",
+    async (_, top, edit) => {
+      const frames = holdFrames();
+      const onStickChange = mountPaused(190);
+      const row = screen.getByText("row");
+      for (const start of [-300, -900]) {
+        edit(row);
+        await Promise.resolve();
+        const first = [...frames.queue.keys()];
+        expect(first).toHaveLength(1);
+        // A stream that edits in every frame must not keep putting the check off.
+        edit(row);
+        await Promise.resolve();
+        expect([...frames.queue.keys()]).toEqual(first);
+        showRow(row, () => start);
+        frames.run();
+      }
+      scrollEvent(top);
+      expect(onStickChange.mock.calls).toEqual(paused);
+    },
+  );
+
+  test("stops reading edits once turned off", async () => {
+    const frames = holdFrames();
+    const view = mount({ stickToBottom: true });
+    const edit = async () => {
+      screen.getByText("row").after("more");
+      await Promise.resolve();
+    };
+    for (const pending of [1, 0]) {
+      view.update({ stickToBottom: true });
+      scrollEvent(400);
+      // Nothing to read while following.
+      await edit();
+      expect(frames.queue.size).toBe(0);
+      scrollEvent(100);
+      if (pending) await edit();
+      expect(frames.queue.size).toBe(pending);
+      view.update({ stickToBottom: false });
+      await edit();
+      expect(frames.queue.size).toBe(0);
+    }
   });
 
   test("ignores the page moving the whole area", () => {
