@@ -1,0 +1,4 @@
+/* Anatomy: .kb-commandpalette [data-variant=default] */
+.kb-commandpalette {
+  color: var(--kb-color-fg);
+}
