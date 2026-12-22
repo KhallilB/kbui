@@ -229,6 +229,7 @@ describe("Textarea autoGrow", () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     resized.clear();
+    Reflect.deleteProperty(document, "fonts");
   });
 
   const border = { borderTop: "1px solid", borderBottom: "1px solid" };
@@ -319,6 +320,7 @@ describe("Textarea autoGrow", () => {
       </form>,
     );
     fireEvent.reset(control().form as HTMLFormElement);
+    fireEvent.reset(control().form as HTMLFormElement);
     view.rerender(
       <form>
         <Textarea label="Message" />
@@ -331,6 +333,28 @@ describe("Textarea autoGrow", () => {
   test("turns drag resizing off, since a dragged height would be overwritten", () => {
     render(<Textarea label="Message" autoGrow resize="both" />);
     expect(control().closest(".kb-textarea")?.getAttribute("data-resize")).toBe("none");
+  });
+
+  test("remeasures when a web font finishes loading", async () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, "fonts", { configurable: true, value: fonts });
+    render(<Textarea label="Message" autoGrow />);
+    contentHeight = 96;
+    fonts.dispatchEvent(new Event("loadingdone"));
+    await waitFor(() => expect(control().style.height).toBe("96px"));
+  });
+
+  test("forgets its height once turned off, so a later dragged one survives", () => {
+    const view = render(<Textarea label="Message" autoGrow />);
+    view.rerender(<Textarea label="Message" />);
+    control().style.height = "200px";
+    view.rerender(<Textarea label="Message" description="Still here" />);
+    expect(control().style.height).toBe("200px");
+  });
+
+  test("does not measure over a caller-set block size", () => {
+    render(<Textarea label="Message" autoGrow style={{ blockSize: 200 }} />);
+    expect(control().style.height).toBe("");
   });
 
   test("leaves a dragged height alone without autoGrow", () => {

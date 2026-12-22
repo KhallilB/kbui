@@ -100,6 +100,10 @@ const playAutoGrow: NonNullable<Story["play"]> = async ({ canvasElement }) => {
   await waitFor(() => expect(height(uncontrolled)).toBeGreaterThan(start));
   await userEvent.type(uncontrolled, "{Enter}d{Enter}e{Enter}f{Enter}g");
   const capped = height(uncontrolled);
+  const style = getComputedStyle(uncontrolled);
+  // maxRows={5}: five lines, both paddings and the hairline border.
+  const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+  expect(Math.abs(capped - (5 * parseFloat(style.lineHeight) + padding + 2))).toBeLessThan(1);
   await userEvent.type(uncontrolled, "{Enter}h{Enter}i");
   expect(height(uncontrolled)).toBe(capped);
   expect(uncontrolled.scrollHeight).toBeGreaterThan(uncontrolled.clientHeight);
