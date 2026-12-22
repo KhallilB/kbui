@@ -393,9 +393,10 @@ export const FollowWithAnchoring: Story = {
     await following();
     await atBottom(region);
 
-    // The same jump with a gap, a sideways scroller or the window's edge at mid-view.
+    // The same jump with a gap, short rows, a wrapper or the window's edge at mid-view.
     for (const style of [
       "display: grid; gap: 60px",
+      "display: grid; justify-items: start",
       "overflow-x: auto",
       "overflow: hidden",
       "transform: none",
@@ -441,6 +442,20 @@ export const FollowWithAnchoring: Story = {
     }
     tail.removeAttribute("style");
     tail.textContent = "";
+
+    // Without scroll anchoring, a full log slides under a reader who is scrolling up.
+    region.scrollTop = region.scrollHeight;
+    await following();
+    rows.style.overflowAnchor = "none";
+    await pause(100);
+    for (let count = 0; count < 20; count++) {
+      region.scrollTop -= 3;
+      trim();
+      append();
+      await frame();
+      await expect(canvas.getByText("Paused")).toBeVisible();
+    }
+    rows.removeAttribute("style");
 
     // Scrolling against the end while a full log turns over every frame.
     region.scrollTop = region.scrollHeight;

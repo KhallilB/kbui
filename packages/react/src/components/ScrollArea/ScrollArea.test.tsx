@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { createRef, type ReactNode, StrictMode, Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ScrollArea } from "./ScrollArea";
@@ -25,7 +25,6 @@ describe("ScrollArea", () => {
 describe("ScrollArea stickToBottom", () => {
   let layout = { height: 0, client: 0, top: 0 };
   let reducedMotion = false;
-  let host: HTMLElement = document.body;
   const observers = new Set<FakeResizeObserver>();
   const scrollTo = vi.fn((options: ScrollToOptions) => {
     if (options.behavior === "instant") layout.top = max();
@@ -48,7 +47,6 @@ describe("ScrollArea stickToBottom", () => {
   beforeEach(() => {
     layout = { height: 500, client: 100, top: 0 };
     reducedMotion = false;
-    host = document.body;
     observers.clear();
     scrollTo.mockClear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
@@ -74,13 +72,12 @@ describe("ScrollArea stickToBottom", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
-    Reflect.deleteProperty(document, "elementsFromPoint");
     for (const key of ["scrollHeight", "clientHeight", "scrollTop", "scrollTo"]) {
       Reflect.deleteProperty(HTMLElement.prototype, key);
     }
   });
 
-  const region = () => within(host).getByRole("region", { name: "Log" });
+  const region = () => screen.getByRole("region", { name: "Log" });
   function mount(
     props: { stickToBottom?: boolean; onStickChange?: (stuck: boolean) => void },
     children: ReactNode = <p>row</p>,
@@ -90,7 +87,7 @@ describe("ScrollArea stickToBottom", () => {
         {children}
       </ScrollArea>
     );
-    const result = render(view(props), host === document.body ? {} : { container: host });
+    const result = render(view(props));
     return { ...result, update: (next: typeof props) => result.rerender(view(next)) };
   }
   // The follower watches the viewport and its content together.
@@ -157,7 +154,7 @@ describe("ScrollArea stickToBottom", () => {
     expect(scrollTo).toHaveBeenCalledTimes(1);
   });
 
-  /** Puts `row` at the middle of the view, starting at `start()` in content coordinates. */
+  /** Draws `row` starting at `start()` in content coordinates. */
   function showRow(row: Element, start: () => number, height = 20, viewTop = 0) {
     vi.spyOn(region(), "getBoundingClientRect").mockReturnValue(new DOMRect(0, viewTop, 100, 100));
     vi.spyOn(row, "getBoundingClientRect").mockImplementation(() =>
@@ -165,17 +162,21 @@ describe("ScrollArea stickToBottom", () => {
         ? new DOMRect(0, viewTop + start() - region().scrollTop, 100, height)
         : new DOMRect(),
     );
-    Object.defineProperty(document, "elementsFromPoint", {
-      configurable: true,
-      value: () => [row, region().firstElementChild, region()],
-    });
   }
   const paused = [[false]];
   const resumed = [[false], [true]];
-  function mountPaused(at = 100, children?: ReactNode) {
+  const rows = (
+    <>
+      <p>row</p>
+      <p>later</p>
+    </>
+  );
+  function mountPaused(at = 100, children: ReactNode = rows) {
     const onStickChange = vi.fn();
     mount({ stickToBottom: true, onStickChange }, children);
-    showRow(screen.getByText("row"), () => 150);
+    const later = screen.queryByText("later");
+    if (later) showRow(later, () => 380);
+    showRow(screen.getByText("row"), () => at + 50);
     scrollEvent(at);
     expect(onStickChange.mock.calls).toEqual(paused);
     return onStickChange;
@@ -260,14 +261,6 @@ describe("ScrollArea stickToBottom", () => {
     expect(onStickChange.mock.calls).toEqual(paused);
   });
 
-  /** Answers with the row only where `hit` says it is drawn. */
-  function drawRowAt(hit: (y: number) => boolean) {
-    const stack = [screen.getByText("row"), region().firstElementChild, region()];
-    Object.defineProperty(document, "elementsFromPoint", {
-      configurable: true,
-      value: (_: number, y: number) => (hit(y) ? stack : stack.slice(1)),
-    });
-  }
   /** Replays a jump whose rows turned over before its scroll event. */
   function jumpInCappedLog(onStickChange: ReturnType<typeof vi.fn>, viewTop = 0) {
     // Two steps up, so the movement starts after the caller's layout is in place.
@@ -278,23 +271,77 @@ describe("ScrollArea stickToBottom", () => {
     expect(onStickChange.mock.calls).toEqual(resumed);
   }
 
-  test.each([25, 40, 60, 75])(
-    "finds the row at %d%% when the middle of the view is a gap",
-    (at) => {
-      const onStickChange = mountPaused(100);
-      drawRowAt((y) => Math.abs(y - at) < 5);
-      jumpInCappedLog(onStickChange);
-    },
-  );
-
   test.each([
-    ["below", window.innerHeight - 10, (y: number) => y < window.innerHeight],
-    ["above", -90, (y: number) => y >= 0],
-  ])("finds a row when most of the view is %s the window", (_, viewTop, hit) => {
+    ["an overlay taller than the view", { position: "absolute" }, 0, 500],
+    ["a sticky row", { position: "sticky" }, 0, 20],
+    ["a fixed row", { position: "fixed" }, 0, 20],
+    ["a row that opts out of anchoring", { overflowAnchor: "none" }, 0, 20],
+    ["a row that ends where the view starts", {}, -20, 20],
+    ["a row that starts where the view ends", {}, 100, 20],
+    ["a row with no height", {}, 40, 0],
+  ] as const)("looks past %s", (_, style, top, height) => {
+    const onStickChange = mountPaused(
+      100,
+      <>
+        <p style={style}>other</p>
+        <p>row</p>
+      </>,
+    );
+    vi.spyOn(screen.getByText("other"), "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, top, 100, height),
+    );
+    // Send the row away and back, so it has to be found again.
+    showRow(screen.getByText("row"), () => 900);
+    scrollEvent(99);
+    showRow(screen.getByText("row"), () => 150);
+    jumpInCappedLog(onStickChange);
+  });
+
+  test("looks inside a wrapper with no box of its own", () => {
+    const onStickChange = mountPaused(
+      100,
+      <div style={{ display: "contents" }}>
+        <p>row</p>
+      </div>,
+    );
+    jumpInCappedLog(onStickChange);
+  });
+
+  // Anchoring then works inside the row, which moves its top but not the reader.
+  test("drops the watched row once it is taller than the view", () => {
+    const onStickChange = mountPaused(200);
+    let [start, height] = [150, 80];
+    vi.spyOn(screen.getByText("row"), "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, start - region().scrollTop, 100, height),
+    );
+    scrollEvent(199);
+    height = 101;
+    scrollEvent(198);
+    [start, height] = [150, 900];
+    layout.height = 1400;
+    scrollEvent(1098);
+    expect(onStickChange.mock.calls).toEqual(paused);
+  });
+
+  test("does not read a removed row as travel", () => {
+    const onStickChange = mountPaused(380);
+    screen.getByText("row").remove();
+    layout.height = 900;
+    scrollEvent(381);
+    expect(onStickChange.mock.calls).toEqual(paused);
+  });
+
+  test("moves on to another row when the watched one leaves the view", () => {
     const onStickChange = mountPaused(100);
-    showRow(screen.getByText("row"), () => 150, 20, viewTop);
-    drawRowAt((y) => hit(y) && y < viewTop + 100 && y > viewTop);
-    jumpInCappedLog(onStickChange, viewTop);
+    const start = { row: 150, later: 380 };
+    showRow(screen.getByText("row"), () => start.row);
+    showRow(screen.getByText("later"), () => start.later);
+    scrollEvent(300);
+    scrollEvent(299);
+    // The first row can now change size or be trimmed without counting as travel.
+    start.row = -600;
+    scrollEvent(305);
+    expect(onStickChange.mock.calls).toEqual(paused);
   });
 
   test.each(["auto", "hidden", "clip", "visible"] as const)(
@@ -307,8 +354,8 @@ describe("ScrollArea stickToBottom", () => {
         </div>,
       );
       const wrapper = screen.getByTestId("wrapper");
-      // Clipped and visible overflow never scroll; text overhanging the others barely does.
-      const scrollHeight = overflowY === "clip" || overflowY === "visible" ? 900 : 508;
+      // Only `auto` scrolls, and text overhanging its line barely does.
+      const scrollHeight = overflowY === "auto" ? 508 : 900;
       Object.defineProperties(wrapper, {
         clientHeight: { value: 500 },
         scrollHeight: { value: scrollHeight },
@@ -316,98 +363,42 @@ describe("ScrollArea stickToBottom", () => {
       vi.spyOn(wrapper, "getBoundingClientRect").mockImplementation(
         () => new DOMRect(0, -region().scrollTop, 100, 500),
       );
+      showRow(screen.getByText("row"), () => 900);
+      scrollEvent(99);
+      showRow(screen.getByText("row"), () => 150);
       jumpInCappedLog(onStickChange);
     },
   );
 
-  test("finds rows inside a shadow root", () => {
-    const shadow = document.body.appendChild(document.createElement("div"));
-    const root = shadow.attachShadow({ mode: "open" });
-    host = root.appendChild(document.createElement("div"));
-    const onStickChange = vi.fn();
-    mount({ stickToBottom: true, onStickChange });
-    const row = within(host).getByText("row");
-    showRow(row, () => 150);
-    Object.defineProperties(root, {
-      elementsFromPoint: { value: () => [row, region().firstElementChild, region()] },
+  // Then nothing but the reader moves the offset, and rows move on their own.
+  describe.each([
+    ["on the viewport", "[role=region]", "none"],
+    ["on the content", "[role=region] > *", "none"],
+    ["because the browser has none", "*", undefined],
+  ])("with scroll anchoring off %s", (_, target, overflowAnchor) => {
+    beforeEach(() => {
+      const computed = window.getComputedStyle;
+      vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
+        const style = computed(element, pseudo);
+        if (!element.matches(target)) return style;
+        return Object.defineProperty(style, "overflowAnchor", { value: overflowAnchor });
+      });
     });
-    // From outside, everything in the tree is just its host.
-    Object.defineProperty(document, "elementsFromPoint", {
-      configurable: true,
-      value: () => [shadow],
-    });
-    scrollEvent(100);
-    vi.spyOn(row, "getBoundingClientRect").mockImplementation(
-      () => new DOMRect(0, 130 - region().scrollTop, 100, 20),
-    );
-    scrollEvent(380);
-    expect(onStickChange.mock.calls).toEqual(resumed);
-    shadow.remove();
-  });
 
-  /** Queues animation frames until `run`. */
-  function holdFrames() {
-    const queue = new Map<number, FrameRequestCallback>();
-    let last = 0;
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-      queue.set(++last, callback);
-      return last;
-    });
-    vi.stubGlobal("cancelAnimationFrame", (id: number) => queue.delete(id));
-    const run = () => {
-      const due = [...queue.values()];
-      queue.clear();
-      for (const callback of due) callback(0);
-    };
-    return { queue, run };
-  }
-  const edits: [string, (row: HTMLElement) => void][] = [
-    ["a new row", (row) => row.after(document.createElement("p"))],
-    ["a new element inside a row", (row) => row.append(document.createElement("b"))],
-    ["grown text", (row) => (row.firstChild as Text).appendData("new")],
-  ];
-
-  // Without scroll anchoring, a turnover moves rows while the reader stays put.
-  test.each(edits.flatMap(([name, edit]) => [180, 195].map((top) => [name, top, edit] as const)))(
-    "reads the rows again after %s, before a scroll to %d",
-    async (_, top, edit) => {
-      const frames = holdFrames();
-      const onStickChange = mountPaused(190);
-      const row = screen.getByText("row");
-      for (const start of [-300, -900]) {
-        edit(row);
-        await Promise.resolve();
-        const first = [...frames.queue.keys()];
-        expect(first).toHaveLength(1);
-        // A stream that edits in every frame must not keep putting the check off.
-        edit(row);
-        await Promise.resolve();
-        expect([...frames.queue.keys()]).toEqual(first);
-        showRow(row, () => start);
-        frames.run();
-      }
+    test.each([85, 105])("a turnover is not travel when the reader scrolls to %d", (top) => {
+      const onStickChange = mountPaused(100);
+      showRow(screen.getByText("row"), () => -600);
       scrollEvent(top);
       expect(onStickChange.mock.calls).toEqual(paused);
-    },
-  );
+    });
 
-  test("stops reading edits once turned off", async () => {
-    const frames = holdFrames();
-    const view = mount({ stickToBottom: true });
-    const edit = async () => {
-      screen.getByText("row").after("more");
-      await Promise.resolve();
-    };
-    for (const pending of [1, 0]) {
-      view.update({ stickToBottom: true });
+    test("a jump resumes however much landed below", () => {
+      const onStickChange = mountPaused(100);
+      showRow(screen.getByText("row"), () => 900);
+      layout.height = 900;
       scrollEvent(400);
-      scrollEvent(100);
-      if (pending) await edit();
-      expect(frames.queue.size).toBe(pending);
-      view.update({ stickToBottom: false });
-      await edit();
-      expect(frames.queue.size).toBe(0);
-    }
+      expect(onStickChange.mock.calls).toEqual(resumed);
+    });
   });
 
   test("ignores the page moving the whole area", () => {
@@ -435,6 +426,7 @@ describe("ScrollArea stickToBottom", () => {
   test("pausing again starts a new movement", () => {
     vi.spyOn(performance, "now").mockReturnValue(1000);
     const onStickChange = mountPaused(100);
+    showRow(screen.getByText("later"), () => 250);
     layout.height = 510;
     scrollEvent(400);
     scrollEvent(200);
@@ -446,7 +438,7 @@ describe("ScrollArea stickToBottom", () => {
   // Anchoring is off at the very top, so trimmed rows slide up under a still reader.
   test("stays disengaged at the top of a log that turned over", () => {
     const onStickChange = mountPaused(0);
-    showRow(screen.getByText("row"), () => -300);
+    showRow(screen.getByText("row"), () => -500);
     scrollEvent(20);
     expect(onStickChange.mock.calls).toEqual(paused);
   });
@@ -459,15 +451,23 @@ describe("ScrollArea stickToBottom", () => {
     expect(onStickChange.mock.calls).toEqual(paused);
   });
 
-  test("ignores scrolling inside a nested scroller", () => {
+  test.each([
+    ["auto", 60],
+    ["auto", 150],
+    ["scroll", 150],
+  ] as const)("ignores rows inside a nested %s scroller %dpx tall", (overflowY, height) => {
     const onStickChange = mountPaused(
       300,
-      <div data-testid="code" style={{ overflowY: "auto" }}>
+      <div data-testid="code" style={{ overflowY }}>
         <p>row</p>
       </div>,
     );
+    Object.defineProperties(screen.getByTestId("code"), {
+      clientHeight: { value: height },
+      scrollHeight: { value: height + 9 },
+    });
     vi.spyOn(screen.getByTestId("code"), "getBoundingClientRect").mockImplementation(
-      () => new DOMRect(0, 320 - region().scrollTop, 100, 60),
+      () => new DOMRect(0, 320 - region().scrollTop, 100, height),
     );
     scrollEvent(290);
     showRow(screen.getByText("row"), () => -300);
@@ -481,18 +481,24 @@ describe("ScrollArea stickToBottom", () => {
     ["is taller than the view", (row: Element) => showRow(row, () => 0, 500)],
     ["has no height", (row: Element) => showRow(row, () => 0, 0)],
     ["is sticky", (row: Element) => (row as HTMLElement).style.setProperty("position", "sticky")],
+    [
+      "opts out of anchoring",
+      (row: Element) => (row as HTMLElement).style.setProperty("overflow-anchor", "none"),
+    ],
     ["is fixed", (row: Element) => (row as HTMLElement).style.setProperty("position", "fixed")],
   ])("falls back to the offset when the row %s", (_, change) => {
     for (const [height, top, calls] of [
       [520, 400, resumed],
       [900, 500, paused],
+      // Rounding can bring the end up to a pixel closer.
+      [900, 501, paused],
     ] as const) {
       layout = { height: 500, client: 100, top: 0 };
       const onStickChange = vi.fn();
       const view = mount({ stickToBottom: true, onStickChange });
       showRow(screen.getByText("row"), () => 150);
-      scrollEvent(110);
       change(screen.getByText("row"));
+      scrollEvent(110);
       scrollEvent(100);
       layout.height = height;
       scrollEvent(top);
