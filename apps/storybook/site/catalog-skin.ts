@@ -97,6 +97,7 @@ const presets: Record<string, (accent: string, radius: string, text: string) => 
   Callout: outline,
   Card: outline,
   Checkbox: outline,
+  CommandPalette: outline,
   Dialog: outline,
   PageHeader: outline,
   StatsRow: outline,

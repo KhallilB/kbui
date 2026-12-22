@@ -12,6 +12,7 @@ import {
   CollectionList,
   CollectionRow,
   Combobox,
+  CommandPalette,
   ConfirmAction,
   CopyableText,
   Dashboard,
@@ -571,6 +572,30 @@ describe("classNames", () => {
       </Dialog>,
     );
     expect(host.querySelector(".kb-dialog-backdrop")).toHaveClass("slot-backdrop");
+    host.remove();
+  });
+  test("command palette passes classNames to its portaled parts", () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const view = render(
+      <CommandPalette
+        defaultOpen
+        container={host}
+        items={[{ value: "a", label: "A", description: "d", icon: "i" }]}
+        onSelect={() => {}}
+        classNames={every}
+      />,
+    );
+    const parts = [...host.querySelectorAll<HTMLElement>('[class*="kb-commandpalette-"]')];
+    expect(parts.length).toBeGreaterThan(7);
+    for (const el of parts) {
+      for (const cls of el.classList) {
+        if (!cls.startsWith("kb-commandpalette-")) continue;
+        expect(el.classList, cls).toContain(`slot-${cls.slice("kb-commandpalette-".length)}`);
+      }
+    }
+    expect(host.querySelector(".kb-dialog-backdrop")).toHaveClass("slot-backdrop");
+    view.unmount();
     host.remove();
   });
   test("confirm action passes classNames to its portaled parts", async () => {

@@ -584,6 +584,17 @@ export const definitions: Record<string, Definition> = {
       SizesAndTones: "Sizes and Tones",
     },
   },
+  CommandPalette: {
+    group: "Navigation",
+    description: "Search pages and actions in a dialog and run one from the keyboard.",
+    examples: {
+      Default: "Default",
+      DescriptionsAndIcons: "Descriptions and Icons",
+      ControlledWithShortcut: "Controlled With Shortcut",
+      Empty: "Empty",
+      DisabledItems: "Disabled Items",
+    },
+  },
   Stepper: {
     group: "Navigation",
     description: "Show progress through a linear workflow and link to its steps.",

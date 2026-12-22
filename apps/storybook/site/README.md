@@ -63,7 +63,7 @@ Spacing has three local foundations: `--page-gutter` for shared page edges, `--s
 
 ## Catalog source contract
 
-The catalog covers all 69 public components, including `Kbd` and `Stepper`. The [paper theme](../themes/PaperTheme.stories.tsx) is a public Storybook example under **Themes → Paper**, separate from package components and recipes. It runs the [restyling guide](../../../docs/guides/restyling.md#paper-theme) example.
+The catalog covers all 70 public components, including `Kbd` and `Stepper`. The [paper theme](../themes/PaperTheme.stories.tsx) is a public Storybook example under **Themes → Paper**, separate from package components and recipes. It runs the [restyling guide](../../../docs/guides/restyling.md#paper-theme) example.
 
 `catalog/source.ts` uses Storybook's own CSF parser to derive example names and IDs from colocated component stories. It reads API tables and usage blocks from `packages/react/docs/components/<Name>.md`; `catalog/definitions.ts` holds grouping, short descriptions and curated example exports and labels. The source test compares the catalog against public exports and rejects malformed API rows or missing guide entries.
 
@@ -165,7 +165,7 @@ Tokens rebind their aliases in both explicit theme containers, including nested 
 
 ### Complete component catalog
 
-Open `/components/`. All 69 public components and their canonical Storybook examples use current package implementations and their shared default palette. Search and category filters live in the full-page directory; component details provide state selection, API summaries, code and optional paired light/dark previews. Theme changes send a same-origin, exact-parent message to each preview; the Storybook root updates without remounting the story. Existing input values and interaction state survive. Reload preview intentionally resets interaction state and retains the selected theme. Readiness compares canonical document URLs, preserving origin/path/query guards while accepting equivalent query order and encoding. Root theme scope covers portaled `Dialog`, `Popover`, `Menu` and `Tooltip`. Catalog previews use `embed=true`, preventing automated story playback from pulling focus or opening overlays on load.
+Open `/components/`. All 70 public components and their canonical Storybook examples use current package implementations and their shared default palette. Search and category filters live in the full-page directory; component details provide state selection, API summaries, code and optional paired light/dark previews. Theme changes send a same-origin, exact-parent message to each preview; the Storybook root updates without remounting the story. Existing input values and interaction state survive. Reload preview intentionally resets interaction state and retains the selected theme. Readiness compares canonical document URLs, preserving origin/path/query guards while accepting equivalent query order and encoding. Root theme scope covers portaled `Dialog`, `Popover`, `Menu` and `Tooltip`. Catalog previews use `embed=true`, preventing automated story playback from pulling focus or opening overlays on load.
 
 **Typography and theme foundations** shows body copy, headings, supporting text, an identifier and four surface levels. Body text is 15px/1.6; helpers 13px; controls 14px; standard headings 22px/18px, with larger page titles. Inline identifiers remain at least 13px. Local system sans/mono stacks require no font download.
 

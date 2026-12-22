@@ -732,6 +732,29 @@ export const accessibilityGuides = {
     ],
     standards: ["1.3.1", "1.4.3", "2.1.1"],
   },
+  CommandPalette: {
+    provides: [
+      "A named modal dialog holds a `combobox` that controls a `listbox`. Focus stays in the field and `aria-activedescendant` names the active option.",
+      "Up, Down, Home and End move the active option, Enter chooses it and Escape closes and restores focus. Disabled options are announced and skipped.",
+      "The active row has a frame and a bar as well as a fill. The no-match message is a polite status.",
+    ],
+    authoring: [
+      "Set `label` to what the list searches, and give each item a short, distinct `label`.",
+      "Keep a visible control that opens the palette, and choose a shortcut that does not replace a browser or assistive-technology command.",
+      "Translate `placeholder`, `emptyMessage` and `closeLabel`. Icons are decorative, so say everything in text.",
+    ],
+    verify: [
+      "Open by keyboard, move with arrows, Home and End, choose with Enter, then reopen and press Escape; confirm focus returns each time.",
+      "With a screen reader, confirm the active option is announced while you type and the no-match message is heard.",
+      "On a touch device with a screen reader, confirm the close button is reachable. The on-screen keyboard can cover the lower rows, so confirm people can narrow the list or close the keyboard to reach them.",
+      "Switch to forced colors and confirm the active and disabled rows differ.",
+    ],
+    standards: ["1.4.1", "1.4.3", "2.1.1", "2.4.3", "4.1.2", "4.1.3"],
+    pattern: {
+      title: "Combobox pattern",
+      href: "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
+    },
+  },
   Stepper: {
     provides: [
       'A named `nav` landmark holds an ordered list. Exactly one step has `aria-current="step"`.',

@@ -65,6 +65,12 @@ export {
   type ComboboxSlot,
 } from "./components/Combobox/Combobox";
 export {
+  CommandPalette,
+  type CommandPaletteItem,
+  type CommandPaletteProps,
+  type CommandPaletteSlot,
+} from "./components/CommandPalette/CommandPalette";
+export {
   ConfirmAction,
   type ConfirmActionProps,
   type ConfirmActionSlot,

@@ -98,6 +98,7 @@ The first line of each stylesheet describes the markup it expects. The table sho
 | `table.css` | Native table parts with density, sorting, selected rows, sticky headers/edges, a keyboard-scrollable container and independent row actions; see [`Table` API](../react/docs/components/Table.md) |
 | `dialog.css` | `.kb-dialog-popup` with `-title`, `-description` and `-actions` parts, beside a `.kb-dialog-backdrop`. Both use Base UI's open, starting and ending attributes for animation |
 | `confirmaction.css` | `.kb-confirmaction` on a `.kb-dialog-popup`, with `data-pending` and `-details` and `-error` parts; the error reuses `.kb-callout` |
+| `commandpalette.css` | `.kb-commandpalette` on a `.kb-dialog-popup`, with `-field`, `-input`, `-list`, `-item` (`[data-highlighted]`, `[aria-disabled]`), `-icon`, `-label`, `-description` and `-empty`; also load `dialog.css` |
 
 ## Build and test
 
