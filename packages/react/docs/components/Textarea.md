@@ -52,7 +52,7 @@ export function Composer({ send }: { send: (message: string) => void }) {
 
 `onSubmitShortcut(value, event)` fires on Command+Enter on Apple platforms and Control+Enter elsewhere. It stays silent during IME composition, on key repeat, when the control is disabled or read-only, and when your `onKeyDown` calls `preventDefault()`. Enter and Shift+Enter still insert newlines. Keep a visible send button: the shortcut is a convenience, and empty values are yours to reject.
 
-With `autoGrow`, the control starts at `rows`, grows to `maxRows`, then scrolls. Drag resizing and `--kb-textarea-min-height` do not apply, and a `style.height` or `style.blockSize` you set wins. Browsers without CSS `field-sizing` are measured in script, so server-rendered content grows once hydrated; assigning `ref.current.value` directly is not observed there.
+With `autoGrow`, `rows` is the floor and `maxRows` the cap: the control is never shorter than `rows`, grows with its content up to `maxRows`, then scrolls. A `maxRows` below `rows` counts as `rows`; without it there is no cap. Drag resizing (`resize`) and `--kb-textarea-min-height` do not apply, and a `style.height` or `style.blockSize` you set wins. Browsers without CSS `field-sizing` are measured in script, so server-rendered content grows once hydrated; assigning `ref.current.value` directly is not observed there.
 
 ## More examples
 
@@ -71,14 +71,14 @@ With `autoGrow`, the control starts at `rows`, grows to `maxRows`, then scrolls.
 | `error`            | `string`                                                             | unset         | Validation message; marks the control invalid              |
 | `rows`             | `number`                                                             | `4`           | Initial visible line count on the native `textarea`        |
 | `resize`           | `"vertical" \| "none" \| "both"`                                     | `"vertical"`  | Controls user drag-resizing axis                           |
-| `autoGrow`         | `boolean`                                                            | `false`       | Grows with content from `rows`; disables `resize`          |
+| `autoGrow`         | `boolean`                                                            | `false`       | Grows with content, never below `rows`; disables `resize`  |
 | `maxRows`          | `number`                                                             | unset         | Row cap for `autoGrow`; never below `rows`                 |
 | `onSubmitShortcut` | `(value: string, event: KeyboardEvent<HTMLTextAreaElement>) => void` | unset         | Called when the submit shortcut is pressed                 |
 | `submitShortcut`   | `"mod+enter"`                                                        | `"mod+enter"` | Key combination for `onSubmitShortcut`                     |
 | `onValueChange`    | `(value: string) => void`                                            | unset         | Called with the next string value on change                |
 | `classNames`       | `ClassNames<"label" \| "control" \| "description" \| "error">`       | unset         | Classes for inner parts                                    |
 
-Other native `textarea` props (`value`, `defaultValue`, `onChange`, `placeholder`, `disabled`, `readOnly`, `required`, `name`, `form`, `ref`) pass through to the `<textarea>` element. `onSubmitShortcut` sets `aria-keyshortcuts`; without it your own value passes through. Adjust minimum height and padding with `--kb-textarea-min-height`, `--kb-textarea-padding-block`, and `--kb-textarea-padding-inline`.
+Other native `textarea` props (`value`, `defaultValue`, `onChange`, `placeholder`, `disabled`, `readOnly`, `required`, `name`, `form`, `ref`) pass through to the `<textarea>` element. `onSubmitShortcut` sets `aria-keyshortcuts`; without it your own value passes through. Adjust padding with `--kb-textarea-padding-block` and `--kb-textarea-padding-inline`, and the minimum height without `autoGrow` with `--kb-textarea-min-height`.
 
 ## Related components
 

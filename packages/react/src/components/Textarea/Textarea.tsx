@@ -18,7 +18,7 @@ export interface TextareaProps extends Omit<ComponentProps<"textarea">, "childre
   error?: string | undefined;
   /** Drag-resize axis for the native textarea. */
   resize?: TextareaResize | undefined;
-  /** Grow with the content from `rows` to `maxRows`, then scroll; `resize` is ignored. */
+  /** Grow with content, never below `rows`, up to `maxRows`, then scroll; `resize` is ignored. */
   autoGrow?: boolean | undefined;
   /** Row cap for `autoGrow`; unbounded when unset, never below `rows`. */
   maxRows?: number | undefined;
