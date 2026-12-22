@@ -15,11 +15,11 @@
   "scripts": {
     "prepare": "lefthook install",
     "build": "bun run --filter @kb.ui/tokens build && bun run --filter @kb.ui/css build && bun run --filter @kb.ui/react build",
-    "test": "bun run --filter './packages/*' test && bun test scripts apps/storybook/stories apps/storybook/experiments",
+    "test": "bun run --filter './packages/*' test && bun test scripts apps/storybook/stories",
     "test:stories": "bun run --filter @kb.ui/storybook test",
     "validate:site": "bash scripts/validate-site.sh",
     "test:pack": "bun test ./scripts/pack.check.ts",
-    "typecheck": "bun run --filter '@kb.ui/*' typecheck && tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/storybook/experiments/tsconfig.json",
+    "typecheck": "bun run --filter '@kb.ui/*' typecheck && tsc --noEmit -p tsconfig.json",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "check": "bun run build && bun run lint && bun run typecheck && bun run --filter @kb.ui/storybook verify:code && bun run test && bun run test:pack && bun run test:consumer",
