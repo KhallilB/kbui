@@ -51,4 +51,6 @@ The build rejects a token file that:
 - uses a key with characters other than letters, digits, `_` and `-`
 - has a `$value` that is not a string
 
+Try the [paper theme](https://github.com/KhallilB/kbui/blob/main/docs/guides/restyling.md#paper-theme) to scope display type, keyboard focus and button paint to one light region. The [attention colors](https://github.com/KhallilB/kbui/blob/main/docs/tokens.md#attention-colors) signal a required action.
+
 [`docs/tokens.md`](../../docs/tokens.md) explains the CSS-native DTCG-inspired format, token kinds, naming and dark mode.

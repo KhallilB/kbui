@@ -161,6 +161,54 @@ Without `data-theme`, an alias such as `--kb-panel-background` keeps the value r
 
 Set `--kb-color-bg` for the page canvas and `--kb-material-surface-bg` for elevated content such as Cards, Panels, Dialogs and popups. The default light theme separates white content surfaces from the chalk canvas; a theme that wants one shared fill can set both roles.
 
+### Paper theme
+
+Keep a print proof light even when the surrounding page is dark. After you [import the stylesheet](using-kbui.md), try this example in your app or open **Themes → Paper → Review** in Storybook.
+
+```tsx
+import { Button, Heading, Status } from "@kb.ui/react";
+import { useState } from "react";
+
+export function PaperReview() {
+  const [approved, setApproved] = useState(false);
+  const paper = {
+    "--kb-color-bg": "#fffaf0",
+    "--kb-font-display": "Georgia, serif",
+    "--kb-control-focus-ring": "#274778",
+    "--kb-control-focus-offset": "3px",
+    "--kb-button-edge-size": "3px",
+    "--kb-button-primary-edge": "#722707",
+  };
+  return (
+    <section
+      data-theme="light"
+      data-kb-renderer="css"
+      style={{
+        ...paper,
+        display: "grid",
+        justifyItems: "start",
+        gap: "1rem",
+        padding: "1.5rem",
+        background: "var(--kb-color-bg)",
+        color: "var(--kb-color-fg)",
+      }}
+    >
+      <Heading size="xl">Print proof</Heading>
+      <Status live tone={approved ? "success" : "attention"}>
+        {approved ? "Approved" : "Approval needed"}
+      </Status>
+      <Button onClick={() => setApproved(!approved)}>
+        {approved ? "Undo approval" : "Approve"}
+      </Button>
+    </section>
+  );
+}
+```
+
+Tab to **Approve** to see the blue focus ring outside the button. The CSS renderer keeps the inset edge visible without changing the button’s hit area. Choose **Approve** to hear the status change, then **Undo approval** to reset the example.
+
+Use `attention` for a required action and `warning` for a risk. Keep the action in the text so the message still works in forced colors, where the system supplies the focus color and hides the decorative edge.
+
 ## Style a new surface or transition
 
 Apply a [surface level](surfaces.md) to your markup for a themed fill, border

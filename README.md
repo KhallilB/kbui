@@ -66,7 +66,7 @@ bun run check            # build, lint, types, examples, unit and package checks
 | [Copyable content](docs/guides/copyable-content.md) | Copy identifiers, commands and references with feedback and recovery |
 | [Layout composition](docs/guides/layout.md) | Shared page widths, gutters, wrapping rows, alignment and column collapse |
 | [Using kbui in a project](docs/guides/using-kbui.md) | Installing, theming, updating and troubleshooting |
-| [Restyling kbui](docs/guides/restyling.md) | Style components with your own classes or Tailwind; tokens and `createThemeScheme` for app-wide changes |
+| [Restyling kbui](docs/guides/restyling.md) | Use classes, Tailwind or tokens. Try a [paper theme](docs/guides/restyling.md#paper-theme) with display type, a custom focus ring and a CSS button edge. |
 | [Surfaces](docs/guides/surfaces.md) | Six-level surface hierarchy, `data-kb-depth` presets and optical resin fallback contracts |
 | [Motion](docs/guides/motion.md) | Spring curves, `@kb.ui/react/motion` physics helpers and reduced-motion rules |
 | [Components and recipes](docs/guides/components-and-recipes.md) | Choose supported APIs, copyable compositions and larger examples |

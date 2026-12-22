@@ -25,6 +25,7 @@ export function loadDocumentationExamples(root: string) {
   return [
     "README.md",
     "docs/guides/using-kbui.md",
+    "docs/guides/restyling.md",
     "apps/storybook/docs/Introduction.mdx",
     "packages/react/README.md",
     ...readdirSync(join(root, "packages/react/docs/components"))

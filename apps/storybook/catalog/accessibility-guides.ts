@@ -32,7 +32,7 @@ export const accessibilityGuides = {
       "Native selection and removal buttons have separate names and focus stops. The selection button exposes `aria-pressed`; the visual marker distinguishes selection without relying on color.",
     ],
     authoring: [
-      "Use a visible filter name and localize `removeLabel` as needed. When removing a focused chip, send focus to a useful nearby control.",
+      "Keep the optional icon decorative. Use a visible filter name and localize `removeLabel` as needed. When removing a focused chip, send focus to a useful nearby control.",
     ],
     verify: [
       "Tab through selection and removal. Use Space to toggle and Enter to remove, then verify where focus goes.",
@@ -452,7 +452,7 @@ export const accessibilityGuides = {
     ],
     verify: [
       "Tab to the action and activate a button with Enter and Space; a rendered link must announce as a link and follow its destination with Enter.",
-      "Check the computed accessible name, visible focus, disabled state, and actual clickable target after custom styling.",
+      "Check the accessible name, disabled state and hit area after restyling. Verify that the focus ring clears any inset edge and remains visible in forced colors.",
       "Start an action by keyboard. During loading, verify focus and width stay stable and activation is blocked. With a screen reader, confirm the action remains named and any separate status updates are heard.",
     ],
     standards: ["2.1.1", "2.4.7", "2.5.3", "2.5.8", "4.1.2"],
@@ -497,7 +497,7 @@ export const accessibilityGuides = {
       "live adds `role=status` for changing messages without moving focus.",
     ],
     authoring: [
-      "Include the reason and next step in title/body text; color and an icon are supplementary.",
+      "For `attention`, state what needs action. For `warning`, explain the risk. Include the next step in the text.",
       "Enable live only for relevant changes and use real named controls in actions. Your app decides when a message changes.",
     ],
     verify: [
@@ -528,7 +528,7 @@ export const accessibilityGuides = {
     ],
     authoring: [
       "Supply a clear label and update checked after `onCheckedChange`. Use indeterminate for partial aggregate selection, not a separate saved choice.",
-      "Explain required choices and errors in text; preserve the association if labels or parts are restyled.",
+      "Explain required choices and errors in text. Keep custom indicators non-interactive and distinguish checked from mixed even in forced colors.",
     ],
     verify: [
       "Activate by clicking the label and pressing Space; confirm the app updates its stored value.",
@@ -690,7 +690,7 @@ export const accessibilityGuides = {
     ],
     authoring: [
       "Choose rank from the document hierarchy and write a heading that describes the following content.",
-      "Use `size` for appearance rather than changing rank to obtain a font size.",
+      "Use `size` for appearance. Check that `xl` and `display` headings wrap at narrow widths with your display font.",
     ],
     verify: [
       "Inspect the screen reader’s heading list and navigate by headings; the outline must describe the page meaningfully.",
@@ -914,7 +914,7 @@ export const accessibilityGuides = {
     ],
     authoring: [
       "Include the unit, time period, and any comparison needed to understand the figure without position or color.",
-      "Use a separate `Status`/live message only when a changing measure needs an announcement.",
+      "Check that the display font keeps digits distinct. Use a live `Status` only when a changing measure needs an announcement.",
     ],
     verify: [
       "Read the metric in context with a screen reader; its label, value, and units must make sense in sequence.",
@@ -928,7 +928,7 @@ export const accessibilityGuides = {
       "`live` adds `role=status` without introducing a focus stop.",
     ],
     authoring: [
-      "Write the state in words and enable `live` for meaningful changes that need non-interrupting feedback.",
+      "Name the action needed for `attention` or the risk for `warning`. Enable `live` for meaningful changes that need non-interrupting feedback.",
       "Choose an update cadence that communicates progress without repeated noise; your app owns the status text and timing.",
     ],
     verify: [

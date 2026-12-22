@@ -55,7 +55,7 @@ All props accepted by a native `button` or Base UI's `Button` also work. To rend
 
 ## Loading an action
 
-The inset keyboard outline uses each variant’s text color. Ghost buttons ease between their rest and hover colors.
+By default, the inset keyboard outline uses each variant’s text color. Themes can change its color and offset. Ghost buttons ease between their rest and hover colors.
 
 Pass `loading={pending}` while the action is running and keep the children stable so the button retains its name and width. The spinner fades in over the label area and appears instantly with reduced motion. The button can keep keyboard focus while loading. An explicitly disabled native button retains its normal disabled behavior. Keep any progress, success or failure message that should be announced in a separate status or alert region.
 
