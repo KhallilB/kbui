@@ -1071,8 +1071,6 @@ export function analyzeDiff(
       flush();
       grammar = fallback;
       inFileHeader = true;
-      removedLeft = 0;
-      addedLeft = 0;
     }
     if (inFileHeader || line.startsWith("\\")) {
       if (line) tokens.push([start, start + line.length, "comment"]);

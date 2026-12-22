@@ -364,6 +364,34 @@ describe("Code", () => {
       expect(container.querySelector("code")?.textContent).toBe(source);
     });
 
+    test.each([
+      ["omitted counts mean one line", ["@@ -1 +1 @@", "--- old", "+++ new"], ["removed", "added"]],
+      [
+        "an unfinished old side is still in the hunk",
+        ["@@ -1 +1 @@", "+first", "--- old", "+++ extra"],
+        ["added", "removed", "added"],
+      ],
+      [
+        "an unfinished new side is still in the hunk",
+        ["@@ -1 +1 @@", "-first", "--- more", "+++ new"],
+        ["removed", "removed", "added"],
+      ],
+      [
+        "context lines count toward both sides",
+        ["@@ -1,2 +1,2 @@", " a", "-b", "+c", "--- a/x", "+++ b/x", "@@ -1 +1 @@", "-d"],
+        ["removed", "added", "removed"],
+      ],
+      ["a lone --- line is a change", ["-a", "--- old", "+b"], ["removed", "removed", "added"]],
+      ["file headers may lack a hunk", ["--- a/x", "+++ b/x", "-a", "+b"], ["removed", "added"]],
+    ])("%s", (_, source, expected) => {
+      const { container } = render(<Code language="diff">{source.join("\n")}</Code>);
+      expect(
+        rows(container)
+          .map(([kind]) => kind)
+          .filter((kind) => kind !== "context"),
+      ).toEqual(expected);
+    });
+
     test("recovers when a hunk header overstates its line counts", () => {
       const source = [
         "@@ -1,9 +1,9 @@",
@@ -413,11 +441,21 @@ describe("Code", () => {
         const sign = container.querySelector(`[data-diff="${kind}"] .kb-code-line-sign`);
         expect(sign).toHaveTextContent(kind === "added" ? "+" : "-");
         expect(sign?.closest("[data-syntax]")).toBeNull();
+        // Only the backtick on the context line above makes this text a string.
         expect(
           container.querySelector(`[data-diff="${kind}"] [data-syntax="string"]`),
-        ).not.toBeNull();
+        ).toHaveTextContent(kind === "added" ? "new" : "old");
       }
       expect(container.querySelector("code")?.textContent).toBe(source);
+    });
+
+    test("starts each hunk's grammar fresh and reads context without a leading space", () => {
+      const source = "@@ -1 +1 @@\n+/* open\n@@ -9 +9 @@\n+const a = 1;\nconst b = 2;";
+      const { container } = render(<Code diffLanguage="ts">{source}</Code>);
+      expect(syntax(container).filter(([text]) => text === "const")).toEqual([
+        ["const", "keyword"],
+        ["const", "keyword"],
+      ]);
     });
 
     test("diffLanguage alone selects a diff, and the title supplies its grammar", () => {
@@ -433,9 +471,14 @@ describe("Code", () => {
       );
       expect(syntax(container)).toContainEqual(["const", "keyword"]);
 
-      rerender(<Code title="fix.patch">{source}</Code>);
-      expect(container.querySelector("[data-diff='removed']")).not.toBeNull();
-      expect(syntax(container)).toEqual([]);
+      for (const title of ["fix.patch", "fix.diff"]) {
+        rerender(<Code title={title}>{source}</Code>);
+        expect(container.querySelector("[data-diff='removed']")).not.toBeNull();
+        expect(syntax(container)).toEqual([]);
+      }
+
+      rerender(<Code diffLanguage="ts">+const a = 1;</Code>);
+      expect(container.querySelector("[data-diff='added']")).not.toBeNull();
 
       rerender(
         <Code language="ts" diffLanguage="ts">
@@ -473,6 +516,7 @@ describe("Code", () => {
 
       rerender(<Code diffLanguage="ts">{source}</Code>);
       expect(changed(container)).toContain("const");
+      expect(changed(container)).not.toContain("@media");
       expect(changed(container).filter((text) => text === "true")).toHaveLength(2);
     });
 
