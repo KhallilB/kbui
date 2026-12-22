@@ -527,6 +527,8 @@ export const componentGuides: Record<string, ComponentGuide> = {
     },
     tips: [
       "Bind a global shortcut in your app and drive `open` and `onOpenChange`; keep a visible button too.",
+      "Group adjacent pages and actions with `group`. Use `hint` for shortcuts your app handles.",
+      "Set `loading` while fetching and remove any results that are no longer safe to run.",
       "Add `keywords` for the words people type that the label does not contain.",
     ],
     accessibility: accessibilityGuides.CommandPalette,

@@ -15,8 +15,15 @@ import { useMergeRefs } from "../../utils/useMergeRefs";
 import type { ComboboxOption, ComboboxProps } from "../Combobox/Combobox";
 import { Dialog, type DialogContentProps } from "../Dialog/Dialog";
 
+import { Kbd, type KbdProps } from "../Kbd/Kbd";
+import { Spinner } from "../Spinner/Spinner";
+
 /** One page or action offered by the CommandPalette. */
 export type CommandPaletteItem = ComboboxOption & {
+  /** Adjacent matches with the same group share a heading. */
+  group?: string | undefined;
+  /** Display keys and the app's equivalent aria-keyshortcuts value. */
+  hint?: (Pick<KbdProps, "keys" | "label"> & { shortcut: string }) | undefined;
   /** Second line, read after the label. */
   description?: string | undefined;
   /** Decorative icon shown before the label. */
@@ -35,6 +42,10 @@ export type CommandPaletteSlot =
   | "icon"
   | "label"
   | "description"
+  | "group"
+  | "heading"
+  | "hint"
+  | "footer"
   | "empty";
 
 export type CommandPaletteProps = Pick<DialogContentProps, "container" | "className"> &
@@ -49,6 +60,10 @@ export type CommandPaletteProps = Pick<DialogContentProps, "container" | "classN
     label?: string | undefined;
     /** Replaces the default case- and accent-insensitive term match. */
     filter?: ((item: CommandPaletteItem, query: string) => boolean) | undefined;
+    /** Keep available commands usable while more load. A string replaces the status text. */
+    loading?: boolean | string | undefined;
+    /** Non-interactive guidance below the results. */
+    footer?: ReactNode;
     /** Name of the screen reader close button. */
     closeLabel?: string | undefined;
     /** Extra classes for inner parts, keyed by part. */
@@ -87,6 +102,8 @@ export function CommandPalette({
   placeholder = "Search pages and actions",
   filter = matchesQuery,
   emptyMessage = "No results",
+  loading,
+  footer,
   closeLabel = "Close",
   container,
   className,
@@ -189,8 +206,45 @@ export function CommandPalette({
           </span>
         ) : null}
       </span>
+      {item.hint ? (
+        <Kbd
+          keys={item.hint.keys}
+          label={item.hint.label}
+          size="sm"
+          className={clsx("kb-commandpalette-hint", classNames?.hint)}
+        />
+      ) : null}
     </>
   );
+
+  function option(item: CommandPaletteItem) {
+    const props = {
+      "aria-keyshortcuts": item.hint?.shortcut,
+      className: clsx("kb-commandpalette-item", classNames?.item),
+    };
+    return item.disabled ? (
+      <div key={item.value} {...props} role="option" tabIndex={-1} aria-disabled="true">
+        {content(item)}
+      </div>
+    ) : (
+      <Autocomplete.Item
+        key={item.value}
+        {...props}
+        value={item}
+        onClick={(event) => select(item, event.detail)}
+      >
+        {content(item)}
+      </Autocomplete.Item>
+    );
+  }
+
+  const sections: { group: string; rows: CommandPaletteItem[] }[] = [];
+  for (const item of matches) {
+    const group = item.group?.trim() ?? "";
+    const last = sections.at(-1);
+    if (last?.group === group) last.rows.push(item);
+    else sections.push({ group, rows: [item] });
+  }
 
   return (
     <Dialog open={currentOpen} onOpenChange={changeOpen}>
@@ -243,28 +297,36 @@ export function CommandPalette({
             onScroll={handleScroll}
             className={clsx("kb-commandpalette-list", classNames?.list)}
           >
-            {matches.map((item) => {
-              const props = { className: clsx("kb-commandpalette-item", classNames?.item) };
-              return item.disabled ? (
-                <div key={item.value} {...props} role="option" tabIndex={-1} aria-disabled="true">
-                  {content(item)}
-                </div>
-              ) : (
-                <Autocomplete.Item
-                  key={item.value}
-                  {...props}
-                  value={item}
-                  onClick={(event) => select(item, event.detail)}
+            {sections.map(({ group, rows }) => {
+              if (!group) return rows.map(option);
+              return (
+                <Autocomplete.Group
+                  key={rows[0]?.value}
+                  className={clsx("kb-commandpalette-group", classNames?.group)}
                 >
-                  {content(item)}
-                </Autocomplete.Item>
+                  <Autocomplete.GroupLabel
+                    className={clsx("kb-commandpalette-heading", classNames?.heading)}
+                  >
+                    {group}
+                  </Autocomplete.GroupLabel>
+                  {rows.map(option)}
+                </Autocomplete.Group>
               );
             })}
           </Autocomplete.List>
         </Autocomplete.Root>
         <div role="status" className={clsx("kb-commandpalette-empty", classNames?.empty)}>
-          {matches.length === 0 ? emptyMessage : null}
+          {loading ? (
+            <>
+              <Spinner decorative size="sm" /> {loading === true ? "Loading" : loading}
+            </>
+          ) : matches.length === 0 ? (
+            emptyMessage
+          ) : null}
         </div>
+        {footer != null ? (
+          <div className={clsx("kb-commandpalette-footer", classNames?.footer)}>{footer}</div>
+        ) : null}
         <Dialog.Close className="kb-sr-only" tabIndex={-1}>
           {closeLabel}
         </Dialog.Close>

@@ -58,10 +58,16 @@ Set `--kb-command-palette-width` and `--kb-command-palette-max-height` to resize
 
 On a phone the on-screen keyboard can cover the lower rows. Typing more words brings the match up, and closing the keyboard shows the whole list.
 
-Groups, shortcut hints and loading states are not included.
+Give adjacent items the same `group` to share a heading. Filtering keeps your order and groups adjacent matches. Blank names leave items ungrouped.
+
+Use `hint` for a shortcut your app already handles. Supply `keys` for the key caps, a spoken `label` for symbols and a `shortcut` string for `aria-keyshortcuts`. For example, `hint: { keys: ["⌘", "E"], label: "Command E", shortcut: "Meta+E" }` describes Command-E.
+
+While `loading` is set, people can still run the items you pass. Pass an empty list if earlier results no longer apply. Put short instructions in `footer` and keep controls outside it so focus stays in the field.
 
 ## More examples
 
+- [Grouped](https://kbui.kcb.pro/storybook/?path=/story/components-commandpalette--grouped) shows headings, shortcut hints and a footer.
+- [Loading](https://kbui.kcb.pro/storybook/?path=/story/components-commandpalette--loading) announces a pending search.
 - [Descriptions and icons](https://kbui.kcb.pro/storybook/?path=/story/components-commandpalette--descriptions-and-icons) shows two-line items and a long label.
 - [Controlled with a shortcut](https://kbui.kcb.pro/storybook/?path=/story/components-commandpalette--controlled-with-shortcut) opens from Ctrl+K or ⌘K.
 - [Custom filter](https://kbui.kcb.pro/storybook/?path=/story/components-commandpalette--custom-filter) matches the start of each id.
@@ -83,13 +89,15 @@ Groups, shortcut hints and loading states are not included.
 | `placeholder` | `string` | `"Search pages and actions"` | Hint in the empty field |
 | `filter` | `(item: CommandPaletteItem, query: string) => boolean` | word match | Called for every item, including with an empty query |
 | `emptyMessage` | `ReactNode` | `"No results"` | Shown and announced politely when nothing matches |
+| `loading` | `boolean` or `string` | unset | Shows a spinner and announces “Loading” or your text instead of the empty message |
+| `footer` | `ReactNode` | unset | Non-interactive guidance below the list |
 | `closeLabel` | `string` | `"Close"` | Name of the close button offered to screen readers |
 | `container` | Dialog portal target | `document.body` | Keeps a nested theme around the popup |
 | `className` | `string` | unset | Added to the dialog surface |
-| `classNames` | `Partial<Record<CommandPaletteSlot, string>>` | unset | `backdrop`, `field`, `input`, `list`, `item`, `icon`, `label`, `description`, `empty` |
+| `classNames` | `Partial<Record<CommandPaletteSlot, string>>` | unset | `backdrop`, `field`, `input`, `list`, `item`, `icon`, `label`, `description`, `group`, `heading`, `hint`, `empty`, `footer` |
 | `ref` | `Ref<HTMLInputElement>` | unset | The search field |
 
-`CommandPaletteItem` has `value` (unique id) and `label`, with optional `description`, `icon` (decorative), `keywords` and `disabled`.
+`CommandPaletteItem` has `value` (unique id) and `label`, with optional `group`, `hint`, `description`, `icon` (decorative), `keywords` and `disabled`.
 
 ## Related components
 

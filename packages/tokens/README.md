@@ -6,6 +6,8 @@ Published defaults use monochrome light/dark surfaces with a persimmon accent an
 
 Most projects do not import this package directly, because `@kb.ui/react/styles.css` and `@kb.ui/css/styles.css` already include the generated CSS. Install it when you need the typed names, or the variables without the rest of the stylesheet.
 
+Use `--kb-stepper-gap` to space workflow steps and `--kb-command-palette-width` to size the search dialog. Both inherit from the theme around the rendered component.
+
 ## Installation and use
 
 For tokens without component styles:
