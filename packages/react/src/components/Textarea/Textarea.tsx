@@ -92,7 +92,13 @@ export const Textarea = ({
     <div
       {...kb(
         "textarea",
-        { resize, autogrow: autoGrow, invalid, disabled, readonly: readOnly },
+        {
+          resize: autoGrow ? "none" : resize,
+          autogrow: autoGrow,
+          invalid,
+          disabled,
+          readonly: readOnly,
+        },
         className,
       )}
     >

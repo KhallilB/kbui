@@ -54,7 +54,12 @@
     var(--kb-textarea-padding-block) +
     2px
   );
-  resize: none;
+}
+/* Without field-sizing, hand-written markup cannot grow, so it keeps drag resizing. */
+@supports (field-sizing: content) {
+  .kb-textarea[data-autogrow] .kb-textarea-control {
+    resize: none;
+  }
 }
 .kb-textarea-control::placeholder {
   color: var(--kb-color-muted);

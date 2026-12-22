@@ -328,6 +328,11 @@ describe("Textarea autoGrow", () => {
     expect(control().style.height).toBe("");
   });
 
+  test("turns drag resizing off, since a dragged height would be overwritten", () => {
+    render(<Textarea label="Message" autoGrow resize="both" />);
+    expect(control().closest(".kb-textarea")?.getAttribute("data-resize")).toBe("none");
+  });
+
   test("leaves a dragged height alone without autoGrow", () => {
     const view = render(<Textarea label="Message" />);
     control().style.height = "200px";
