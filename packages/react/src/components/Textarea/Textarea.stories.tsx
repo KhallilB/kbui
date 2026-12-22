@@ -209,3 +209,20 @@ export const AutoGrowMeasuredAtScrollEnd: Story = {
     expect(thread.scrollTop).toBe(end);
   },
 };
+
+/** Hand-written markup has no row variable, so the floor falls back to four lines. */
+export const AutoGrowPlainMarkup: Story = {
+  tags: ["!autodocs"],
+  render: () => (
+    <div className="kb-textarea" data-autogrow="">
+      <textarea className="kb-textarea-control" aria-label="Plain markup" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const control = within(canvasElement).getByLabelText("Plain markup");
+    const style = getComputedStyle(control);
+    const chrome = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + 2;
+    const rows = (control.getBoundingClientRect().height - chrome) / parseFloat(style.lineHeight);
+    expect(Math.round(rows)).toBe(4);
+  },
+};
