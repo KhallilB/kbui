@@ -96,12 +96,13 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-motion-duration-spring-press: 320ms;
   --kb-motion-duration-spring-exhale: 640ms;
   --kb-motion-duration-spring-snap: 400ms;
+  --kb-motion-duration-spring-settle: 480ms;
   --kb-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --kb-motion-easing-enter: cubic-bezier(0, 0, 0.2, 1);
   --kb-motion-easing-exit: cubic-bezier(0.4, 0, 1, 1);
   --kb-motion-easing-smooth: ease;
   --kb-motion-easing-spring-press: linear(0, 0.2123, 0.569, 0.8469, 0.9976, 1.0502, 1.0502, 1.0321, 1.0143, 1.0031, 0.9981, 0.9971, 0.9978, 0.9988, 0.9996, 1, 1);
-  --kb-motion-easing-spring-settle: linear(0, 0.44 18%, 0.91 35%, 1.06 52%, 1.02 72%, 1);
+  --kb-motion-easing-spring-settle: linear(0, 0.0853, 0.2721, 0.4845, 0.6778, 0.831, 0.939, 1.0063, 1.0413, 1.0537, 1.052, 1.0431, 1.0316, 1.0206, 1.0116, 1.0049, 1);
   --kb-motion-easing-spring-engage: linear(0, 0.1449, 0.4064, 0.644, 0.8147, 0.9199, 0.9763, 1.0019, 1.0103, 1.0107, 1.0082, 1.0053, 1.003, 1.0014, 1.0005, 1.0001, 1);
   --kb-motion-easing-spring-exhale: linear(0, 0.0998, 0.2927, 0.488, 0.6507, 0.7728, 0.8585, 0.9156, 0.9519, 0.974, 0.9869, 0.9941, 0.9979, 0.9997, 1.0004, 1.0006, 1);
   --kb-motion-easing-spring-snap: linear(0, 0.1515, 0.426, 0.6736, 0.8474, 0.9495, 0.9994, 1.0175, 1.0195, 1.0152, 1.0097, 1.0052, 1.0022, 1.0006, 0.9998, 0.9996, 1);

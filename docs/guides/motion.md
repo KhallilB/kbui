@@ -18,6 +18,7 @@ below steps the same solution, so JavaScript and CSS motion agree.
 | `spring-press` | 320 ms | Compress on press |
 | `spring-exhale` | 640 ms | Settle after the pointer leaves |
 | `spring-snap` | 400 ms | Return with a firmer stop |
+| `spring-settle` | 480 ms | Release with a visible overshoot |
 
 Use `--kb-motion-duration-<spring>` with `--kb-motion-easing-<spring>`.
 Set a regular easing first to support browsers that lack `linear()`.
@@ -51,7 +52,7 @@ dependency beyond React, and it does nothing at import time.
 
 | Export | Purpose |
 | --- | --- |
-| `SPRINGS` | `press`, `engage`, `snap` and `exhale` presets: token name, duration, response, damping and frequency |
+| `SPRINGS` | `press`, `engage`, `snap`, `settle` and `exhale` presets: token name, duration, response, damping and frequency |
 | `stepSpring` | Pure, frame-rate independent step from one `{ value, velocity, settled }` state to the next |
 | `useSpringValue` | React value that springs toward a target and keeps its velocity when the target changes |
 | `usePointerLight` | Smoothed pointer position across an element, from `0` to `1` on each axis |
