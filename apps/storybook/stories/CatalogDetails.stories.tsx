@@ -36,7 +36,8 @@ export const CompleteStylingCopy: Story = {
       });
       await userEvent.click(canvas.getByRole("radio", { name: "CSS" }));
       const copy = canvas.getByRole("button", { name: "Copy styling" });
-      await waitFor(() => expect(copy).toBeEnabled());
+      // The first story also loads the style compiler.
+      await waitFor(() => expect(copy).toBeEnabled(), { timeout: 5000 });
       await userEvent.click(copy);
       expect(copied).toContain('from "@kb.ui/react"');
       expect(copied).toContain("export default function Example");
