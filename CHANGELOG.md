@@ -1,5 +1,50 @@
 # Changelog
 
+## [0.16.0](https://github.com/KhallilB/kbui/compare/v0.15.0...v0.16.0) (2026-12-22)
+
+
+### Features
+
+* **css:** customize button borders, inset edges and hover shadows ([9b4f8ce](https://github.com/KhallilB/kbui/commit/9b4f8ce1bfd1dfc5b7f20115f0594a256b5c72cd))
+* **css:** customize button borders, inset edges and hover shadows ([ba435ea](https://github.com/KhallilB/kbui/commit/ba435ead28736d11312ff6ea7ed6a2547969fb93))
+* **css:** let themes set control focus ring color and offset ([97c578b](https://github.com/KhallilB/kbui/commit/97c578b397438013a0add80a0d2608d6ba8c95fc))
+* **css:** let themes set control focus ring color and offset ([f2c07b0](https://github.com/KhallilB/kbui/commit/f2c07b00c3ac13dbafdcc9b0d3cd4acabc76d8a3))
+* **css:** let themes set control focus ring color and offset ([#281](https://github.com/KhallilB/kbui/issues/281)) ([97c578b](https://github.com/KhallilB/kbui/commit/97c578b397438013a0add80a0d2608d6ba8c95fc))
+* **react:** add an attention tone to Status and Callout ([7517b7a](https://github.com/KhallilB/kbui/commit/7517b7a34ece1e6bbc2de8a6da4c1a73c6bf288f))
+* **react:** add an attention tone to Status and Callout ([1460c65](https://github.com/KhallilB/kbui/commit/1460c65882f115352a170693b89ba3207f5e665d))
+* **react:** add Kbd for keyboard shortcut hints ([c274b8c](https://github.com/KhallilB/kbui/commit/c274b8cf29bcf1d528e19bc8cee7bf3807d05f05))
+* **react:** add Kbd for keyboard shortcut hints ([960f708](https://github.com/KhallilB/kbui/commit/960f70824e46a86bfc7d6b045cb999b7b9aa8ecb))
+* **react:** allow CSS-only rendering for resin surfaces ([1646800](https://github.com/KhallilB/kbui/commit/1646800b6acd89e1c0906ddd87fb6aa8b46522c4))
+* **react:** allow CSS-only rendering for resin surfaces ([db4e544](https://github.com/KhallilB/kbui/commit/db4e54457f3d7b60ba7880fd59d2f0d8390903b8))
+* **react:** support decorative FilterChip icons and custom Checkbox indicators ([922198a](https://github.com/KhallilB/kbui/commit/922198a2fb0b095776d85a0ad536a095a0eefb37))
+* **react:** support decorative FilterChip icons and custom Checkbox indicators ([8641058](https://github.com/KhallilB/kbui/commit/86410588e039bd9f9ed6744033833945de11c3c5))
+* **tokens:** add semantic attention colors for required actions ([532e550](https://github.com/KhallilB/kbui/commit/532e550e43ab71501224f025edfbea9dbd8b8ecc))
+* **tokens:** add semantic attention colors for required actions ([8c564f6](https://github.com/KhallilB/kbui/commit/8c564f64e880f9affd381a1dc113ceb6232527a4))
+* **tokens:** share display typography across large headings and stats ([4ccbe1b](https://github.com/KhallilB/kbui/commit/4ccbe1b8cd7d115ed92fd49afc7c3065754d4be5))
+* **tokens:** share display typography across large headings and stats ([c02a574](https://github.com/KhallilB/kbui/commit/c02a574a9a4bddbf6544931d485c1620dc69fbbe))
+* **tokens:** share display typography across large headings and stats ([#276](https://github.com/KhallilB/kbui/issues/276)) ([4ccbe1b](https://github.com/KhallilB/kbui/commit/4ccbe1b8cd7d115ed92fd49afc7c3065754d4be5))
+
+
+### Bug Fixes
+
+* **checkbox:** add a subtle highlight and animate the check stroke ([957d301](https://github.com/KhallilB/kbui/commit/957d301e4af3b6f08f32fe96a496b8bf01764d07))
+* **checkbox:** add a subtle highlight and animate the check stroke ([06bf372](https://github.com/KhallilB/kbui/commit/06bf37222ba14a7cb671184aa68842a33e92ce38))
+* **ci:** align prerelease triggers with stale build checks ([a2e58ee](https://github.com/KhallilB/kbui/commit/a2e58ee5db3861db1fd1f1f0c361f4c09db67323))
+* **ci:** ignore resolutions used only by Storybook ([f0a70d4](https://github.com/KhallilB/kbui/commit/f0a70d4892c400dbe09190b3491a51acee65689a))
+* **ci:** keep pending prereleases queued across manual runs ([47bcff3](https://github.com/KhallilB/kbui/commit/47bcff31675a61fc2de940ef0f6b79e945866b2c))
+* **css:** center idle filter chips and match checkbox depth to buttons ([027cadf](https://github.com/KhallilB/kbui/commit/027cadfb1ac39f2329b6df1c4b9aa87b95ec62af))
+* **css:** center idle filter chips and match checkbox depth to buttons ([e7071f0](https://github.com/KhallilB/kbui/commit/e7071f050e80e9ed0ac314bf72f9d5d5ad6ea11d))
+* **react:** follow renderer scopes when mounted surfaces move ([4e7238f](https://github.com/KhallilB/kbui/commit/4e7238fd9ad7540e19dcfcbf1cc850839e65b6c0))
+* **site:** distinguish new components from new features in release notes ([f5337b8](https://github.com/KhallilB/kbui/commit/f5337b88f4724d74b078fa22f4c815bc3365527a))
+
+
+### Documentation
+
+* demonstrate a light paper theme and align customization guides ([1afd566](https://github.com/KhallilB/kbui/commit/1afd566835107d76a68db7c83834a5eaf648cd72))
+* demonstrate a light paper theme and align release notes ([c983d49](https://github.com/KhallilB/kbui/commit/c983d49c61610849f7f0743ba80c7a76ef9a5f83))
+* group attention colors after the theme scheme ([cd1384e](https://github.com/KhallilB/kbui/commit/cd1384e5d45180521a74c3c858ad46e87282adc1))
+* group keyboard shortcut hints with search examples ([1487dbd](https://github.com/KhallilB/kbui/commit/1487dbd4e4906701b734831e10440b90373061e0))
+
 ## [0.15.0](https://github.com/KhallilB/kbui/compare/v0.14.2...v0.15.0) (2026-12-20)
 
 
