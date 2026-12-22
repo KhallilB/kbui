@@ -5,6 +5,7 @@ import {
   type ReactElement,
   type ReactNode,
   type Ref,
+  type UIEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -109,15 +110,15 @@ export function CommandPalette({
   const enabled = matches.filter((item) => !item.disabled);
   const hasIcons = items.some((item) => item.icon);
   const order = JSON.stringify(enabled.map((item) => item.value));
-  const activeRef = useRef<{ value?: string | undefined; order?: string }>({});
+  const activeRef = useRef<{ value?: string | undefined; order?: string; away?: boolean }>({});
 
   // Base UI has no highlight setter; hover moves it.
-  function highlight(index: number) {
+  function highlight(index: number, scroll = true) {
     const option = listRef.current?.querySelectorAll("[role=option]:not([aria-disabled=true])")[
       index
     ];
     option?.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, movementX: 1 }));
-    option?.scrollIntoView?.({ block: "nearest" });
+    if (scroll) option?.scrollIntoView?.({ block: "nearest" });
   }
 
   // Base UI highlights by position, so Enter would run another item when rows move.
@@ -129,9 +130,17 @@ export function CommandPalette({
     }
     const found = enabled.findIndex((item) => item.value === activeRef.current.value);
     const index = Math.max(found, 0);
-    activeRef.current = { value: enabled[index]?.value, order };
-    highlight(index);
-  }, [currentOpen, order]);
+    const away = found >= 0 && activeRef.current.away === true;
+    activeRef.current = { value: enabled[index]?.value, order, away };
+    highlight(index, !away);
+  }, [currentOpen, order, query]);
+
+  // New items must not pull back someone who scrolled away from the active row.
+  function handleScroll({ currentTarget: list }: UIEvent<HTMLDivElement>) {
+    const row = list.querySelector("[data-highlighted]")?.getBoundingClientRect();
+    const view = list.getBoundingClientRect();
+    activeRef.current.away = !!row && (row.bottom <= view.top || row.top >= view.bottom);
+  }
 
   function changeOpen(next: boolean) {
     if (open === undefined) setUncontrolledOpen(next);
@@ -148,8 +157,8 @@ export function CommandPalette({
   function handleKeyDown(
     event: KeyboardEvent<HTMLInputElement> & { preventBaseUIHandler(): void },
   ) {
-    const { key, nativeEvent } = event;
-    const composing = nativeEvent.isComposing || nativeEvent.keyCode === 229;
+    const { key } = event;
+    const composing = event.nativeEvent.isComposing;
     const modified = event.shiftKey || event.ctrlKey || event.altKey || event.metaKey;
     if (key === "Enter" && (composing || event.repeat)) {
       event.preventDefault();
@@ -205,8 +214,7 @@ export function CommandPalette({
           items={enabled}
           itemToStringValue={(item: CommandPaletteItem) => item.label}
           value={query}
-          onValueChange={(next, details) => {
-            if (details.reason === "item-press") return;
+          onValueChange={(next) => {
             activeRef.current.value = undefined;
             setQuery(next);
           }}
@@ -231,6 +239,7 @@ export function CommandPalette({
           <Autocomplete.List
             ref={listRef}
             aria-label={label}
+            onScroll={handleScroll}
             className={clsx("kb-commandpalette-list", classNames?.list)}
           >
             {matches.map((item) => {

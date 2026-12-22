@@ -12,7 +12,7 @@ const items: CommandPaletteItem[] = [
   { value: "new", label: "New project", keywords: ["create"] },
   { value: "archive", label: "Archive project", disabled: true },
   { value: "cafe", label: "Café settings", description: "Opening hours and menu" },
-  { value: "docs", label: "Open documentation" },
+  { value: "docs", label: "Open documentation", keywords: ["Référence"] },
 ];
 
 function Palette(props: Partial<CommandPaletteProps>) {
@@ -83,6 +83,9 @@ describe("CommandPalette", () => {
     await user.type(input, "create");
     expect(names()).toEqual(["New project"]);
     await user.clear(input);
+    await user.type(input, "reference");
+    expect(names()).toEqual(["Open documentation"]);
+    await user.clear(input);
     await user.type(input, "project hours");
     expect(names()).toEqual([]);
   });
@@ -101,6 +104,9 @@ describe("CommandPalette", () => {
     await user.clear(input);
     await user.type(input, "o");
     await waitFor(() => expect(active()).toBe("New project"));
+    await user.keyboard("{End}p");
+    expect(names()).toHaveLength(2);
+    await waitFor(() => expect(active()).toMatch("Café settings"));
   });
 
   it("selects once on Enter, closes, and resets the query on reopen", async () => {
@@ -141,6 +147,9 @@ describe("CommandPalette", () => {
     await user.click(screen.getByRole("option", { name: "Archive project" }));
     expect(onSelect).not.toHaveBeenCalled();
     expect(screen.getByRole("combobox")).toHaveFocus();
+    // The second click of a double click on the opener lands on the row under it.
+    fireEvent.click(screen.getByRole("option", { name: "New project" }), { detail: 2 });
+    expect(onSelect).not.toHaveBeenCalled();
     await user.dblClick(screen.getByRole("option", { name: "Open documentation" }));
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(items[3]);
     await closed();
@@ -214,7 +223,10 @@ describe("CommandPalette", () => {
     await user.keyboard("{Enter}");
     expect(onSelect).toHaveBeenCalledTimes(2);
     expect(onOpenChange).toHaveBeenCalledWith(false);
+    await user.click(screen.getByRole("option"));
+    expect(onSelect).toHaveBeenCalledTimes(3);
     expect(input).toHaveValue("d");
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
     await user.keyboard("x");
     expect(screen.getByRole("status")).toHaveTextContent("Nothing here");
   });
@@ -247,6 +259,16 @@ describe("CommandPalette", () => {
     await waitFor(() => expect(active()).toMatch("Café settings"));
     rerender(<Palette onSelect={onSelect} items={items} />);
     await waitFor(() => expect(active()).toMatch("Café settings"));
+    // Also when the query changes but its matches do not.
+    await user.keyboard("{Backspace}c");
+    await waitFor(() => expect(active()).toBe("New project"));
+    await user.keyboard("a");
+    await waitFor(() => expect(active()).toMatch("Café settings"));
+    await user.keyboard("f");
+    rerender(
+      <Palette onSelect={onSelect} items={[{ value: "cafes", label: "Find cafés" }, ...items]} />,
+    );
+    await waitFor(() => expect(active()).toMatch("Café settings"));
     rerender(<Palette onSelect={onSelect} items={[...items].reverse()} />);
     await waitFor(() => expect(active()).toMatch("Café settings"));
     await user.keyboard("{Enter}");
@@ -260,6 +282,8 @@ describe("CommandPalette", () => {
       await user.click(screen.getByRole(role));
       expect(input).toHaveFocus();
     }
+    // Selecting text with the mouse still works.
+    expect(fireEvent.mouseDown(input)).toBe(true);
     await user.keyboard("cafe");
     expect(names()).toEqual(["Café settingsOpening hours and menu"]);
   });

@@ -195,6 +195,35 @@ export const LongList: Story = {
   },
 };
 
+function GrowingDemo(props: CommandPaletteProps) {
+  const [count, setCount] = useState(30);
+  return (
+    <>
+      <Demo {...props} items={props.items.slice(40 - count)} />
+      <Button onClick={() => setCount(40)}>Load earlier tasks</Button>
+    </>
+  );
+}
+
+export const LoadingMore: Story = {
+  tags: ["!dev", "!autodocs"],
+  args: LongList.args ?? {},
+  render: (args) => <GrowingDemo {...args} />,
+  play: async ({ canvasElement }) => {
+    const { body, input } = await openPalette(canvasElement);
+    const more = within(canvasElement).getByText("Load earlier tasks");
+    const list = body.getByRole("listbox");
+    await expectActive(input, "Open task 11");
+    // Someone browsing away from the active row is left where they are.
+    list.scrollTop = 700;
+    await new Promise((resolve) => list.addEventListener("scrollend", resolve, { once: true }));
+    more.click();
+    await waitFor(() => expect(body.getAllByRole("option")).toHaveLength(40));
+    await expectActive(input, "Open task 11");
+    await expect(list.scrollTop).toBeGreaterThanOrEqual(700);
+  },
+};
+
 export const DisabledItems: Story = {
   args: {
     items: [
