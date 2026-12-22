@@ -1,5 +1,12 @@
 import { clsx } from "clsx";
-import { type ComponentProps, type CSSProperties, type KeyboardEvent, useId, useRef } from "react";
+import {
+  type ComponentProps,
+  type CSSProperties,
+  type KeyboardEvent,
+  useId,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { type ClassNames, kb, resolveInvalid } from "../../utils/kb";
 import { useMergeRefs } from "../../utils/useMergeRefs";
 import { useAutoGrow } from "./useAutoGrow";
@@ -36,13 +43,15 @@ export interface TextareaProps extends Omit<ComponentProps<"textarea">, "childre
   classNames?: ClassNames<TextareaPart> | undefined;
 }
 
+const isApple = () => /mac|iphone|ipad|ipod/i.test(navigator.platform);
+const neverChanges = () => () => {};
+
 const isModEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
   const { key, metaKey, ctrlKey, altKey, shiftKey, repeat, nativeEvent } = event;
   if (key !== "Enter" || altKey || shiftKey || repeat || event.isDefaultPrevented()) return false;
   // Safari reports the Enter that ends a composition as keyCode 229 without isComposing.
   if (nativeEvent.isComposing || nativeEvent.keyCode === 229) return false;
-  const apple = /mac|iphone|ipad|ipod/i.test(navigator.platform);
-  return apple ? metaKey && !ctrlKey : ctrlKey && !metaKey;
+  return isApple() ? metaKey && !ctrlKey : ctrlKey && !metaKey;
 };
 
 /** Labelled multiline text control with associated helper and error messages. */
@@ -81,6 +90,8 @@ export const Textarea = ({
     Boolean(autoGrow) && style?.height === undefined && style?.blockSize === undefined,
     style?.height,
   );
+  // The server cannot know the platform, so hydration corrects its guess.
+  const apple = useSyncExternalStore(neverChanges, isApple, () => false);
   const controlId = id ?? `kb-textarea-${reactId}`;
   const { invalid, ariaInvalid } = resolveInvalid(Boolean(error), callerAriaInvalid);
   const descriptionId = description ? `${controlId}-description` : undefined;
@@ -127,7 +138,9 @@ export const Textarea = ({
         readOnly={readOnly}
         aria-invalid={ariaInvalid}
         aria-describedby={describedBy}
-        aria-keyshortcuts={onSubmitShortcut ? "Meta+Enter Control+Enter" : ariaKeyShortcuts}
+        aria-keyshortcuts={
+          onSubmitShortcut ? (apple ? "Meta+Enter" : "Control+Enter") : ariaKeyShortcuts
+        }
         className={clsx("kb-textarea-control", classNames?.control)}
         data-kb-surface="recessed"
         onChange={(event) => {

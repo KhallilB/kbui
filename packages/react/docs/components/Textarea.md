@@ -104,7 +104,7 @@ With `autoGrow`, `rows` is the floor and `maxRows` the cap: the control is never
 | `onValueChange`    | `(value: string) => void`                                            | unset         | Called with the next string value on change                |
 | `classNames`       | `ClassNames<"label" \| "control" \| "description" \| "error">`       | unset         | Classes for inner parts                                    |
 
-Other native `textarea` props (`value`, `defaultValue`, `onChange`, `placeholder`, `disabled`, `readOnly`, `required`, `name`, `form`, `ref`) pass through to the `<textarea>` element. `onSubmitShortcut` sets `aria-keyshortcuts`; without it your own value passes through. Adjust padding with `--kb-textarea-padding-block` and `--kb-textarea-padding-inline`, and the minimum height without `autoGrow` with `--kb-textarea-min-height`.
+Other native `textarea` props (`value`, `defaultValue`, `onChange`, `placeholder`, `disabled`, `readOnly`, `required`, `name`, `form`, `ref`) pass through to the `<textarea>` element. `onSubmitShortcut` sets `aria-keyshortcuts` to the combination for the reader's platform; without it your own value passes through. Adjust padding with `--kb-textarea-padding-block` and `--kb-textarea-padding-inline`, and the minimum height without `autoGrow` with `--kb-textarea-min-height`.
 
 ## Related components
 

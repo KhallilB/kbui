@@ -176,7 +176,23 @@ describe("Textarea submit shortcut", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  test.each([
+    ["MacIntel", "Meta+Enter"],
+    ["Win32", "Control+Enter"],
+  ])("advertises the one shortcut that works on %s, server-rendered or not", (platform, keys) => {
+    onPlatform(platform);
+    const onError = vi.spyOn(console, "error");
+    const field = <Textarea label="Reply" onSubmitShortcut={() => {}} />;
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(field);
+    document.body.append(container);
+    render(field, { container, hydrate: true });
+    expect(screen.getByLabelText("Reply").getAttribute("aria-keyshortcuts")).toBe(keys);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   test("advertises the shortcut only when a handler exists", () => {
+    onPlatform("Win32");
     render(
       <>
         <Textarea label="Sends" aria-keyshortcuts="Alt+S" onSubmitShortcut={() => {}} />
@@ -186,11 +202,10 @@ describe("Textarea submit shortcut", () => {
     );
     const shortcuts = (label: string) =>
       screen.getByLabelText(label).getAttribute("aria-keyshortcuts");
-    expect(shortcuts("Sends")).toBe("Meta+Enter Control+Enter");
+    expect(shortcuts("Sends")).toBe("Control+Enter");
     expect(shortcuts("Passes")).toBe("Alt+S");
     expect(shortcuts("Plain")).toBeNull();
     // Without a handler the key is left for the surrounding app.
-    onPlatform("Win32");
     const plain = screen.getByLabelText("Plain");
     expect(fireEvent.keyDown(plain, { key: "Enter", ctrlKey: true })).toBe(true);
   });
