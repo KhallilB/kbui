@@ -29,7 +29,9 @@ export type StepperProps = Omit<
   /** Hidden text that announces each state, for translation. */
   stateLabels?: Partial<Record<StepperState, string>> | undefined;
   /** Extra class on inner parts. */
-  classNames?: ClassNames<"root" | "list" | "item" | "step" | "indicator" | "label"> | undefined;
+  classNames?:
+    | ClassNames<"root" | "list" | "item" | "step" | "indicator" | "number" | "tick" | "label">
+    | undefined;
 };
 
 const defaultStateLabels: Record<StepperState, string> = {
@@ -67,7 +69,22 @@ export function Stepper({
                 aria-hidden="true"
                 className={clsx("kb-stepper-indicator", classNames?.indicator)}
               >
-                {hasSlot(indicator) ? indicator : state === "complete" ? "✓" : index + 1}
+                {hasSlot(indicator) ? (
+                  indicator
+                ) : (
+                  <>
+                    <span className={clsx("kb-stepper-number", classNames?.number)}>
+                      {index + 1}
+                    </span>
+                    <svg
+                      aria-hidden="true"
+                      className={clsx("kb-stepper-tick", classNames?.tick)}
+                      viewBox="0 0 16 16"
+                    >
+                      <path pathLength="1" d="m3 8 3 3 7-7" />
+                    </svg>
+                  </>
+                )}
               </span>
               <span className={clsx("kb-stepper-label", classNames?.label)}>{name}</span>{" "}
               <span className="kb-sr-only">

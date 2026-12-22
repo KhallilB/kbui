@@ -732,7 +732,7 @@ export const accessibilityGuides = {
   Stepper: {
     provides: [
       'A named `nav` landmark holds an ordered list. Exactly one step has `aria-current="step"`.',
-      "Each step includes a visually hidden state label. Indicators are hidden from assistive technology.",
+      "Each step includes a visually hidden state label. Indicators are hidden from assistive technology, and depth, a check mark and label weight show state without color.",
       "Steps with `href` are links; other steps are text with no Tab stop.",
     ],
     authoring: [

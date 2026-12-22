@@ -165,13 +165,15 @@ All 69 components use this surface system. Each component appears under its main
 surface level. Compound controls can use different levels for their parts, such
 as a recessed `Switch` track with a raised bead, a recessed `Tabs` tray with a
 raised active pill, or a recessed `Progress` track with a raised indicator.
+`Stepper` seats upcoming steps in recessed wells and raises the current and
+completed steps as caps.
 `Button` variants use `raised` for primary and danger, `flush` for secondary and
 `ghost` for quiet actions.
 
 | Primary level | Components |
 | --- | --- |
-| `recessed` | `Code`, `CodeBlock`, `Combobox`, `FileInput`, `Input`, `MultiSelect`, `NumberField`, `Progress`, `RadioGroup`, `Select`, `Switch`, `Tabs`, `Textarea`, `ToggleGroup`, `Toolbar` |
-| `flat` | `Avatar`, `Badge`, `Callout`, `Card`, `Collection`, `CollectionList`, `CollectionRow`, `Container`, `Dashboard`, `DescriptionList`, `EmptyState`, `ErrorSummary`, `Fieldset`, `Form`, `FormActions`, `FormSection`, `Gallery`, `Grid`, `Heading`, `Image`, `Inline`, `Kbd`, `PageHeader`, `Panel`, `ScrollArea`, `Separator`, `Settings`, `Skeleton`, `Spinner`, `Split`, `Stack`, `Stat`, `StatsRow`, `Status`, `Stepper`, `SupportingPane`, `Table`, `Text`, `Thumbnail`, `TreeList` |
+| `recessed` | `Code`, `CodeBlock`, `Combobox`, `FileInput`, `Input`, `MultiSelect`, `NumberField`, `Progress`, `RadioGroup`, `Select`, `Stepper`, `Switch`, `Tabs`, `Textarea`, `ToggleGroup`, `Toolbar` |
+| `flat` | `Avatar`, `Badge`, `Callout`, `Card`, `Collection`, `CollectionList`, `CollectionRow`, `Container`, `Dashboard`, `DescriptionList`, `EmptyState`, `ErrorSummary`, `Fieldset`, `Form`, `FormActions`, `FormSection`, `Gallery`, `Grid`, `Heading`, `Image`, `Inline`, `Kbd`, `PageHeader`, `Panel`, `ScrollArea`, `Separator`, `Settings`, `Skeleton`, `Spinner`, `Split`, `Stack`, `Stat`, `StatsRow`, `Status`, `SupportingPane`, `Table`, `Text`, `Thumbnail`, `TreeList` |
 | `flush` | `Checkbox`, `FilterChip`, `ToggleButton` |
 | `raised` | `Button`, `ConfirmAction` |
 | `floating` | `Dialog`, `Menu`, `Popover`, `Toast`, `Tooltip` |

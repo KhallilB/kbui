@@ -104,8 +104,11 @@ test("hides default and custom indicators from assistive technology", () => {
     "true",
     "true",
   ]);
-  expect(indicators.map((node) => node.textContent)).toEqual(["✓", "", "3"]);
+  expect(indicators.map((node) => node.textContent)).toEqual(["1", "", "3"]);
   expect(indicators[1]).toContainElement(screen.getByTestId("custom"));
+  // The tick stays mounted beside its number, so CSS can draw it when the step completes.
+  const ticks = indicators.map((node) => node.querySelector(".kb-stepper-tick path"));
+  expect(ticks.map((tick) => tick?.getAttribute("pathLength") ?? null)).toEqual(["1", null, "1"]);
 });
 
 test("accepts translated state labels", () => {

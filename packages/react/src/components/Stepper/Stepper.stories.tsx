@@ -1,5 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Button } from "../Button/Button";
+import { FormActions } from "../FormActions/FormActions";
+import { Stack } from "../Stack/Stack";
+import { Text } from "../Text/Text";
 import { Stepper } from "./Stepper";
 
 const meta = {
@@ -29,6 +34,77 @@ export const Default: Story = {
       "step",
     );
     await expect(canvas.queryByRole("link", { name: /Team/ })).toBeNull();
+  },
+};
+
+const publish = [
+  { id: "build", label: "Build", detail: "Package 14 pages and 38 images." },
+  { id: "preview", label: "Preview", detail: "Open the draft on a private link." },
+  { id: "approve", label: "Approve", detail: "An editor signs off the final copy." },
+  { id: "live", label: "Go live", detail: "Visitors see the new version." },
+] as const;
+
+function PublishSite() {
+  const [index, setIndex] = useState(1);
+  const step = publish[index] ?? publish[0];
+  return (
+    <Stack gap="lg">
+      <Stepper label="Publish site" steps={publish} current={step.id} />
+      <Text role="status">{step.detail}</Text>
+      <FormActions>
+        <Button disabled={index === 0} onClick={() => setIndex(index - 1)}>
+          Back
+        </Button>
+        <Button
+          variant="primary"
+          disabled={index === publish.length - 1}
+          onClick={() => setIndex(index + 1)}
+        >
+          Continue
+        </Button>
+      </FormActions>
+    </Stack>
+  );
+}
+
+export const MoveThroughSteps: Story = {
+  render: () => <PublishSite />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [build, preview, approve] = canvas.getAllByRole("listitem");
+    if (!build || !preview || !approve) throw new Error("Missing steps");
+    const cap = (item: HTMLElement) =>
+      getComputedStyle(item.querySelector(".kb-stepper-indicator") as HTMLElement);
+    const filled = (item: HTMLElement) => {
+      const fill = getComputedStyle(item, "::after");
+      return Math.min(Number.parseFloat(fill.width), Number.parseFloat(fill.height));
+    };
+    if (!window.matchMedia("(forced-colors: active)").matches) {
+      // Upcoming steps are empty seats; finished steps hold a filled cap.
+      await expect(cap(approve).backgroundImage).toContain("gradient");
+      await expect(cap(build).backgroundImage).toContain("gradient");
+      await expect(cap(build).backgroundColor).not.toBe(cap(approve).backgroundColor);
+    }
+    await expect(getComputedStyle(preview, "::before").borderTopStyle).toBe("solid");
+    await expect(filled(build)).toBeGreaterThan(0);
+    await expect(getComputedStyle(preview, "::after").scale).toContain("0");
+
+    const next = canvas.getByRole("button", { name: "Continue" });
+    await userEvent.click(next);
+    await expect(approve).toHaveAttribute("data-state", "current");
+    await expect(canvas.getByRole("status")).toHaveTextContent("An editor signs off");
+    await expect(next).toHaveFocus();
+    await waitFor(() => expect(getComputedStyle(preview, "::after").scale).toBe("1"));
+    await waitFor(() =>
+      expect(
+        getComputedStyle(preview.querySelector(".kb-stepper-tick path") as Element)
+          .strokeDashoffset,
+      ).toBe("0px"),
+    );
+
+    await userEvent.click(canvas.getByRole("button", { name: "Back" }));
+    await expect(approve).toHaveAttribute("data-state", "upcoming");
+    await waitFor(() => expect(getComputedStyle(preview, "::after").scale).toContain("0"));
   },
 };
 
