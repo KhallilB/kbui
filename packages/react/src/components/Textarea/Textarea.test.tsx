@@ -258,6 +258,18 @@ describe("Textarea autoGrow", () => {
     await waitFor(() => expect(control().style.height).toBe("90px"));
   });
 
+  test("measures without the collapsed control's scrollbar and keeps the caller overflow", () => {
+    // A classic scrollbar narrows the text, so unhidden overflow measures extra lines.
+    vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockImplementation(function (
+      this: HTMLTextAreaElement,
+    ) {
+      return this.style.overflowY === "hidden" ? contentHeight : contentHeight * 2;
+    });
+    render(<Textarea label="Message" autoGrow style={{ overflowY: "scroll" }} />);
+    expect(control().style.height).toBe("80px");
+    expect(control().style.overflowY).toBe("scroll");
+  });
+
   test("removes its height when turned off and keeps the caller ref and style", () => {
     const ref = createRef<HTMLTextAreaElement>();
     const view = render(<Textarea ref={ref} label="Message" autoGrow style={{ color: "red" }} />);

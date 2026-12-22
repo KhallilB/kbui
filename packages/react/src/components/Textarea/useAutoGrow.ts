@@ -11,8 +11,12 @@ function fitToContent(element: HTMLTextAreaElement) {
   const wrapper = element.parentElement as HTMLElement;
   const minHeight = wrapper.style.minHeight;
   wrapper.style.minHeight = getComputedStyle(wrapper).height;
+  // A classic scrollbar on the collapsed control would narrow the text and add lines.
+  const { overflowY } = element.style;
+  element.style.overflowY = "hidden";
   element.style.height = "auto";
   element.style.height = `${element.scrollHeight + border}px`;
+  element.style.overflowY = overflowY;
   wrapper.style.minHeight = minHeight;
   element.scrollTop = scrollTop;
 }
