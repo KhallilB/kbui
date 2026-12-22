@@ -1,6 +1,15 @@
 export type ReleaseCopy = { title: string; highlights: string[]; upgrade?: string[] };
 
 export const releaseNotes: Record<string, ReleaseCopy> = {
+  "0.16.0": {
+    title: "Keyboard shortcuts and more control over themes",
+    highlights: [
+      "The new Kbd component displays keyboard shortcuts with a spoken label.",
+      "Status and Callout now offer an attention tone for work that needs action.",
+      "You can customize Checkbox indicators and add decorative icons to FilterChip.",
+      "Themes can set display type, keyboard focus rings and button borders, edges and hover shadows. Choose CSS rendering to keep custom fills during interaction.",
+    ],
+  },
   "0.12.0": {
     title: "Recipes you can connect to your app",
     highlights: [

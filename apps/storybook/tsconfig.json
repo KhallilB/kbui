@@ -1,6 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": [".storybook", "stories", "*.ts", "site", "catalog", "e2e"],
+  "include": [".storybook", "stories", "themes", "*.ts", "site", "catalog", "e2e"],
   "exclude": ["stories/**/*.test.ts"],
   "compilerOptions": {
     "allowImportingTsExtensions": true

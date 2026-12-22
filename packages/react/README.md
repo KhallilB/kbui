@@ -96,7 +96,7 @@ See [Media and identity](../../docs/guides/media-and-identity.md) for responsive
 
 | Component | Use for |
 |---|---|
-| <a id="checkbox"></a>[`Checkbox`](docs/components/Checkbox.md) | Let people select options independently, including a mixed selection. |
+| <a id="checkbox"></a>[`Checkbox`](docs/components/Checkbox.md) | Show checked and mixed states with built-in or custom indicators. |
 | <a id="combobox"></a>[`Combobox`](docs/components/Combobox.md) | Search and choose one or multiple options from a longer list. |
 | <a id="errorsummary"></a>[`ErrorSummary`](docs/components/ErrorSummary.md) | Summarize form validation errors with links that focus each field. |
 | <a id="fieldset"></a>[`Fieldset`](docs/components/Fieldset.md) | Group related fields with a native `fieldset`, legend, and section help. |
@@ -104,7 +104,7 @@ See [Media and identity](../../docs/guides/media-and-identity.md) for responsive
 | <a id="formactions"></a>[`FormActions`](docs/components/FormActions.md) | Align submit, reset, and secondary actions at the end of a form. |
 | <a id="formsection"></a>[`FormSection`](docs/components/FormSection.md) | A headed group of related fields with its error and actions. |
 | <a id="input"></a>[`Input`](docs/components/Input.md) | Collect text with a clear label, help text, and error feedback. |
-| <a id="filterchip"></a>[`FilterChip`](docs/components/FilterChip.md) | Toggle or remove a visible filter. |
+| <a id="filterchip"></a>[`FilterChip`](docs/components/FilterChip.md) | Toggle or remove a filter with a visible label and optional decorative icon. |
 | <a id="multiselect"></a>[`MultiSelect`](docs/components/MultiSelect.md) | Search a list and keep multiple selections visible as removable chips. |
 | <a id="numberfield"></a>[`NumberField`](docs/components/NumberField.md) | Enter a number by typing or using step buttons. |
 | <a id="radiogroup"></a>[`RadioGroup`](docs/components/RadioGroup.md) | Choose one option from a visible group. |
@@ -204,6 +204,8 @@ Every component takes `className` and `style`. Components with inner parts, such
 ### Themes and customization
 
 Components follow the current light or dark theme through shared semantic tokens. Use `Button` for actions and its `render` prop for links styled as actions. Custom classes and token overrides are supported; preserve readable color pairs, visible focus and clear disabled states in both themes.
+
+Use the [paper theme](https://github.com/KhallilB/kbui/blob/main/docs/guides/restyling.md#paper-theme) to combine a display heading, an `attention` status and a CSS-rendered button. Use `attention` on Status or Callout when someone needs to act and `warning` to explain a risk.
 
 See [Restyling kbui](https://github.com/KhallilB/kbui/blob/main/docs/guides/restyling.md#theme-every-component-with-tokens) for paired color overrides and nested themes. Contributors should follow [Theme and state support](https://github.com/KhallilB/kbui/blob/main/docs/guides/adding-a-component.md#theme-and-state-support).
 

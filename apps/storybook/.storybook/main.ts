@@ -9,6 +9,7 @@ const config: StorybookConfig = {
   stories: [
     "../docs/**/*.mdx",
     "../recipes/**/*.stories.tsx",
+    "../themes/**/*.stories.tsx",
     "../../../packages/react/src/**/*.stories.tsx",
     ...(process.env.KBUI_STORYBOOK_INTERNAL === "1" ? ["../stories/**/*.stories.tsx"] : []),
   ],

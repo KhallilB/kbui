@@ -96,3 +96,20 @@ test("release navigation uses editorial titles instead of commit subjects or cha
     releaseHeadline({ components: [], breaking: [], improvements: ["A", "B"], fixes: ["C"] }),
   ).toBe("Release notes");
 });
+
+test("the shortcut release distinguishes Kbd from new tones on existing components", () => {
+  const [release] = parseChangelog(
+    `## [0.16.0](https://github.com/KhallilB/kbui/compare/v0.15.0...v0.16.0) (2026-12-21)
+### Features
+* **react:** add an attention tone to Status and Callout
+* **react:** add Kbd for keyboard shortcut hints
+`,
+    Object.keys(definitions),
+  );
+  if (!release) throw new Error("Missing shortcut release fixture");
+  expect(release.components).toEqual(["Kbd"]);
+  const summary = releaseCopy(release).highlights.join(" ");
+  expect(summary).not.toContain("New components: Status, Callout");
+  expect(summary).toContain("Kbd");
+  expect(summary).toMatch(/Status and Callout.*attention/);
+});

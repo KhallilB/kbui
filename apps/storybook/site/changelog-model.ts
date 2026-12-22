@@ -21,9 +21,11 @@ const sectionKind: Record<string, "breaking" | "feature" | "fixes"> = {
   "Bug Fixes": "fixes",
 };
 
-// "add [adjectives] A, B and C [with …]" only; any unknown name keeps the line as plain text.
+// An addition to an existing component belongs in improvements.
 function addedComponents(text: string, known: ReadonlySet<string>): string[] {
-  const match = /^add (?:[a-z]+ )*?([A-Z][\w, ]*?)(?: with .*)?$/.exec(text);
+  const subject = text.split(/ (?:with|for) /, 1)[0];
+  if (!subject || subject.includes(" to ")) return [];
+  const match = /^add (?:[a-z]+ )*?([A-Z][\w, ]*)$/.exec(subject);
   // "Stack layout component" and "Settings layout intents" name Stack and Settings.
   const names =
     match?.[1]

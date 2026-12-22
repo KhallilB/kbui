@@ -4,7 +4,7 @@ Show a filter the user can select, remove, or both. Keep its label short and sta
 
 [All components](../../README.md#components) · [Usage](#usage) · [Examples](#more-examples) · [Reference](#reference) · [Live examples and accessibility](https://kbui.kcb.pro/storybook/?path=/docs/components-filterchip--docs)
 
-An unapplied filter centers its label and optional icon. Selecting it slides the content aside as the check appears. The chip keeps its width, so neighboring filters stay put. Each target uses an inset keyboard outline in its own text color, distinct from the selection border.
+An unapplied filter centers its label and optional icon. Selecting it slides the content aside as the check appears. The chip keeps its width, so neighboring filters stay put. By default, each target uses an inset keyboard outline in its own text color, distinct from the selection border.
 
 ## Usage
 

@@ -4,6 +4,8 @@ All kbui styling, as plain CSS. Components are styled through `kb-` classes and 
 
 Published defaults use monochrome light/dark surfaces with a persimmon accent and shared tactile materials.
 
+The [paper theme](https://github.com/KhallilB/kbui/blob/main/docs/guides/restyling.md#paper-theme) pairs a custom focus ring with a button edge. In React, set `data-kb-renderer="css"` on the region to keep CSS paint during interaction.
+
 ## Installation
 
 For plain HTML or another renderer, add the standalone CSS package:

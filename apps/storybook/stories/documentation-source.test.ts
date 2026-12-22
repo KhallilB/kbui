@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { extractDocumentationExamples, loadDocumentationExamples } from "../catalog/documentation";
 
@@ -36,6 +37,8 @@ test("rejects broken syntax in a complete documented module", () => {
 
 test("includes complete API and specialized-guide examples in compilation", () => {
   const examples = loadDocumentationExamples(resolve(import.meta.dir, "../../.."));
+  const paper = readFileSync(new URL("../themes/PaperReview.tsx", import.meta.url), "utf8");
+  expect(examples.some(({ code }) => code === paper)).toBe(true);
   for (const path of [
     "packages/react/README.md",
     "packages/react/docs/components/Input.md",
