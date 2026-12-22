@@ -269,6 +269,20 @@ describe("Textarea autoGrow", () => {
     expect(control().style.color).toBe("red");
   });
 
+  test("keeps a caller height that equals the measured one", () => {
+    const view = render(<Textarea label="Message" autoGrow />);
+    view.rerender(<Textarea label="Message" autoGrow style={{ height: 80 }} />);
+    expect(control().style.height).toBe("80px");
+  });
+
+  test("removes its height when the browser reads it back rounded", () => {
+    contentHeight = 81.333334;
+    const view = render(<Textarea label="Message" autoGrow />);
+    control().style.height = "81.3333px";
+    view.rerender(<Textarea label="Message" />);
+    expect(control().style.height).toBe("");
+  });
+
   test("leaves a caller-set height alone", () => {
     const view = render(<Textarea label="Message" autoGrow />);
     view.rerender(<Textarea label="Message" autoGrow style={{ height: 200 }} />);

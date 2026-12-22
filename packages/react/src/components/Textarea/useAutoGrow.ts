@@ -1,8 +1,8 @@
-import { type RefObject, useCallback, useLayoutEffect, useRef } from "react";
+import { type CSSProperties, type RefObject, useCallback, useLayoutEffect, useRef } from "react";
 
 const sizesNatively = () => globalThis.CSS?.supports?.("field-sizing", "content");
 
-/** Sets the height to the content's and returns the value written. */
+/** Sets the height to the content's. */
 function fitToContent(element: HTMLTextAreaElement) {
   const { scrollTop } = element;
   const { borderTopWidth, borderBottomWidth } = getComputedStyle(element);
@@ -12,23 +12,30 @@ function fitToContent(element: HTMLTextAreaElement) {
   const minHeight = wrapper.style.minHeight;
   wrapper.style.minHeight = getComputedStyle(wrapper).height;
   element.style.height = "auto";
-  const height = `${element.scrollHeight + border}px`;
-  element.style.height = height;
+  element.style.height = `${element.scrollHeight + border}px`;
   wrapper.style.minHeight = minHeight;
   element.scrollTop = scrollTop;
-  return height;
 }
 
 /** Sizes a textarea to its content where the browser lacks `field-sizing: content`. */
-export function useAutoGrow(ref: RefObject<HTMLTextAreaElement | null>, enabled: boolean) {
-  const applied = useRef("");
+export function useAutoGrow(
+  ref: RefObject<HTMLTextAreaElement | null>,
+  enabled: boolean,
+  callerHeight: CSSProperties["height"],
+) {
+  const applied = useRef(false);
   const measure = useCallback(() => {
-    if (ref.current && !sizesNatively()) applied.current = fitToContent(ref.current);
+    if (!ref.current || sizesNatively()) return;
+    fitToContent(ref.current);
+    applied.current = true;
   }, [ref]);
 
   // No dependency list: any render can change the value, rows or styles.
   useLayoutEffect(() => {
-    if (enabled) measure();
+    if (enabled) return measure();
+    // React has already written a caller height; only an orphaned one of ours is left to clear.
+    if (applied.current && callerHeight === undefined) ref.current?.style.removeProperty("height");
+    applied.current = false;
   });
 
   useLayoutEffect(() => {
@@ -69,8 +76,6 @@ export function useAutoGrow(ref: RefObject<HTMLTextAreaElement | null>, enabled:
       element.removeEventListener("input", onInput);
       root.removeEventListener("reset", onReset, true);
       fonts?.removeEventListener("loadingdone", schedule);
-      // A height the caller set in this same commit is not ours to remove.
-      if (element.style.height === applied.current) element.style.height = "";
     };
   }, [enabled, measure, ref]);
 }

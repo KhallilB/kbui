@@ -79,6 +79,7 @@ export const Textarea = ({
   useAutoGrow(
     controlRef,
     Boolean(autoGrow) && style?.height === undefined && style?.blockSize === undefined,
+    style?.height,
   );
   const controlId = id ?? `kb-textarea-${reactId}`;
   const { invalid, ariaInvalid } = resolveInvalid(Boolean(error), callerAriaInvalid);
