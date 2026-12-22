@@ -26,26 +26,49 @@ export function Example() {
 
 ```tsx
 import "@kb.ui/react/styles.css";
-import { Textarea } from "@kb.ui/react";
-import { useState } from "react";
+import { Button, Inline, Kbd, Stack, Text, Textarea } from "@kb.ui/react";
+import { useId, useRef, useState } from "react";
 
 export function Composer({ send }: { send: (message: string) => void }) {
   const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string>();
+  const field = useRef<HTMLTextAreaElement>(null);
+  const hintId = useId();
   return (
-    <Textarea
-      label="Reply"
-      description="Press Command+Enter or Control+Enter to send."
-      rows={1}
-      autoGrow
-      maxRows={8}
-      value={draft}
-      onValueChange={setDraft}
-      onSubmitShortcut={(value) => {
-        if (!value.trim()) return;
-        send(value);
+    <Stack
+      as="form"
+      gap="sm"
+      onSubmit={(event) => {
+        event.preventDefault();
+        field.current?.focus();
+        if (!draft.trim()) return setError("Write a reply before sending.");
+        send(draft.trim());
         setDraft("");
       }}
-    />
+    >
+      <Textarea
+        ref={field}
+        label="Reply"
+        aria-describedby={hintId}
+        rows={2}
+        autoGrow
+        maxRows={6}
+        value={draft}
+        error={error}
+        onValueChange={(value) => {
+          setDraft(value);
+          setError(undefined);
+        }}
+        onSubmitShortcut={(_, event) => event.currentTarget.form?.requestSubmit()}
+      />
+      <Inline justify="between">
+        <Text id={hintId} size="sm" tone="muted">
+          <Kbd size="sm" keys={["⌘", "Enter"]} label="Command Enter" /> or{" "}
+          <Kbd size="sm" keys={["Ctrl", "Enter"]} label="Control Enter" /> to send
+        </Text>
+        <Button type="submit">Send reply</Button>
+      </Inline>
+    </Stack>
   );
 }
 ```
@@ -58,7 +81,7 @@ With `autoGrow`, `rows` is the floor and `maxRows` the cap: the control is never
 
 - [Validation feedback](https://kbui.kcb.pro/storybook/?path=/story/components-textarea--with-error): Associate an error with multiline input.
 - [Auto-growing input](https://kbui.kcb.pro/storybook/?path=/story/components-textarea--auto-grow): Grow with content up to a row cap.
-- [Submit shortcut](https://kbui.kcb.pro/storybook/?path=/story/components-textarea--submit-shortcut): Send with Command+Enter or Control+Enter.
+- [Reply composer](https://kbui.kcb.pro/storybook/?path=/story/components-textarea--composer): Send with a button or Command/Control+Enter.
 - [User resizing](https://kbui.kcb.pro/storybook/?path=/story/components-textarea--resize-modes): Compare allowed resize directions.
 
 ## Reference

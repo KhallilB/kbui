@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../Button/Button";
 import { Grid } from "../Grid/Grid";
+import { Inline } from "../Inline/Inline";
+import { Kbd } from "../Kbd/Kbd";
+import { Stack } from "../Stack/Stack";
+import { Text } from "../Text/Text";
 import { Textarea } from "./Textarea";
 
 const meta = {
@@ -137,34 +141,97 @@ export const AutoGrowMeasured: Story = {
 };
 
 const ComposerDemo = () => {
+  const [draft, setDraft] = useState("");
   const [sent, setSent] = useState<string[]>([]);
+  const [error, setError] = useState<string>();
+  const field = useRef<HTMLTextAreaElement>(null);
+  const hintId = useId();
   return (
-    <Grid layout="stack">
+    <Stack
+      as="form"
+      gap="sm"
+      onSubmit={(event) => {
+        event.preventDefault();
+        field.current?.focus();
+        if (!draft.trim()) return setError("Write a reply before sending.");
+        setSent((all) => [...all, draft.trim()]);
+        setDraft("");
+      }}
+    >
+      <Text>Priya: Can the release notes go out today?</Text>
+      <Stack as="ul" gap="sm" aria-label="Sent replies">
+        {sent.map((reply, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: Replies are append-only.
+          <li key={index}>
+            <Text style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>You: {reply}</Text>
+          </li>
+        ))}
+      </Stack>
       <Textarea
-        label="Reply"
-        description="Press Command+Enter or Control+Enter to send."
+        ref={field}
+        label="Reply to Priya"
+        aria-describedby={hintId}
+        rows={2}
         autoGrow
-        rows={1}
         maxRows={6}
-        onSubmitShortcut={(value) => setSent((all) => [...all, value])}
+        value={draft}
+        error={error}
+        onValueChange={(value) => {
+          setDraft(value);
+          setError(undefined);
+        }}
+        onSubmitShortcut={(_, event) => event.currentTarget.form?.requestSubmit()}
       />
-      <p role="status">Replies sent: {sent.length}</p>
-    </Grid>
+      <Inline justify="between">
+        <Text id={hintId} size="sm" tone="muted">
+          <Kbd size="sm" keys={["⌘", "Enter"]} label="Command Enter" /> or{" "}
+          <Kbd size="sm" keys={["Ctrl", "Enter"]} label="Control Enter" /> to send
+        </Text>
+        <Button type="submit">Send reply</Button>
+      </Inline>
+      <Text role="status" size="sm" tone="muted">
+        {sent.length > 0 && `Replies sent: ${sent.length}`}
+      </Text>
+    </Stack>
   );
 };
 
-export const SubmitShortcut: Story = {
+/** Reply to a message with the send button or the keyboard shortcut. */
+export const Composer: Story = {
   render: () => <ComposerDemo />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const reply = canvas.getByLabelText("Reply");
-    expect(reply).toHaveAttribute("aria-keyshortcuts", "Meta+Enter Control+Enter");
-    await userEvent.type(reply, "Looks good{Enter}Merging{Shift>}{Enter}{/Shift}now");
-    expect(canvas.getByRole("status")).toHaveTextContent("Replies sent: 0");
+    const reply = canvas.getByLabelText("Reply to Priya");
+    const send = canvas.getByRole("button", { name: "Send reply" });
+    const replies = within(canvas.getByRole("list", { name: "Sent replies" }));
+    const height = () => reply.getBoundingClientRect().height;
+    const start = height();
     const mod = /mac|iphone|ipad|ipod/i.test(navigator.platform) ? "Meta" : "Control";
-    await userEvent.keyboard(`{${mod}>}{Enter}{/${mod}}`);
-    expect(canvas.getByRole("status")).toHaveTextContent("Replies sent: 1");
-    expect(reply).toHaveValue("Looks good\nMerging\nnow");
+    const shortcut = `{${mod}>}{Enter}{/${mod}}`;
+
+    await userEvent.click(send);
+    expect(reply).toHaveAttribute("aria-invalid", "true");
+    expect(reply).toHaveFocus();
+    await userEvent.keyboard(`   ${shortcut}`);
+    expect(replies.queryAllByRole("listitem")).toHaveLength(0);
+
+    await userEvent.clear(reply);
+    await userEvent.type(reply, "Yes.{Enter}Merging{Shift>}{Enter}{/Shift}now.");
+    expect(reply).not.toHaveAttribute("aria-invalid", "true");
+    expect(replies.queryAllByRole("listitem")).toHaveLength(0);
+    await waitFor(() => expect(height()).toBeGreaterThan(start));
+    await userEvent.click(send);
+    expect(replies.getAllByRole("listitem")).toHaveLength(1);
+    expect(reply).toHaveValue("");
+    expect(reply).toHaveFocus();
+    await waitFor(() => expect(height()).toBe(start));
+
+    await userEvent.keyboard(`Notes are attached.{Enter}{Enter}Thanks.${shortcut}`);
+    expect(replies.getAllByRole("listitem")).toHaveLength(2);
+    expect(canvas.getByRole("status")).toHaveTextContent("Replies sent: 2");
+    expect(reply).toHaveValue("");
+    expect(reply).toHaveFocus();
+    await waitFor(() => expect(height()).toBe(start));
   },
 };
 
