@@ -214,12 +214,17 @@ export const LoadingMore: Story = {
     const more = within(canvasElement).getByText("Load earlier tasks");
     const list = body.getByRole("listbox");
     await expectActive(input, "Open task 11");
+    // Base UI scrolls by itself once a key was used.
+    await userEvent.keyboard("{ArrowDown}");
+    await expectActive(input, "Open task 12");
     // Someone browsing away from the active row is left where they are.
     list.scrollTop = 700;
     await new Promise((resolve) => list.addEventListener("scrollend", resolve, { once: true }));
     more.click();
     await waitFor(() => expect(body.getAllByRole("option")).toHaveLength(40));
-    await expectActive(input, "Open task 11");
+    await expectActive(input, "Open task 12");
+    // Base UI scrolls a frame later.
+    await new Promise((resolve) => setTimeout(resolve, 100));
     await expect(list.scrollTop).toBeGreaterThanOrEqual(700);
   },
 };

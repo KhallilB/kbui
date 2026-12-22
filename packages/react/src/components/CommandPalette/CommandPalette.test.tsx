@@ -75,19 +75,17 @@ describe("CommandPalette", () => {
   });
 
   it("filters without case or accents, needs every term and searches all text", async () => {
-    const { user, input } = await openPalette();
+    const { input } = await openPalette();
 
-    await user.type(input, "CAFE hours");
-    expect(names()).toEqual(["Café settingsOpening hours and menu"]);
-    await user.clear(input);
-    await user.type(input, "create");
-    expect(names()).toEqual(["New project"]);
-    await user.clear(input);
-    await user.type(input, "reference");
-    expect(names()).toEqual(["Open documentation"]);
-    await user.clear(input);
-    await user.type(input, "project hours");
-    expect(names()).toEqual([]);
+    for (const [value, expected] of [
+      ["CAFE hours", ["Café settingsOpening hours and menu"]],
+      ["create", ["New project"]],
+      ["reference", ["Open documentation"]],
+      ["project hours", []],
+    ] as const) {
+      fireEvent.change(input, { target: { value } });
+      expect(names()).toEqual(expected);
+    }
   });
 
   it("makes the first enabled match active after each query change", async () => {

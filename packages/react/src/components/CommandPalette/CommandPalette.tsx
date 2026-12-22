@@ -112,12 +112,13 @@ export function CommandPalette({
   const order = JSON.stringify(enabled.map((item) => item.value));
   const activeRef = useRef<{ value?: string | undefined; order?: string; away?: boolean }>({});
 
-  // Base UI has no highlight setter; hover moves it.
+  // Base UI has no highlight setter; hover moves it, and pointermove stops its own scrolling.
   function highlight(index: number, scroll = true) {
     const option = listRef.current?.querySelectorAll("[role=option]:not([aria-disabled=true])")[
       index
     ];
-    option?.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, movementX: 1 }));
+    for (const type of ["pointermove", "mousemove"])
+      option?.dispatchEvent(new MouseEvent(type, { bubbles: true, movementX: 1 }));
     if (scroll) option?.scrollIntoView?.({ block: "nearest" });
   }
 
