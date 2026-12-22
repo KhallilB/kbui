@@ -49,7 +49,7 @@ export function RetryChange() {
 }
 ```
 
-Pass a full `git diff` or only the changed lines. In a full diff, file headers and `@@` hunk lines stay unmarked, including when a removed line itself starts with `--`. The code inside each file uses the grammar for the filename in its header. Short snippets use the filename in `title`. Messages, statistics and signatures in `git format-patch` files stay unmarked. Set `diffLanguage` to choose the grammar yourself.
+Pass a full `git diff` or only the changed lines. In a full diff, file headers and `@@` hunk lines stay unmarked, including when a removed line itself starts with `--`. The code inside each file uses the grammar for the filename in its header. Short snippets use the filename in `title`. Commit messages and statistics from `git show`, `git log` and `git format-patch` stay unmarked, and so do default patch signatures. Set `diffLanguage` to choose the grammar yourself.
 
 Changed lines render as native `ins` and `del` elements. The signs are part of the text, so selecting or copying returns the exact source. `lineNumbers` counts the displayed diff lines, not the lines of the old or new file, and `highlightLines` uses those numbers.
 
