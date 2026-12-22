@@ -21,7 +21,7 @@ export function Example() {
 
 `children` must be the exact source string. Copy writes that string even when the block is collapsed. Empty strings disable copying. `CodeBlock` always renders a block, including single-line commands. It uses `.kb-codeblock.kb-code[data-block]` and shares `.kb-code-*` parts and `--kb-code-*` tokens with `Code`.
 
-Use a filename or path as `title` to infer the language from its extension. Supported extensions cover Markdown, TypeScript, JavaScript, CSS, HTML, JSON and shell scripts. Other file extensions use plain text. Set `language` to choose the grammar yourself.
+Use a filename or path as `title` to infer the language from its extension. Supported extensions cover Markdown, TypeScript, JavaScript, CSS, HTML, JSON, shell scripts, and `.diff` or `.patch` files. Other file extensions use plain text. Set `language` to choose the grammar yourself.
 
 An excerpt can start with a file path followed by increasing source line numbers, with each line in the form `28| Design principles`. The path appears in the header unless you supply a title. The original numbers appear in the gutter and work with `highlightLines`.
 
@@ -33,12 +33,35 @@ The named viewport has a keyboard focus stop for horizontal and vertical scrolli
 
 Override `--kb-code-syntax-*` through `style` or a class to change individual syntax colors. The Colorful example maps keyword, string, tag, function and attribute colors to semantic theme tokens. All code and clipboard contents remain unchanged; verify contrast against the listing background after customization.
 
+## Diffs
+
+Set `language="diff"` to show a unified diff in one column. Lines starting with `+` or `-` get a tint, an edge mark and a bold sign, so a change never depends on color alone.
+
+```tsx
+import { CodeBlock } from "@kb.ui/react";
+
+export function RetryChange() {
+  return (
+    <CodeBlock title="src/retry.ts" language="diff" lineNumbers highlightLines={[2]}>
+      {" export const retry = {\n-  attempts: 1,\n+  attempts: 3,\n };"}
+    </CodeBlock>
+  );
+}
+```
+
+Pass a full `git diff` or only the changed lines. In a full diff, file headers and `@@` hunk lines stay unmarked, including when a removed line itself starts with `--`. The code inside each file uses the grammar for the filename in its header. Short snippets use the filename in `title`. Commit messages and statistics from `git show`, `git log` and `git format-patch` stay unmarked, and so do default patch signatures. Set `diffLanguage` to choose the grammar yourself.
+
+Changed lines render as native `ins` and `del` elements. The signs are part of the text, so selecting or copying returns the exact source. `lineNumbers` counts the displayed diff lines, not the lines of the old or new file, and `highlightLines` uses those numbers.
+
+Customize rows with `--kb-code-diff-added-background`, `--kb-code-diff-added-border`, `--kb-code-diff-removed-background` and `--kb-code-diff-removed-border`. Forced colors drop the tints and use a solid edge for added lines and a dashed edge for removed lines. Keep `--kb-code-line-padding-inline` at 3px or more so changed and unchanged text stays aligned. Side-by-side views, combined merge diffs (`@@@`) and word-level changes are not supported.
+
 ## More examples
 
 - [Colorful](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--colorful): customize individual syntax roles with theme colors.
 - [Source](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--source): highlighted TSX with line numbers and emphasis.
 - [Configuration](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--configuration): JSON payload.
 - [Document excerpt](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--document-excerpt): inferred Markdown with source line numbers and wrapping.
+- [Diff](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--diff): a two-file `git diff` with line numbers and an emphasized change.
 - [Collapsible](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--collapsible): bounded long listings with full-source copy.
 - [Long command](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--long-command): keyboard scrolling without page overflow.
 - [Copy feedback](https://kbui.kcb.pro/storybook/?path=/story/components-codeblock--copy-feedback): exact clipboard text and retained focus.
@@ -52,7 +75,8 @@ Override `--kb-code-syntax-*` through `style` or a class to change individual sy
 | --- | --- | --- | --- |
 | `children` | `string` | required | Exact source, including whitespace and trailing newlines |
 | `title` | `string` | unset | Header text and accessible viewport name |
-| `language` | `CodeLanguage` | inferred for filenames | `tsx`, `ts`, `jsx`, `js`, `css`, `html`, `json`, `bash`, `markdown` and aliases. `plain` disables syntax coloring. |
+| `language` | `CodeLanguage` | inferred for filenames | `tsx`, `ts`, `jsx`, `js`, `css`, `html`, `json`, `bash`, `markdown`, `diff` and aliases. `plain` disables syntax coloring. |
+| `diffLanguage` | `DiffLanguage` | inferred from file headers, then `title` | Grammar of the source inside a diff; see [Diffs](#diffs) |
 | `copyable` | `boolean` | `true` | Show copy action and status region |
 | `disabled` | `boolean` | `false` | Disable copy while retaining source and collapse interaction |
 | `copyLabel`, `copyingLabel`, `copiedLabel`, `copyErrorLabel` | `string` | `"Copy code"`, `"Copying…"`, `"Copied"`, `"Copy failed"` | Visible button names; failed action retries |
@@ -72,7 +96,7 @@ Override `--kb-code-syntax-*` through `style` or a class to change individual sy
 | `onCollapsedChange` | `(collapsed: boolean) => void` | unset | Collapse state request |
 | `maxHeight` | `string \| number` | unset | Scrollable viewport limit; number interpreted as CSS pixels |
 | `tokens` | `readonly CodeToken[]` | automatic | Ordered, non-overlapping UTF-16 ranges for external syntax highlighting |
-| `classNames` | `Partial<Record<CodePart, string>>` | unset | Shared `Code` slots including `copy`, `feedback`, `viewport`, `line`, `lineNumber`, `lineText` |
+| `classNames` | `Partial<Record<CodePart, string>>` | unset | Shared `Code` slots including `copy`, `feedback`, `viewport`, `line`, `lineNumber`, `lineText`, `lineSign` |
 | `className`, `ref`, other props | Native root props | unset | Root `div`; ref typed as HTMLDivElement |
 
 Supported languages use `Code`'s tokenizer. You can supply tokens from an external highlighter. When loading standalone CSS parts, import `code.css` before `codeblock.css` and include `heading.css` for Markdown excerpts. The bundled stylesheet includes all three.

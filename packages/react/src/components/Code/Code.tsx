@@ -15,9 +15,11 @@ import { type CopyFeedbackProps, useClipboard } from "../../utils/useClipboard";
 import { Heading } from "../Heading/Heading";
 import { languageForFile, parseFileExcerpt } from "./fileSource";
 import {
+  analyzeDiff,
   analyzeMarkdown,
   type CodeLanguage,
   type CodeToken,
+  type DiffLanguage,
   formatCodeLanguage,
   tokenizeCode,
 } from "./tokenize";
@@ -26,6 +28,7 @@ export {
   type CodeLanguage,
   type CodeSyntaxKind,
   type CodeToken,
+  type DiffLanguage,
   tokenizeCode,
 } from "./tokenize";
 
@@ -44,7 +47,8 @@ export type CodePart =
   | "content"
   | "line"
   | "lineNumber"
-  | "lineText";
+  | "lineText"
+  | "lineSign";
 
 export type CodeActionDisplay = "icon" | "labeled";
 
@@ -53,6 +57,8 @@ export type CodeProps = Omit<ComponentProps<"code">, "ref" | "title" | "onCopy">
     ref?: Ref<HTMLElement> | undefined;
     block?: boolean | undefined;
     language?: CodeLanguage | undefined;
+    /** Grammar of the changed source; selects `language="diff"` when `language` is unset. */
+    diffLanguage?: DiffLanguage | undefined;
     title?: string | undefined;
     copyable?: boolean | undefined;
     actionDisplay?: CodeActionDisplay | undefined;
@@ -117,6 +123,7 @@ export function Code({
   ref,
   block,
   language,
+  diffLanguage,
   title,
   copyable,
   actionDisplay = "icon",
@@ -166,6 +173,7 @@ export function Code({
 
   const hasBlockProps =
     language !== undefined ||
+    diffLanguage !== undefined ||
     title !== undefined ||
     copyable !== undefined ||
     lineNumbersProp ||
@@ -183,7 +191,7 @@ export function Code({
     tokens === undefined && typeof children === "string"
       ? (excerpt?.language ?? languageForFile(title))
       : undefined;
-  const displayLanguage = language ?? inferredLanguage;
+  const displayLanguage = language ?? (diffLanguage ? "diff" : inferredLanguage);
   const isDocument =
     excerpt !== undefined && (displayLanguage === "md" || displayLanguage === "markdown");
   const Frame = isDocument ? "div" : "pre";
@@ -232,10 +240,15 @@ export function Code({
   const Content = isDocument ? "div" : "code";
   const Line = isDocument ? "div" : "span";
   const markdown = isDocument ? analyzeMarkdown(lines) : undefined;
+  const diff =
+    displayLanguage === "diff" && typeof children === "string"
+      ? analyzeDiff(lines, { language: diffLanguage, inferred: inferredLanguage })
+      : undefined;
   const resolvedTokens =
     typeof children === "string"
       ? (tokens ??
         markdown?.tokens ??
+        diff?.tokens ??
         tokenizeCode(excerpt ? lines.join("\n") : rawCode, displayLanguage))
       : [];
   const highlightSet =
@@ -438,7 +451,9 @@ export function Code({
                   const lineNumber = excerpt ? excerpt.numbers[idx] : startLine + idx;
                   const isHighlighted = lineNumber !== undefined && highlightSet?.has(lineNumber);
                   const row = markdown?.rows.get(idx);
-                  const contentStart = row?.kind === "heading" ? row.contentStart : 0;
+                  const change = diff?.rows.get(idx);
+                  const contentStart = change ? 1 : row?.kind === "heading" ? row.contentStart : 0;
+                  const Row = change === "added" ? "ins" : change === "removed" ? "del" : Line;
                   const content = renderLineTokens(
                     lineText.slice(contentStart),
                     lineStart + contentStart,
@@ -448,8 +463,9 @@ export function Code({
                   return (
                     <Fragment key={lineNumber ?? "trailing-newline"}>
                       {idx > 0 ? "\n" : null}
-                      <Line
+                      <Row
                         className={clsx("kb-code-line", classNames?.line)}
+                        data-diff={change}
                         data-highlighted={isHighlighted ? "" : undefined}
                       >
                         {lineNumbers ? (
@@ -463,6 +479,11 @@ export function Code({
                           className={clsx("kb-code-line-text", classNames?.lineText)}
                           data-document-line={row?.kind}
                         >
+                          {change ? (
+                            <span className={clsx("kb-code-line-sign", classNames?.lineSign)}>
+                              {lineText[0]}
+                            </span>
+                          ) : null}
                           {row?.kind === "heading" ? (
                             <Heading level={row.level} size={row.level === 1 ? "md" : "sm"}>
                               {content}
@@ -471,7 +492,7 @@ export function Code({
                             content
                           )}
                         </Line>
-                      </Line>
+                      </Row>
                     </Fragment>
                   );
                 })}

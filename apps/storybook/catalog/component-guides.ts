@@ -119,6 +119,7 @@ export const componentGuides: Record<string, ComponentGuide> = {
     tips: [
       "`CodeBlock` always renders a block; use `Code` for inline literals or automatic block selection.",
       "Use a filename as the title to detect the language. Numbered excerpts can supply the path and line numbers in the source string.",
+      "Set `language` to `diff` for a unified diff. File headers and the `title` supply the grammar for the changed code; `diffLanguage` overrides both.",
       "Copy always writes the original string, including any path and line prefixes supplied in that string.",
       "Use `title` to name the scroll region and localize copy feedback through shared props. `code.css` supplies shared styles and `codeblock.css` keeps untitled toolbar actions in normal flow.",
     ],
@@ -379,7 +380,7 @@ export const componentGuides: Record<string, ComponentGuide> = {
     },
     tips: [
       "Pass multiline strings, `language`, `title`, or `lineNumbers` to render a block listing; set `block={false}` to force inline rendering.",
-      "Set language to tsx, ts, css, html, json, or bash for built-in syntax highlighting, or plain to disable token coloring.",
+      "Set language to tsx, ts, css, html, json, or bash for built-in syntax highlighting, diff to mark added and removed lines, or plain to disable token coloring.",
     ],
     accessibility: accessibilityGuides.Code,
   },

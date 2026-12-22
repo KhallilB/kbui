@@ -70,6 +70,7 @@ CSS-only headings default to `lg` when no size attribute exists. Render the appr
 | `--kb-code-size`, `--kb-code-background`, `--kb-code-border`, `--kb-code-radius` | Relative inline code size and surface |
 | `--kb-code-block-background`, `-face`, `-border`, `-radius`, `-shadow`, `-font-size`, `-leading`, `-max-height` | Multiline code block surface, typography and scroll cap |
 | `--kb-code-header-background`, `--kb-code-gutter-color`, `--kb-code-line-highlight-background`, `-border` | Block header bar, line-number gutter and highlighted line emphasis |
+| `--kb-code-diff-added-background`, `-border`, `--kb-code-diff-removed-background`, `-border` | Added and removed line tint, edge mark and sign |
 | `--kb-code-syntax-keyword`, `-string`, `-comment`, `-number`, `-tag`, `-attribute`, `-type`, `-function`, `-operator`, `-property` | Theme-aware syntax highlighting colors in light, dark and forced-colors modes |
 
 Set `--kb-font-display` and `--kb-font-weight-display` on `:root` to style `xl` and `display` headings and the value of a `display` Stat. They default to `--kb-font-sans` and `--kb-font-weight-strong`. Smaller headings still use `--kb-heading-weight`.

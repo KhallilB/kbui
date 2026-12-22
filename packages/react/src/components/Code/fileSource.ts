@@ -7,6 +7,7 @@ const languagesByExtension: Readonly<Record<string, CodeLanguage>> = {
   cjs: "js",
   css: "css",
   cts: "ts",
+  diff: "diff",
   htm: "html",
   html: "html",
   js: "js",
@@ -17,13 +18,18 @@ const languagesByExtension: Readonly<Record<string, CodeLanguage>> = {
   mdx: "markdown",
   mjs: "js",
   mts: "ts",
+  patch: "diff",
   sh: "sh",
   ts: "ts",
   tsx: "tsx",
 };
 
 export function languageForFile(path?: string): CodeLanguage | undefined {
-  const extension = path && filePath.exec(path.trim())?.[1]?.toLowerCase();
+  return languageForExtension(path && filePath.exec(path.trim())?.[1]);
+}
+
+export function languageForExtension(name?: string): CodeLanguage | undefined {
+  const extension = name?.toLowerCase();
   if (!extension) return undefined;
   return Object.hasOwn(languagesByExtension, extension) ? languagesByExtension[extension] : "plain";
 }

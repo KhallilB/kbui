@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { CodeBlock } from "./CodeBlock";
 
 const meta = {
@@ -73,6 +73,56 @@ export const DocumentExcerpt: Story = {
     } finally {
       root.style.inlineSize = width;
     }
+  },
+};
+const gitDiff = `diff --git a/src/retry.ts b/src/retry.ts
+index 4b825dc..9f3c1a2 100644
+--- a/src/retry.ts
++++ b/src/retry.ts
+@@ -1,5 +1,6 @@
+ export const retry = {
+-  attempts: 1,
++  attempts: 3,
++  backoff: "exponential",
+   timeout: 5_000,
+ };
+ 
+diff --git a/src/banner.css b/src/banner.css
+--- a/src/banner.css
++++ b/src/banner.css
+@@ -8,3 +8,3 @@ .banner
+ .banner {
+-  color: red;
++  color: var(--kb-color-danger);
+ }
+`;
+export const Diff: Story = {
+  args: {
+    title: "Review before you merge",
+    language: "diff",
+    lineNumbers: true,
+    highlightLines: [9],
+    children: gitDiff,
+  },
+  play: async ({ canvasElement }) => {
+    const root = canvasElement.querySelector<HTMLElement>(".kb-codeblock");
+    const added = root?.querySelector<HTMLElement>("[data-diff='added']:not([data-highlighted])");
+    const removed = root?.querySelector<HTMLElement>("[data-diff='removed']");
+    const context = root?.querySelector<HTMLElement>(".kb-code-line:not([data-diff])");
+    if (!root || !added || !removed || !context) throw new Error("Missing diff rows");
+    expect(root.querySelectorAll("[data-diff='added']")).toHaveLength(3);
+    expect(root.querySelectorAll("[data-diff='removed']")).toHaveLength(2);
+    expect(root.querySelector("code")?.textContent).toBe(gitDiff);
+
+    const paint = (row: HTMLElement) => getComputedStyle(row).backgroundColor;
+    await waitFor(() => {
+      expect(new Set([paint(added), paint(removed), paint(context)]).size).toBe(3);
+    });
+    const resting = paint(added);
+    await userEvent.hover(added);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(paint(added)).toBe(resting);
+    await userEvent.unhover(added);
   },
 };
 export const Collapsible: Story = {
