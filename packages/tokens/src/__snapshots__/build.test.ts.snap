@@ -409,6 +409,7 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-combobox-layer: 50;
   --kb-combobox-action-size: 1.75rem;
   --kb-command-palette-width: 36rem;
+  --kb-command-palette-max-height: 36rem;
   --kb-command-palette-offset: 7rem;
   --kb-command-palette-icon-size: var(--kb-space-5);
   --kb-command-palette-marker-size: 3px;

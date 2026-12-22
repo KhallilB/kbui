@@ -109,17 +109,29 @@ const expectActive = (input: HTMLElement, name: string) =>
 
 export const Default: Story = {
   play: async ({ canvasElement }) => {
-    const { input } = await openPalette(canvasElement);
+    const { body, input } = await openPalette(canvasElement);
     await expectActive(input, "Go to overview");
+    const dialog = body.getByRole("dialog");
+    await Promise.all(dialog.getAnimations().map((animation) => animation.finished));
+    // The field is all input, so pressing its edge places the caret.
+    const field = input.parentElement?.getBoundingClientRect() ?? new DOMRect();
+    for (const x of [field.left + 4, field.right - 4]) {
+      await expect(document.elementFromPoint(x, field.top + 4)).toBe(input);
+    }
   },
 };
 
 export const DescriptionsAndIcons: Story = {
   args: { items: detailed },
   play: async ({ canvasElement }) => {
-    const { input } = await openPalette(canvasElement);
+    const { body, input } = await openPalette(canvasElement);
     await userEvent.keyboard("{ArrowDown}");
     await expectActive(input, "Create a task");
+    // Muted text keeps its contrast only on a plain, opaque panel.
+    const dialog = getComputedStyle(body.getByRole("dialog"));
+    await expect(dialog.backgroundColor).toMatch(/^rgb\(/);
+    await expect(dialog.backgroundImage).toBe("none");
+    await expect(dialog.backdropFilter).toBe("none");
   },
 };
 
@@ -142,8 +154,8 @@ export const Empty: Story = {
   play: async ({ canvasElement }) => {
     const { body, input } = await openPalette(canvasElement);
     await userEvent.keyboard("zebra{Enter}");
-    await expect(body.getByRole("dialog")).toBeVisible();
-    await expect(body.getByText(/No page or action matches/)).toBeVisible();
+    await waitFor(() => expect(body.getByRole("dialog")).toBeVisible());
+    await waitFor(() => expect(body.getByText(/No page or action matches/)).toBeVisible());
     await expect(input).not.toHaveAttribute("aria-activedescendant");
   },
 };
@@ -198,7 +210,7 @@ export const DisabledItems: Story = {
     await userEvent.keyboard("{ArrowDown}");
     await expectActive(input, "Rename project");
     await userEvent.click(body.getByRole("option", { name: /Publish site/ }));
-    await expect(body.getByRole("dialog")).toBeVisible();
+    await waitFor(() => expect(body.getByRole("dialog")).toBeVisible());
     await expect(input).toHaveFocus();
   },
 };
@@ -234,7 +246,7 @@ function ShortcutDemo(props: CommandPaletteProps) {
     const toggle = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
       event.preventDefault();
-      setOpen((value) => !value);
+      if (!event.repeat) setOpen((value) => !value);
     };
     document.addEventListener("keydown", toggle);
     return () => document.removeEventListener("keydown", toggle);
@@ -256,6 +268,15 @@ export const ControlledWithShortcut: Story = {
     focused.focus();
     await userEvent.keyboard("{Control>}k{/Control}");
     await waitFor(() => expect(body.getByRole("combobox")).toHaveFocus());
+    // Reopening while it still fades out starts from the first item again.
+    await userEvent.keyboard("{End}");
+    await expectActive(body.getByRole("combobox"), "Export project data");
+    await userEvent.keyboard("{Escape}");
+    // Reduced motion has no fade, so the dialog may already be gone.
+    await waitFor(() => expect(body.queryByRole("dialog")?.hasAttribute("data-open")).toBeFalsy());
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await waitFor(() => expect(body.getByRole("combobox")).toHaveFocus());
+    await expectActive(body.getByRole("combobox"), "Go to overview");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(focused).toHaveFocus());
