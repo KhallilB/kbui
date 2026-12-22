@@ -21,6 +21,7 @@ bun run storybook
 | Command | What it does |
 |---|---|
 | `bun run check` | Builds every package, then runs Biome, the typecheck, generated/documented React example compilation, unit tests, `test:pack` and `test:consumer`. CI runs these checks. |
+| `bun run check:changed` | Builds, lints, typechecks and runs the unit tests, then renders only the stories and themes of components changed since `origin/main` and of components built on them. Pass another ref to compare against it. |
 | `bun run test:pack` | Packs each published package and checks the tarball's name and contents. Needs built packages. |
 | `bun run test:consumer` | Installs the packed React tarball outside the workspace, checks installed versions, typechecks the consumer and runs its smoke check. Needs built packages. |
 | `bun run test:stories` | Renders every story in headless Chromium and runs an accessibility scan on each. CI runs it. |
@@ -37,9 +38,9 @@ CI job names use `<purpose>: <scope>`: `Check` for static/package checks, `Test`
 
 CI runs **Check: code** on every PR, with separate named steps for package builds, lint, TypeScript, documented examples, unit tests, tarball contents, and packed-tarball consumer installation. Consumer installation uses the [shared fixture](.github/consumer/README.md) without publishing to npm. A small **Check: scope** job decides from the changed files whether browser checks run. Docs-only changes compile Storybook without launching browsers. Runtime changes and `packages/react/docs/components/*.md`, which supplies generated catalog APIs, also start independent checks in the official Playwright image. They start beside **Check: code** rather than after it:
 
-- **Test: stories** and **Test: stories (reduced motion)** render interaction stories, one Vitest project each.
+- **Test: stories 1/2** and **2/2** each render half of the interaction stories; **Test: stories (reduced motion)** renders them again with that preference on.
 - **Test: overlays** checks overlay and disclosure behavior in Chromium, Firefox and WebKit.
-- **Test: themes** checks component stories across the default themes.
+- **Test: themes 1/2** and **2/2** each check half of the component stories across the default themes.
 - **Test: layouts (desktop)** checks the laptop, desktop and forced-colors site viewports; **Test: layouts (mobile)** checks the phone and tablet viewports, then accessibility.
 - **Test: site** builds and stages the site, checks Storybook navigation, recipes and form-control fixtures, and validates the deployment package.
 - **Test: docs 1/2** and **2/2** build and stage the site, then each check half of the component documentation cases.
@@ -49,7 +50,7 @@ The docs and journey specs run each test independently (`test.describe.configure
 
 The **Gate: validation** check waits for **Check: code** and every browser job, and fails if any of them fails, is cancelled, or is unexpectedly skipped. Preview publishing still waits for that gate. Each job builds its own packages on a standard `ubuntu-latest` runner; the split adds no artifact uploads or shared browser caches. Linux browser jobs reuse the image's installed browsers and system dependencies. Keep the exact Playwright package version and all workflow image tags aligned.
 
-Run one stage locally with `bun run validate:site stories`, `overlays`, `themes`, `responsive`, `built-site`, `built-docs`, `built-journeys` or `built`, after `bun run build`. CI runs `stories` as `stories-default` and `stories-reduced-motion`, and `responsive` as `responsive-desktop` and `responsive-mobile`; a new Vitest project or viewport must join one of those lists in `scripts/validate-site.sh`. Set `SITE_SHARD=i/n` (for example `1/2`) to run one part of `built-docs` or `built-journeys`. `built` runs all three built-site parts, unsharded, against one site build. Run `bun run validate:site` for the complete sequence locally. CI runs these stages once per run. Every main push and manual run gets full validation; PRs retain changed-file scope. Main publishes the immutable production artifact from the built-site job only after every check passes. Main runs stay serialized without cancellation, so a later prose-only push includes any queued site changes. Stale PR runs still cancel. Built validation prints named log groups and cleans its temporary servers and QA output on success or failure.
+Run one stage locally with `bun run validate:site stories`, `overlays`, `themes`, `responsive`, `built-site`, `built-docs`, `built-journeys` or `built`, after `bun run build`. CI runs `stories` as `stories-default` and `stories-reduced-motion`, and `responsive` as `responsive-desktop` and `responsive-mobile`; a new Vitest project or viewport must join one of those lists in `scripts/validate-site.sh`. Set `SITE_SHARD=i/n` (for example `1/2`) to run one part of `stories-default`, `themes`, `built-docs` or `built-journeys`. `built` runs all three built-site parts, unsharded, against one site build. Run `bun run validate:site` for the complete sequence locally. CI runs these stages once per run. Every main push and manual run gets full validation; PRs retain changed-file scope. Main publishes the immutable production artifact from the built-site job only after every check passes. Main runs stay serialized without cancellation, so a later prose-only push includes any queued site changes. Stale PR runs still cancel. Built validation prints named log groups and cleans its temporary servers and QA output on success or failure.
 
 Container jobs use the image's Node/npm runtime to install the Bun version pinned in `packageManager`; no archive utilities are needed. Before dependency installation, they trust the exact checkout path so Git and Lefthook accept the mounted runner-owned workspace.
 
@@ -75,11 +76,20 @@ Open the review round and record its exact-head executable probes before invokin
 
 ## Before you push
 
-The pre-commit hook lints staged files and typechecks the repository. It does not run tests. Run what CI runs before you push:
+The pre-commit hook lints staged files and typechecks the repository. It does not run tests. Before you push, run the checks for what you changed:
 
 ```bash
-bun run check && bun run test:stories && bun run test:overlays
+bun run check:changed
 ```
+
+Then let CI run the full browser suites; running them locally as well only repeats that work on a slower machine. A quick order for component work:
+
+1. While coding, run the one unit test or story you are changing.
+2. Run `bun run check:changed`, then open a draft pull request.
+3. Review the change while CI runs, and push the fixes from both together.
+4. Mark the pull request ready once CI passes on its latest commit.
+
+The changed-file check cannot see everything. A change to shared tokens, base styles or Storybook itself names no component, and a story can use a component that its source does not import. CI covers both. Run `bun run check`, `bun run test:stories` or `bun run test:overlays` yourself when you need to reproduce a CI failure.
 
 Behavior changes are test-first: write the test, see it fail, then write the code that makes it pass.
 
