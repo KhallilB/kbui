@@ -42,7 +42,7 @@ export function LiveLog({ lines }: { lines: { id: string; text: string }[] }) {
   const jump = useRef<HTMLButtonElement>(null);
   // Id of the last line when the reader scrolled up; `null` while following.
   const [seen, setSeen] = useState<string | null>(null);
-  // Counts by id, so it stays right when old lines are dropped from a capped log.
+  // Counts lines still in the log, so a capped log never promises more than it holds.
   const added = seen === null ? 0 : lines.length - 1 - lines.findIndex((line) => line.id === seen);
   const region = () => root.current?.querySelector<HTMLElement>('[role="region"]');
 

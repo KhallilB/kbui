@@ -3,15 +3,23 @@ import { usePrefersReducedMotion } from "../../utils/motion/usePrefersReducedMot
 
 // Distance from the end that counts as back at the bottom.
 const THRESHOLD = 8;
+// Scroll events further apart than this are separate movements.
+const REST_MS = 150;
 
-// The last row drawn, through wrappers; rows without height and sticky footers are passed over.
-function findLastRow(parent: Element): Element | null {
-  for (let child = parent.lastElementChild; child; child = child.previousElementSibling) {
-    const { position } = getComputedStyle(child);
-    if (position === "sticky" || position === "fixed") continue;
-    if (child.getBoundingClientRect().height) return findLastRow(child) ?? child;
+/** The row at the middle of the view, never part of a nested scroller or a sticky row. */
+function findRowInView(viewport: Element, content: Element): Element | null {
+  const { left, top, width, height } = viewport.getBoundingClientRect();
+  const root = viewport.getRootNode() as Document | ShadowRoot;
+  const hit = root
+    .elementsFromPoint?.(left + width / 2, top + height / 2)
+    .find((element) => element !== content && content.contains(element));
+  let row: Element | null = hit ?? null;
+  for (let element = row; element && element !== content; element = element.parentElement) {
+    const { position, overflowY } = getComputedStyle(element);
+    if (position === "sticky" || position === "fixed") return null;
+    if (overflowY !== "visible" && overflowY !== "clip") row = element;
   }
-  return null;
+  return row;
 }
 
 export function useStickToBottom(
@@ -35,17 +43,21 @@ export function useStickToBottom(
     if (!enabled || !viewport || !content) return;
     // NaN until first recorded, so a re-run never reads the current offset as movement.
     let lastTop = Number.NaN;
+    let lastGap = Number.NaN;
     let positioned = false;
     let followedTo = 0;
-    let lastGap = Number.NaN;
-    let lastRow: Element | null = null;
-    let lastRowAt = 0;
+    let row: Element | null = null;
+    let rowTop = 0;
+    // What is left of the way to the end that was there when this movement began.
+    let remaining = Number.NaN;
+    let movedAt = Number.NEGATIVE_INFINITY;
 
     const setStuck = (next: boolean) => {
       // Browser scroll anchoring would move a followed viewport off the bottom.
       viewport.style.overflowAnchor = next ? "none" : "";
       if (stuck.current === next) return;
       stuck.current = next;
+      movedAt = Number.NEGATIVE_INFINITY;
       latest.current.onStickChange?.(next);
     };
     const gapBelow = () => viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
@@ -56,22 +68,35 @@ export function useStickToBottom(
       positioned = false;
       return true;
     };
-    const place = (row: Element) =>
-      row.getBoundingClientRect().bottom - viewport.getBoundingClientRect().top;
+    const place = (element: Element) =>
+      element.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
     const record = () => {
       lastTop = viewport.scrollTop;
       lastGap = gapBelow();
-      lastRow = findLastRow(content);
-      lastRowAt = lastRow ? place(lastRow) : 0;
+      row = stuck.current ? null : findRowInView(viewport, content);
+      rowTop = row ? place(row) : 0;
     };
-    // Scroll anchoring moves offsets but not rows, so watch the row that was last.
+    // Scroll anchoring moves the offset but not the rows, so a row in view is the better witness.
+    const travelled = () => {
+      const moved = viewport.scrollTop - lastTop;
+      if (!moved) return 0;
+      const height = row?.getBoundingClientRect().height ?? 0;
+      // Anchoring is off at the very top, where trimmed rows would read as travel.
+      if (row && lastTop > 0 && height && height <= viewport.clientHeight)
+        return rowTop - place(row);
+      // Offset alone: movement that brought the end no closer was anchoring.
+      return moved < 0 || gapBelow() < lastGap - 1 ? moved : 0;
+    };
     const reachedSeenEnd = () => {
-      if (viewport.scrollTop === lastTop) return false;
-      if (lastRow?.getBoundingClientRect().height) {
-        return lastRowAt - place(lastRow) >= Math.max(1, lastGap - THRESHOLD);
-      }
-      // The row is gone: offsets alone, so anything doubtful stays disengaged.
-      return viewport.scrollTop >= lastTop + lastGap - THRESHOLD && gapBelow() < lastGap - 1;
+      const distance = travelled();
+      const now = performance.now();
+      // Turning back ends the movement, so the next one starts from the newest end.
+      if (distance < 0) movedAt = Number.NEGATIVE_INFINITY;
+      if (distance <= 0) return false;
+      if (now - movedAt > REST_MS) remaining = lastGap;
+      movedAt = now;
+      remaining -= distance;
+      return remaining <= THRESHOLD;
     };
     const follow = () => {
       if (hidden()) return;
@@ -89,7 +114,8 @@ export function useStickToBottom(
       const top = viewport.scrollTop;
       const gap = gapBelow();
       if (stuck.current && top < lastTop && gap > 1) setStuck(false);
-      else if (gap <= 1 || (top > lastTop && gap <= THRESHOLD) || reachedSeenEnd()) setStuck(true);
+      else if (gap <= 1 || (top > lastTop && gap <= THRESHOLD)) setStuck(true);
+      else if (!stuck.current && reachedSeenEnd()) setStuck(true);
       record();
     };
     // A capped log changes no size, so catching up after resuming cannot wait for a resize.
