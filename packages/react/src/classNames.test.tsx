@@ -538,6 +538,14 @@ const cases: [string, () => ReactElement][] = [
       </Code>
     ),
   ],
+  [
+    "code",
+    () => (
+      <Code language="diff" classNames={every}>
+        {"-a"}
+      </Code>
+    ),
+  ],
 ];
 
 describe("classNames", () => {

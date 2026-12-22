@@ -58,8 +58,8 @@ export const definitions: Record<string, Definition> = {
       Default: "Default",
       Source: "Source",
       DocumentExcerpt: "Document Excerpt",
+      Diff: "Diff",
       Collapsible: "Collapsible",
-      LongCommand: "Long Command",
     },
   },
   Collection: {

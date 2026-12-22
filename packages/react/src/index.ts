@@ -29,6 +29,7 @@ export {
   type CodeProps,
   type CodeSyntaxKind,
   type CodeToken,
+  type DiffLanguage,
   tokenizeCode,
 } from "./components/Code/Code";
 export { CodeBlock, type CodeBlockProps } from "./components/CodeBlock/CodeBlock";

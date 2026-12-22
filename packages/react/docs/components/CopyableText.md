@@ -83,7 +83,7 @@ In truncated previews, detected links become interactive only after expansion. T
 | `onCopyError` | `(error: unknown) => void` | unset | Current write failed, including unavailable API |
 | `highlight` | `string \| readonly string[]` | unset | Literal case-sensitive terms; empty terms ignored, longest overlapping match wins |
 | `format` | `CopyableTextFormat` | `"auto"` | `auto`, `text`, or `code`; conservative recognition with explicit overrides |
-| `language` | `CodeLanguage` | unset | `Code` hint; forces code in auto mode; text mode remains literal |
+| `language` | `CodeLanguage` | unset | `Code` hint; forces code in auto mode; text mode remains literal. `diff` does not mark changed lines; use [`CodeBlock`](CodeBlock.md#diffs) |
 | `linkify` | `boolean` | automatic | Override detected web/email links; false disables links; code ranges never become links |
 | `classNames` | `Partial<Record<CopyableTextPart, string>>` | unset | `label`, `value`, `actions`, `toggle`, `copy`, `feedback`, `link`, `highlight`, `code` slots |
 | `className`, `ref`, other props | Native `span` props | unset | Root element; native `onCopy` replaced by success callback |

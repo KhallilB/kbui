@@ -23,6 +23,7 @@ export function Example() {
 
 - [Multiline blocks](https://kbui.kcb.pro/storybook/?path=/story/components-code--multiline): Present source with a language label and copy action.
 - [Line numbers and emphasis](https://kbui.kcb.pro/storybook/?path=/story/components-code--line-numbers-and-highlights): Highlight the relevant part of a listing.
+- [Changed lines](https://kbui.kcb.pro/storybook/?path=/story/components-code--diff): Show what a small edit adds and removes.
 - [Collapsible listings](https://kbui.kcb.pro/storybook/?path=/story/components-code--collapsible): Keep a long example within a bounded viewport.
 - [Code within prose](https://kbui.kcb.pro/storybook/?path=/story/components-code--in-text): Keep code legible inside a sentence.
 - [Long paths and commands](https://kbui.kcb.pro/storybook/?path=/story/components-code--long-token): Check wrapping with an unbroken token.
@@ -33,7 +34,8 @@ export function Example() {
 | -------------------------------- | ------------------------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `children`                       | `ReactNode`                    | unset                  | Pass source code as a string; multiline strings auto-switch to block mode                                                                                |
 | `block`                          | `boolean`                      | auto                   | Force block (`true`) or inline (`false`) rendering                                                                                                       |
-| `language`                       | `CodeLanguage`                 | Inferred from filenames, with `tsx` fallback | Grammar and badge label. Supports TypeScript, JavaScript, CSS, HTML, JSON, shell, Markdown and plain text. |
+| `language`                       | `CodeLanguage`                 | Inferred from filenames, with `tsx` fallback | Grammar and badge label. Supports TypeScript, JavaScript, CSS, HTML, JSON, shell, Markdown, unified diffs and plain text. |
+| `diffLanguage`                   | `DiffLanguage`                 | Inferred from file headers, then `title`, else plain | Grammar of the source inside a diff. Selects `language="diff"` when `language` is unset; ignored for any other `language`. |
 | `title`                          | `string`                       | unset                  | Filename or caption in the block header, or native `title` when `block={false}`                                                                          |
 | `copyable`                       | `boolean`                      | `true` in block mode   | Show the copy-to-clipboard button in the block header                                                                                                    |
 | `actionDisplay`                  | `"icon" \| "labeled"`          | `"icon"`               | Render header expand and copy actions as icon-only buttons by default or with visible text labels                                                        |
@@ -48,7 +50,7 @@ export function Example() {
 | `onCollapsedChange`              | `(collapsed: boolean) => void` | unset                  | Called when the user toggles the collapsed state                                                                                                         |
 | `maxHeight`                      | `string \| number`             | unset                  | Maximum viewport height in block mode                                                                                                                    |
 | `tokens`                         | `readonly CodeToken[]`         | `tokenizeCode()`       | Custom `[start, end, kind]` syntax ranges overriding the built-in tokenizer                                                                              |
-| `classNames`                     | `ClassNames<CodePart>`         | unset                  | Extra classes for `header`, `meta`, `title`, `language`, `actions`, `toggle`, `copy`, `actionLabel`, `viewport`, `pre`, `content`, `line`, `lineNumber`, and `lineText` |
+| `classNames`                     | `ClassNames<CodePart>`         | unset                  | Extra classes for `header`, `meta`, `title`, `language`, `actions`, `toggle`, `copy`, `actionLabel`, `viewport`, `pre`, `content`, `line`, `lineNumber`, `lineText`, and `lineSign` |
 | `className`, `ref`               | Native element props           | unset                  | Targets `code` in inline mode or root `div` in block mode                                                                                                |
 
 ```tsx
@@ -69,7 +71,9 @@ export function SnippetExample() {
 }
 ```
 
-Single-line strings without block props render as an inline `code` element that inherits surrounding line height and wraps long paths. Strings containing `\n` or any block prop (`language`, `title`, `copyable`, `lineNumbers`, `highlightLines`, `minLines`, `collapsible`, `collapsedLines`, `maxHeight`, `tokens`) switch automatically to a framed block listing unless `block={false}` is set. Line numbers use CSS `attr(data-line-number)` so selecting or reading `code.textContent` returns only the raw code. Customize block surfaces and syntax colors with `--kb-code-block-*` and `--kb-code-syntax-*`.
+Single-line strings without block props render as an inline `code` element that inherits surrounding line height and wraps long paths. Strings containing `\n` or any block prop (`language`, `diffLanguage`, `title`, `copyable`, `lineNumbers`, `highlightLines`, `minLines`, `collapsible`, `collapsedLines`, `maxHeight`, `tokens`) switch automatically to a framed block listing unless `block={false}` is set. Line numbers use CSS `attr(data-line-number)` so selecting or reading `code.textContent` returns only the raw code. Customize block surfaces and syntax colors with `--kb-code-block-*` and `--kb-code-syntax-*`.
+
+Set `language="diff"` to mark added and removed lines. [CodeBlock's diff guidance](CodeBlock.md#diffs) covers the accepted format, line numbers and tokens.
 
 Block mode shares [CodeBlock's filename detection and numbered excerpt format](CodeBlock.md#usage). Markdown excerpts use kbui heading and inline code styles. The copy button writes the original input, including the path, line prefixes and markup.
 
