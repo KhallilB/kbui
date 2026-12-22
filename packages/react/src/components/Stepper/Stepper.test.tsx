@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { expect, test } from "vitest";
-import { Link, type LinkProps, Stepper } from "../../index";
+import { Link, type LinkProps, Stepper, type StepperStep } from "../../index";
 
-const steps = [
+const steps: readonly StepperStep[] = [
   { id: "account", label: "Account", href: "/account" },
   { id: "profile", label: "Profile" },
   { id: "review", label: "Review", href: "/review" },
