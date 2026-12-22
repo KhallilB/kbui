@@ -36,11 +36,9 @@
   box-shadow:
     inset 0 1px 0 var(--kb-material-fill-highlight),
     inset 0 -1px 0 var(--kb-material-fill-shade);
-  scale: 1 0;
-  transform-origin: top;
 }
-.kb-stepper-item[data-state="complete"]::after {
-  scale: 1;
+.kb-stepper-item:not([data-state="complete"])::after {
+  block-size: 0;
 }
 .kb-stepper-step {
   display: flex;
@@ -93,7 +91,6 @@
 }
 .kb-stepper-tick path {
   stroke-dasharray: 1 2;
-  stroke-dashoffset: 0;
 }
 .kb-stepper-item:not([data-state="complete"]) .kb-stepper-tick,
 .kb-stepper-item[data-state="complete"] .kb-stepper-number {
@@ -113,7 +110,6 @@ a.kb-stepper-step {
 }
 a.kb-stepper-step > .kb-stepper-label {
   text-decoration-line: underline;
-  text-underline-offset: var(--kb-link-underline-offset);
 }
 .kb-stepper-item[data-state="current"] {
   font-weight: var(--kb-font-weight-strong);
@@ -142,20 +138,18 @@ a.kb-stepper-step > .kb-stepper-label {
     border-block-width: 1px;
     border-inline-width: 0;
   }
-  .kb-stepper-item::after {
-    scale: 0 1;
-    transform-origin: left;
-  }
-  .kb-stepper-item:dir(rtl)::after {
-    transform-origin: right;
+  .kb-stepper-item:not([data-state="complete"])::after {
+    inline-size: 0;
   }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .kb-stepper-item {
     --_stepper-run: calc(var(--kb-motion-duration-slow) * var(--kb-surface-depth-motion));
   }
-  .kb-stepper-item::after {
-    transition: scale var(--_stepper-run) var(--kb-motion-easing-standard);
+  .kb-stepper-item[data-state="complete"]::after {
+    transition-property: block-size, inline-size;
+    transition-duration: var(--_stepper-run);
+    transition-timing-function: var(--kb-motion-easing-standard);
   }
   .kb-stepper-indicator {
     --_stepper-finish: calc(var(--kb-motion-duration-base) * var(--kb-surface-depth-motion))

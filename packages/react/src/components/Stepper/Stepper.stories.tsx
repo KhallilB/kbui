@@ -77,7 +77,7 @@ export const MoveThroughSteps: Story = {
       getComputedStyle(item.querySelector(".kb-stepper-indicator") as HTMLElement);
     const filled = (item: HTMLElement) => {
       const fill = getComputedStyle(item, "::after");
-      return Math.min(Number.parseFloat(fill.width), Number.parseFloat(fill.height));
+      return Number.parseFloat(fill.width) * Number.parseFloat(fill.height);
     };
     if (!window.matchMedia("(forced-colors: active)").matches) {
       // Upcoming steps are empty seats; finished steps hold a filled cap.
@@ -87,14 +87,16 @@ export const MoveThroughSteps: Story = {
     }
     await expect(getComputedStyle(preview, "::before").borderTopStyle).toBe("solid");
     await expect(filled(build)).toBeGreaterThan(0);
-    await expect(getComputedStyle(preview, "::after").scale).toContain("0");
+    await expect(filled(preview)).toBe(0);
+    // An empty track must not animate, or it flashes when the layout turns.
+    await expect(getComputedStyle(preview, "::after").transitionDuration).toBe("0s");
 
     const next = canvas.getByRole("button", { name: "Continue" });
     await userEvent.click(next);
     await expect(approve).toHaveAttribute("data-state", "current");
     await expect(canvas.getByRole("status")).toHaveTextContent("An editor signs off");
     await expect(next).toHaveFocus();
-    await waitFor(() => expect(getComputedStyle(preview, "::after").scale).toBe("1"));
+    await waitFor(() => expect(filled(preview)).toBeCloseTo(filled(build), 1));
     await waitFor(() =>
       expect(
         getComputedStyle(preview.querySelector(".kb-stepper-tick path") as Element)
@@ -104,7 +106,7 @@ export const MoveThroughSteps: Story = {
 
     await userEvent.click(canvas.getByRole("button", { name: "Back" }));
     await expect(approve).toHaveAttribute("data-state", "upcoming");
-    await waitFor(() => expect(getComputedStyle(preview, "::after").scale).toContain("0"));
+    await expect(filled(preview)).toBe(0);
   },
 };
 

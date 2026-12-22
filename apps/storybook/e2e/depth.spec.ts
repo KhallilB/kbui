@@ -376,6 +376,59 @@ test.describe("CSS renderer", () => {
     await expect(input).toHaveCSS("opacity", "1");
   });
 
+  test("linked stepper caps move inside a fixed hit area", async ({ page }) => {
+    await page.goto(
+      `${origin}/storybook/iframe.html?id=components-stepper--default&viewMode=story`,
+    );
+    const link = page.getByRole("link", { name: /Account/ });
+    const cap = link.locator(".kb-stepper-indicator");
+    const seat = page.locator('[data-state="upcoming"] .kb-stepper-indicator').first();
+    await expect(cap).not.toHaveCSS("box-shadow", "none");
+    await expect(seat).toHaveCSS("border-top-style", "solid");
+    const top = () => cap.evaluate((node) => node.getBoundingClientRect().top);
+    const rest = await top();
+    const hit = await link.boundingBox();
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    await expect(link).toHaveCSS("outline-style", "solid");
+    await link.hover();
+    await expect.poll(top).toBeLessThan(rest);
+    await page.mouse.down();
+    await expect.poll(top).toBeGreaterThan(rest);
+    expect(await link.boundingBox()).toEqual(hit);
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await link.hover();
+    await expect.poll(top).toBe(rest);
+    await page.emulateMedia({ forcedColors: "active" });
+    await expect(seat).toHaveCSS("border-top-style", "dashed");
+    await expect(cap).toHaveCSS("border-top-style", "solid");
+  });
+
+  test("stepper tracks fill from the reading side", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    for (const story of ["default", "right-to-left"]) {
+      await page.goto(
+        `${origin}/storybook/iframe.html?id=components-stepper--${story}&viewMode=story`,
+      );
+      const item = page.locator(".kb-stepper-item").first();
+      await item.waitFor();
+      const { gap, width } = await item.evaluate((node, rtl) => {
+        const fill = getComputedStyle(node, "::after");
+        const cap = (
+          node.querySelector(".kb-stepper-indicator") as Element
+        ).getBoundingClientRect();
+        const start = node.getBoundingClientRect().left + Number.parseFloat(fill.left);
+        const length = Number.parseFloat(fill.width);
+        return { width: length, gap: rtl ? cap.left - (start + length) : start - cap.right };
+      }, story === "right-to-left");
+      // A row's track is far wider than a column's.
+      expect(width).toBeGreaterThan(40);
+      expect(gap).toBeCloseTo(0, 0);
+    }
+  });
+
   test("retains depth and cap travel without allocating WebGL", async ({ page }) => {
     await page.route("**/storybook/iframe.html?*", async (route) => {
       const response = await route.fetch();
