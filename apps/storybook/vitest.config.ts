@@ -12,10 +12,6 @@ export default defineConfig({
       "prettier/plugins/babel",
       "prettier/plugins/estree",
       "prettier/plugins/postcss",
-      "@kb.ui/react > @base-ui/react/number-field",
-      "@kb.ui/react > @base-ui/react/radio",
-      "@kb.ui/react > @base-ui/react/radio-group",
-      "@kb.ui/react > @base-ui/react/select",
     ],
   },
   test: {

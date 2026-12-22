@@ -1,5 +1,20 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { StorybookConfig } from "@storybook/react-vite";
 import { catalogPlugin } from "../catalog/source.ts";
+
+// Read from source: a part missing here makes Vite reload the page mid-test.
+function baseUiParts(): string[] {
+  const root = join(import.meta.dirname, "../../../packages/react/src");
+  const parts = readdirSync(root, { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.tsx?$/.test(file))
+    .flatMap((file) =>
+      [...readFileSync(join(root, file), "utf8").matchAll(/from "(@base-ui\/react\/[^"]+)"/g)].map(
+        (match) => match[1] ?? "",
+      ),
+    );
+  return [...new Set(parts)].sort();
+}
 
 const config: StorybookConfig = {
   framework: "@storybook/react-vite",
@@ -22,10 +37,7 @@ const config: StorybookConfig = {
         ...(config.optimizeDeps?.include ?? []),
         "storybook/internal/core-events",
         "storybook/theming",
-        "@base-ui/react/direction-provider",
-        "@base-ui/react/toggle",
-        "@base-ui/react/toggle-group",
-        "@kb.ui/react > @base-ui/react/use-render",
+        ...baseUiParts(),
       ],
     },
   }),
