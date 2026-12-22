@@ -40,9 +40,10 @@ import "./live-log.css";
 export function LiveLog({ lines }: { lines: { id: string; text: string }[] }) {
   const root = useRef<HTMLDivElement>(null);
   const jump = useRef<HTMLButtonElement>(null);
-  // Line count when the reader scrolled up; `null` while following.
-  const [seen, setSeen] = useState<number | null>(null);
-  const added = seen === null ? 0 : lines.length - seen;
+  // Id of the last line when the reader scrolled up; `null` while following.
+  const [seen, setSeen] = useState<string | null>(null);
+  // Counts by id, so it stays right when old lines are dropped from a capped log.
+  const added = seen === null ? 0 : lines.length - 1 - lines.findIndex((line) => line.id === seen);
   const region = () => root.current?.querySelector<HTMLElement>('[role="region"]');
 
   function jumpToLatest() {
@@ -55,7 +56,7 @@ export function LiveLog({ lines }: { lines: { id: string; text: string }[] }) {
   function onStickChange(stuck: boolean) {
     // Scrolling back by hand removes a focused button too.
     if (stuck && document.activeElement === jump.current) region()?.focus({ preventScroll: true });
-    setSeen(stuck ? null : lines.length);
+    setSeen(stuck ? null : (lines[lines.length - 1]?.id ?? null));
   }
 
   return (
