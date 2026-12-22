@@ -105,7 +105,7 @@
 }
 .kb-stepper-label {
   min-inline-size: 0;
-  padding-block: var(--kb-space-1);
+  padding-block: max(0px, calc((var(--kb-stepper-indicator-size) - 1lh) / 2));
 }
 /* Underline the label only, so the indicator glyph stays clean. */
 a.kb-stepper-step {

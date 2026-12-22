@@ -10,19 +10,36 @@ export default meta;
 
 const render = () => <Stepper {...stepper.args} {...LongLabels.args} />;
 
-/** The track spans exactly the space between neighbouring caps, in a row or a column. */
+/** Each track runs from one cap's edge to the next, along their shared centre line. */
 async function expectJoinedCaps(items: HTMLElement[]) {
   const caps = items.map((item) =>
     (item.querySelector(".kb-stepper-indicator") as HTMLElement).getBoundingClientRect(),
   );
+  const middle = (start: number, end: number) => (start + end) / 2;
   for (const [index, item] of items.slice(0, -1).entries()) {
-    const track = getComputedStyle(item, "::before");
+    const style = getComputedStyle(item, "::before");
+    const origin = item.getBoundingClientRect();
+    const [x, y, width, height] = [style.left, style.top, style.width, style.height].map(
+      Number.parseFloat,
+    ) as [number, number, number, number];
+    const track = new DOMRect(origin.left + x, origin.top + y, width, height);
     const [a, b] = [caps[index] as DOMRect, caps[index + 1] as DOMRect];
-    const row = Math.abs(a.left - b.left) > 1;
-    await expect(row ? b.top - a.top : b.left - a.left).toBeCloseTo(0, 0);
-    await expect(
-      row ? Math.max(a.left, b.left) - Math.min(a.right, b.right) : b.top - a.bottom,
-    ).toBeCloseTo(Number.parseFloat(row ? track.width : track.height), 0);
+    if (Math.abs(a.left - b.left) > 1) {
+      await expect(track.left).toBeCloseTo(a.right, 0);
+      await expect(track.right).toBeCloseTo(b.left, 0);
+      for (const cap of [a, b])
+        await expect(middle(track.top, track.bottom)).toBeCloseTo(middle(cap.top, cap.bottom), 0);
+    } else {
+      await expect(track.top).toBeCloseTo(a.bottom, 0);
+      await expect(track.bottom).toBeCloseTo(b.top, 0);
+      for (const cap of [a, b])
+        await expect(middle(track.left, track.right)).toBeCloseTo(middle(cap.left, cap.right), 0);
+      const line = document.createRange();
+      line.selectNodeContents(item.querySelector(".kb-stepper-label") as HTMLElement);
+      const first = line.getClientRects()[0] as DOMRect;
+      const offset = middle(first.top, first.bottom) - middle(a.top, a.bottom);
+      await expect(Math.abs(offset)).toBeLessThanOrEqual(1);
+    }
   }
 }
 
