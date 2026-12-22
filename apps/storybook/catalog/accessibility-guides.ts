@@ -978,10 +978,12 @@ export const accessibilityGuides = {
     provides: [
       "A native `textarea` is associated with a persistent label, helper/error text, and invalid state.",
       "Native input, form, selection, and `ref` props pass through; `resize` controls the CSS resize direction.",
+      "`onSubmitShortcut` adds Command+Enter or Control+Enter and sets `aria-keyshortcuts`; Enter still inserts a newline.",
     ],
     authoring: [
       "Name the purpose and explain expected format/length before input when needed; a placeholder does not replace the label.",
       "Keep multiline content reachable when setting rows, resize, height, or overflow, and show actionable validation feedback.",
+      "When using the submit shortcut, keep a visible submit button and mention the shortcut in text.",
     ],
     verify: [
       "Enter multiline text by keyboard, read the associated help/error, and check disabled/read-only behavior.",
