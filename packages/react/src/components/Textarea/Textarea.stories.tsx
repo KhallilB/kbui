@@ -217,10 +217,10 @@ export const Composer: Story = {
     await userEvent.click(send);
     expect(reply).toHaveAttribute("aria-invalid", "true");
     expect(reply).toHaveFocus();
-    await userEvent.clear(reply);
+    await userEvent.keyboard("   ");
     expect(canvas.getByRole("status")).toBeEmptyDOMElement();
     // Focus is already in the field, so only the status can announce this rejection.
-    await userEvent.keyboard(`   ${shortcut}`);
+    await userEvent.keyboard(shortcut);
     expect(canvas.getByRole("status")).toHaveTextContent("Write a reply before sending.");
     expect(replies.queryAllByRole("listitem")).toHaveLength(0);
 
