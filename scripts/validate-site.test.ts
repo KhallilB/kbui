@@ -173,8 +173,10 @@ test("built parts together cover the full built stage exactly once", () => {
   );
 });
 
-test("a shard limits only the docs and journey specs", () => {
+test("a shard limits only the suites CI splits", () => {
   for (const [stage, spec] of [
+    ["stories-default", "test --project chromium"],
+    ["themes", "test:themes --maxWorkers=2"],
     ["built-docs", "verify:component-docs"],
     ["built-journeys", "verify:release"],
   ] as const) {

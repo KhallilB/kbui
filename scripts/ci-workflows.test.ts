@@ -148,10 +148,12 @@ test("independent browser suites and built-site checks run on separate standard 
   const suites = job("ci", "browser-tests");
   expect(suites.strategy?.["fail-fast"]).toBe(false);
   expect(suites.strategy?.matrix.include).toEqual([
-    { suite: "stories-default", name: "Test: stories" },
+    { suite: "stories-default", shard: "1/2", name: "Test: stories 1/2" },
+    { suite: "stories-default", shard: "2/2", name: "Test: stories 2/2" },
     { suite: "stories-reduced-motion", name: "Test: stories (reduced motion)" },
     { suite: "overlays", name: "Test: overlays" },
-    { suite: "themes", name: "Test: themes" },
+    { suite: "themes", shard: "1/2", name: "Test: themes 1/2" },
+    { suite: "themes", shard: "2/2", name: "Test: themes 2/2" },
     { suite: "responsive-desktop", name: "Test: layouts (desktop)" },
     { suite: "responsive-mobile", name: "Test: layouts (mobile)" },
     { suite: "built-docs", shard: "1/2", name: "Test: docs 1/2" },
@@ -368,7 +370,7 @@ test("PR browser validation retains staged WebKit journeys and deployment dry-ru
   expect(steps).toContain("bun run validate:site built-site");
   const legs = job("ci", "browser-tests").strategy?.matrix.include ?? [];
   // A missing shard silently drops part of the spec.
-  for (const suite of ["built-docs", "built-journeys"]) {
+  for (const suite of ["stories-default", "themes", "built-docs", "built-journeys"]) {
     const shards = legs.filter((leg) => leg.suite === suite).map((leg) => leg.shard);
     expect(shards.length).toBeGreaterThan(1);
     expect(shards).toEqual(shards.map((_, index) => `${index + 1}/${shards.length}`));

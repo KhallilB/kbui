@@ -81,13 +81,21 @@ jobs:
       matrix:
         include:
           - suite: stories-default
-            name: "Test: stories"
+            shard: 1/2
+            name: "Test: stories 1/2"
+          - suite: stories-default
+            shard: 2/2
+            name: "Test: stories 2/2"
           - suite: stories-reduced-motion
             name: "Test: stories (reduced motion)"
           - suite: overlays
             name: "Test: overlays"
           - suite: themes
-            name: "Test: themes"
+            shard: 1/2
+            name: "Test: themes 1/2"
+          - suite: themes
+            shard: 2/2
+            name: "Test: themes 2/2"
           - suite: responsive-desktop
             name: "Test: layouts (desktop)"
           - suite: responsive-mobile
