@@ -76,7 +76,12 @@ export function Stepper({
             </>
           );
           return (
-            <li key={id} className={clsx("kb-stepper-item", classNames?.item)} data-state={state}>
+            <li
+              // biome-ignore lint/suspicious/noArrayIndexKey: Repeated ids occupy distinct stateless positions.
+              key={`${id}-${index}`}
+              className={clsx("kb-stepper-item", classNames?.item)}
+              data-state={state}
+            >
               {href === undefined ? (
                 <span className={stepClass} aria-current={ariaCurrent}>
                   {content}

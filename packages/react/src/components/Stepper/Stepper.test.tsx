@@ -76,6 +76,9 @@ test("keeps one current step for an unknown id or repeated ids", () => {
   );
   expect(states()).toEqual(["current", "upcoming"]);
   expect(currents(container)).toHaveLength(1);
+  // Duplicate React keys would strand the first row here.
+  rerender(<Stepper label="Sign up" steps={[{ id: "b", label: "Three" }]} current="b" />);
+  expect(states()).toEqual(["current"]);
 });
 
 test("renders nothing without steps", () => {
