@@ -518,6 +518,19 @@ export const componentGuides: Record<string, ComponentGuide> = {
     ],
     accessibility: accessibilityGuides.Kbd,
   },
+  CommandPalette: {
+    use: "Let people reach any page or action by typing. Use `Combobox` for a form value and `Menu` for a few actions on one control.",
+    example: {
+      title: "Jump around a project",
+      description:
+        "Open the palette, type part of a page or action and press Enter. Your app runs the choice.",
+    },
+    tips: [
+      "Bind a global shortcut in your app and drive `open` and `onOpenChange`; keep a visible button too.",
+      "Add `keywords` for the words people type that the label does not contain.",
+    ],
+    accessibility: accessibilityGuides.CommandPalette,
+  },
   Stepper: {
     use: "Show where someone is in an ordered, multi-step task. Use `Tabs` for peer sections and `Progress` for one measured value.",
     example: {

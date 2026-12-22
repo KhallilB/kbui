@@ -57,6 +57,7 @@ export const adoptionRelationships: Record<string, AdoptionRelationship> = {
   Collection: pending("Searchable request workspace with bulk-action recovery"),
   CollectionList: pending("Workspace results with empty and error states"),
   CollectionRow: pending("Request rows with independent selection and actions"),
+  CommandPalette: pending("Workspace-wide page and action search"),
   Combobox: intake(
     "Searchable owner selection, no-match recovery and clear retain the request draft",
     "AssignmentKeyboard",

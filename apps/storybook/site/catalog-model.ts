@@ -88,6 +88,7 @@ export function previewKind(component: string | undefined): "layout" | "surface"
 }
 
 export function previewLayout(component: string, _story: string) {
+  if (component === "commandpalette") return { width: 800, minimum: 560 };
   if (component === "dialog") return { width: 800, minimum: 360 };
   if (component === "popover") return { width: 520, minimum: 480 };
   if (component === "menu") return { width: 520, minimum: 240 };
