@@ -444,6 +444,7 @@ describe("buildCss", () => {
       "togglegroup.css",
       "badge.css",
       "kbd.css",
+      "commandpalette.css",
       "stepper.css",
       "status.css",
     ]) {

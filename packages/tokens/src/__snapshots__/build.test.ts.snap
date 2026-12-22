@@ -408,6 +408,14 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-combobox-max-height: 20rem;
   --kb-combobox-layer: 50;
   --kb-combobox-action-size: 1.75rem;
+  --kb-command-palette-width: 36rem;
+  --kb-command-palette-offset: 7rem;
+  --kb-command-palette-icon-size: var(--kb-space-5);
+  --kb-command-palette-marker-size: 3px;
+  --kb-command-palette-item-bg-active: var(--kb-surface-ghost-bg-hover);
+  --kb-command-palette-item-fg-active: var(--kb-color-fg);
+  --kb-command-palette-item-border-active: var(--kb-color-muted);
+  --kb-command-palette-marker: var(--kb-color-accent-ink);
   --kb-multiselect-popup-min-width: 12rem;
   --kb-multiselect-max-height: 20rem;
   --kb-multiselect-layer: 50;
@@ -959,6 +967,10 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-text-muted: var(--kb-color-muted);
   --kb-radiogroup-primary-background: var(--kb-color-action);
   --kb-radiogroup-primary-color: var(--kb-color-action-fg);
+  --kb-command-palette-item-bg-active: var(--kb-surface-ghost-bg-hover);
+  --kb-command-palette-item-fg-active: var(--kb-color-fg);
+  --kb-command-palette-item-border-active: var(--kb-color-muted);
+  --kb-command-palette-marker: var(--kb-color-accent-ink);
   --kb-stepper-complete-background: var(--kb-color-action);
   --kb-stepper-complete-color: var(--kb-color-action-fg);
   --kb-stepper-current-border: var(--kb-color-accent-ink);
@@ -1221,6 +1233,10 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
   --kb-text-muted: var(--kb-color-muted);
   --kb-radiogroup-primary-background: var(--kb-color-action);
   --kb-radiogroup-primary-color: var(--kb-color-action-fg);
+  --kb-command-palette-item-bg-active: var(--kb-surface-ghost-bg-hover);
+  --kb-command-palette-item-fg-active: var(--kb-color-fg);
+  --kb-command-palette-item-border-active: var(--kb-color-muted);
+  --kb-command-palette-marker: var(--kb-color-accent-ink);
   --kb-stepper-complete-background: var(--kb-color-action);
   --kb-stepper-complete-color: var(--kb-color-action-fg);
   --kb-stepper-current-border: var(--kb-color-accent-ink);
@@ -1484,6 +1500,10 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-text-muted: var(--kb-color-muted);
     --kb-radiogroup-primary-background: var(--kb-color-action);
     --kb-radiogroup-primary-color: var(--kb-color-action-fg);
+    --kb-command-palette-item-bg-active: var(--kb-surface-ghost-bg-hover);
+    --kb-command-palette-item-fg-active: var(--kb-color-fg);
+    --kb-command-palette-item-border-active: var(--kb-color-muted);
+    --kb-command-palette-marker: var(--kb-color-accent-ink);
     --kb-stepper-complete-background: var(--kb-color-action);
     --kb-stepper-complete-color: var(--kb-color-action-fg);
     --kb-stepper-current-border: var(--kb-color-accent-ink);
@@ -1667,6 +1687,10 @@ exports[`tokens.json snapshot of the shipped css 1`] = `
     --kb-surface-state-proposed-border: CanvasText;
     --kb-surface-state-committed-bg: Canvas;
     --kb-surface-state-committed-border: CanvasText;
+    --kb-command-palette-item-bg-active: Highlight;
+    --kb-command-palette-item-fg-active: HighlightText;
+    --kb-command-palette-item-border-active: Highlight;
+    --kb-command-palette-marker: HighlightText;
     --kb-stepper-complete-background: CanvasText;
     --kb-stepper-complete-color: Canvas;
     --kb-stepper-current-border: CanvasText;
