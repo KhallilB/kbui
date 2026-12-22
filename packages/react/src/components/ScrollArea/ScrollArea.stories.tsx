@@ -212,15 +212,16 @@ export const DeployLog: Story = {
     await atBottom(region);
     await expect(jump()).toBeNull();
 
+    const panel = canvas.getByRole("region", { name: "Deploy log" });
+    const { height } = panel.getBoundingClientRect();
     region.scrollTop -= 80;
     await waitFor(() => expect(jump()).toHaveAccessibleName("Jump to latest"));
+    await expect(panel.getBoundingClientRect().height).toBe(height);
     const reading = region.scrollTop;
-    const { height } = region.getBoundingClientRect();
     await userEvent.click(deploy);
     await deployed();
     await expect(jump()).toHaveAccessibleName("Jump to latest (12 new lines)");
     await expect(region.scrollTop).toBe(reading);
-    await expect(region.getBoundingClientRect().height).toBe(height);
 
     await userEvent.click(canvas.getByRole("button", { name: /^Jump to latest/ }));
     await waitFor(() => expect(jump()).toBeNull());

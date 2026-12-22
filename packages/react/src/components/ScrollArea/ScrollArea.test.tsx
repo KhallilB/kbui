@@ -119,6 +119,9 @@ describe("ScrollArea stickToBottom", () => {
     scrollEvent(500);
     resize({ client: 60 });
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 600, behavior: "smooth" });
+    scrollEvent(100);
+    scrollEvent(500);
+    expect(region()).not.toHaveFocus();
   });
 
   test("leaves scrolling alone when not requested", () => {
@@ -464,7 +467,10 @@ describe("ScrollArea stickToBottom", () => {
     expect(region().scrollTop).toBe(400);
     expect(second.mock.calls).toEqual([[false], [true]]);
 
+    const viewport = region();
+    expect(viewport.style.overflowAnchor).toBe("none");
     view.unmount();
+    expect(viewport.style.overflowAnchor).toBe("");
     expect(observers.size).toBe(0);
   });
 });
