@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../Button/Button";
 import { ScrollArea } from "./ScrollArea";
 
@@ -32,7 +32,7 @@ export const Default: Story = {
   ),
 };
 
-function LiveLog({ onStickChange }: { onStickChange?: ((stuck: boolean) => void) | undefined }) {
+function LiveLog() {
   const root = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState(lines);
   const [stuck, setStuck] = useState(true);
@@ -54,10 +54,7 @@ function LiveLog({ onStickChange }: { onStickChange?: ((stuck: boolean) => void)
         label="Live log"
         maxHeight="12rem"
         stickToBottom
-        onStickChange={(next) => {
-          setStuck(next);
-          onStickChange?.(next);
-        }}
+        onStickChange={setStuck}
         style={{ width: "100%" }}
       >
         {rows.map((row) => (
@@ -70,19 +67,19 @@ function LiveLog({ onStickChange }: { onStickChange?: ((stuck: boolean) => void)
   );
 }
 
-const stickChange = fn();
 const gap = (element: HTMLElement) =>
   element.scrollHeight - element.clientHeight - element.scrollTop;
 const atBottom = (element: HTMLElement) => waitFor(() => expect(gap(element)).toBeLessThan(2));
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 export const StickToBottom: Story = {
-  render: () => <LiveLog onStickChange={stickChange} />,
+  render: () => <LiveLog />,
   play: async ({ canvasElement }) => {
-    stickChange.mockClear();
     const canvas = within(canvasElement);
     const region = canvas.getByRole("region", { name: "Live log" });
     const append = canvas.getByRole("button", { name: "Append line" });
+    // Rendered only while `onStickChange` last reported false.
+    const jump = () => canvas.queryByRole("button", { name: "Jump to latest" });
     await atBottom(region);
 
     // A rapid stream: one line per frame, faster than a smooth scroll settles.
@@ -91,10 +88,11 @@ export const StickToBottom: Story = {
       append.click();
       await frame();
       behind = Math.max(behind, gap(region));
+      await expect(jump()).toBeNull();
     }
     await expect(behind).toBeLessThan(region.clientHeight / 2);
     await atBottom(region);
-    await expect(stickChange).not.toHaveBeenCalled();
+    await expect(jump()).toBeNull();
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       append.click();
@@ -111,7 +109,7 @@ export const StickToBottom: Story = {
     append.click();
     await frame();
     region.scrollTop -= 80;
-    await waitFor(() => expect(stickChange.mock.calls).toEqual([[false]]));
+    await waitFor(() => expect(jump()).toBeVisible());
     const reading = region.scrollTop;
     append.click();
     await frame();
@@ -119,7 +117,8 @@ export const StickToBottom: Story = {
     await expect(region.scrollTop).toBe(reading);
 
     await userEvent.click(canvas.getByRole("button", { name: "Jump to latest" }));
-    await waitFor(() => expect(stickChange.mock.calls).toEqual([[false], [true]]));
+    await waitFor(() => expect(jump()).toBeNull());
+    await expect(region).toHaveFocus();
     append.click();
     await atBottom(region);
   },
