@@ -22,6 +22,7 @@
     "typecheck": "bun run --filter '@kb.ui/*' typecheck && tsc --noEmit -p tsconfig.json",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
+    "check:changed": "bun scripts/check-changed.ts",
     "check": "bun run build && bun run lint && bun run typecheck && bun run --filter @kb.ui/storybook verify:code && bun run test && bun run test:pack && bun run test:consumer",
     "storybook": "bun run build && bun run --filter @kb.ui/storybook dev",
     "docs:recipes": "bun scripts/recipe-docs.ts",

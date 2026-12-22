@@ -1,0 +1,174 @@
+import { expect, test } from "bun:test";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { affectedComponents, changedPaths, plan, readComponents } from "./check-changed";
+
+const sources = {
+  Button: "",
+  Dialog: "",
+  CommandPalette: 'import { Dialog } from "../Dialog/Dialog";',
+  ConfirmAction:
+    'import { Dialog } from "../Dialog/Dialog";\nimport { Button } from "../Button/Button";',
+};
+
+const stories = Object.fromEntries(
+  Object.keys(sources).map((name) => [name, [`${name}.stories.tsx`]]),
+);
+
+test("source, stylesheet, docs and story changes all name their component", () => {
+  for (const path of [
+    "packages/react/src/components/CommandPalette/CommandPalette.tsx",
+    "packages/react/src/components/CommandPalette/CommandPalette.stories.tsx",
+    "packages/css/src/components/commandpalette.css",
+    "packages/react/docs/components/CommandPalette.md",
+  ])
+    expect(affectedComponents([path], sources)).toEqual(["CommandPalette"]);
+});
+
+test("changing a component also tests the components built on it", () => {
+  expect(affectedComponents(["packages/css/src/components/dialog.css"], sources)).toEqual([
+    "CommandPalette",
+    "ConfirmAction",
+    "Dialog",
+  ]);
+  expect(
+    affectedComponents(["packages/react/src/components/Dialog/Dialog.tsx"], {
+      ...sources,
+      Launcher: 'import { CommandPalette } from "../CommandPalette/CommandPalette";',
+    }),
+  ).toContain("Launcher");
+  // Collection is not CollectionList.
+  expect(
+    affectedComponents(["packages/css/src/components/collection.css"], {
+      Collection: "",
+      Dashboard: 'import { CollectionList } from "../CollectionList/CollectionList";',
+    }),
+  ).toEqual(["Collection"]);
+  // Its stories, tests and docs cannot break another component.
+  expect(affectedComponents(["packages/react/docs/components/Dialog.md"], sources)).toEqual([
+    "Dialog",
+  ]);
+  expect(
+    affectedComponents(["packages/react/src/components/Dialog/Dialog.test.tsx"], sources),
+  ).toEqual(["Dialog"]);
+});
+
+test("every story file of an affected component runs", () => {
+  const files = ["Dialog.placement.stories.tsx", "Dialog.stories.tsx"];
+  const steps = plan(
+    ["packages/react/src/components/Dialog/Dialog.placement.stories.tsx"],
+    sources,
+    {
+      ...stories,
+      Dialog: files,
+    },
+  );
+  for (const step of steps.slice(-2))
+    expect(step.command.filter((part) => part.endsWith(".stories.tsx"))).toEqual(
+      files.map((file) => `../../packages/react/src/components/Dialog/${file}`),
+    );
+  const real = readComponents(resolve(import.meta.dir, ".."));
+  expect(real.stories.Dialog).toContain("Dialog.placement.stories.tsx");
+  expect(real.sources.ConfirmAction).toContain('from "../Dialog/');
+});
+
+test("unknown and shared files name no component", () => {
+  expect(
+    affectedComponents(
+      ["README.md", "packages/tokens/tokens.json", "packages/css/src/components/removed.css"],
+      sources,
+    ),
+  ).toEqual([]);
+});
+
+test("the plan runs browser stories only for affected components", () => {
+  const names = (paths: string[]) => plan(paths, sources, stories).map((step) => step.name);
+  expect(names(["README.md"])).toEqual(["lint", "types", "packages", "repository"]);
+  const steps = plan(["packages/css/src/components/dialog.css"], sources, stories);
+  expect(steps.map((step) => step.name)).toEqual([
+    "lint",
+    "types",
+    "packages",
+    "repository",
+    "stories",
+    "themes",
+  ]);
+  for (const step of steps.slice(-2)) {
+    const files = step.command.filter((part) => part.endsWith(".stories.tsx"));
+    expect(files).toEqual(
+      ["CommandPalette", "ConfirmAction", "Dialog"].map(
+        (name) => `../../packages/react/src/components/${name}/${name}.stories.tsx`,
+      ),
+    );
+    // Browsers share the machine with other work.
+    expect(step.command).toContain("--maxWorkers=2");
+  }
+});
+
+test("changed paths cover commits, edits and new files since the base", () => {
+  const directory = mkdtempSync(join(tmpdir(), "kbui-changed-"));
+  try {
+    const git = (...args: string[]) => {
+      const run = Bun.spawnSync(
+        [
+          "git",
+          "-c",
+          "user.name=t",
+          "-c",
+          "user.email=t@example.com",
+          "-c",
+          "commit.gpgsign=false",
+          ...args,
+        ],
+        { cwd: directory },
+      );
+      if (run.exitCode !== 0) throw new Error(run.stderr.toString());
+    };
+    git("init", "-q", "-b", "main");
+    for (const name of ["kept", "edited", "committed"]) writeFileSync(join(directory, name), "a");
+    git("add", ".");
+    git("commit", "-qm", "base");
+    git("checkout", "-qb", "work");
+    writeFileSync(join(directory, "committed"), "b");
+    git("commit", "-qam", "change");
+    writeFileSync(join(directory, "edited"), "b");
+    mkdirSync(join(directory, "new dir"));
+    writeFileSync(join(directory, "new dir/added"), "b");
+    expect(changedPaths("main", directory)).toEqual(["committed", "edited", "new dir/added"]);
+    expect(() => changedPaths("missing", directory)).toThrow("missing");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("one failed step fails the command and names the step", () => {
+  const directory = mkdtempSync(join(tmpdir(), "kbui-changed-"));
+  try {
+    const bun = join(directory, "bun");
+    writeFileSync(bun, '#!/bin/sh\n[ "$*" != "$FAIL_COMMAND" ] || { echo broken; exit 1; }\n');
+    chmodSync(bun, 0o755);
+    const check = (failure: string) => {
+      const result = Bun.spawnSync([process.execPath, "scripts/check-changed.ts", "HEAD"], {
+        cwd: resolve(import.meta.dir, ".."),
+        env: {
+          ...process.env,
+          PATH: `${directory}:${process.env.PATH}`,
+          FAIL_COMMAND: failure,
+        },
+      });
+      return { code: result.exitCode, output: result.stdout.toString() };
+    };
+    expect(check("").code).toBe(0);
+    const lint = check("run lint");
+    expect(lint.code).toBe(1);
+    expect(lint.output).toContain("FAIL  lint");
+    expect(lint.output).toContain("broken");
+    const build = check("run build");
+    expect(build.code).toBe(1);
+    // Later checks would only repeat a build failure.
+    expect(build.output).not.toContain("lint");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

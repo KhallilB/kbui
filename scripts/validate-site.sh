@@ -6,7 +6,7 @@ if [[ $# -gt 1 ]] || [[ ! "$stage" =~ ^(all|stories|stories-default|stories-redu
   echo "Usage: validate-site.sh [all|stories|stories-default|stories-reduced-motion|overlays|themes|responsive|responsive-desktop|responsive-mobile|built|built-site|built-docs|built-journeys]" >&2
   exit 2
 fi
-# SITE_SHARD=i/n splits the docs and journey specs across CI jobs.
+# SITE_SHARD=i/n splits the stories, themes, docs and journey suites across CI jobs.
 shard=()
 if [[ -n "${SITE_SHARD:-}" ]]; then
   if [[ ! "$SITE_SHARD" =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]]; then
@@ -34,7 +34,7 @@ validate_stories() {
 
 # CI splits stories and layouts by Vitest project; each list must cover its config.
 validate_stories_project() {
-  run_check "Test: stories ($1)" bun run --cwd apps/storybook test --project "$1"
+  run_check "Test: stories ($1)" bun run --cwd apps/storybook test --project "$1" ${shard[@]+"${shard[@]}"}
 }
 
 validate_overlays() {
@@ -42,7 +42,7 @@ validate_overlays() {
 }
 
 validate_themes() {
-  run_check "Test: themes" bun run --cwd apps/storybook test:themes --maxWorkers=2
+  run_check "Test: themes" bun run --cwd apps/storybook test:themes --maxWorkers=2 ${shard[@]+"${shard[@]}"}
 }
 
 validate_responsive() {
