@@ -581,7 +581,17 @@ describe("classNames", () => {
       <CommandPalette
         defaultOpen
         container={host}
-        items={[{ value: "a", label: "A", description: "d", icon: "i" }]}
+        items={[
+          {
+            value: "a",
+            label: "A",
+            description: "d",
+            icon: "i",
+            group: "Test",
+            hint: { keys: ["F2"], shortcut: "F2" },
+          },
+        ]}
+        footer="Guide"
         onSelect={() => {}}
         classNames={every}
       />,

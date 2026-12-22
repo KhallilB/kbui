@@ -590,9 +590,9 @@ export const definitions: Record<string, Definition> = {
     examples: {
       Default: "Default",
       DescriptionsAndIcons: "Descriptions and Icons",
+      Grouped: "Grouped",
+      Loading: "Loading",
       ControlledWithShortcut: "Controlled With Shortcut",
-      Empty: "Empty",
-      DisabledItems: "Disabled Items",
     },
   },
   Stepper: {

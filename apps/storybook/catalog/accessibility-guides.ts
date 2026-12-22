@@ -736,16 +736,17 @@ export const accessibilityGuides = {
     provides: [
       "A named modal dialog holds a `combobox` that controls a `listbox`. Focus stays in the field and `aria-activedescendant` names the active option.",
       "Up, Down, Home and End move the active option, Enter chooses it and Escape closes and restores focus. Disabled options are announced and skipped.",
-      "The active row has a frame and a bar as well as a fill. The no-match message is a polite status.",
+      "The active row has a frame and a bar as well as a fill. Group headings name their options’ groups. Loading and no-match messages share one polite status.",
     ],
     authoring: [
       "Set `label` to what the list searches, and give each item a short, distinct `label`.",
       "Keep a visible control that opens the palette, and choose a shortcut that does not replace a browser or assistive-technology command.",
+      "Match each hint’s `shortcut` to the binding your app handles. Give symbols a spoken `label` and keep the footer free of controls.",
       "Translate `placeholder`, `emptyMessage` and `closeLabel`. Icons are decorative, so say everything in text.",
     ],
     verify: [
       "Open by keyboard, move with arrows, Home and End, choose with Enter, then reopen and press Escape; confirm focus returns each time.",
-      "With a screen reader, confirm the active option is announced while you type and the no-match message is heard.",
+      "With a screen reader, move across groups and check names and shortcuts. Search while loading and listen for a single status, then the no-match message when the search finishes empty.",
       "On a touch device with a screen reader, confirm the close button is reachable. The on-screen keyboard can cover the lower rows, so confirm people can narrow the list or close the keyboard to reach them.",
       "Switch to forced colors and confirm the active and disabled rows differ.",
     ],

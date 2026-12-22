@@ -64,15 +64,41 @@ const detailed: CommandPaletteItem[] = [
 
 function Demo(props: CommandPaletteProps) {
   const [chosen, setChosen] = useState("");
+  const [open, setOpen] = useState(false);
+  function choose(item: CommandPaletteItem) {
+    setChosen(item.label);
+    props.onSelect(item);
+  }
   return (
-    <Stack gap="md" align="start">
+    <Stack
+      gap="md"
+      align="start"
+      onKeyDown={(event) => {
+        if (
+          !open ||
+          !event.altKey ||
+          event.code !== "KeyN" ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          event.repeat
+        )
+          return;
+        const create = props.items.find(
+          (item) => item.hint?.shortcut === "Alt+N" && !item.disabled,
+        );
+        if (!create) return;
+        event.preventDefault();
+        choose(create);
+        setOpen(false);
+      }}
+    >
       <CommandPalette
         {...props}
         trigger={<Button>Search project</Button>}
-        onSelect={(item) => {
-          setChosen(item.label);
-          props.onSelect(item);
-        }}
+        open={open}
+        onOpenChange={setOpen}
+        onSelect={choose}
       />
       <Text role="status">{chosen ? `Chose: ${chosen}` : "Nothing chosen yet."}</Text>
     </Stack>
@@ -314,5 +340,38 @@ export const ControlledWithShortcut: Story = {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(focused).toHaveFocus());
+  },
+};
+
+export const Grouped: Story = {
+  args: {
+    items: [
+      { value: "tasks", label: "Tasks", group: "Pages" },
+      { value: "calendar", label: "Calendar", group: "Pages" },
+      {
+        value: "create",
+        label: "Create a task",
+        description: "Add work to this milestone",
+        group: "Actions",
+        hint: { keys: ["Alt", "N"], shortcut: "Alt+N" },
+      },
+      { value: "invite", label: "Invite a teammate", group: "Actions" },
+    ],
+    footer: "Use the arrow keys to move and Enter to choose.",
+  },
+  play: async ({ canvasElement }) => {
+    const { input } = await openPalette(canvasElement);
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await expectActive(input, "Create a task");
+    await userEvent.keyboard("{Home}{Alt>}n{/Alt}");
+    await within(canvasElement).findByText("Chose: Create a task");
+  },
+};
+
+export const Loading: Story = {
+  args: { items: [], loading: "Loading project actions" },
+  play: async ({ canvasElement }) => {
+    const { body } = await openPalette(canvasElement);
+    await waitFor(() => expect(body.getByText("Loading project actions")).toBeVisible());
   },
 };

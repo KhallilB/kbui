@@ -26,6 +26,8 @@ Choose headings, lists, landmarks, fieldsets, links, and buttons from their purp
 
 ## Keyboard, focus, and pointer input
 
+For a conversation, verify that Enter inserts a line break and the configured send shortcut works alongside a visible send button. Check that new messages leave the reader’s scroll position alone when they scroll back. In a workflow, confirm the current step is announced. In a command palette, verify each advertised shortcut in your app and keep the opener reachable without a shortcut.
+
 Complete the task with the keyboard. Tab and Shift+Tab must reach and leave controls in a meaningful order. Composite widgets use their documented arrow-key model. Open and close popups, cancel without acting, and confirm useful focus return. Do not add positive `tabindex` values or intercept editing keys without preserving their expected behavior. See [keyboard operation](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html), [no keyboard trap](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html), and [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
 
 Keep focus visible in every enabled state and theme. Test invalid fields, nested surfaces, overflow clipping, and sticky headers/footers. Under WCAG 2.4.11, author-created content must not entirely hide the focused component; keeping the whole focus target visible is a useful implementation goal. See [visible focus](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) and [focus not obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).

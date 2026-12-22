@@ -224,6 +224,14 @@ its matching duration. Use the [motion guide](motion.md) for browser fallbacks
 and reduced-motion handling. Existing kbui components use the component tokens
 listed in the [token reference](../tokens.md).
 
+## Part 2. Style a conversation and its navigation
+
+**Composer.** Let [Textarea](../../packages/react/docs/components/Textarea.md) size itself with `autoGrow` and cap it with `maxRows`. Adjust `--kb-textarea-padding-block` instead of setting a fixed height. Pair `onSubmitShortcut` with a visible send button. Use [ScrollArea](../../packages/react/docs/components/ScrollArea.md) with `stickToBottom` for the thread so readers can scroll back while new messages arrive.
+
+**Workflow.** Set `--kb-stepper-gap` on [Stepper](../../packages/react/docs/components/Stepper.md) to change the distance between steps. Keep the current step distinct from completed steps and test long labels at narrow widths.
+
+**Command palette.** Set `--kb-command-palette-width` and `--kb-command-palette-max-height` on the [dialog](../../packages/react/docs/components/CommandPalette.md) or a theme ancestor of its portal. Use the `heading`, `hint` and `footer` class slots for local changes. Check the highlighted row, its description and key caps in both themes. Keep the loading message visible below the scrolling list.
+
 ## Check a restyle
 
 1. Run `bun run storybook` and open a component story.

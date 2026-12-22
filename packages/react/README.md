@@ -76,7 +76,7 @@ See [Media and identity](../../docs/guides/media-and-identity.md) for responsive
 
 | Component | Use it to |
 | --- | --- |
-| <a id="commandpalette"></a>[`CommandPalette`](docs/components/CommandPalette.md) | Search pages and actions in a dialog and run one from the keyboard. |
+| <a id="commandpalette"></a>[`CommandPalette`](docs/components/CommandPalette.md) | Search grouped pages and actions, show shortcut hints and announce loading in a dialog. |
 | <a id="stepper"></a>[`Stepper`](docs/components/Stepper.md) | Show progress through a linear workflow and link to its steps. |
 | <a id="tabs"></a>[`Tabs`](docs/components/Tabs.md) | Switch between peer panels with keyboard navigation. |
 

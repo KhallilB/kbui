@@ -1,4 +1,4 @@
-/* Anatomy: .kb-commandpalette (.kb-dialog-popup) > .kb-commandpalette-field > .kb-commandpalette-input; + .kb-commandpalette-list > .kb-commandpalette-item[data-highlighted][aria-disabled] > (.kb-commandpalette-icon + span > (.kb-commandpalette-label + .kb-commandpalette-description)); + .kb-commandpalette-empty */
+/* Anatomy: .kb-commandpalette (.kb-dialog-popup) > .kb-commandpalette-field > .kb-commandpalette-input; + .kb-commandpalette-list > (.kb-commandpalette-group > .kb-commandpalette-heading)? + .kb-commandpalette-item[data-highlighted][aria-disabled] > (.kb-commandpalette-icon + span > (.kb-commandpalette-label + .kb-commandpalette-description) + .kb-commandpalette-hint); + .kb-commandpalette-empty + .kb-commandpalette-footer */
 .kb-commandpalette.kb-dialog-popup[data-layout] {
   --_top: min(12dvh, var(--kb-command-palette-offset));
   top: var(--_top);
@@ -66,7 +66,31 @@
   overscroll-behavior: contain;
 }
 
+.kb-commandpalette-group {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kb-commandpalette-heading,
+.kb-commandpalette-footer {
+  padding: var(--kb-space-2) var(--kb-space-3);
+  font-size: var(--kb-text-small-size);
+  color: var(--kb-color-muted);
+  overflow-wrap: anywhere;
+}
+
+.kb-commandpalette-heading {
+  font-weight: var(--kb-font-weight-strong);
+}
+
+.kb-commandpalette-hint {
+  margin-inline-start: auto;
+}
+
 .kb-commandpalette-item {
+  overflow-wrap: anywhere;
   position: relative;
   display: flex;
   flex: none;

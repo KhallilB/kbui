@@ -286,3 +286,56 @@ describe("CommandPalette", () => {
     expect(names()).toEqual(["Café settingsOpening hours and menu"]);
   });
 });
+
+it("labels contiguous groups, skips disabled commands across sections and drops empty headings", async () => {
+  const { user, input } = await openPalette({
+    items: [
+      { value: "new", label: "New", group: "Actions" },
+      { value: "delete", label: "Delete", group: "Actions", disabled: true },
+      { value: "home", label: "Home", group: "Pages" },
+      { value: "help", label: "Help", group: " " },
+      { value: "edit", label: "Edit", group: "Actions" },
+    ],
+  });
+  expect(screen.getAllByRole("group", { name: "Actions" })).toHaveLength(2);
+  expect(screen.getByRole("group", { name: "Pages" })).toContainElement(
+    screen.getByRole("option", { name: "Home" }),
+  );
+  expect(screen.getByRole("option", { name: "Help" }).closest('[role="group"]')).toBeNull();
+  await user.keyboard("{ArrowDown}");
+  await waitFor(() => expect(active()).toBe("Home"));
+  await user.type(input, "Edit");
+  expect(screen.queryByRole("group", { name: "Pages" })).toBeNull();
+  expect(screen.getByRole("group", { name: "Actions" })).toHaveTextContent("Edit");
+  await waitFor(() => expect(active()).toBe("Edit"));
+});
+
+it("pairs visible key caps with the shortcut on the option", async () => {
+  await openPalette({
+    items: [
+      {
+        value: "edit",
+        label: "Edit",
+        hint: { keys: ["⌘", "E"], label: "Command E", shortcut: "Meta+E" },
+      },
+    ],
+  });
+  const option = screen.getByRole("option", { name: /Edit.*Command E/ });
+  expect(option).toHaveAttribute("aria-keyshortcuts", "Meta+E");
+  expect(option.querySelector("kbd")).toHaveTextContent("⌘E");
+});
+
+it("announces pending results in place of empty text and keeps guidance out of the list", async () => {
+  const { rerender, input, user } = await openPalette({
+    loading: "Finding pages",
+    footer: "Enter to choose",
+  });
+  expect(screen.getAllByRole("status")).toHaveLength(1);
+  expect(screen.getByRole("status")).toHaveTextContent("Finding pages");
+  expect(screen.getByRole("listbox")).not.toContainElement(screen.getByText("Enter to choose"));
+  await user.type(input, "xyz");
+  expect(screen.queryByText("No results")).toBeNull();
+  rerender(<Palette />);
+  expect(screen.getByRole("status")).toHaveTextContent("No results");
+  expect(input).toHaveFocus();
+});
