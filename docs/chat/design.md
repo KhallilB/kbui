@@ -50,7 +50,7 @@ Rows end at the bottom right with the main button last, as in kbui's dialogs, pa
 
 - "Apply" stands for the host's `onApprove` button. Pressing it asks for the change; only the host's receipt says "Applied".
 - Inspect calls `onInspect` with the failed check.
-- A receipt of received, applied or rejected replaces the row. After a conflict or failure the row comes back, by the same rules. If the host does not answer in time, `Check status` comes before any retry.
+- A receipt of received, applied or rejected replaces the row. After a conflict or failure the row comes back, by the same rules. The host decides when an answer is overdue and sets `data-overdue`. The light stops, and the card says it may have saved and offers only `Check status`. The receipt keeps its last value. Nothing can be retried until the host answers.
 - The bold button is the primary one. A button the host has no callback for is left out and the rest keep their order. If the missing one was primary, the last button that is on becomes primary, but never Reject.
 - A host that passes no checks at all gets drift only: Apply stays on while the revision is current. An empty result from a host that does run checks still counts as no proof.
 - New buttons join after Apply, so no button ever passes another.
@@ -106,7 +106,7 @@ Two rules cover every case:
 | Your sent message | Folds at 6 lines with `Show all 152 words`. Opening it does not move the page |
 | The proposed change | Over 16 lines, shows 12 and `Show all 26 lines`. Apply stays close |
 | Code in an answer | Scrolls both ways, up to half the chat, and copies in one click |
-| A queued message | One line, plus a count of what is attached. It keeps its paste, files and target. Editing it puts its text before any draft, joins the pastes and files, and keeps the draft's own target if it has one |
+| A queued message | One line, plus a count of what is attached. It keeps its paste, files and target. Editing it puts its text before any draft, joins the pastes and files, and keeps the draft's own target if it has one. A second one joins the list and never replaces the first. The list shows three rows, then scrolls |
 
 KB Chat does not parse Markdown. The host renders its own answers through `renderItem`, and the stylesheet spaces plain headings, lists and code inside items whose role is `answer`. Text uses `--kb-text-body-size`, headings add `--kb-font-weight-strong`, and code uses `--kb-text-caption-size`. For code, use [`CodeBlock`](../guides/copyable-content.md).
 
@@ -122,6 +122,107 @@ KB Chat does not parse Markdown. The host renders its own answers through `rende
 | Escape | Shrinks the expanded field. Words, cursor and focus stay |
 
 None of these fire while a word is being composed. Text goes in at the cursor, and the cursor stays in view when the field changes size.
+
+## Writing a message
+
+**An empty chat** says what it is about in one line and offers up to three starters. Pressing one adds its words to the field for you to edit, after anything already there. It sends nothing.
+
+**`@` and `/` menus** sit above the field, and the field keeps focus. The host supplies the entries.
+
+- `@` works after a space or at the start. `/` works only at the start of a message.
+- Up to 6 matches show. Up and Down move, Return or Tab picks, and a click picks.
+- Picking never sends. A picked `@` leaves its name in the sentence and adds a chip. A picked `/` waits for Return. A command alone then goes to the host (`onCommand`) and adds no message, even during a run. With other words after it, it is sent as a message.
+- Escape closes the menu and nothing else. It stays closed for that word. With no match there is no menu, so Return sends as usual.
+- Undo brings back what you typed.
+
+The field stays a multiline text box. It points at the menu with `aria-controls` and `aria-activedescendant`.
+
+**A selection** in the host becomes a chip: what it is, where it is and its revision. It can be removed. If you pick something else while you have words in the field, the message keeps its first target and asks once: `Keep` that one or `Switch to` the new one, each named with its place. Your words stay either way, and Send waits for the answer. Sending freezes the target at the revision its chip shows, even if a newer one has arrived, and the sent message keeps the chip.
+
+**Pre-flight** appears above the field only when a request could mean two things that cost or change something different. It names the goal and the limits, then one or two either-or choices. One option is already picked, so `Start` alone is enough, and you can answer in your own words instead. Your choices stay written under your message. They settle what you meant. They never approve a change.
+
+**Files** show their progress on their own chip. A failed one says `Didn't upload` and offers `Try again` beside Remove. Send stays off, with the reason, until every file has arrived or been removed.
+
+## When something doesn't get through
+
+Nothing you wrote is lost, and nothing is sent twice without you.
+
+| What happened | What you see |
+| --- | --- |
+| A message didn't send | It stays where it is, marked `Not sent`, with `Edit` and `Send again`. It never resends by itself, because the first try may have arrived |
+| You are offline | A strip above the field says so. Send becomes `Queue`. Messages wait in order and send in order when you're back |
+| An answer was cut short | The words that arrived stay. A line under them says whether you stopped it or the connection dropped. If the rest arrives later, it joins the same answer and the line goes |
+| The host never confirms a decision | See [Action rows](#action-rows) |
+
+`Edit` puts the message back in the field by the same rules as a queued one, so your newer words and target survive.
+
+## While it works, and when you come back
+
+**Activity** shows each step as it happens. The top line names the current step, and the list below stays in order. When the work ends it folds to one line, such as "Read 6 files". If you stop it, the line says how far it got. It says nothing was changed only when the host confirms that.
+
+**The return header** (`ReturnHeader`) floats over the top of the thread and pushes nothing down. It appears when something changed while you were away. On a first visit it shows only what needs a decision, and claims nothing about what changed.
+
+- It says what changed in one line, with a small ruler. If a review needs you, it says so and offers `Show me`, which goes to the review and moves focus there.
+- It names the thing that changed, never a count of messages.
+- `Dismiss` removes it. In Touch it steps aside while you type.
+
+## Working with answers
+
+`Copy`, `Try again` and `New chat from here` sit in the gap under an answer, so showing them moves nothing.
+
+- The last answer always shows them. Earlier ones show them on hover or focus, and behind `More` in Touch.
+- An answer with a review under it has none. That one is settled in the review.
+- **`Try again` keeps the answer you had.** The new one takes its place with `2 of 2` and a way back. The count always shows, even when the other buttons don't.
+- **`New chat from here`** copies everything up to that answer. A line marks where the new chat began, says the first one is unchanged, and offers `Go back`.
+- `Show earlier messages` adds them above without moving the line you are reading.
+
+## Waiting on you
+
+`PendingInbox` lists everything that needs a decision. It opens from a button beside the message field that counts them, and the button goes away at zero. A list that is already open stays open, so the last answer can still be changed.
+
+- **Order:** what holds up the most work, then the oldest.
+- **The list holds still while it is open.** A new arrival joins the end. A settled row stays, says what was decided, and does not move.
+- **A closed row cannot decide anything.** Open it to see the revision, the checks and the same buttons as the review card.
+- **It is the same record as the card in the chat.** Deciding in one place settles both.
+- Questions have no answer picked for you. `Change` undoes one.
+- Compare and Inspect open in place, and Back returns to the row you left.
+- News that needs nothing sits below, one line per review with a count of updates. It never repeats a review that needs you, and it clears when you close the list. News alone never brings the button back. It is in the conversation and the return header too.
+
+## Two proposals
+
+`CompareLanes` sets two proposals either side of what is there now: A, Now, B. Both start from the same revision, and the page says which.
+
+- Rows where they differ come first, then rows where they agree. Untouched parts are only counted.
+- Under each: its checks, whether it keeps the limits you set, and what is still open.
+- **Neither is recommended.** `Review A` and `Review B` look the same.
+- Choosing one opens a normal review. It applies nothing.
+- Below 26rem there is one tab each. Both tabs keep the same rows in the same places, so switching compares them.
+
+If the current revision moves on, the page says so, the middle column is renamed Base, and the checks turn stale. A proposal opened then is a drifted review, with Apply off.
+
+## What a change touches
+
+When the revision moves on, Compare can open on only what the new revision affects, with the reason for each part. A host opts in by saying what is affected. Without that, Compare opens on everything.
+
+- `Everything` is always one press away and says how many parts there are.
+- **Any doubt shows everything, and says why.** A host that can't tell what is affected, or has only part of the answer, gets the full comparison.
+- Recheck still runs every check. This changes what you read, never what is proven.
+
+## Context and memory
+
+One view with three tabs, opened by `Context` beside the message field.
+
+**Next** is what the next request will carry. Leaving something out never changes the conversation, and can be undone. When the provider keeps history of its own, the page says KB can't see it, beside a button that starts a new chat with only what is chosen here.
+
+**Sent** lists each request exactly as it went: time, words, what was left out, target, files, rules and the raw request. Later changes never alter it.
+
+**Memory** groups rules by reach: this task, this repo, everywhere you work.
+
+- A new rule starts at this task.
+- Reaching further takes a second press on a button that names the new reach, under a line that says who will get it.
+- Every rule shows its source, who added it and when, when it expires, and when it was last sent.
+- Remove leaves `Undo` in its place. An expired rule stays listed, is not sent, and can be renewed.
+- `Included 2 rules` under an answer lists the rules as they were sent, and marks any changed, removed or muted since. It says they were sent, never that they made a difference.
 
 ## Motion
 
@@ -155,6 +256,8 @@ Easing names are short for `--kb-motion-easing-*`. A spring brings its own `--kb
 | Jump button | 240ms | `easing-standard` | 24px up | 100ms fade |
 | Selection chip docks | 400ms | `spring-snap` | 12px | 100ms fade |
 | Pre-flight card or mid-draft choice opens | 280ms | `easing-standard` | height | instant |
+| A row in a list opens | 280ms | `easing-standard` | height | instant |
+| Answer buttons appear | 180ms | `easing-enter` | none | 100ms fade |
 | Evidence, sheet or layout change | 280ms | `easing-standard` | 32px | 100ms fade |
 
 - Rows stagger by 30ms and stop at the fourth, so the last starts within 90ms.
@@ -175,6 +278,11 @@ These join the attributes in [Architecture, section 5](architecture.md#5-shared-
 | `data-role` | Thread item | `question`, `answer`, `other` | What the host says the item is |
 | `data-tall` | Composer | `true`, `false` | The message field is expanded |
 | `data-clamped` | Sent message text | `true`, `false` | Folded, or open |
+| `data-overdue` | Review card | `true`, `false` | The host has not answered in time. Only `Check status` shows |
+| `data-upload` | File chip | `going`, `failed` | Absent once the file has arrived |
+| `data-unsent` | Sent message | `sending`, `failed` | Absent once it has arrived |
+| `data-settled` | Inbox row | `true`, `false` | Decided, and kept in place |
+| `data-expired`, `data-muted` | Memory rule | `true`, `false` | Listed but not sent |
 | `data-open` | Any fold | `true`, `false` | The fold is open |
 | `data-tone` | Ruler | `current`, `behind`, `failed` | Which color the bar and gap take. `data-receipt` drives the light |
 
@@ -184,6 +292,7 @@ These join the attributes in [Architecture, section 5](architecture.md#5-shared-
 | `--kb-chat-breadth` | `58rem` | Stylesheet, host may override |
 | `--kb-chat-most` | `50cqh` | Stylesheet. The chat root is the size container |
 | `--kb-chat-covered`, `--kb-chat-current` | 0 to 1 | Adapter, on the ruler |
+| `--kb-chat-sent` | 0 to 1 | Adapter, on a file chip that is uploading |
 
 Defaults sit in `:where(:root)`. A plain `:root` rule from the host wins, and parts used without `Chat.Root` still get them. There, `50cqh` measures the nearest size container, or the window if there is none.
 
@@ -191,6 +300,7 @@ Defaults sit in `:where(:root)`. A plain `:root` rule from the host wins, and pa
 
 - A background update never moves focus. A focused Apply that turns off keeps focus, says why, and does nothing when pressed.
 - Back returns focus to the button you left, and shows where it landed for mouse users too.
+- A list or view that replaces the button you pressed hands focus to what took its place. Remove hands it to `Undo`, and settling an inbox row hands it to the row.
 - Every fold is a button with `aria-expanded`. An open box that scrolls can be reached and scrolled by keyboard.
 - Nothing is cut off sideways at 200% zoom or at 320px wide, and the composer stays in view.
 - Status is always in words. Color, glyph and fill only repeat it.
