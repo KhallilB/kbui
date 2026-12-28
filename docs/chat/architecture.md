@@ -2,6 +2,8 @@
 
 KB Chat is an agentic chat workspace built on `kbui`. It ships on its own release train—separate from `@kb.ui/react`—so you can adopt one surface at a time in React or non-React apps without migrating your state store.
 
+[Design](design.md) covers what people see and do: layouts, the coverage ruler, long text, reading and motion.
+
 ## 1. Why KB Chat exists (research & evidence)
 
 Modern chat UIs already stream text and run tools well. Research in HCI and software engineering shows the real bottleneck is now **human verification, context hygiene, and interruption recovery**:
@@ -22,7 +24,7 @@ Modern chat UIs already stream text and run tools well. Research in HCI and soft
 KB Chat pairs a complete everyday chat experience with the six pillars above.
 
 ### Everyday chat baseline
-- **Non-scroll-jacking thread:** Follows the bottom only when you are already at the bottom. Anchors to a stable item and offset during earlier-page loads, streaming, or card resize, and shows `Jump to new replies` when you scroll up.
+- **Non-scroll-jacking thread:** Follows the bottom only when you are already at the bottom, and stops at the first line of an answer taller than the view. Anchors to a stable item and offset during earlier-page loads, streaming, or card resize, and shows `Jump to new replies` when you scroll up.
 - **Multiline composer:** Supports code paste, drag-and-drop files (with a keyboard equivalent), host-supplied `@`-mentions and `/`-commands, pending upload/retry/remove states, IME-safe Enter handling, and draft preservation when a send fails.
 - **Activity, controls & layout:** Groups tool activity (`ActivityGroup`), exposes stop/queue/retry/branch actions, works keyboard-first, adapts to narrow sidebars and wide panes, and meets full accessibility standards.
 
@@ -37,7 +39,7 @@ KB Chat pairs a complete everyday chat experience with the six pillars above.
 ### Ownership & capability rules
 - **Single-writer ownership:** Every state value (transcript items, draft text, pending reviews, active selection) has one writer. Mixing controlled and managed ownership on the same transcript is rejected at the API boundary. You can still mix ownership across *different* values (for example, a host-controlled `Thread` with a locally managed `Composer` draft).
 - **Controlled-first, zero mandatory adapters:** Pass your native data via props, callbacks, and render slots. The event reducer in `@kb.ui/chat-core` is optional, so you never mirror your store into a second authoritative store.
-- **Callback-driven capabilities:** Leave out `onStop`, `onQueue`, `onCompare`, `onRecheck`, `onApprove`, or `onReject` and KB Chat hides that control. Temporarily blocked actions take `{ disabled, reason }` per action so stale proposals can still be Compared or Rejected. There is no global boolean capability bag.
+- **Callback-driven capabilities:** Leave out `onStop`, `onQueue`, `onCompare`, `onRecheck`, `onInspect`, `onApprove`, or `onReject` and KB Chat hides that control. Temporarily blocked actions take `{ disabled, reason }` per action so stale proposals can still be Compared or Rejected. There is no global boolean capability bag.
 
 ---
 
@@ -166,7 +168,7 @@ export type ReceiptStatus =
 
 ## 5. Shared styles & `data-*` DOM contract
 
-`@kb.ui/chat-core/styles.css` (re-exported at `@kb.ui/chat/styles.css`) is plain CSS built strictly on `@kb.ui/tokens` custom properties:
+`@kb.ui/chat-core/styles.css` (re-exported at `@kb.ui/chat/styles.css`) is plain CSS built strictly on `@kb.ui/tokens` custom properties, plus its own `--kb-chat-*` properties derived from them or set in the [design](design.md#style-contract):
 - Zero global resets, zero JS-in-CSS, and zero `@kb.ui/react` internal class selectors.
 - State rules bind to semantic `data-*` attributes so any framework adapter gets the same visuals without copying CSS:
   - `[data-drift="current" | "drifted" | "unknown"]`
@@ -174,6 +176,7 @@ export type ReceiptStatus =
   - `[data-outcome="passed" | "failed" | "running" | "unknown"]`
   - `[data-receipt="unconfirmed" | "received" | "applied" | "conflict" | "rejected" | "failed" | "superseded"]`
   - `[data-layout="wide" | "narrow"]`, `[data-scope="task" | "repo" | "personal"]`
+  - Touch, detail-view, folding and expansion attributes are listed in the [style contract](design.md#style-contract)
 - Full parity across light, `kb.dark`, `kb.forced` (`forced-colors: active`), and `prefers-reduced-motion`.
 - Never imported by `@kb.ui/css` or `@kb.ui/react`; existing `@kb.ui/react`-only consumers receive zero chat CSS or JS.
 
