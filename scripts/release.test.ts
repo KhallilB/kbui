@@ -202,11 +202,10 @@ test("chat-core isolates its release-please train and zero-dependency contract",
     component: "chat-core",
     "include-component-in-tag": true,
   });
-  expect(manifest["packages/chat-core"]).toBe("0.1.0");
-
   const corePkg = await Bun.file(join(repoRoot, "packages/chat-core/package.json")).json();
   expect(corePkg.name).toBe("@kb.ui/chat-core");
-  expect(corePkg.version).toBe("0.1.0");
+  expect(corePkg.version).toMatch(/^\d+\.\d+\.\d+$/);
+  expect(manifest["packages/chat-core"]).toBe(corePkg.version);
   expect(Object.keys(corePkg.dependencies ?? {})).toEqual([]);
 });
 
