@@ -123,6 +123,7 @@ const builtCommands = [
   "bun run --cwd apps/storybook verify:component-docs",
   "bun run --cwd apps/storybook verify:release",
   "bun run --cwd apps/storybook verify:controls",
+  "bun run --cwd apps/storybook verify:resin",
   "npm run build --prefix deployment/site",
   "npm run check --prefix deployment/site",
 ];

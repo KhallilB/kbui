@@ -42,7 +42,7 @@ CI runs **Check: code** on every PR, with separate named steps for package build
 - **Test: overlays** checks overlay and disclosure behavior in Chromium, Firefox and WebKit.
 - **Test: themes 1/2** and **2/2** each check half of the component stories across the default themes.
 - **Test: layouts (desktop)** checks the laptop, desktop and forced-colors site viewports; **Test: layouts (mobile)** checks the phone and tablet viewports, then accessibility.
-- **Test: site** builds and stages the site, checks Storybook navigation, recipes and form-control fixtures, and validates the deployment package.
+- **Test: site** builds and stages the site, checks Storybook navigation, recipes, form-control fixtures and resin visibility, and validates the deployment package.
 - **Test: docs 1/2** and **2/2** build and stage the site, then each check half of the component documentation cases.
 - **Test: journeys 1/3**, **2/3** and **3/3** build and stage the site, then each run a third of the Chromium and WebKit journeys.
 

@@ -119,6 +119,7 @@ PY
   fi
   if wants site; then
     run_check "Form controls and reflow" env CONTROL_EDGES_URL=http://127.0.0.1:$qa_port/storybook bun run --cwd apps/storybook verify:controls
+    run_check "Resin visibility" env CONTROL_EDGES_URL=http://127.0.0.1:$qa_port/storybook bun run --cwd apps/storybook verify:resin
   fi
 
   if wants site; then
