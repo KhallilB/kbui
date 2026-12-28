@@ -29,6 +29,8 @@ type ManifestReader = (path: string) => {
   [key: string]: unknown;
 };
 
+const ignoredWorkspaces = new Set(["apps/storybook", "packages/chat-core", "packages/chat"]);
+
 function buildLock({ workspaces = {}, packages = {}, ...shared }: ReturnType<ManifestReader>) {
   const story = new Set<string>();
   const build = new Set<string>();
@@ -59,7 +61,7 @@ function buildLock({ workspaces = {}, packages = {}, ...shared }: ReturnType<Man
     }
   }
   for (const [path, workspace] of Object.entries(workspaces)) {
-    const seen = path === "apps/storybook" ? story : build;
+    const seen = ignoredWorkspaces.has(path) ? story : build;
     const name = typeof workspace.name === "string" ? workspace.name : undefined;
     if (name) seen.add(name);
     visit(workspace, name ? [name] : [], seen);
@@ -71,7 +73,7 @@ function buildLock({ workspaces = {}, packages = {}, ...shared }: ReturnType<Man
     ),
     workspaces: Object.fromEntries(
       Object.entries(workspaces)
-        .filter(([name]) => name !== "apps/storybook")
+        .filter(([name]) => !ignoredWorkspaces.has(name))
         .map(([name, workspace]) => [name, { ...workspace, version: undefined }]),
     ),
   };
@@ -82,6 +84,7 @@ export function hasPackageChange(paths: string[], before: ManifestReader, after:
     if (path === "bun.lock")
       return !isDeepStrictEqual(buildLock(before(path)), buildLock(after(path)));
     if (path === "tsconfig.base.json") return true;
+    if (path.startsWith("packages/chat-core/") || path.startsWith("packages/chat/")) return false;
     if (
       path.startsWith("packages/react/src/") &&
       (path.startsWith("packages/react/src/protocol/") || /\.card\.ts$|\.placement\./.test(path))
