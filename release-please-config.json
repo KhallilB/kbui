@@ -7,6 +7,7 @@
   "packages": {
     ".": {
       "changelog-path": "CHANGELOG.md",
+      "exclude-paths": ["packages/chat-core"],
       "extra-files": [
         {
           "type": "json",
@@ -36,6 +37,10 @@
           "path": "apps/storybook/docs/Introduction.mdx"
         }
       ]
+    },
+    "packages/chat-core": {
+      "component": "chat-core",
+      "include-component-in-tag": true
     }
   },
   "changelog-sections": [

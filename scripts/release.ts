@@ -3,6 +3,12 @@ import { join } from "node:path";
 
 type Manifest = { name: string; version?: string; private?: boolean; files?: string[] };
 type ExtraFile = { type?: string; path?: string; jsonpath?: string };
+type PackageConfig = {
+  "extra-files"?: ExtraFile[];
+  "exclude-paths"?: string[];
+  component?: string;
+  "include-component-in-tag"?: boolean;
+};
 
 const readJson = async <T>(file: string): Promise<T> => JSON.parse(await readFile(file, "utf8"));
 
@@ -63,16 +69,42 @@ export async function releaseProblems(root: string): Promise<string[]> {
     problems.push(`.release-please-manifest.json is ${manifest["."]}, root is ${version}`);
   }
 
-  const config = await readJson<{ packages: Record<string, { "extra-files"?: ExtraFile[] }> }>(
+  const config = await readJson<{ packages: Record<string, PackageConfig> }>(
     join(root, "release-please-config.json"),
   );
-  const extraFiles = config.packages["."]?.["extra-files"] ?? [];
+  const rootConfig = config.packages["."];
+  const extraFiles = rootConfig?.["extra-files"] ?? [];
+  const excluded = new Set(rootConfig?.["exclude-paths"] ?? []);
   // An entry that bumps any other field leaves the package version behind.
   const bumped = new Set(
     extraFiles.filter((f) => f.type === "json" && f.jsonpath === "$.version").map((f) => f.path),
   );
 
   for (const { path, pkg } of await publishedPackages(root)) {
+    const dir = path.replace(/\/package\.json$/, "");
+    const pkgConfig = config.packages[dir];
+    if (pkgConfig) {
+      if (!excluded.has(dir)) {
+        problems.push(`${pkg.name} is an independent train but missing from root exclude-paths`);
+      }
+      if (manifest[dir] !== pkg.version) {
+        problems.push(
+          `.release-please-manifest.json ${dir} is ${manifest[dir]}, package is ${pkg.version}`,
+        );
+      }
+      if (bumped.has(path)) {
+        problems.push(`${pkg.name} is an independent train and must not be in root extra-files`);
+      }
+      if (!pkgConfig.component?.trim()) {
+        problems.push(`${pkg.name} is an independent train and must set component`);
+      }
+      if (pkgConfig["include-component-in-tag"] !== true) {
+        problems.push(
+          `${pkg.name} is an independent train and must set include-component-in-tag: true`,
+        );
+      }
+      continue;
+    }
     if (pkg.version !== version) {
       problems.push(
         `${pkg.name} is ${pkg.version}, root is ${version}: packages release in lockstep`,
