@@ -264,11 +264,14 @@ describe("release train routing", () => {
 
   test("includes workspace companion tarballs when installing a dependent component release", async () => {
     const repoRoot = join(import.meta.dir, "..");
-    expect(await installAssetsForTag(repoRoot, "chat-core-v0.1.0")).toEqual([
-      { tag: "chat-core-v0.1.0", asset: "kb.ui-chat-core-0.1.0.tgz" },
+    const { version: coreVersion } = await Bun.file(
+      join(repoRoot, "packages/chat-core/package.json"),
+    ).json();
+    expect(await installAssetsForTag(repoRoot, `chat-core-v${coreVersion}`)).toEqual([
+      { tag: `chat-core-v${coreVersion}`, asset: `kb.ui-chat-core-${coreVersion}.tgz` },
     ]);
     expect(await installAssetsForTag(repoRoot, "chat-v0.1.0")).toEqual([
-      { tag: "chat-core-v0.1.0", asset: "kb.ui-chat-core-0.1.0.tgz" },
+      { tag: `chat-core-v${coreVersion}`, asset: `kb.ui-chat-core-${coreVersion}.tgz` },
       { tag: "chat-v0.1.0", asset: "kb.ui-chat-0.1.0.tgz" },
     ]);
   });
