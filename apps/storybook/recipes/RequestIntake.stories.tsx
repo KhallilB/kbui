@@ -13,6 +13,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+// The list ignores arrow keys if it reopens before it has finished closing.
+const listClosed = (canvas: ReturnType<typeof within>) =>
+  waitFor(() => expect(canvas.queryByRole("listbox")).toBeNull());
+
 export const SubmitRequest: Story = {
   play: async ({ canvasElement, userEvent }) => {
     const canvas = within(canvasElement);
@@ -99,6 +103,7 @@ export const AssignmentKeyboard: Story = {
     await userEvent.click(reviewers);
     await userEvent.type(reviewers, "Luis");
     await userEvent.keyboard("{ArrowDown}{Enter}{Escape}");
+    await listClosed(canvas);
     const chip = canvas.getByRole("button", { name: "Remove Luis Rivera" });
     await userEvent.click(chip);
     await expect(canvas.queryByRole("button", { name: "Remove Luis Rivera" })).toBeNull();
@@ -106,6 +111,7 @@ export const AssignmentKeyboard: Story = {
     await userEvent.clear(reviewers);
     await userEvent.type(reviewers, "Ada");
     await userEvent.keyboard("{ArrowDown}{Enter}{Escape}");
+    await listClosed(canvas);
     await userEvent.click(reviewers);
     await userEvent.clear(reviewers);
     await userEvent.type(reviewers, "Sam");
