@@ -86,7 +86,7 @@ const checks: Record<RuleId, (context: Context) => Promise<void>> = {
     const owner = canvas.getByRole("combobox", { name: f.fields.owner });
     await user.click(owner);
     await user.type(owner, "no-such-person");
-    await expect(within(document.body).getByText(f.errors.noMatch)).toBeVisible();
+    await waitFor(() => expect(within(document.body).getByText(f.errors.noMatch)).toBeVisible());
     await user.clear(owner);
     await choose(context, f.fields.owner, f.owner);
     await expect(owner).toHaveValue(f.owner.label);
