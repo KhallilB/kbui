@@ -14,16 +14,6 @@ test("canonical guide links keep host prefixes and component or recipe anchors",
   expect(guideLink("javascript:alert(1)", guide, "../")).toBe("#");
 });
 
-test("maintained composition guides resolve to their copyable recipe pages", () => {
-  for (const [file, id] of [
-    ["page-header", "pageheader"],
-    ["form-section", "formsection"],
-  ])
-    expect(guideLink(`${file}.md#usage`, "docs/guides/inbox.md", "/kbui/")).toBe(
-      `/kbui/recipes/?recipe=${id}#usage`,
-    );
-});
-
 test("published site links stay on the host that renders the guide", () => {
   const guide = "docs/guides/inbox.md";
   expect(guideLink("https://kbui.kcb.pro/components/?component=textarea", guide, "/kbui/")).toBe(

@@ -2,28 +2,10 @@ import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadCsf } from "storybook/internal/csf-tools";
-import { checkRecipeKind, recipeDefinitions } from "../catalog/content";
-
-test("every recipe declares a flow family or explicit composition status", () => {
-  for (const recipe of recipeDefinitions) {
-    expect(() => checkRecipeKind(recipe), recipe.name).not.toThrow();
-  }
-  const base = recipeDefinitions[0];
-  if (!base) throw new Error("Missing fixture recipe");
-  const { flow: _flow, ...unclassified } = base;
-  expect(() => checkRecipeKind({ ...unclassified, id: "intake", name: "RequestIntake" })).toThrow(
-    "RequestIntake must declare flow or composition: true",
-  );
-  expect(() =>
-    checkRecipeKind({ ...unclassified, id: "intake", name: "RequestIntake", composition: true }),
-  ).toThrow("Only PageHeader and FormSection may set composition: true");
-  expect(() => checkRecipeKind({ ...base, name: "PageHeader", composition: true })).toThrow(
-    "PageHeader cannot set both flow and composition: true",
-  );
-});
+import { recipeDefinitions } from "../catalog/content";
 
 test("every flow recipe runs its shared flow contract, and only those recipes do", () => {
-  const families = new Set(recipeDefinitions.flatMap((recipe) => recipe.flow ?? []));
+  const families = new Set(recipeDefinitions.map((recipe) => recipe.flow));
   expect(families.size).toBeGreaterThan(0);
   for (const family of families) {
     const folder = new URL(`./${family}-flow/`, import.meta.url);

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Recipes } from "../site/Recipes";
 
 const meta = {
@@ -26,11 +26,12 @@ export const Directory: Story = {
       "href",
       "../recipes/?recipe=inbox",
     );
-    for (const name of ["PageHeader", "FormSection", "RequestIntake"])
-      expect(canvas.getByRole("link", { name })).toHaveAttribute(
-        "href",
-        `../recipes/?recipe=${name.toLowerCase()}`,
-      );
+    expect(canvas.getByRole("link", { name: "RequestIntake" })).toHaveAttribute(
+      "href",
+      "../recipes/?recipe=requestintake",
+    );
+    for (const name of ["PageHeader", "FormSection"])
+      expect(canvas.queryByRole("link", { name })).toBeNull();
     const navigation = within(canvas.getByRole("navigation", { name: "Main navigation" }));
     expect(navigation.getByRole("link", { name: "Recipes" })).toHaveAttribute(
       "aria-current",
@@ -75,52 +76,21 @@ export const ListDetail: Story = {
   },
 };
 
-export const FormSection: Story = {
-  args: { search: "?recipe=formsection" },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    expect(canvas.getByRole("heading", { level: 1, name: "FormSection" })).toBeVisible();
-    expect(canvas.getByRole("link", { name: "Open in Storybook" })).toHaveAttribute(
-      "href",
-      "./?path=/docs/recipes-formsection--docs",
-    );
-    expect(canvas.getByRole("link", { name: "Input" })).toHaveAttribute(
-      "href",
-      "../components/?component=input",
-    );
-    expect(canvas.getByRole("link", { name: "In Panel" })).toHaveAttribute(
-      "href",
-      "../recipes/?recipe=formsection&state=recipes-formsection--in-panel",
-    );
-    const sources = within(canvas.getByRole("region", { name: "Recipe source files" }));
-    expect(sources.getByRole("heading", { name: "FormSection.tsx" })).toBeVisible();
-    const copy = sources.getAllByRole("button", { name: "Copy code" })[0];
-    if (!copy) throw new Error("Missing recipe source copy action");
-    await userEvent.click(copy);
-    await waitFor(() =>
-      expect(sources.getAllByRole("status")[0]).toHaveTextContent(
-        /copied to clipboard|Copy unavailable/,
-      ),
-    );
-  },
-};
-
-export const PageHeader: Story = {
+export const RetiredRecipe: Story = {
   args: {
-    search: "?recipe=pageheader",
+    search: "?recipe=pageheader&state=recipes-pageheader--pending&theme=dark",
     hash: "#usage",
-    replaceLocation: () => {
-      throw new Error("Live recipes must not redirect");
-    },
+    replaceLocation: fn(),
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
+    const component = "../components/?component=pageheader&theme=dark#usage";
+    expect(args.replaceLocation).toHaveBeenCalledWith(component);
     const canvas = within(canvasElement);
-    expect(canvas.getByRole("heading", { level: 1, name: "PageHeader" })).toBeVisible();
-    expect(canvas.getByRole("link", { name: "Open in Storybook" })).toHaveAttribute(
+    expect(canvas.getByRole("heading", { level: 1, name: "Recipe moved" })).toBeVisible();
+    expect(canvas.getByRole("link", { name: "Open the component" })).toHaveAttribute(
       "href",
-      "./?path=/docs/recipes-pageheader--docs",
+      component,
     );
-    expect(canvas.getByRole("heading", { name: "PageHeader.tsx" })).toBeVisible();
   },
 };
 

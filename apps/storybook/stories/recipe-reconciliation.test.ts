@@ -70,33 +70,6 @@ const preservedRecipes = [
     ],
   },
   {
-    name: "PageHeader",
-    defaultStoryId: "recipes-pageheader--project-list",
-    docsId: "recipes-pageheader--docs",
-    stories: [
-      "recipes-pageheader--project-list",
-      "recipes-pageheader--record-detail",
-      "recipes-pageheader--title-only",
-      "recipes-pageheader--pending",
-      "recipes-pageheader--narrow-long-content",
-      "recipes-pageheader--embedded-and-rtl",
-    ],
-    files: ["apps/storybook/recipes/PageHeader.tsx", "apps/storybook/recipes/recipes.css"],
-  },
-  {
-    name: "FormSection",
-    defaultStoryId: "recipes-formsection--contact-details",
-    docsId: "recipes-formsection--docs",
-    stories: [
-      "recipes-formsection--contact-details",
-      "recipes-formsection--in-panel",
-      "recipes-formsection--minimal",
-      "recipes-formsection--disabled",
-      "recipes-formsection--narrow-with-error",
-    ],
-    files: ["apps/storybook/recipes/FormSection.tsx", "apps/storybook/recipes/recipes.css"],
-  },
-  {
     name: "RequestIntake",
     defaultStoryId: "recipes-requestintake--submit-request",
     docsId: "recipes-requestintake--docs",
@@ -119,7 +92,7 @@ const preservedRecipes = [
   },
 ];
 
-test("reconciliation retains four recipes and registers RequestIntake with stable source and story IDs", async () => {
+test("recipes keep their source files and public story IDs", async () => {
   for (const recipe of preservedRecipes)
     for (const file of recipe.files)
       expect(existsSync(new URL(`../../../${file}`, import.meta.url)), file).toBe(true);

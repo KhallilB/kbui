@@ -27,9 +27,8 @@ const flowFamilies: Partial<Record<FlowFamily, FlowFamilyContract>> = {
 
 /** Resolves the rule metadata and recipe facts for a flow recipe's family. */
 export function flowContractFor(recipe: RecipeDefinition): FlowFamilyContract {
-  const contract = recipe.flow ? flowFamilies[recipe.flow] : undefined;
-  if (!contract)
-    throw new Error(`${recipe.name} has no flow contract for ${recipe.flow ?? "none"}`);
+  const contract = flowFamilies[recipe.flow];
+  if (!contract) throw new Error(`${recipe.name} has no flow contract for ${recipe.flow}`);
   return contract;
 }
 

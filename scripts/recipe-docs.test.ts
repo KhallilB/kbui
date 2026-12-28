@@ -11,18 +11,17 @@ import {
 import { type RuleMeta, ruleMeta } from "../apps/storybook/stories/list-detail-flow/rules";
 
 const root = resolve(import.meta.dir, "..");
-const flows = recipeDefinitions.filter((recipe) => recipe.flow);
 const blocks: GeneratedBlock[] = ["files", "policy", "flow-guarantees"];
 const guide = (path: string) => readFileSync(resolve(root, path), "utf8");
 const byName = (name: string) => {
-  const recipe = flows.find((entry) => entry.name === name);
+  const recipe = recipeDefinitions.find((entry) => entry.name === name);
   if (!recipe) throw new Error(`No flow recipe ${name}`);
   return recipe;
 };
 
 test("guides match generated blocks", () => {
-  expect(flows.length).toBeGreaterThan(0);
-  for (const recipe of flows) {
+  expect(recipeDefinitions.length).toBeGreaterThan(0);
+  for (const recipe of recipeDefinitions) {
     const markdown = guide(recipe.guide);
     for (const block of blocks)
       expect(markdown, `${recipe.guide} ${block}`).toContain(`<!-- generated:${block} -->`);
@@ -45,7 +44,7 @@ test("stale block fails", () => {
 });
 
 test("async rules only for async recipes", () => {
-  for (const recipe of flows) {
+  for (const recipe of recipeDefinitions) {
     const { rules, factsFor } = flowContractFor(recipe);
     const asyncRules = (Object.values(rules) as RuleMeta[]).filter(
       (meta) => meta.requires === "async",
@@ -58,7 +57,7 @@ test("async rules only for async recipes", () => {
 });
 
 test("gaps are listed as not met, never as guarantees", () => {
-  for (const recipe of flows) {
+  for (const recipe of recipeDefinitions) {
     const { rules, factsFor } = flowContractFor(recipe);
     const rendered = renderBlock(recipe, "flow-guarantees");
     const [met = "", notMet = ""] = rendered.split("### Not met yet");
@@ -94,7 +93,7 @@ test("malformed or unknown markers and uncontracted families are rejected", () =
 });
 
 test("fixtures take async and gaps from flow facts", () => {
-  for (const recipe of flows) {
+  for (const recipe of recipeDefinitions) {
     const { factsFor } = flowContractFor(recipe);
     const source = guide(`apps/storybook/stories/${recipe.flow}-flow/${recipe.name}.stories.tsx`);
     expect(source, recipe.name).toMatch(

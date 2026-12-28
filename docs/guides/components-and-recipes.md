@@ -19,7 +19,7 @@ kbui maintains the component, its tests, documentation and compatibility across 
 
 Upgrade the package to get component fixes. Check release notes for changes and migration steps. You still need to check accessibility in your own page.
 
-A recipe can share a name with a package component. Check its import path and reference. Package updates maintain the imported API; your app maintains any copied recipe.
+Package updates maintain the imported API; your app maintains any copied recipe.
 
 ## Copy a recipe
 
@@ -73,13 +73,22 @@ Consider a package component when several real apps need the same behavior or la
 
 When a package component covers a recipe's whole job, review whether to retire the copied recipe. A retirement needs an explicit migration decision; keep established URLs, stories and copy contracts until that decision is accepted.
 
-### Maintained composition recipes
+### Retired recipes
 
-As of 2026-10-31, PageHeader and FormSection remain maintained, copyable composition recipes alongside ListDetail and Inbox. This narrowly supersedes their retirement in [#173](https://github.com/KhallilB/kbui/pull/173) and the automatic retirement rule in [#175](https://github.com/KhallilB/kbui/pull/175). Their existing recipe URLs, public story IDs, native semantics and copyable source remain supported.
+PageHeader and FormSection were copied recipes before they became package components. The recipes are retired. Import `PageHeader` or `FormSection` from `@kb.ui/react` instead; the old recipe links open the component pages. A copy already in your app keeps working and stays yours.
 
-These two established compositions are exceptions to the new-recipe flow requirement. Use the same-name package components for a maintained import API; use these recipes when you need source to adapt. The recipe guides explain that ownership difference. Keeping both means maintaining two documented surfaces and checking their stories and styles. It does not create a package compatibility promise for copies in other apps.
+To move a copy to the package component:
 
-New recipes still follow the complete-task and shared-flow rules. Recipes import package exports rather than one another; Inbox uses the packaged PageHeader. All recipe stylesheets follow the anatomy and token guards. Shared `recipes.css` uses its registered PageHeader/FormSection owner prefixes. Flow stylesheets retain their filename prefix and five shared region parts. Any future retirement of these compositions must explicitly reconcile their URLs, public stories and copyable source with the preservation decision.
+| In your copy | In the package component |
+| --- | --- |
+| PageHeader `level` | `headingLevel`, from 1 to 3 |
+| PageHeader `metadata`, on its own row | `meta`, beside the title |
+| PageHeader renders `<header>` | Renders `<div>`; wrap it in `<header>` if you need the element |
+| FormSection `level` | `headingLevel`, from 2 to 6 |
+| FormSection titles its group with `<legend>` | Titles it with a heading and `aria-labelledby` |
+| FormSection shows `error` before the fields | Shows `error` after the fields |
+
+Recipes import package exports, never one another. Every recipe stylesheet follows the anatomy and token guards and keeps its filename prefix. List-and-detail stylesheets also use the five shared region parts.
 
 ## Try the workspace demo
 

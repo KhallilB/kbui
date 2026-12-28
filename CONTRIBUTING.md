@@ -131,8 +131,6 @@ Use [Components and recipes](docs/guides/components-and-recipes.md) for the deli
 
 New recipes provide copied source for a whole task over time: selection, drafts, validation, pending and failed saves, and focus after every step. Recipes in a flow family are checked against that family's shared flow contract. A recipe declares its family with `flow` in `apps/storybook/catalog/content.ts`, and the family's contract lives in `apps/storybook/stories/<flow>-flow/`. Two families have contracts today: list and detail (ListDetail and Inbox) and intake (RequestIntake). Examples remain larger demonstrations with links to their reusable parts. Contributor and agent instructions link to these rules rather than keeping another delivery checklist.
 
-The established PageHeader and FormSection composition recipes remain maintained exceptions. Preserve their recipe URLs, public story IDs and exact source sets. The [maintained composition decision](docs/guides/components-and-recipes.md#maintained-composition-recipes) supersedes their retirement while retaining the contribution rules below.
-
 #### Add a recipe
 
 Start from a task a real product needs, and build the complete flow, including every empty, pending and error state. Arrangement alone is an example or a package pattern. A different flow is a different recipe, not a flag on an existing one.
@@ -159,7 +157,7 @@ List-and-detail flow mechanics live in `apps/storybook/recipes/list-detail-contr
 
 #### Retire a recipe
 
-Propose an explicit retirement decision when a package component or pattern covers a recipe's whole job, or when it no longer meets the bar for adding one. PageHeader and FormSection remain maintained under the composition exception above; package overlap alone does not retire them. Once a retirement is accepted, follow these steps. Remove its entry from `recipeDefinitions`, and delete its source, stories, docs wrapper and guide, plus any CSS nothing else uses. Switch anything that imported or named it to the replacement. Keep `/recipes/?recipe=<id>` resolving, hash included, to the replacement's page. Its story IDs are removed with it unless an example page keeps them. Record the retirement in `docs/features.md`, and say in the release notes what to use instead. Copies already in apps are theirs and keep working.
+Propose an explicit retirement decision when a package component or pattern covers a recipe's whole job, or when it no longer meets the bar for adding one. Once a retirement is accepted, follow these steps. Remove its entry from `recipeDefinitions`, and delete its source, stories, docs wrapper and guide, plus any CSS nothing else uses. Switch anything that imported or named it to the replacement. Add it to `retiredRecipes` so `/recipes/?recipe=<id>` keeps resolving, theme and hash included, to the replacement's page. Its story IDs are removed with it unless an example page keeps them. Record the retirement in `docs/features.md`, and say in the release notes what to use instead. Copies already in apps are theirs and keep working.
 
 
 ## Component conventions
