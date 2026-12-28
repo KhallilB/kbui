@@ -213,3 +213,38 @@ export const NarrowWrap: Story = {
     await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
   },
 };
+
+export const RightToLeft: Story = {
+  render: () => (
+    <div dir="rtl" style={box}>
+      <PageHeader
+        headingLevel={2}
+        title="مراجعة المشروع"
+        meta={<Badge>قيد المراجعة</Badge>}
+        description="متابعة التقدم ومراجعة الخطوات التالية."
+        actions={
+          <>
+            <Button variant="secondary">تصدير</Button>
+            <Button>مراجعة</Button>
+          </>
+        }
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const root = canvasElement.querySelector<HTMLElement>(".kb-pageheader");
+    if (!root) throw new Error("PageHeader root missing");
+    const rootBox = root.getBoundingClientRect();
+    const title = canvas.getByRole("heading", { level: 2, name: "مراجعة المشروع" });
+    const lastAction = canvas.getByRole("button", { name: "مراجعة" });
+    // Holds whether or not the actions wrap below the heading.
+    await expect(Math.abs(title.getBoundingClientRect().right - rootBox.right)).toBeLessThanOrEqual(
+      1,
+    );
+    await expect(
+      Math.abs(lastAction.getBoundingClientRect().left - rootBox.left),
+    ).toBeLessThanOrEqual(1);
+    await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
+  },
+};
