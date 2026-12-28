@@ -407,12 +407,14 @@ test("release publishing uses host tools after container validation", () => {
 test("release notes clean npm mentions before assets run without changing real contributors", () => {
   const release = job("release", "release-please");
   const cleanup = release.steps.find((step) => step.name === "Keep npm scopes out of contributors");
-  expect(cleanup?.if).toBe("steps.release.outputs.release_created == 'true'");
+  expect(cleanup?.if).toBe(
+    "steps.resolve.outputs.has_releases == 'true' && github.event_name == 'push'",
+  );
   expect(cleanup?.uses).toBe("actions/github-script@v7");
-  expect(cleanup?.env?.TAG).toBe(`\${{ steps.release.outputs.tag_name }}`);
+  expect(cleanup?.env?.RELEASES).toBe(`\${{ steps.resolve.outputs.releases }}`);
   const script = String(cleanup?.with?.script);
   expect(script).toContain("/scripts/release-mentions.mjs");
-  expect(script).toContain("cleanReleaseNotes(github, context.repo, process.env.TAG)");
+  expect(script).toContain("cleanReleaseNotes(github, context.repo, release.tag_name)");
   expect(job("release", "assets").needs).toBe("release-please");
 });
 
@@ -440,29 +442,42 @@ test("queued macOS runners check the same install without delaying npm publishin
 
 test("manual publishing retries validate the tag and require a published release", async () => {
   expect(workflow("release").on.workflow_dispatch?.inputs.tag).toEqual({
-    description: "Existing release tag (vX.Y.Z)",
+    description: "Existing release tag (vX.Y.Z or <component>-vX.Y.Z)",
     required: true,
     type: "string",
   });
-  const retry = job("release", "release-please").steps.find(
-    (step) => step.name === "Resolve release retry",
+  const resolveStep = job("release", "release-please").steps.find(
+    (step) => step.name === "Resolve release trains",
   );
-  expect(retry?.if).toBe("github.event_name == 'workflow_dispatch'");
-  if (!retry?.with?.script) throw new Error("Missing retry resolver");
+  if (!resolveStep?.with?.script) throw new Error("Missing release train resolver");
   const outputs: Record<string, string> = {};
-  const resolveRetry = new Function(
+  const resolveTrains = new Function(
     "github",
     "context",
     "core",
     "process",
-    `return (async () => { ${retry.with.script} })();`,
+    "require",
+    `return (async () => { ${resolveStep.with.script} })();`,
   );
+  const mockFs = () => ({
+    readFileSync: () =>
+      JSON.stringify({
+        packages: {
+          ".": {},
+          "packages/chat-core": { component: "chat-core", "include-component-in-tag": true },
+        },
+      }),
+  });
   const github = {
     rest: {
-      repos: { getReleaseByTag: async () => ({ data: { tag_name: "v0.10.1", draft: false } }) },
+      repos: {
+        getReleaseByTag: async ({ tag }: { tag: string }) => ({
+          data: { tag_name: tag, draft: false },
+        }),
+      },
     },
   };
-  await resolveRetry(
+  await resolveTrains(
     github,
     { repo: { owner: "KhallilB", repo: "kbui" } },
     {
@@ -470,22 +485,57 @@ test("manual publishing retries validate the tag and require a published release
         outputs[key] = value;
       },
     },
-    { env: { RETRY_TAG: "v0.10.1" } },
+    { env: { EVENT_NAME: "workflow_dispatch", RETRY_TAG: "v0.10.1" } },
+    mockFs,
   );
-  expect(outputs).toEqual({ release_created: "true", tag_name: "v0.10.1", version: "0.10.1" });
+  expect(outputs).toEqual({
+    has_releases: "true",
+    releases: JSON.stringify([
+      { path: ".", tag_name: "v0.10.1", version: "0.10.1", is_root: true },
+    ]),
+  });
+  await resolveTrains(
+    github,
+    { repo: { owner: "KhallilB", repo: "kbui" } },
+    {
+      setOutput: (key: string, value: string) => {
+        outputs[key] = value;
+      },
+    },
+    { env: { EVENT_NAME: "workflow_dispatch", RETRY_TAG: "chat-core-v0.1.0" } },
+    mockFs,
+  );
+  expect(outputs).toEqual({
+    has_releases: "true",
+    releases: JSON.stringify([
+      {
+        path: "packages/chat-core",
+        tag_name: "chat-core-v0.1.0",
+        version: "0.1.0",
+        is_root: false,
+      },
+    ]),
+  });
   await expect(
-    resolveRetry(github, { repo: {} }, {}, { env: { RETRY_TAG: "main; echo unsafe" } }),
-  ).rejects.toThrow("Expected release tag vX.Y.Z");
+    resolveTrains(
+      github,
+      { repo: {} },
+      {},
+      { env: { EVENT_NAME: "workflow_dispatch", RETRY_TAG: "main; echo unsafe" } },
+      mockFs,
+    ),
+  ).rejects.toThrow("Expected release tag vX.Y.Z or <component>-vX.Y.Z");
   await expect(
-    resolveRetry(
+    resolveTrains(
       { rest: { repos: { getReleaseByTag: async () => ({ data: { draft: true } }) } } },
       { repo: {} },
       {},
-      { env: { RETRY_TAG: "v0.10.1" } },
+      { env: { EVENT_NAME: "workflow_dispatch", RETRY_TAG: "v0.10.1" } },
+      mockFs,
     ),
   ).rejects.toThrow("Release is a draft");
-  expect(job("release", "release-please").outputs?.tag_name).toBe(
-    `\${{ steps.release.outputs.tag_name || steps.retry.outputs.tag_name }}`,
+  expect(job("release", "release-please").outputs?.releases).toBe(
+    `\${{ steps.resolve.outputs.releases }}`,
   );
   for (const step of job("release", "release-please").steps.filter(
     (step) => step.uses === "googleapis/release-please-action@v4",
@@ -565,7 +615,7 @@ test("manual retries reuse uploaded bytes and never repack or replace release as
     ),
   ).rejects.toThrow("Download failed for kb.ui-tokens-0.10.1.tgz: 503");
   const pack = job("release", "assets").steps.find(
-    (step) => step.name === "Pack every published package",
+    (step) => step.name === "Pack packages for this release train",
   );
   expect(pack?.if).toBe("github.event_name != 'workflow_dispatch'");
   const upload = job("release", "upload").steps.find((step) =>
