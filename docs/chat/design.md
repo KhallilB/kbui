@@ -67,6 +67,10 @@ The chat reacts to its own width, never the window's. Wide starts at 760px. Touc
 | **Wide** | Question on the left, its answer on the right | Spans both columns, change beside checks | Opens beside the thread, which keeps two columns only if it still has 43.5rem |
 | **Touch** (`touch`) | One column | Stacked, buttons fill one row | Takes the chat's whole space, with Back |
 
+The host says what each item is with `getRole`: `question`, `answer` or `other`. Only questions and answers share a row; everything else spans both columns. Without `getRole`, the thread stays in one column at every width.
+
+In Wide, evidence takes the space left beside a 33rem thread, from 20rem to 40rem.
+
 **Wide.** The review card puts the change beside its checks once it is 41rem wide. Extra space goes to structure, not longer lines. Answers keep one line length (`--kb-chat-answer: 30rem`) at every wide size, so changing the width never re-wraps what you are reading. The question stays beside a long answer as you read down it.
 
 **Touch.** The host decides, because width alone can't tell a phone from a narrow sidebar.
@@ -76,7 +80,7 @@ The chat reacts to its own width, never the window's. Wide starts at 760px. Touc
 - A button acts on the first press, even while the keyboard is up.
 - The keyboard stays up after sending and goes away when evidence opens.
 
-**Filling a window.** A host can hide its own view and give the chat all the space. That button belongs to the host. The chat's part is to look right at that size: the thread centres at `--kb-chat-breadth: 58rem`, evidence stops at 40rem and opens beside both columns when there is room. Your place, draft, open evidence and focus survive every layout change. Hosts should keep their view mounted, and keep the current revision on screen.
+**Filling a window.** A host can hide its own view and give the chat all the space. That button belongs to the host. The chat's part is to look right at that size: the thread centres at `--kb-chat-breadth: 58rem`, and evidence opens beside both columns when there is room. Your place, draft, open evidence and focus survive every layout change. Hosts should keep their view mounted, and keep the current revision on screen.
 
 ## Reading and scrolling
 
@@ -102,9 +106,9 @@ Two rules cover every case:
 | Your sent message | Folds at 6 lines with `Show all 152 words`. Opening it does not move the page |
 | The proposed change | Over 16 lines, shows 12 and `Show all 26 lines`. Apply stays close |
 | Code in an answer | Scrolls both ways, up to half the chat, and copies in one click |
-| A queued message | One line, plus a count of what is attached. It keeps its paste, files and target |
+| A queued message | One line, plus a count of what is attached. It keeps its paste, files and target. Editing it puts its text before any draft, joins the pastes and files, and keeps the draft's own target if it has one |
 
-KB Chat does not parse Markdown. The host renders its own answers through `renderItem`, and the stylesheet gives headings, lists and code their spacing. For code, use [`CodeBlock`](../guides/copyable-content.md).
+KB Chat does not parse Markdown. The host renders its own answers through `renderItem`, and the stylesheet spaces plain headings, lists and code inside items whose role is `answer`. Text uses `--kb-text-body-size`, headings add `--kb-font-weight-strong`, and code uses `--kb-text-caption-size`. For code, use [`CodeBlock`](../guides/copyable-content.md).
 
 ### Keys in the message field
 
@@ -168,6 +172,7 @@ These join the attributes in [Architecture, section 5](architecture.md#5-shared-
 | `data-touch` | Chat root | `true`, `false` | Touch layout |
 | `data-pane` | Chat root | `open`, `closed` | Evidence or another detail view is open |
 | `data-sheet` | Chat root and detail view | `true`, `false` | A paste is open as a half-height sheet |
+| `data-role` | Thread item | `question`, `answer`, `other` | What the host says the item is |
 | `data-tall` | Composer | `true`, `false` | The message field is expanded |
 | `data-clamped` | Sent message text | `true`, `false` | Folded, or open |
 | `data-open` | Any fold | `true`, `false` | The fold is open |
