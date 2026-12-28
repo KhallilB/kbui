@@ -8,4 +8,7 @@ test("@kb.ui/chat depends on @kb.ui/chat-core and declares React + @kb.ui/react 
     react: ">=19",
     "@kb.ui/react": ">=0.15.0 <1.0.0",
   });
+  expect(pkg.scripts.build).toContain("--external=@kb.ui/chat-core");
+  expect(pkg.scripts.build).toContain("--external=react");
+  expect(pkg.scripts.build).toContain("--external=@kb.ui/react");
 });
