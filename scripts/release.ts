@@ -3,6 +3,28 @@ import { join } from "node:path";
 
 type Manifest = { name: string; version?: string; private?: boolean; files?: string[] };
 type ExtraFile = { type?: string; path?: string; jsonpath?: string };
+type PackageConfig = {
+  "extra-files"?: ExtraFile[];
+  "exclude-paths"?: string[];
+  component?: string;
+  "include-component-in-tag"?: boolean;
+};
+
+export type ReleaseTrain = {
+  path: string;
+  tag_name: string;
+  version: string;
+  is_root: boolean;
+};
+
+export type ReleaseTarget = {
+  path: string;
+  tag: string;
+  version: string;
+  isRoot: boolean;
+  packageDirs: string[];
+  assetNames: string[];
+};
 
 const readJson = async <T>(file: string): Promise<T> => JSON.parse(await readFile(file, "utf8"));
 
@@ -63,16 +85,42 @@ export async function releaseProblems(root: string): Promise<string[]> {
     problems.push(`.release-please-manifest.json is ${manifest["."]}, root is ${version}`);
   }
 
-  const config = await readJson<{ packages: Record<string, { "extra-files"?: ExtraFile[] }> }>(
+  const config = await readJson<{ packages: Record<string, PackageConfig> }>(
     join(root, "release-please-config.json"),
   );
-  const extraFiles = config.packages["."]?.["extra-files"] ?? [];
+  const rootConfig = config.packages["."];
+  const extraFiles = rootConfig?.["extra-files"] ?? [];
+  const excluded = new Set(rootConfig?.["exclude-paths"] ?? []);
   // An entry that bumps any other field leaves the package version behind.
   const bumped = new Set(
     extraFiles.filter((f) => f.type === "json" && f.jsonpath === "$.version").map((f) => f.path),
   );
 
   for (const { path, pkg } of await publishedPackages(root)) {
+    const dir = path.replace(/\/package\.json$/, "");
+    const pkgConfig = config.packages[dir];
+    if (pkgConfig) {
+      if (!excluded.has(dir)) {
+        problems.push(`${pkg.name} is an independent train but missing from root exclude-paths`);
+      }
+      if (manifest[dir] !== pkg.version) {
+        problems.push(
+          `.release-please-manifest.json ${dir} is ${manifest[dir]}, package is ${pkg.version}`,
+        );
+      }
+      if (bumped.has(path)) {
+        problems.push(`${pkg.name} is an independent train and must not be in root extra-files`);
+      }
+      if (!pkgConfig.component?.trim()) {
+        problems.push(`${pkg.name} is an independent train and must set component`);
+      }
+      if (pkgConfig["include-component-in-tag"] !== true) {
+        problems.push(
+          `${pkg.name} is an independent train and must set include-component-in-tag: true`,
+        );
+      }
+      continue;
+    }
     if (pkg.version !== version) {
       problems.push(
         `${pkg.name} is ${pkg.version}, root is ${version}: packages release in lockstep`,
@@ -93,4 +141,78 @@ export async function releaseProblems(root: string): Promise<string[]> {
     problems.push(...documentationProblems(path, content, version));
   }
   return problems;
+}
+
+const tarballName = (pkgName: string, version: string) =>
+  `${pkgName.replace(/^@/, "").replace("/", "-")}-${version}.tgz`;
+
+/** Resolves which package dirs and tarball names belong to a root or component release tag. */
+export async function releaseTargetsForTag(root: string, tag: string): Promise<ReleaseTarget> {
+  const config = await readJson<{ packages: Record<string, PackageConfig> }>(
+    join(root, "release-please-config.json"),
+  );
+  const packages = await publishedPackages(root);
+
+  const rootMatch = tag.match(/^v(\d+\.\d+\.\d+)$/);
+  if (rootMatch) {
+    const version = rootMatch[1] ?? "";
+    const lockstep = packages.filter(
+      ({ path }) => !(path.replace(/\/package\.json$/, "") in config.packages),
+    );
+    return {
+      path: ".",
+      tag,
+      version,
+      isRoot: true,
+      packageDirs: lockstep.map(({ path }) => path.replace(/\/package\.json$/, "")),
+      assetNames: lockstep.map(({ pkg }) => tarballName(pkg.name, version)),
+    };
+  }
+
+  for (const [dir, pkgConfig] of Object.entries(config.packages)) {
+    if (dir === "." || pkgConfig["include-component-in-tag"] !== true || !pkgConfig.component)
+      continue;
+    const prefix = `${pkgConfig.component}-v`;
+    if (!tag.startsWith(prefix)) continue;
+    const version = tag.slice(prefix.length);
+    if (!/^\d+\.\d+\.\d+$/.test(version)) break;
+    const found = packages.find(({ path }) => path === `${dir}/package.json`);
+    if (!found) throw new Error(`Release tag ${tag} maps to missing package ${dir}`);
+    return {
+      path: dir,
+      tag,
+      version,
+      isRoot: false,
+      packageDirs: [dir],
+      assetNames: [tarballName(found.pkg.name, version)],
+    };
+  }
+
+  throw new Error(`Unsupported release tag ${tag}`);
+}
+
+/** Collects root and path-prefixed releases emitted by googleapis/release-please-action@v4. */
+export function collectReleasedTrains(outputs: Record<string, string | undefined>): ReleaseTrain[] {
+  const paths: string[] = outputs.paths_released ? JSON.parse(outputs.paths_released) : [];
+  const trains: ReleaseTrain[] = [];
+  for (const path of paths) {
+    const prefix = path === "." ? "" : `${path}--`;
+    if (outputs[`${prefix}release_created`] !== "true") continue;
+    const tag_name = outputs[`${prefix}tag_name`];
+    const version = outputs[`${prefix}version`];
+    if (!tag_name || !version) continue;
+    trains.push({ path, tag_name, version, is_root: path === "." });
+  }
+  return trains;
+}
+
+if (import.meta.main) {
+  const [flag, tag] = process.argv.slice(2);
+  if (!tag || (flag !== "--pack-dirs" && flag !== "--asset-names")) {
+    console.error("Usage: bun scripts/release.ts <--pack-dirs|--asset-names> <tag>");
+    process.exit(1);
+  }
+  const target = await releaseTargetsForTag(join(import.meta.dir, ".."), tag);
+  const items = flag === "--pack-dirs" ? target.packageDirs : target.assetNames;
+  for (const item of items) console.log(item);
 }
