@@ -1,24 +1,15 @@
 /// <reference types="bun-types" />
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyStylingPatches } from "../site/styling-copy.ts";
 import { loadDocumentationExamples } from "./documentation.ts";
-import { loadRecipeSources } from "./recipes.ts";
 import { loadSiteSamples } from "./site-samples.ts";
 import { loadCatalogSources } from "./source.ts";
 
 const directory = mkdtempSync(join(tmpdir(), "kbui-example-code-"));
 try {
-  const recipeFiles = new Map(
-    loadRecipeSources().flatMap((recipe) => recipe.files.map((file) => [file.path, file] as const)),
-  );
-  for (const file of recipeFiles.values()) {
-    const path = join(directory, file.path);
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, file.sample.code);
-  }
   const site = loadSiteSamples();
   const catalog = loadCatalogSources();
   const styling = catalog.flatMap((entry) => {

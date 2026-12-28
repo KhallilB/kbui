@@ -78,7 +78,7 @@ function RecipeDetails({
       <nav className="recipe-links" aria-label="Demo links">
         <SiteLink href={`${siteRoot}recipes/`}>Browse demos</SiteLink>
         <a href={`${storybookRoot}?path=/docs/${recipe.docsId}`}>Open in Storybook</a>
-        <a href={`${sourceRoot}${recipe.files[0]?.path}`}>View source on GitHub</a>
+        <a href={`${sourceRoot}${recipe.files[0]}`}>View source on GitHub</a>
       </nav>
       <nav className="recipe-links" aria-label="Components used">
         {recipe.components.map((name) => (

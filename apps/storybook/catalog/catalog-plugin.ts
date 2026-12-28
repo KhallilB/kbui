@@ -20,7 +20,7 @@ import {
 } from "./component-sources.ts";
 import { definitions } from "./definitions.ts";
 import { type CodeLanguage, highlightSample } from "./highlight.ts";
-import { loadSystemContent, recipeSourceFiles } from "./recipes.ts";
+import { loadSystemContent, systemContentFiles } from "./recipes.ts";
 import { loadSiteSamples, siteSampleFiles } from "./site-samples.ts";
 
 const setupPath = fileURLToPath(new URL("../site/setup-model.ts", import.meta.url));
@@ -100,7 +100,7 @@ export function catalogPlugin(): Plugin {
         return `export default ${JSON.stringify(parseChangelog(readFileSync(changelogPath, "utf8"), Object.keys(definitions)))};`;
     },
     buildStart() {
-      for (const path of recipeSourceFiles) this.addWatchFile(path);
+      for (const path of systemContentFiles) this.addWatchFile(path);
       for (const name of Object.keys(definitions))
         this.addWatchFile(resolve(referenceRoot, `${name}.md`));
       this.addWatchFile(guidancePath);
@@ -116,7 +116,7 @@ export function catalogPlugin(): Plugin {
         file !== guidancePath &&
         file !== setupPath &&
         file !== changelogPath &&
-        !recipeSourceFiles.includes(file) &&
+        !systemContentFiles.includes(file) &&
         !file.startsWith(componentsRoot) &&
         !siteSampleFiles.includes(file)
       )

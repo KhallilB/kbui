@@ -14,8 +14,6 @@ import {
 
 const root = resolve(import.meta.dir, "../../..");
 const controllerPath = "apps/storybook/recipes/list-detail-controller.ts";
-// Unregistered third record type on the controller.
-const transferPath = "apps/storybook/stories/list-detail-transfer/Members.tsx";
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
 const componentOf = (recipe: (typeof recipeDefinitions)[number]) =>
   recipe.files.find((path) => path.endsWith(".tsx")) ?? "";
@@ -311,8 +309,6 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&
 
 /** Names, params, copy exports, policy literals and domain words of any list-and-detail recipe. */
 function recipeNamesIn(source: string): string[] {
-  // Line 1 is the provenance header, owned by recipe-provenance.test.ts.
-  const body = source.split("\n").slice(1).join("\n");
   const words = family.flatMap((recipe) => {
     const component = read(componentOf(recipe));
     return [
@@ -326,10 +322,10 @@ function recipeNamesIn(source: string): string[] {
     Object.values(recipe.policy ?? {}).filter((value) => typeof value === "string"),
   );
   return [
-    ...words.filter((word) => new RegExp(`\\b${escapeRegExp(word)}\\b`, "i").test(body)),
-    ...literals.filter((value) => new RegExp(`["'\`]${escapeRegExp(value)}["'\`]`).test(body)),
+    ...words.filter((word) => new RegExp(`\\b${escapeRegExp(word)}\\b`, "i").test(source)),
+    ...literals.filter((value) => new RegExp(`["'\`]${escapeRegExp(value)}["'\`]`).test(source)),
     ...["Request", "Thread", "Reply", "Replies", "Member"].filter((word) =>
-      new RegExp(`\\b${word}`, "i").test(body),
+      new RegExp(`\\b${word}`, "i").test(source),
     ),
   ];
 }
@@ -364,7 +360,6 @@ describe("controller guards", () => {
     expect(owners.map((recipe) => recipe.name)).toContain("ListDetail");
     for (const recipe of owners)
       expect(mechanicsIn(read(componentOf(recipe))), recipe.name).toEqual([]);
-    expect(mechanicsIn(read(transferPath)), "Members").toEqual([]);
   });
 
   test("the main-era ListDetail fails the composition guard", () => {

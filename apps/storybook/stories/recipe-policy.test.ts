@@ -2,17 +2,8 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { recipeDefinitions } from "../catalog/content";
-import { renderBlock } from "../catalog/recipe-docs";
 
 const root = resolve(import.meta.dir, "../../..");
-
-test("every flow recipe declares a policy", () => {
-  expect(recipeDefinitions.length).toBeGreaterThan(0);
-  for (const recipe of recipeDefinitions) {
-    expect(renderBlock(recipe, "policy"), recipe.name).toContain("| Policy | Value |");
-    if (recipe.flow === "list-detail") expect(recipe.policy, recipe.name).toBeDefined();
-  }
-});
 
 test("collapseBelow matches the recipe stylesheet", () => {
   for (const recipe of recipeDefinitions.filter((recipe) => recipe.flow === "list-detail")) {

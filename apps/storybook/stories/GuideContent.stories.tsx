@@ -25,7 +25,7 @@ const wide = `const value = "${"long-value-".repeat(70)}<&>";\n\n`;
 const meta = {
   title: "Site/GuideContent",
   component: GuideContent,
-  args: { markdown, path: "docs/guides/list-detail.md", siteRoot: "../", linkTarget: "_top" },
+  args: { markdown, path: "docs/guides/restyling.md", siteRoot: "../", linkTarget: "_top" },
   parameters: { layout: "fullscreen" },
   decorators: [
     (Story) => (

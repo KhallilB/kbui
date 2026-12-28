@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
 import { guideLink } from "../site/guide-links";
 
-test("canonical guide links keep host prefixes and component or recipe anchors", () => {
-  const guide = "docs/guides/inbox.md";
+test("canonical guide links keep host prefixes and component anchors", () => {
+  const guide = "docs/guides/restyling.md";
   expect(
     guideLink("../../packages/react/docs/components/Input.md#search-composition", guide, "/kbui/"),
   ).toBe("/kbui/components/?component=input#search-composition");
-  expect(guideLink("list-detail.md#contract", guide, "/kbui/")).toBe(
-    "/kbui/recipes/?recipe=listdetail#contract",
+  expect(guideLink("components-and-recipes.md", guide, "/kbui/")).toBe(
+    "/kbui/recipes/#system-guide",
   );
   expect(guideLink("#verification", guide, "../")).toBe("#verification");
   expect(guideLink("https://www.w3.org/WAI/", guide, "../")).toBe("https://www.w3.org/WAI/");
@@ -15,7 +15,7 @@ test("canonical guide links keep host prefixes and component or recipe anchors",
 });
 
 test("published site links stay on the host that renders the guide", () => {
-  const guide = "docs/guides/inbox.md";
+  const guide = "docs/guides/restyling.md";
   expect(guideLink("https://kbui.kcb.pro/components/?component=textarea", guide, "/kbui/")).toBe(
     "/kbui/components/?component=textarea",
   );

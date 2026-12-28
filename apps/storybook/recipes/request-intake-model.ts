@@ -1,4 +1,3 @@
-// kbui recipe RequestIntake · needs @kb.ui/react ≥ 0.12.0 · https://kbui.kcb.pro/recipes/?recipe=requestintake
 export type RequestPerson = { id: string; name: string };
 export type RequestAttachment = { id: string; file: File };
 export type RequestDraft = {
