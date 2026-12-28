@@ -1,0 +1,33 @@
+{
+  "name": "@kb.ui/chat",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KhallilB/kbui.git",
+    "directory": "packages/chat"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "bun build src/index.ts --outdir=dist --format=esm --target=browser --external=@kb.ui/chat-core --external=react --external=@kb.ui/react && tsc -p tsconfig.build.json",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "@kb.ui/react": ">=0.15.0 <1.0.0"
+  },
+  "dependencies": {
+    "@kb.ui/chat-core": "workspace:*"
+  }
+}
