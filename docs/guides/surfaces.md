@@ -95,6 +95,18 @@ Use `data-kb-renderer="auto"` inside a CSS region to restore the default.
 WebGL still requires browser support, a compatible layout, depth enabled,
 normal motion and forced colors off.
 
+Outside overlays, resin paints on one page-wide canvas at `z-index: 0`. A
+control uses CSS when its layout would paint over that canvas:
+
+- An ancestor with a background sits inside, or is itself, a box that is
+  positioned or `preserve-3d`, has layout or paint containment
+  (`content-visibility` included) or a `view-transition-name`, names a
+  layer-creating property such as `transform` in `will-change`, or has a
+  running or filling animation of one, such as `opacity`.
+- An ancestor sets `z-index`, `isolation` or partial `opacity`, or is `fixed`
+  or `sticky`.
+- An ancestor transforms, filters, clips, masks or blends its content.
+
 ## Form fields
 
 Field wells in `Input`, `Textarea`, `Select`, `Combobox`, `MultiSelect`,

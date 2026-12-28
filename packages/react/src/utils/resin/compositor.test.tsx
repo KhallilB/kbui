@@ -149,6 +149,100 @@ test("keeps a surface visible when a positioned ancestor paints over the base ca
   expect(screen.getByRole("button", { name: "webgl" })).toBeVisible();
 });
 
+const painted = { background: "#fff" };
+const layers = [
+  ["position", { position: "relative" }],
+  ["will-change", { willChange: "transform, color" }],
+  ["containment", { contain: "paint" }],
+  ["content visibility", { contentVisibility: "auto" }],
+  ["a view transition name", { viewTransitionName: "panel" }],
+  ["3D space", { transformStyle: "preserve-3d" }],
+] as const;
+
+test.each(layers)("uses CSS when %s lifts a painted child over the base canvas", (_, style) => {
+  render(
+    <main style={style}>
+      <div style={painted}>
+        <Surface />
+      </div>
+    </main>,
+  );
+  frame(16);
+  expect(screen.getByRole("button", { name: "css" })).toBeVisible();
+});
+
+test.each(layers)("keeps WebGL when %s lifts nothing painted around the surface", (_, style) => {
+  render(
+    <main style={painted}>
+      <div style={style}>
+        <Surface />
+      </div>
+    </main>,
+  );
+  frame(16);
+  expect(screen.getByRole("button", { name: "webgl" })).toBeVisible();
+});
+
+test.each(["clipPath", "maskImage", "mixBlendMode", "translate", "rotate", "scale"])(
+  "uses CSS when an ancestor sets %s, which the shared canvas cannot follow",
+  (property) => {
+    const values: Record<string, string> = {
+      clipPath: "inset(0)",
+      maskImage: "linear-gradient(#000, #000)",
+      mixBlendMode: "multiply",
+      translate: "1px",
+      rotate: "1deg",
+      scale: "1.1",
+    };
+    render(
+      <main style={{ [property]: values[property] }}>
+        <Surface />
+      </main>,
+    );
+    frame(16);
+    expect(screen.getByRole("button", { name: "css" })).toBeVisible();
+  },
+);
+
+test.each([
+  ["opacity", "css"],
+  ["transform", "css"],
+  ["color", "webgl"],
+])("a filling %s animation around a painted child resolves to %s", (property, mode) => {
+  render(
+    <main data-testid="animated">
+      <div style={painted}>
+        <Surface />
+      </div>
+    </main>,
+  );
+  screen.getByTestId("animated").getAnimations = () =>
+    [{ effect: { getKeyframes: () => [{ [property]: "initial" }] } }] as unknown as Animation[];
+  frame(16);
+  expect(screen.getByRole("button", { name: mode })).toBeVisible();
+});
+
+test.each(["disabled", "data-disabled"])(
+  "follows layout changes when an ancestor gains %s",
+  async (attribute) => {
+    render(
+      <>
+        <style>{`[${attribute}] > div { opacity: 0.5 }`}</style>
+        <section data-testid="group">
+          <div>
+            <Surface />
+          </div>
+        </section>
+      </>,
+    );
+    frame(16);
+    expect(screen.getByRole("button", { name: "webgl" })).toBeVisible();
+    await act(async () => screen.getByTestId("group").setAttribute(attribute, ""));
+    frame(32);
+    expect(screen.getByRole("button", { name: "css" })).toBeVisible();
+  },
+);
+
 test("sleeps after one static paint and wakes on focus", () => {
   render(<Surface />);
   frame(16);

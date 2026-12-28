@@ -90,7 +90,33 @@ function coverage(view: View, rects: readonly DOMRectReadOnly[]) {
   return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
 }
 
+const LAYER_PROPERTIES =
+  /^(transform|translate|rotate|scale|perspective|opacity|filter|backdrop-?filter|transform-?style|offset-?path|clip-?path|mask(-?image)?|mix-?blend-?mode|isolation|position|z-?index|contain|view-?transition-?name)$/i;
+
+/** Whether an ancestor paints its whole subtree at or above the base canvas. */
+function liftsSubtree(element: HTMLElement, style: CSSStyleDeclaration) {
+  return (
+    Boolean(style.position && style.position !== "static") ||
+    /paint|layout|strict|content/.test(style.contain) ||
+    /auto|hidden/.test(style.contentVisibility) ||
+    Boolean(style.viewTransitionName && style.viewTransitionName !== "none") ||
+    style.transformStyle === "preserve-3d" ||
+    Boolean(style.willChange?.split(/,\s*/).some((name) => LAYER_PROPERTIES.test(name))) ||
+    // A filling animation keeps its stacking context after computed styles return to rest.
+    Boolean(
+      element
+        .getAnimations?.()
+        .some(({ effect }) =>
+          (effect as KeyframeEffect | null)
+            ?.getKeyframes?.()
+            .some((keyframe) => Object.keys(keyframe).some((name) => LAYER_PROPERTIES.test(name))),
+        ),
+    )
+  );
+}
+
 function canPaintSurface(view: View, element: HTMLElement, host: HTMLElement, plane: Plane) {
+  let covered = false;
   for (
     let parent = element.parentElement;
     parent && parent !== host;
@@ -99,23 +125,29 @@ function canPaintSurface(view: View, element: HTMLElement, host: HTMLElement, pl
     const style = view.getComputedStyle(parent);
     if (style.display === "contents") continue;
 
-    const positioned = Boolean(style.position && style.position !== "static");
-    const painted = [style.backgroundImage, style.backgroundColor].some(
+    covered ||= [style.backgroundImage, style.backgroundColor].some(
       (value) =>
         value && value !== "none" && value !== "transparent" && value !== "rgba(0, 0, 0, 0)",
     );
     const layerEffect = [
       style.transform,
+      style.translate,
+      style.rotate,
+      style.scale,
       style.perspective,
       style.filter,
       style.backdropFilter,
+      style.offsetPath,
+      style.clipPath,
+      style.maskImage,
     ].some((value) => value && value !== "none");
     if (
-      ((positioned || plane === "overlay") && painted) ||
+      (covered && (plane === "overlay" || liftsSubtree(parent, style))) ||
       (style.zIndex && style.zIndex !== "auto") ||
       style.position === "fixed" ||
       style.position === "sticky" ||
       style.isolation === "isolate" ||
+      (style.mixBlendMode && style.mixBlendMode !== "normal") ||
       Number(style.opacity || 1) < 1 ||
       layerEffect
     ) {
@@ -264,6 +296,8 @@ function createCompositor(document: Document, view: View) {
       "data-kb-scheme",
       "data-complete",
       "data-popup-open",
+      "disabled",
+      "data-disabled",
       "class",
       "style",
     ],
