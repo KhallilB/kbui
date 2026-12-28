@@ -227,11 +227,12 @@ jobs:
       - name: Install the component release as a consumer would
         if: ${{ !matrix.release.is_root }}
         run: |
+          base="${{ github.server_url }}/${{ github.repository }}/releases/download"
           assets=()
-          while IFS= read -r name; do
-            [ -n "$name" ] || continue
-            assets+=("$URL/$name")
-          done < <(bun scripts/release.ts --asset-names "$TAG")
+          while IFS= read -r ref; do
+            [ -n "$ref" ] || continue
+            assets+=("$base/$ref")
+          done < <(bun scripts/release.ts --install-assets "$TAG")
           pkg_name=$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).name)' "${{ matrix.release.path }}/package.json")
           mkdir -p "$RUNNER_TEMP/consumer"
           cd "$RUNNER_TEMP/consumer"
@@ -278,11 +279,12 @@ jobs:
       - name: Install the component release as a consumer would
         if: ${{ !matrix.release.is_root }}
         run: |
+          base="${{ github.server_url }}/${{ github.repository }}/releases/download"
           assets=()
-          while IFS= read -r name; do
-            [ -n "$name" ] || continue
-            assets+=("$URL/$name")
-          done < <(bun scripts/release.ts --asset-names "$TAG")
+          while IFS= read -r ref; do
+            [ -n "$ref" ] || continue
+            assets+=("$base/$ref")
+          done < <(bun scripts/release.ts --install-assets "$TAG")
           pkg_name=$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).name)' "${{ matrix.release.path }}/package.json")
           mkdir -p "$RUNNER_TEMP/consumer"
           cd "$RUNNER_TEMP/consumer"

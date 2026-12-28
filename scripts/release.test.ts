@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   collectReleasedTrains,
+  installAssetsForTag,
   publishedPackages,
   releaseProblems,
   releaseTargetsForTag,
@@ -259,6 +260,17 @@ describe("release train routing", () => {
       packageDirs: ["packages/chat-core"],
       assetNames: ["kb.ui-chat-core-0.1.0.tgz"],
     });
+  });
+
+  test("includes workspace companion tarballs when installing a dependent component release", async () => {
+    const repoRoot = join(import.meta.dir, "..");
+    expect(await installAssetsForTag(repoRoot, "chat-core-v0.1.0")).toEqual([
+      { tag: "chat-core-v0.1.0", asset: "kb.ui-chat-core-0.1.0.tgz" },
+    ]);
+    expect(await installAssetsForTag(repoRoot, "chat-v0.1.0")).toEqual([
+      { tag: "chat-core-v0.1.0", asset: "kb.ui-chat-core-0.1.0.tgz" },
+      { tag: "chat-v0.1.0", asset: "kb.ui-chat-0.1.0.tgz" },
+    ]);
   });
 
   test("rejects unknown component tags", async () => {
