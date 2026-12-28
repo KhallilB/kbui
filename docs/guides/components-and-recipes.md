@@ -1,6 +1,6 @@
-# Components and recipes
+# Components and demos
 
-Import a component when you want a package API. Copy a recipe when you want code to adapt to your app. The workspace demo shows those pieces working together.
+Import a component when you want something to build with. Try a demo to see how components handle a whole task. The workspace demo shows them working together in one app.
 
 ## What each part provides
 
@@ -8,10 +8,10 @@ Import a component when you want a package API. Copy a recipe when you want code
 | --- | --- |
 | Tokens, themes, styling or setup | Foundations and guides |
 | A supported API to import from `@kb.ui/react` | Components |
-| Source code you can copy and change | Recipes |
-| A working demo to explore | The workspace demo |
+| A whole task, working from start to finish | Demos |
+| Several screens in one app | The workspace demo |
 
-Layout is a component category. A component can use other components; size alone does not make it a recipe. What matters is whether you import a maintained package API or copy code into your app.
+Layout is a component category. A component can use other components; size alone does not make it a demo.
 
 ## Import a component
 
@@ -19,63 +19,27 @@ kbui maintains the component, its tests, documentation and compatibility across 
 
 Upgrade the package to get component fixes. Check release notes for changes and migration steps. You still need to check accessibility in your own page.
 
-Package updates maintain the imported API; your app maintains any copied recipe.
+## Try a demo
 
-## Copy a recipe
+Each demo is one complete task on sample data. [ListDetail](https://kbui.kcb.pro/recipes/?recipe=listdetail) works through a queue of requests, [Inbox](https://kbui.kcb.pro/recipes/?recipe=inbox) reads and answers messages, and [RequestIntake](https://kbui.kcb.pro/recipes/?recipe=requestintake) prepares a new request. Use them to judge how kbui behaves with real states: empty lists, long text, invalid fields, and saves that are slow or fail.
 
-Copy every listed file and keep its local imports working. Import the package stylesheet once. Each recipe page has the source, required CSS and examples you can try.
-
-Your app now maintains that copy. Upgrading kbui does not update the copied code. Check upstream recipe changes when useful, especially after a package upgrade.
-
-Keep routing, permissions, data loading, validation, saving and error recovery in your app. Read the recipe's limits before using it for a real workflow.
-
-## How recipes work
-
-New recipes cover a whole task over time. In a list-and-detail recipe, that means choosing a record, editing it or replying, saving, recovering when a save fails, and knowing where focus lands after each step.
-
-### You own the copy
-
-The recipe's files become part of your app. Change its records, fields, wording and styling as you need. kbui keeps working on its own copy but never changes yours. Compare with the recipe's page when you want a later fix.
-
-List-and-detail recipes keep their flow in a shared controller file, `list-detail-controller.ts`, that each recipe in the family lists and you copy once. The recipe file configures it through options and holds your record types, fields and markup. Leave the controller unedited and you can replace it whole for a later fix; only the recipe file then needs comparing by hand. The controller is still copied source, not a package export.
-
-### What you supply
-
-A flow recipe runs on its own with sample records and local defaults, so you can try it before connecting anything. To use it for real, pass your records and replace the defaults through a few documented props, its seams: how the open record maps to your router, how a change is saved, how a draft is validated, and the text it shows and announces. Further props show a loading state while records arrive and fit the recipe inside an app shell that already has its own `<main>` and page heading. Its guide lists each one.
-
-Flow recipes handle a save the same way:
-
-- When validation fails, in the browser or on your server, the draft stays, focus moves to the first field to fix, and nothing is saved.
-- When your server refuses a save for a reason no field owns, such as a missing permission, the draft stays, the reason shows with the form and focus moves to the submit control.
-- When a save fails, the draft stays, and a visible message beside the submit control says what happened. Screen readers hear it too.
-- When a save succeeds, the change appears and the draft clears.
-- If someone opens another record before a save finishes, focus stays where they are. A failure keeps that record's draft and shows the error when they return.
-
-Your records can change after the recipe loads. The recipe matches them by id, so the open record, drafts and pending saves stay with the right record. Keep a record that has not changed as the same object between updates; each guide explains why.
+Demos are not a supported API. Their code can change in any release without a migration note. Read the source on GitHub to see how a task is put together, then build yours from the components. [Developing components and screen patterns](component-and-screen-patterns.md#keep-peoples-work-safe) lists the behavior worth keeping.
 
 ### The flow contract
 
-Every list-and-detail recipe is tested against one shared set of flow rules. They cover where focus goes when you open a record or go back, what browser history does, what survives a resize, and how drafts, saves and errors behave. The rules run as browser tests on kbui's copy of each recipe. When a recipe breaks a rule, or a new rule is added, the tests fail until every recipe meets it or its guide explains why it does not yet.
+Demos that share a kind of task are tested against one set of rules, so they behave alike. ListDetail and Inbox share the list-and-detail rules: where focus goes when you open a record or go back, what browser history does, what survives a resize, and how drafts, saves and errors behave. RequestIntake has its own rules for validation, assignment, preparing a request and editing it again. The rules run as browser tests, and fail when a demo breaks one.
 
-The contract checks kbui's copy, not yours. After you change flow code in your copy, check focus, history and error recovery yourself.
+### When a demo becomes a component
 
-### Contract-checked recipes
+Consider a package component when several real apps need the same behavior or layout, and existing components do not express it clearly. Repeated code alone is not enough: some layouts are easier to keep in each app.
 
-Flow recipes cover a complete task with tests for each of its states. A contract-checked recipe also passes its family's shared rules, so it behaves like the others in that family, and what you learn from one carries over. ListDetail and Inbox share the list-and-detail family. RequestIntake uses the intake family for linked validation, directory assignment, local preparation, retained editing and reset. The [ListDetail guide](https://kbui.kcb.pro/recipes/?recipe=listdetail), [Inbox guide](https://kbui.kcb.pro/recipes/?recipe=inbox) and [RequestIntake guide](https://kbui.kcb.pro/recipes/?recipe=requestintake) generate guarantees from their own family facts; intake does not claim record-navigation or browser-history behavior.
+## If you copied a recipe
 
-### Preview seams
-
-A guide marks some seams as preview. A preview seam works and is documented, but its name or shape may still change in a release before 1.0, without the old name kept as an alias. Release notes name every such change. Your copy does not update itself, so a change reaches you only when you copy a newer version.
-
-### When a recipe becomes a component
-
-Consider a package component when several real apps need the same behavior or layout, and existing components do not express it clearly. Repeated code alone is not enough: some layouts are easier to keep in each app. Recipe behavior moves into the package only after an app outside kbui uses the recipe and the behavior is the same across recipes. Until then, a different flow is a different recipe, not an option on one component.
-
-When a package component covers a recipe's whole job, review whether to retire the copied recipe. A retirement needs an explicit migration decision; keep established URLs, stories and copy contracts until that decision is accepted.
+Demos used to be offered as recipes: source to copy into your app. kbui no longer offers that. A copy already in your app keeps working and stays yours, but kbui no longer documents it or lists changes to it.
 
 ### Retired recipes
 
-PageHeader and FormSection were copied recipes before they became package components. The recipes are retired. Import `PageHeader` or `FormSection` from `@kb.ui/react` instead; the old recipe links open the component pages. A copy already in your app keeps working and stays yours.
+PageHeader and FormSection were copied recipes before they became package components. Import `PageHeader` or `FormSection` from `@kb.ui/react` instead; the old recipe links open the component pages.
 
 To move a copy to the package component:
 
@@ -88,14 +52,10 @@ To move a copy to the package component:
 | FormSection titles its group with `<legend>` | Titles it with a heading and `aria-labelledby` |
 | FormSection shows `error` before the fields | Shows `error` after the fields |
 
-Recipes import package exports, never one another. Every recipe stylesheet follows the anatomy and token guards and keeps its filename prefix. List-and-detail stylesheets also use the five shared region parts.
-
 ## Try the workspace demo
 
 The workspace demo runs settings and a job queue in one app built from kbui components. Try it to see how the pieces behave together. Its sample content and demo actions belong to the demo; they do not add package features.
 
 ## Contribute without duplicating content
 
-Keep API details in the component reference, recipe instructions in its guide, and running examples in source and stories. The content index connects those files to the website and Storybook; keep the guide in one place.
-
-Follow the [recipe contribution steps](https://github.com/KhallilB/kbui/blob/main/CONTRIBUTING.md#components-and-recipes) for registration and checks. A registered recipe ships with the next release, so its guide must not call it unreleased; register a recipe only once it is ready to ship.
+Keep API details in the component reference and running examples in source and stories. The content index connects those files to the website and Storybook. Follow the [demo contribution steps](https://github.com/KhallilB/kbui/blob/main/CONTRIBUTING.md#components-and-demos) for registration and checks.

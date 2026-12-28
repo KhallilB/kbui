@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 import { Recipes } from "../site/Recipes";
 
 const meta = {
@@ -17,26 +17,24 @@ type Story = StoryObj<typeof meta>;
 export const Directory: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    expect(canvas.getByRole("heading", { level: 1, name: "Recipes" })).toBeVisible();
-    expect(canvas.getByRole("link", { name: "ListDetail" })).toHaveAttribute(
+    expect(canvas.getByRole("heading", { level: 1, name: "Demos" })).toBeVisible();
+    const demos = within(canvas.getByRole("list", { name: "Available demos" }));
+    expect(demos.getByRole("link", { name: "ListDetail" })).toHaveAttribute(
       "href",
       "../recipes/?recipe=listdetail",
     );
-    expect(canvas.getByRole("link", { name: "Inbox" })).toHaveAttribute(
+    expect(demos.getByRole("link", { name: "Inbox" })).toHaveAttribute(
       "href",
       "../recipes/?recipe=inbox",
     );
-    expect(canvas.getByRole("link", { name: "RequestIntake" })).toHaveAttribute(
+    expect(demos.getByRole("link", { name: "RequestIntake" })).toHaveAttribute(
       "href",
       "../recipes/?recipe=requestintake",
     );
     for (const name of ["PageHeader", "FormSection"])
-      expect(canvas.queryByRole("link", { name })).toBeNull();
+      expect(demos.queryByRole("link", { name })).toBeNull();
     const navigation = within(canvas.getByRole("navigation", { name: "Main navigation" }));
-    expect(navigation.getByRole("link", { name: "Recipes" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(navigation.getByRole("link", { name: "Demos" })).toHaveAttribute("aria-current", "page");
     expect(canvas.getByRole("heading", { name: "What each part provides" })).toBeVisible();
   },
 };
@@ -63,16 +61,11 @@ export const ListDetail: Story = {
       "href",
       "../recipes/?recipe=listdetail&state=recipes-listdetail--long-content",
     );
-    const sources = within(canvas.getByRole("region", { name: "Recipe source files" }));
-    expect(sources.getByRole("heading", { name: "ListDetail.tsx" })).toBeVisible();
-    const copy = sources.getAllByRole("button", { name: "Copy code" })[0];
-    if (!copy) throw new Error("Missing recipe source copy action");
-    await userEvent.click(copy);
-    await waitFor(() =>
-      expect(sources.getAllByRole("status")[0]).toHaveTextContent(
-        /copied to clipboard|Copy unavailable/,
-      ),
+    expect(canvas.getByRole("link", { name: "View source on GitHub" })).toHaveAttribute(
+      "href",
+      "https://github.com/KhallilB/kbui/blob/main/apps/storybook/recipes/ListDetail.tsx",
     );
+    expect(canvas.queryByRole("button", { name: "Copy code" })).toBeNull();
   },
 };
 
@@ -98,8 +91,8 @@ export const MissingRecipe: Story = {
   args: { search: "?recipe=missing" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    expect(canvas.getByRole("heading", { level: 1, name: "Recipe unavailable" })).toBeVisible();
-    expect(canvas.getByRole("link", { name: "Browse recipes" })).toHaveAttribute(
+    expect(canvas.getByRole("heading", { level: 1, name: "Demo unavailable" })).toBeVisible();
+    expect(canvas.getByRole("link", { name: "Browse demos" })).toHaveAttribute(
       "href",
       "../recipes/",
     );

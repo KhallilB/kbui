@@ -25,7 +25,7 @@ const navigation = [
   ["setup", "Get started", installation],
   ["playground", "Playground", "playground/"],
   ["components", "Components", "components/"],
-  ["recipes", "Recipes", "recipes/"],
+  ["recipes", "Demos", "recipes/"],
 ] as const;
 const SiteThemeContext = createContext<"light" | "dark">("light");
 const SystemThemeContext = createContext(true);

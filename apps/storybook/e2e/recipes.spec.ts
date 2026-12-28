@@ -15,10 +15,10 @@ for (const width of [320, 768, 1280]) {
         actionTimeout: 15_000,
         navigationTimeout: 15_000,
       });
-      test("recipe discovery, previews and source files", async ({ page }) => {
+      test("demo discovery and previews", async ({ page }) => {
         let checks = 0;
         await page.goto(`${origin}/recipes/?theme=${theme}`);
-        await page.getByRole("heading", { level: 1, name: "Recipes", exact: true }).waitFor();
+        await page.getByRole("heading", { level: 1, name: "Demos", exact: true }).waitFor();
         const directory = await page.locator("html").evaluate((element) => ({
           scroll: element.scrollWidth,
           width: element.clientWidth,
@@ -35,6 +35,10 @@ for (const width of [320, 768, 1280]) {
           assert.equal(await preview.locator(".sb-errordisplay").isVisible(), false);
           await preview.locator(`html[data-theme='${theme}']`).waitFor();
           assert.equal(
+            await page.getByRole("link", { name: "View source on GitHub" }).getAttribute("href"),
+            `https://github.com/KhallilB/kbui/blob/main/${recipe.files[0]?.path}`,
+          );
+          assert.equal(
             await page
               .locator("html")
               .evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
@@ -46,8 +50,6 @@ for (const width of [320, 768, 1280]) {
               .evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
             true,
           );
-          await page.getByRole("link", { name: "Copy source files", exact: true }).click();
-          await page.getByRole("region", { name: "Recipe source files" }).waitFor();
           checks++;
           console.log(`PASS ${width}px ${theme}: ${recipe.name}`);
         }
@@ -58,11 +60,14 @@ for (const width of [320, 768, 1280]) {
 }
 test.describe("navigation", () => {
   test.use({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
-  test("recipe navigation, documentation and retained drafts", async ({ page }) => {
+  test("demo navigation, documentation and retained drafts", async ({ page }) => {
     let checks = 0;
     page.on("pageerror", (error) => console.error(`Recipe page error: ${error.message}`));
     await page.goto(`${origin}/recipes/`);
-    await page.getByRole("link", { name: "ListDetail", exact: true }).click();
+    await page
+      .getByRole("list", { name: "Available demos" })
+      .getByRole("link", { name: "ListDetail", exact: true })
+      .click();
     await page.getByRole("heading", { name: "ListDetail", level: 1 }).waitFor();
     await page.getByRole("link", { name: "Empty Queue", exact: true }).click();
     assert.equal(new URL(page.url()).searchParams.get("state"), "recipes-listdetail--empty-queue");
@@ -92,7 +97,7 @@ test.describe("navigation", () => {
     await page.goto(`${origin}/recipes/?recipe=listdetail&state=missing`);
     await page.getByRole("status").filter({ hasText: "That example is unavailable" }).waitFor();
     await page.goto(`${origin}/recipes/?recipe=missing`);
-    await page.getByRole("heading", { name: "Recipe unavailable" }).waitFor();
+    await page.getByRole("heading", { name: "Demo unavailable" }).waitFor();
     for (const id of ["pageheader", "formsection"]) {
       await page.goto(`${origin}/recipes/?recipe=${id}&theme=dark#usage`);
       await page.waitForURL(
@@ -104,15 +109,9 @@ test.describe("navigation", () => {
     for (const recipe of recipes) {
       await page.goto(`${origin}/storybook/?path=/docs/${recipe.docsId}`);
       const docs = page.frameLocator("#storybook-preview-iframe");
-      await docs.getByRole("heading", { level: 1, name: `${recipe.name} recipe` }).waitFor();
+      await docs.getByRole("heading", { level: 1, name: `${recipe.name} demo` }).waitFor();
       await docs.getByRole("heading", { name: "Runnable examples", exact: true }).waitFor();
-      await docs.getByRole("heading", { name: "Copy the source", exact: true }).waitFor();
-      if (recipe.name === "ListDetail") {
-        const componentLink = docs.getByRole("link", { name: "PageHeader", exact: true }).first();
-        assert.equal(await componentLink.getAttribute("target"), "_top");
-        await componentLink.click();
-        await page.waitForURL(`${origin}/components/?component=pageheader`);
-      }
+      assert.equal(await docs.getByRole("heading", { name: "Copy the source" }).count(), 0);
       checks++;
     }
     await page.goto(`${origin}/recipes/?recipe=listdetail&theme=light`);

@@ -4,17 +4,18 @@ import { useEffect, useState } from "react";
 import { retiredRecipes, systemGuide } from "../catalog/content";
 import type { RecipeReference } from "../catalog/types";
 import { StoryPreview } from "./CatalogPreview";
-import { CodePanel } from "./CodePanel";
 import { GuideContent } from "./GuideContent";
 import { SiteFrame, SiteLink, useSiteTheme } from "./SiteFrame";
 import "./recipes.css";
+
+const sourceRoot = "https://github.com/KhallilB/kbui/blob/main/";
 
 function RecipePreview({ src, title }: { src: string; title: string }) {
   const theme = useSiteTheme();
   const [status, setStatus] = useState<"loading" | "ready" | "slow" | "failed">("loading");
   const [generation, setGeneration] = useState(0);
   return (
-    <section aria-label="Live recipe example" className="recipe-preview">
+    <section aria-label="Live demo" className="recipe-preview">
       <StoryPreview
         src={src}
         title={title}
@@ -66,22 +67,18 @@ function RecipeDetails({
   const story =
     recipe.stories.find((entry) => entry.id === state) ??
     recipe.stories.find((entry) => entry.id === recipe.defaultStoryId);
-  if (!story) throw new Error(`Missing recipe example: ${recipe.name}`);
+  if (!story) throw new Error(`Missing demo example: ${recipe.name}`);
   return (
     <>
       <div className="page-heading">
-        <Text className="page-kicker">Recipe · Copy and adapt</Text>
+        <Text className="page-kicker">Demo · Runs on sample data</Text>
         <Heading level={1}>{recipe.name}</Heading>
         <Text>{recipe.description}</Text>
       </div>
-      <Text className="recipe-ownership">
-        Copy this recipe into your application. Your application owns its code and future changes;
-        component references document the supported package APIs.
-      </Text>
-      <nav className="recipe-links" aria-label="Recipe references">
-        <SiteLink href={`${siteRoot}recipes/`}>Browse recipes</SiteLink>
+      <nav className="recipe-links" aria-label="Demo links">
+        <SiteLink href={`${siteRoot}recipes/`}>Browse demos</SiteLink>
         <a href={`${storybookRoot}?path=/docs/${recipe.docsId}`}>Open in Storybook</a>
-        <a href="#recipe-source">Copy source files</a>
+        <a href={`${sourceRoot}${recipe.files[0]?.path}`}>View source on GitHub</a>
       </nav>
       <nav className="recipe-links" aria-label="Components used">
         {recipe.components.map((name) => (
@@ -93,7 +90,7 @@ function RecipeDetails({
       <Heading level={2} id="recipe-example">
         Live example
       </Heading>
-      <nav className="recipe-links" aria-label="Recipe examples">
+      <nav className="recipe-links" aria-label="Demo examples">
         {recipe.stories.map((entry) => (
           <SiteLink
             key={entry.id}
@@ -112,20 +109,6 @@ function RecipeDetails({
         title={`${recipe.name} — ${story.name} live example`}
         src={`${storybookRoot}iframe.html?id=${story.id}&viewMode=story&embed=true`}
       />
-      <GuideContent markdown={recipe.markdown} path={recipe.guide} siteRoot={siteRoot} />
-      <section id="recipe-source" aria-label="Recipe source files" className="recipe-sources">
-        <Heading level={2}>Copy the source</Heading>
-        <Text>
-          Copy every file below and keep their local imports together. Import{" "}
-          <code>@kb.ui/react/styles.css</code> once in your app.
-        </Text>
-        {recipe.files.map((file) => (
-          <section key={file.path} aria-label={file.name}>
-            <Heading level={3}>{file.name}</Heading>
-            <CodePanel sample={file.sample} name={file.name} language={file.language} />
-          </section>
-        ))}
-      </section>
     </>
   );
 }
@@ -179,18 +162,18 @@ export function Recipes({
           </div>
         ) : requested ? (
           <div className="page-heading">
-            <Heading level={1}>Recipe unavailable</Heading>
-            <Text>This recipe is unavailable. Choose another from the list.</Text>
-            <SiteLink href={`${siteRoot}recipes/`}>Browse recipes</SiteLink>
+            <Heading level={1}>Demo unavailable</Heading>
+            <Text>This demo is unavailable. Choose another from the list.</Text>
+            <SiteLink href={`${siteRoot}recipes/`}>Browse demos</SiteLink>
           </div>
         ) : (
           <>
             <div className="page-heading">
-              <Text className="page-kicker">Build with kbui</Text>
-              <Heading level={1}>Recipes</Heading>
-              <Text>Copy working UI patterns and adapt them to your app.</Text>
+              <Text className="page-kicker">Built with kbui</Text>
+              <Heading level={1}>Demos</Heading>
+              <Text>Try whole tasks built from kbui components.</Text>
             </div>
-            <ul className="recipe-directory" aria-label="Available recipes">
+            <ul className="recipe-directory" aria-label="Available demos">
               {content.recipes.map((entry) => (
                 <li key={entry.id}>
                   <Heading level={2}>
@@ -199,13 +182,12 @@ export function Recipes({
                     </SiteLink>
                   </Heading>
                   <Text>{entry.description}</Text>
-                  <span>Source and CSS included</span>
                 </li>
               ))}
             </ul>
             <section id="system-guide" aria-labelledby="system-guide-title">
               <Heading level={2} id="system-guide-title">
-                Components and recipes
+                Components and demos
               </Heading>
               <GuideContent markdown={content.guide} path={systemGuide} siteRoot={siteRoot} />
             </section>

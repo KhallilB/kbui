@@ -77,7 +77,7 @@ export const StructureAndThemeLinks: Story = {
     expect(link).toHaveClass("caller-link");
     expect(link).toHaveAttribute("data-caller", "retained");
     expect(link).toHaveAttribute("href", "../components/?component=input&compare=true#source");
-    expect(canvas.getByRole("link", { name: "Recipes" })).toHaveAttribute("aria-current", "page");
+    expect(canvas.getByRole("link", { name: "Demos" })).toHaveAttribute("aria-current", "page");
     await userEvent.click(canvas.getByRole("switch", { name: "Dark mode" }));
     expect(link).toHaveAttribute(
       "href",

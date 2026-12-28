@@ -71,7 +71,7 @@ bun run check            # build, lint, types, examples, unit and package checks
 | [Restyling kbui](docs/guides/restyling.md) | Use classes, Tailwind or tokens. Try a [paper theme](docs/guides/restyling.md#paper-theme) with display type, a custom focus ring and a CSS button edge. |
 | [Surfaces](docs/guides/surfaces.md) | Six-level surface hierarchy, `data-kb-depth` presets and optical resin fallback contracts |
 | [Motion](docs/guides/motion.md) | Spring curves, `@kb.ui/react/motion` physics helpers and reduced-motion rules |
-| [Components and recipes](docs/guides/components-and-recipes.md) | Choose supported APIs, copyable compositions and larger examples |
+| [Components and demos](docs/guides/components-and-recipes.md) | Supported APIs, demos of whole tasks and the workspace demo |
 | [Adding a component](docs/guides/adding-a-component.md) | The generator, styles, tests and stories |
 | [Forms and overlays](docs/guides/forms-and-overlays.md) | Form sections, action rows, error summaries, theme hosts for popups, structured dialogs, drawers, confirmations, disclosure and popover choices, surface tokens and accessibility checks |
 | [Loading and feedback](docs/guides/loading-and-feedback.md) | Waiting states, skeleton placeholders, empty and zero-result recovery, toast queues and asynchronous submission/retry recipes |

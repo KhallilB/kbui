@@ -3,7 +3,9 @@ import { expect, userEvent as fileEvents, waitFor, within } from "storybook/test
 import { RequestIntake } from "./RequestIntake";
 
 const meta = {
-  title: "Recipes/RequestIntake",
+  title: "Demos/RequestIntake",
+  // Keeps published story links working.
+  id: "recipes-requestintake",
   component: RequestIntake,
   tags: ["!autodocs"],
   parameters: { layout: "padded" },

@@ -44,7 +44,7 @@ const preview: Preview = {
     controls: { matchers: { color: /(background|color)$/i } },
     docs: { container: ReferenceDocs, page: ReferencePage },
     options: {
-      storySort: { order: ["Introduction", "Foundations", "Components", "Layout", "Recipes"] },
+      storySort: { order: ["Introduction", "Foundations", "Components", "Layout", "Demos"] },
     },
   },
   globalTypes: {

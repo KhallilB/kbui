@@ -2,9 +2,6 @@
   .system-guide {
     max-inline-size: 85ch;
   }
-  .recipe-sources > * {
-    min-inline-size: 0;
-  }
   .recipe-directory {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
@@ -27,11 +24,6 @@
   }
   .recipe-directory p {
     margin-block: var(--kb-space-3);
-  }
-  .recipe-directory span,
-  .recipe-ownership {
-    color: var(--muted);
-    font-size: var(--kb-text-small-size);
   }
   .recipe-links {
     display: flex;
@@ -73,13 +65,7 @@
   .catalog-preview-status {
     font-size: var(--kb-text-small-size);
   }
-  .recipe-sources {
-    display: grid;
-    gap: var(--kb-space-4);
-    margin-block-start: var(--kb-space-8);
-  }
-  #system-guide,
-  #recipe-source {
+  #system-guide {
     scroll-margin-block-start: calc(var(--site-header-height, 96px) + var(--kb-space-4));
   }
 }

@@ -4,7 +4,9 @@ import { controls, Harness } from "../stories/list-detail-flow/harness";
 import { type CommitResult, Inbox, type InboxThread } from "./Inbox";
 
 const meta = {
-  title: "Recipes/Inbox",
+  title: "Demos/Inbox",
+  // Keeps published story links working.
+  id: "recipes-inbox",
   component: Inbox,
   tags: ["!autodocs"],
   parameters: { layout: "padded" },
