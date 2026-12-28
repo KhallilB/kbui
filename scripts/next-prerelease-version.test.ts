@@ -131,3 +131,35 @@ test("adding a workspace import to Storybook keeps the package resolution stable
     ),
   ).toBe(false);
 });
+
+test("independent chat workspace edits do not schedule base prereleases", () => {
+  expect(
+    hasPackageChange(
+      ["packages/chat-core/src/index.ts", "packages/chat/src/index.ts"],
+      () => ({}),
+      () => ({}),
+    ),
+  ).toBe(false);
+  expect(
+    hasPackageChange(
+      ["packages/chat-core/package.json", "packages/chat/package.json"],
+      () => ({ files: ["dist"] }),
+      () => ({ files: ["dist", "styles.css"] }),
+    ),
+  ).toBe(false);
+  const lock = (dep: string) => ({
+    workspaces: {
+      "packages/chat-core": { name: "@kb.ui/chat-core", version: "0.1.0" },
+      "packages/chat": { name: "@kb.ui/chat", dependencies: { "@kb.ui/chat-core": dep } },
+      "packages/tokens": { name: "@kb.ui/tokens" },
+    },
+    packages: { "@kb.ui/tokens": ["@kb.ui/tokens@workspace:packages/tokens"] },
+  });
+  expect(
+    hasPackageChange(
+      ["bun.lock"],
+      () => lock("workspace:*"),
+      () => lock("0.1.0"),
+    ),
+  ).toBe(false);
+});
