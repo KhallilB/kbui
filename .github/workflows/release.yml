@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag (vX.Y.Z)
+        description: Existing release tag (vX.Y.Z or <component>-vX.Y.Z)
         required: true
         type: string
 
@@ -18,9 +18,8 @@ jobs:
       contents: write
       pull-requests: write
     outputs:
-      release_created: ${{ steps.release.outputs.release_created || steps.retry.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name || steps.retry.outputs.tag_name }}
-      version: ${{ steps.release.outputs.version || steps.retry.outputs.version }}
+      has_releases: ${{ steps.resolve.outputs.has_releases }}
+      releases: ${{ steps.resolve.outputs.releases }}
     steps:
       - uses: actions/checkout@v4
       # Releases first and alone: a flaky PR update must not hide a created release.
@@ -28,37 +27,77 @@ jobs:
         if: github.event_name == 'push'
         uses: googleapis/release-please-action@v4
         with: { skip-github-pull-request: true }
-      - name: Resolve release retry
-        id: retry
-        if: github.event_name == 'workflow_dispatch'
+      - name: Resolve release trains
+        id: resolve
         uses: actions/github-script@v7
         env:
+          EVENT_NAME: ${{ github.event_name }}
           RETRY_TAG: ${{ inputs.tag }}
+          RELEASE_OUTPUTS: ${{ toJSON(steps.release.outputs) }}
         with:
           script: |
-            const tag = process.env.RETRY_TAG;
-            if (!/^v\d+\.\d+\.\d+$/.test(tag)) throw new Error('Expected release tag vX.Y.Z');
-            const { data: release } = await github.rest.repos.getReleaseByTag({ ...context.repo, tag });
-            if (release.draft) throw new Error('Release is a draft');
-            core.setOutput('release_created', 'true');
-            core.setOutput('tag_name', release.tag_name);
-            core.setOutput('version', tag.slice(1));
+            const fs = require('node:fs');
+            let releases = [];
+            if (process.env.EVENT_NAME === 'workflow_dispatch') {
+              const tag = process.env.RETRY_TAG;
+              const config = JSON.parse(fs.readFileSync('release-please-config.json', 'utf8'));
+              let matched = null;
+              const rootMatch = tag.match(/^v(\d+\.\d+\.\d+)$/);
+              if (rootMatch) {
+                matched = { path: '.', tag_name: tag, version: rootMatch[1], is_root: true };
+              } else {
+                for (const [dir, pkgConfig] of Object.entries(config.packages || {})) {
+                  if (dir === '.' || pkgConfig['include-component-in-tag'] !== true || !pkgConfig.component) continue;
+                  const prefix = `${pkgConfig.component}-v`;
+                  if (!tag.startsWith(prefix)) continue;
+                  const version = tag.slice(prefix.length);
+                  if (/^\d+\.\d+\.\d+$/.test(version)) {
+                    matched = { path: dir, tag_name: tag, version, is_root: false };
+                    break;
+                  }
+                }
+              }
+              if (!matched) throw new Error(`Expected release tag vX.Y.Z or <component>-vX.Y.Z, got ${tag}`);
+              const { data: release } = await github.rest.repos.getReleaseByTag({ ...context.repo, tag });
+              if (release.draft) throw new Error('Release is a draft');
+              releases = [matched];
+            } else {
+              const outputs = JSON.parse(process.env.RELEASE_OUTPUTS || '{}');
+              const paths = outputs.paths_released ? JSON.parse(outputs.paths_released) : [];
+              for (const path of paths) {
+                const prefix = path === '.' ? '' : `${path}--`;
+                if (outputs[`${prefix}release_created`] !== 'true') continue;
+                const tag_name = outputs[`${prefix}tag_name`];
+                const version = outputs[`${prefix}version`];
+                if (tag_name && version) {
+                  releases.push({ path, tag_name, version, is_root: path === '.' });
+                }
+              }
+            }
+            core.setOutput('has_releases', releases.length > 0 ? 'true' : 'false');
+            core.setOutput('releases', JSON.stringify(releases));
       - name: Keep npm scopes out of contributors
-        if: steps.release.outputs.release_created == 'true'
+        if: steps.resolve.outputs.has_releases == 'true' && github.event_name == 'push'
         uses: actions/github-script@v7
         env:
-          TAG: ${{ steps.release.outputs.tag_name }}
+          RELEASES: ${{ steps.resolve.outputs.releases }}
         with:
           script: |
             const { cleanReleaseNotes } = await import(`${process.env.GITHUB_WORKSPACE}/scripts/release-mentions.mjs`);
-            await cleanReleaseNotes(github, context.repo, process.env.TAG);
+            for (const release of JSON.parse(process.env.RELEASES)) {
+              await cleanReleaseNotes(github, context.repo, release.tag_name);
+            }
       - uses: googleapis/release-please-action@v4
         if: github.event_name == 'push'
         with: { skip-github-release: true }
 
   assets:
     needs: release-please
-    if: ${{ !cancelled() && needs.release-please.outputs.release_created == 'true' }}
+    if: ${{ !cancelled() && needs.release-please.outputs.has_releases == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ${{ fromJSON(needs.release-please.outputs.releases) }}
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
@@ -69,8 +108,8 @@ jobs:
     permissions:
       contents: read
     env:
-      TAG: ${{ needs.release-please.outputs.tag_name }}
-      VERSION: ${{ needs.release-please.outputs.version }}
+      TAG: ${{ matrix.release.tag_name }}
+      VERSION: ${{ matrix.release.version }}
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@v4
@@ -82,28 +121,31 @@ jobs:
       - run: bun install --frozen-lockfile
       # Publishing checks the tagged source itself rather than trusting another run.
       - run: bun run check
-      - run: bun run test:stories
-      - name: Pack every published package
+      - if: ${{ matrix.release.is_root }}
+        run: bun run test:stories
+      - name: Pack packages for this release train
         if: github.event_name != 'workflow_dispatch'
         run: |
           mkdir release
-          for dir in packages/*/; do
-            if [ "$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).private ?? false)' "$dir/package.json")" != true ]; then
-              (cd "$dir" && bun pm pack --quiet --destination "$GITHUB_WORKSPACE/release")
-            fi
-          done
+          while IFS= read -r dir; do
+            [ -n "$dir" ] || continue
+            (cd "$dir" && bun pm pack --quiet --destination "$GITHUB_WORKSPACE/release")
+          done < <(bun scripts/release.ts --pack-dirs "$TAG")
           ls release
       - name: Reuse uploaded release tarballs
         if: github.event_name == 'workflow_dispatch'
         uses: actions/github-script@v7
         with:
           script: |
+            const { execFileSync } = require('node:child_process');
             const fs = require('node:fs');
             const { data: release } = await github.rest.repos.getReleaseByTag({
               ...context.repo, tag: process.env.TAG,
             });
-            const assets = ['tokens', 'css', 'react'].map((name) => {
-              const filename = `kb.ui-${name}-${process.env.VERSION}.tgz`;
+            const expected = execFileSync('bun', ['scripts/release.ts', '--asset-names', process.env.TAG], {
+              encoding: 'utf8',
+            }).trim().split('\n').filter(Boolean);
+            const assets = expected.map((filename) => {
               const asset = release.assets.find((candidate) => candidate.name === filename);
               if (!asset) throw new Error(`Missing release asset ${filename}`);
               return asset;
@@ -123,11 +165,15 @@ jobs:
   upload:
     needs: [release-please, assets]
     if: ${{ !cancelled() && needs.assets.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ${{ fromJSON(needs.release-please.outputs.releases) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
-      TAG: ${{ needs.release-please.outputs.tag_name }}
+      TAG: ${{ matrix.release.tag_name }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -145,6 +191,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        release: ${{ fromJSON(needs.release-please.outputs.releases) }}
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -152,16 +199,19 @@ jobs:
       run:
         shell: bash
     env:
-      URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ needs.release-please.outputs.tag_name }}
-      VERSION: ${{ needs.release-please.outputs.version }}
+      TAG: ${{ matrix.release.tag_name }}
+      URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ matrix.release.tag_name }}
+      VERSION: ${{ matrix.release.version }}
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ needs.release-please.outputs.tag_name }}" }
+        with: { ref: "${{ env.TAG }}" }
       - uses: oven-sh/setup-bun@v2
         with: { bun-version-file: package.json }
       # Outside the checkout, so Bun cannot treat it as a kbui workspace.
-      - run: cp -r .github/consumer "$RUNNER_TEMP/consumer"
-      - name: Install the release as a consumer would
+      - if: ${{ matrix.release.is_root }}
+        run: cp -r .github/consumer "$RUNNER_TEMP/consumer"
+      - name: Install the base release as a consumer would
+        if: ${{ matrix.release.is_root }}
         working-directory: ${{ runner.temp }}/consumer
         run: |
           bun add "$URL/kb.ui-react-$VERSION.tgz" "$URL/kb.ui-tokens-$VERSION.tgz"
@@ -169,12 +219,30 @@ jobs:
           bun node_modules/@kb.ui/react/dist/check-versions.js
           bunx tsc -p .
           bun smoke.ts
+      - name: Install the component release as a consumer would
+        if: ${{ !matrix.release.is_root }}
+        run: |
+          assets=()
+          while IFS= read -r name; do
+            [ -n "$name" ] || continue
+            assets+=("$URL/$name")
+          done < <(bun scripts/release.ts --asset-names "$TAG")
+          pkg_name=$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).name)' "${{ matrix.release.path }}/package.json")
+          mkdir -p "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          bun init -y
+          bun add "${assets[@]}"
+          bun -e "await import(process.argv[1])" "$pkg_name"
 
   # macOS runners can queue for many minutes, so this check never delays publishing.
   install-macos:
     name: install (macos-latest)
     needs: [release-please, upload]
     if: ${{ !cancelled() && needs.upload.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ${{ fromJSON(needs.release-please.outputs.releases) }}
     runs-on: macos-latest
     permissions:
       contents: read
@@ -182,16 +250,19 @@ jobs:
       run:
         shell: bash
     env:
-      URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ needs.release-please.outputs.tag_name }}
-      VERSION: ${{ needs.release-please.outputs.version }}
+      TAG: ${{ matrix.release.tag_name }}
+      URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ matrix.release.tag_name }}
+      VERSION: ${{ matrix.release.version }}
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ needs.release-please.outputs.tag_name }}" }
+        with: { ref: "${{ env.TAG }}" }
       - uses: oven-sh/setup-bun@v2
         with: { bun-version-file: package.json }
       # Outside the checkout, so Bun cannot treat it as a kbui workspace.
-      - run: cp -r .github/consumer "$RUNNER_TEMP/consumer"
-      - name: Install the release as a consumer would
+      - if: ${{ matrix.release.is_root }}
+        run: cp -r .github/consumer "$RUNNER_TEMP/consumer"
+      - name: Install the base release as a consumer would
+        if: ${{ matrix.release.is_root }}
         working-directory: ${{ runner.temp }}/consumer
         run: |
           bun add "$URL/kb.ui-react-$VERSION.tgz" "$URL/kb.ui-tokens-$VERSION.tgz"
@@ -199,11 +270,29 @@ jobs:
           bun node_modules/@kb.ui/react/dist/check-versions.js
           bunx tsc -p .
           bun smoke.ts
+      - name: Install the component release as a consumer would
+        if: ${{ !matrix.release.is_root }}
+        run: |
+          assets=()
+          while IFS= read -r name; do
+            [ -n "$name" ] || continue
+            assets+=("$URL/$name")
+          done < <(bun scripts/release.ts --asset-names "$TAG")
+          pkg_name=$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).name)' "${{ matrix.release.path }}/package.json")
+          mkdir -p "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          bun init -y
+          bun add "${assets[@]}"
+          bun -e "await import(process.argv[1])" "$pkg_name"
 
   # Same tarballs as the GitHub release, published only after Linux and Windows installed them.
   publish:
     needs: [release-please, install]
     if: ${{ !cancelled() && needs.install.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ${{ fromJSON(needs.release-please.outputs.releases) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -213,7 +302,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: release-${{ needs.release-please.outputs.tag_name }}
+          name: release-${{ matrix.release.tag_name }}
           path: release
       - uses: actions/setup-node@v4
         with: { node-version: 24 }

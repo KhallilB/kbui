@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { publishedPackages, releaseProblems } from "./release";
+import {
+  collectReleasedTrains,
+  publishedPackages,
+  releaseProblems,
+  releaseTargetsForTag,
+} from "./release";
 
 let root: string;
 
@@ -207,6 +212,84 @@ test("chat-core isolates its release-please train and zero-dependency contract",
   expect(corePkg.version).toMatch(/^\d+\.\d+\.\d+$/);
   expect(manifest["packages/chat-core"]).toBe(corePkg.version);
   expect(Object.keys(corePkg.dependencies ?? {})).toEqual([]);
+});
+
+describe("release train routing", () => {
+  test("routes root vX.Y.Z tags only to lockstep base packages, excluding independent trains", async () => {
+    const repoRoot = join(import.meta.dir, "..");
+    const { version } = await Bun.file(join(repoRoot, "package.json")).json();
+    const target = await releaseTargetsForTag(repoRoot, `v${version}`);
+    expect(target).toEqual({
+      path: ".",
+      tag: `v${version}`,
+      version,
+      isRoot: true,
+      packageDirs: ["packages/css", "packages/react", "packages/tokens"],
+      assetNames: [
+        `kb.ui-css-${version}.tgz`,
+        `kb.ui-react-${version}.tgz`,
+        `kb.ui-tokens-${version}.tgz`,
+      ],
+    });
+  });
+
+  test("routes component-prefixed tags only to their configured independent package", async () => {
+    const repoRoot = join(import.meta.dir, "..");
+    const target = await releaseTargetsForTag(repoRoot, "chat-core-v0.1.0");
+    expect(target).toEqual({
+      path: "packages/chat-core",
+      tag: "chat-core-v0.1.0",
+      version: "0.1.0",
+      isRoot: false,
+      packageDirs: ["packages/chat-core"],
+      assetNames: ["kb.ui-chat-core-0.1.0.tgz"],
+    });
+  });
+
+  test("rejects unknown component tags", async () => {
+    const repoRoot = join(import.meta.dir, "..");
+    await expect(releaseTargetsForTag(repoRoot, "unknown-v0.1.0")).rejects.toThrow(
+      /Unsupported release tag/,
+    );
+  });
+
+  test("collects root and component releases from release-please outputs", () => {
+    expect(
+      collectReleasedTrains({
+        paths_released: '["packages/chat-core"]',
+        "packages/chat-core--release_created": "true",
+        "packages/chat-core--tag_name": "chat-core-v0.1.0",
+        "packages/chat-core--version": "0.1.0",
+      }),
+    ).toEqual([
+      {
+        path: "packages/chat-core",
+        tag_name: "chat-core-v0.1.0",
+        version: "0.1.0",
+        is_root: false,
+      },
+    ]);
+
+    expect(
+      collectReleasedTrains({
+        paths_released: '[".","packages/chat-core"]',
+        release_created: "true",
+        tag_name: "v0.17.1",
+        version: "0.17.1",
+        "packages/chat-core--release_created": "true",
+        "packages/chat-core--tag_name": "chat-core-v0.2.0",
+        "packages/chat-core--version": "0.2.0",
+      }),
+    ).toEqual([
+      { path: ".", tag_name: "v0.17.1", version: "0.17.1", is_root: true },
+      {
+        path: "packages/chat-core",
+        tag_name: "chat-core-v0.2.0",
+        version: "0.2.0",
+        is_root: false,
+      },
+    ]);
+  });
 });
 
 test("published packages name their source so npm provenance can verify them", async () => {
