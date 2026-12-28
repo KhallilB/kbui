@@ -32,7 +32,7 @@ afterAll(async () => {
 });
 
 test("every recipe stylesheet is guarded", () => {
-  expect(files).toEqual(["inbox.css", "list-detail.css", "recipes.css", "request-intake.css"]);
+  expect(files).toEqual(["inbox.css", "list-detail.css", "request-intake.css"]);
 });
 
 // The provenance header comes first; recipe-provenance.test.ts owns it.
@@ -49,12 +49,7 @@ const anatomyOf = (css: string) => {
 
 const ownersOf = (file: string) =>
   recipeDefinitions.filter((recipe) => recipe.files.includes(`apps/storybook/recipes/${file}`));
-const prefixesOf = (file: string) => {
-  const owners = ownersOf(file);
-  if (owners.length > 1 && owners.every((recipe) => !recipe.flow))
-    return owners.map((recipe) => recipe.name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase());
-  return owners.map(() => file.replace(/\.css$/, ""));
-};
+const prefixesOf = (file: string) => ownersOf(file).map(() => file.replace(/\.css$/, ""));
 
 // Read static class strings from rendered root and public-slot props.
 const sourceClasses = async (file: string) => {

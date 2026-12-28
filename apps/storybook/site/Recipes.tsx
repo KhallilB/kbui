@@ -149,7 +149,10 @@ export function Recipes({
   const requested = params.get("recipe");
   const recipe = content.recipes.find((entry) => entry.id === requested);
   const retired = requested ? retiredRecipes[requested] : undefined;
-  const component = retired ? `${siteRoot}components/?component=${retired}${hash}` : undefined;
+  const theme = params.get("theme");
+  const component = retired
+    ? `${siteRoot}components/?${new URLSearchParams({ component: retired, ...(theme && { theme }) })}${hash}`
+    : undefined;
   useEffect(() => {
     if (component) replaceLocation(component);
   }, [component, replaceLocation]);

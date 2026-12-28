@@ -20,25 +20,9 @@ export type RecipeDefinition = {
   components: string[];
   files: string[];
   /** Shared flow contract the recipe must pass, in `stories/<flow>-flow/`. */
-  flow?: FlowFamily | undefined;
-  /** Pre-package reference recipe for a graduated composition component. */
-  composition?: true | undefined;
+  flow: FlowFamily;
   policy?: RecipePolicy | undefined;
 };
-
-const compositionRecipes = new Set(["PageHeader", "FormSection"]);
-
-/** Rejects recipes registered without a flow family or allowed composition flag. */
-export function checkRecipeKind(recipe: RecipeDefinition): void {
-  if (recipe.flow && recipe.composition)
-    throw new Error(`${recipe.name} cannot set both flow and composition: true`);
-  if (recipe.composition) {
-    if (!compositionRecipes.has(recipe.name))
-      throw new Error("Only PageHeader and FormSection may set composition: true");
-    return;
-  }
-  if (!recipe.flow) throw new Error(`${recipe.name} must declare flow or composition: true`);
-}
 
 export const recipeDefinitions: RecipeDefinition[] = [
   {
@@ -103,28 +87,6 @@ export const recipeDefinitions: RecipeDefinition[] = [
     policy: { collapseBelow: "42rem", context: "closed", commit: "append" },
   },
   {
-    id: "pageheader",
-    name: "PageHeader",
-    description: "A page title with supporting text and actions.",
-    guide: "docs/guides/page-header.md",
-    storyFile: "apps/storybook/recipes/PageHeader.stories.tsx",
-    defaultStoryId: "recipes-pageheader--project-list",
-    components: ["Heading", "Text", "Inline", "Toolbar", "Button"],
-    files: ["apps/storybook/recipes/PageHeader.tsx", "apps/storybook/recipes/recipes.css"],
-    composition: true,
-  },
-  {
-    id: "formsection",
-    name: "FormSection",
-    description: "A heading, instructions and errors for related form fields.",
-    guide: "docs/guides/form-section.md",
-    storyFile: "apps/storybook/recipes/FormSection.stories.tsx",
-    defaultStoryId: "recipes-formsection--contact-details",
-    components: ["Heading", "Text", "Grid", "Input", "Panel", "Fieldset"],
-    files: ["apps/storybook/recipes/FormSection.tsx", "apps/storybook/recipes/recipes.css"],
-    composition: true,
-  },
-  {
     id: "requestintake",
     name: "RequestIntake",
     flow: "intake",
@@ -159,6 +121,9 @@ export const recipeDefinitions: RecipeDefinition[] = [
 ];
 
 /** Retired recipe id → package component id; old recipe URLs redirect there. */
-export const retiredRecipes: Record<string, string> = {};
+export const retiredRecipes: Record<string, string> = {
+  pageheader: "pageheader",
+  formsection: "formsection",
+};
 
 export const systemGuide = "docs/guides/components-and-recipes.md";

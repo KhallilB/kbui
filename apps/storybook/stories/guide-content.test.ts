@@ -54,7 +54,7 @@ test("attributed fences retain their native code attributes and exact escaped te
   const html = renderToStaticMarkup(
     createElement(GuideContent, {
       markdown: '```tsx id="attributed-source"\nconst value = "<&>";\n\n```',
-      path: "docs/guides/page-header.md",
+      path: "docs/guides/list-detail.md",
       siteRoot: "../",
     }),
   );
@@ -69,7 +69,7 @@ test("single and repeated fences keep stable distinct source names across render
     renderToStaticMarkup(
       createElement(GuideContent, {
         markdown,
-        path: "docs/guides/page-header.md",
+        path: "docs/guides/list-detail.md",
         siteRoot: "../",
       }),
     );
@@ -103,12 +103,7 @@ const recipeTemplates: Record<FlowFamily, string[]> = {
 };
 
 test("flow recipe guides follow the template", () => {
-  // Composition recipes keep their own shorter guides.
   for (const recipe of recipeDefinitions) {
-    if (!recipe.flow) {
-      expect(recipe.composition, recipe.name).toBe(true);
-      continue;
-    }
     const markdown = readFileSync(new URL(`../../../${recipe.guide}`, import.meta.url), "utf8");
     // Fenced code can hold `##` lines that are not headings.
     const prose = markdown.replace(/```[\s\S]*?```/g, "");
@@ -133,7 +128,7 @@ test("flow recipe guides follow the template", () => {
 });
 
 test("flow recipe guides list every prop the recipe takes", () => {
-  for (const recipe of recipeDefinitions.filter((entry) => entry.flow)) {
+  for (const recipe of recipeDefinitions) {
     const read = (path: string) =>
       readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
     const source = read(recipe.files[0] ?? "");
