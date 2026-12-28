@@ -28,7 +28,7 @@ export function SkinComparison() {
         <header className="comparison-intro">
           <div>
             <a href="../recipes/">
-              <BackArrow /> All recipes
+              <BackArrow /> All demos
             </a>
             <p className="page-kicker">KBUI · Default design</p>
             <h1>

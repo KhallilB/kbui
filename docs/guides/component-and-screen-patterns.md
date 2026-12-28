@@ -1,6 +1,6 @@
 # Developing components and screen patterns
 
-Start with a user task and an observable result. Identify what the current public API already supplies, choose the smallest reusable responsibility, and verify it in a complete task. Use this guide for a new shared component, an interaction extension, a reusable screen recipe, or an advanced widget. Bounded copy and appearance corrections need only their relevant checks; they do not require a new proposal or screen study.
+Start with a user task and an observable result. Identify what the current public API already supplies, choose the smallest reusable responsibility, and verify it in a complete task. Use this guide for a new shared component, an interaction extension, a demo of a whole task, or an advanced widget. Bounded copy and appearance corrections need only their relevant checks; they do not require a new proposal or screen study.
 
 This is a contribution method. It does not introduce screen APIs, approve a theme preset, or establish that a proposed pattern is implemented. [CONTRIBUTING](../../CONTRIBUTING.md) owns repository gates; [Adding a component](adding-a-component.md) owns package delivery; [accessibility guidance](accessibility.md) owns standards interpretation and manual procedures.
 
@@ -17,7 +17,7 @@ Use existing public imports to reproduce the need. Capture the concrete failed i
 | Existing composition | Current controls and layout already complete the task | Additional wrappers without useful responsibility |
 | Component extension | An existing component owns the interaction but lacks a required public seam | Parallel state or behavior in a second control |
 | Shared component | A repeated, independently useful behavior or presentation contract needs one owner | Product vocabulary, fetching and business decisions |
-| Screen recipe | Consistency depends on arrangement, transitions and use of several components | An all-purpose component with flags for every product |
+| Demo | A whole task needs showing: arrangement, transitions and several components together | An all-purpose component with flags for every product; a supported API |
 | Specialist integration | An editor, date model, chart, map or media engine supplies complex behavior | A casually rebuilt engine or an app-library dependency in core |
 | Product code | The behavior expresses domain rules or a one-off workflow | A shared export solely to increase catalog size |
 
@@ -32,7 +32,7 @@ Keep the brief proportional. A component extension may fit in a few sentences; a
 | User and task | Who acts, starting conditions, visible actions and success outcome |
 | Content | Consistent names, quantities, dates, units, prices and statuses; long and localized content |
 | Reproduced need | What fails with current public APIs, or which cross-screen rule is missing |
-| Ownership | Which package or recipe owns behavior; application-owned data, services and policy |
+| Ownership | Which package, demo or app owns behavior; application-owned data, services and policy |
 | State | Initial value, transitions, controlled/uncontrolled behavior, pending and recovery |
 | Input model | Native element or documented composite interaction; keyboard, pointer and touch alternatives |
 | Focus and feedback | Entry, dismissal, removed targets, errors and completion announcements |
@@ -45,20 +45,39 @@ Start with native semantics and a fitting Base UI primitive. An ARIA role does n
 
 ## Blueprint the complete screen
 
-For a screen recipe, define regions and their behavior before building individual regions. Choose content width, shared gutters, alignment, spacing rhythm, navigation, primary action, density, scroll ownership and responsive collapse together. Include all relevant states in the same scenario.
+For a complete screen, define regions and their behavior before building individual regions. Choose content width, shared gutters, alignment, spacing rhythm, navigation, primary action, density, scroll ownership and responsive collapse together. Include all relevant states in the same scenario.
 
 Use existing `Container`, `Grid`, `Inline`, `Split` and `Panel` capabilities first; consult [layout composition](layout.md). Reuse the same page boundaries across adjacent regions and assign padding once. Name which region scrolls and when a header or action remains visible. Define a useful narrow-screen route through the task, including back navigation and focus, rather than shrinking every region until it fits.
 
 Integrate one vertical task before building every region or variant. Test real controls inside the real shell early. Sticky content, portal hosts, nested scroll areas and catalog frames create constraints that isolated components do not reveal. Record repeated shared gaps separately from legitimate application CSS.
 
+## Keep people's work safe
+
+A screen that edits, sends or saves something needs these rules. The ListDetail and Inbox demos follow them and test them; RequestIntake follows the ones that apply to a single form.
+
+| Moment | What should happen |
+| --- | --- |
+| Opening a record | Focus moves to the record's heading |
+| Going back to the list | Focus returns to the row that was open |
+| Leaving a record with unsaved changes | The draft stays with that record and is there on return |
+| Resizing | The open record and drafts survive, and focus stays put while its control is still visible |
+| Validation fails, in the browser or on the server | The draft stays, focus moves to the first field to fix or to a linked error summary, and nothing is saved |
+| The server refuses for a reason no field owns | The draft stays, the reason shows with the form, and focus moves to the submit control |
+| A save fails | The draft stays, and a visible message beside the submit control says what happened. Screen readers hear it too |
+| A save succeeds | The change appears and the draft clears |
+| Someone moves on before a save finishes | Focus stays where they are. A failure keeps the draft and shows the error when they return |
+| Records refresh from the server | Match them by id, so the open record, drafts and pending saves stay with the right record |
+
+Keep validation errors separate from save failures: a field's description holds validation errors only.
+
 ## Customize coherently
 
-Use the existing [restyling contract](restyling.md). CSS, CSS Modules and Tailwind can use the same supported hooks; a screen recipe does not require a new styling runtime or umbrella provider.
+Use the existing [restyling contract](restyling.md). CSS, CSS Modules and Tailwind can use the same supported hooks; a complete screen does not require a new styling runtime or umbrella provider.
 
 | Layer | Shared responsibility | Customization boundary |
 | --- | --- | --- |
 | Product visual profile | Type hierarchy, semantic colors, materials, shape, elevation and motion | Product or subtree token overrides |
-| Density | Coordinated control sizes, row heights, gaps and padding | Comfortable/compact recipes where the task supports them |
+| Density | Coordinated control sizes, row heights, gaps and padding | Comfortable/compact choices where the task supports them |
 | Shell and layout | Widths, gutters, navigation, regions, collapse and scrolling | Documented compositions and bounded choices |
 | Task content | Data, field sets, actions and supporting material | Native composition or explicitly supported named regions |
 
@@ -114,7 +133,7 @@ Use the existing browser runner and retrying assertions for asynchronous outcome
 | Documentation/copy only | Local links/anchors, valid commands and relevant existing documentation/example checks | Repository documentation gates; no manufactured behavior tests |
 | Appearance/layout only | Rendered affected states, widths, crops, themes and focused CSS checks | Required UI checks and visual handoff; no claim of test-first behavior |
 | Interaction/state/public API | Relevant failing regression, minimal fix, type/ref/slot contracts and browser tasks | Package/catalog/docs synchronization and required repository gates |
-| New screen recipe | Complete task, collapse, state/recovery and public-import transfer | Runnable recipe, applicable browser/manual evidence and documented limits |
+| New demo | Complete task, collapse, state/recovery and public-import transfer | Runnable demo, applicable browser/manual evidence and documented limits |
 | Advanced widget | Explicit keyboard/state/ownership contract and high-risk boundary probes | Supported-environment evidence, transfer and all applicable repository gates |
 
 Use [CONTRIBUTING commands](../../CONTRIBUTING.md#commands) and the current package scripts for exact commands. Focused component examples run from the repository root:
@@ -139,7 +158,7 @@ Keep each fact in its maintained home. Public documents describe supported behav
 | `docs/guides/` | Shared composition, styling and integration instructions |
 | `apps/storybook/stories` | Internal app screens, cross-component integration and validation fixtures |
 
-Start a public screen recipe with a guide linking its runnable example. Follow the current public/internal Storybook convention: app screen fixtures remain internal; promoting reusable public pattern stories requires an explicit convention change and the corresponding navigation, build and verification updates. A local preview URL is not a published documentation link.
+Show a public screen as a [demo](components-and-recipes.md#try-a-demo). Follow the current public/internal Storybook convention: app screen fixtures remain internal; promoting reusable public pattern stories requires an explicit convention change and the corresponding navigation, build and verification updates. A local preview URL is not a published documentation link.
 
 Every maintained pattern reference should answer:
 

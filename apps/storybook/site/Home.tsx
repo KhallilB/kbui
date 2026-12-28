@@ -211,8 +211,8 @@ export function Home({
           </Text>
           <Text className="parts-more">
             Import <SiteLink href={`${siteRoot}components/`}>components</SiteLink> for package APIs.
-            Copy <SiteLink href={`${siteRoot}recipes/`}>recipes</SiteLink> for application-owned
-            compositions. See them together in the{" "}
+            Try the <SiteLink href={`${siteRoot}recipes/`}>demos</SiteLink> to see whole tasks built
+            from them. See them together in the{" "}
             <SiteLink href={`${siteRoot}compare/`}>workspace demo</SiteLink>.
           </Text>
         </Container>
@@ -230,8 +230,8 @@ export function Home({
               Real screens.
             </Heading>
             <Text>
-              A working app to explore, and recipes to copy into your own. These all start with the
-              same kit.
+              A working app to explore, and demos of single tasks. These all start with the same
+              kit.
             </Text>
           </div>
           <div className="example-links">

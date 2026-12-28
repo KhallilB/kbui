@@ -4,7 +4,9 @@ import { controls, Harness } from "../stories/list-detail-flow/harness";
 import { type CommitResult, ListDetail, type RequestDraft, type RequestRecord } from "./ListDetail";
 
 const meta = {
-  title: "Recipes/ListDetail",
+  title: "Demos/ListDetail",
+  // Keeps published story links working.
+  id: "recipes-listdetail",
   component: ListDetail,
   tags: ["!autodocs"],
   parameters: { layout: "padded" },

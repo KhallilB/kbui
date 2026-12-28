@@ -27,8 +27,8 @@ The React adapter provides the components, styles and CSS variables together. In
 
 ## Start here
 
-- [Components and recipes](https://github.com/KhallilB/kbui/blob/main/docs/guides/components-and-recipes.md): importing package APIs and copying application-owned source.
-- [Browse recipes](https://kbui.kcb.pro/recipes/): live compositions and complete source files.
+- [Components and demos](https://github.com/KhallilB/kbui/blob/main/docs/guides/components-and-recipes.md): what the package supports and what the demos show.
+- [Browse demos](https://kbui.kcb.pro/recipes/): whole tasks built from the components.
 
 - [Install and configure kbui](https://github.com/KhallilB/kbui/blob/main/docs/guides/using-kbui.md): package setup, themes, and troubleshooting.
 - [Browse live components](https://kbui.kcb.pro/components/): interactive states, code, and API tables.

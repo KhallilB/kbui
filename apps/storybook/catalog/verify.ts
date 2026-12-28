@@ -31,9 +31,9 @@ const catalog = loadCatalogSources();
 const recipes = loadRecipeSources();
 for (const recipe of recipes)
   for (const id of [recipe.docsId, ...recipe.stories.map((story) => story.id)])
-    if (!(id in index.entries)) throw new Error(`Recipe target missing from Storybook: ${id}`);
-if (!("foundations-components-and-recipes--docs" in index.entries))
-  throw new Error("Missing components and recipes guide in Storybook");
+    if (!(id in index.entries)) throw new Error(`Demo target missing from Storybook: ${id}`);
+if (!("foundations-components-and-demos--docs" in index.entries))
+  throw new Error("Missing components and demos guide in Storybook");
 let count = 0;
 for (const entry of catalog) {
   for (const id of [entry.docsId, ...entry.stories.map((story) => story.id)]) {
@@ -42,5 +42,5 @@ for (const entry of catalog) {
   }
 }
 console.log(
-  `Catalog verified: ${catalog.length} components, ${count} component targets, ${recipes.length} recipes.`,
+  `Catalog verified: ${catalog.length} components, ${count} component targets, ${recipes.length} demos.`,
 );
