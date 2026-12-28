@@ -1,4 +1,3 @@
-// kbui recipe ListDetail · needs @kb.ui/react ≥ 0.12.0 · https://kbui.kcb.pro/recipes/?recipe=listdetail
 import {
   Button,
   Callout,
@@ -251,7 +250,7 @@ function RequestEditor({
   );
 }
 
-/** Application-owned queue; copy with its local recipe dependencies. */
+/** Application-owned queue. */
 export function ListDetail({
   requests = sampleRequests,
   initialRequestId = null,

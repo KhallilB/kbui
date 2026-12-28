@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { loadRecipeSources } from "./recipes.ts";
+import { loadRecipes } from "./recipes.ts";
 import { loadCatalogSources } from "./source.ts";
 
 const indexPath = fileURLToPath(new URL("../dist/storybook/index.json", import.meta.url));
@@ -28,7 +28,7 @@ for (const entry of Object.values(index.entries)) {
 }
 
 const catalog = loadCatalogSources();
-const recipes = loadRecipeSources();
+const recipes = loadRecipes();
 for (const recipe of recipes)
   for (const id of [recipe.docsId, ...recipe.stories.map((story) => story.id)])
     if (!(id in index.entries)) throw new Error(`Demo target missing from Storybook: ${id}`);

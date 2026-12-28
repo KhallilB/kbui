@@ -22,9 +22,6 @@ const languages = [
   "text",
 ] as const satisfies readonly CodeLanguage[];
 
-// Raw HTML is disabled, so `docs:recipes` markers would render as text.
-const generatedMarker = /^<!-- (?:generated:[a-z-]+|\/generated) -->\r?\n?/gm;
-
 function GuideInlineCode({ onCopy, ...props }: ComponentProps<"code">) {
   // Native copy events differ from Code's clipboard callback.
   return onCopy ? <code {...props} onCopy={onCopy} /> : <Code {...props} block={false} />;
@@ -60,7 +57,7 @@ export function GuideContent({
   let codeNumber = 0;
   // Numbered so each scroll region is a distinct landmark.
   let tableNumber = 0;
-  const body = markdown.replace(/^# .+\r?\n+/, "").replace(generatedMarker, "");
+  const body = markdown.replace(/^# .+\r?\n+/, "");
   return (
     <div className="system-guide">
       {compiler(body, {

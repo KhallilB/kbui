@@ -1,15 +1,14 @@
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { babelParseFile, loadCsf } from "storybook/internal/csf-tools";
+import { loadCsf } from "storybook/internal/csf-tools";
 import { type RecipeDefinition, recipeDefinitions, systemGuide } from "./content.ts";
 import { definitions } from "./definitions.ts";
-import { highlightSample } from "./highlight.ts";
 import type { RecipeReference } from "./types";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
-export function loadRecipeSources(
+export function loadRecipes(
   directory = root,
   registry: RecipeDefinition[] = recipeDefinitions,
 ): RecipeReference[] {
@@ -28,50 +27,22 @@ export function loadRecipeSources(
     }));
     if (!stories.some((story) => story.id === definition.defaultStoryId))
       throw new Error(`Missing default recipe story: ${definition.defaultStoryId}`);
-    const files: RecipeReference["files"] = definition.files.map((path) => {
-      const code = readFileSync(resolve(directory, path), "utf8");
-      return {
-        path,
-        name: path.split("/").at(-1) ?? path,
-        language: path.endsWith(".css") ? "CSS" : "React",
-        sample: highlightSample({ code, snippet: code }, path.endsWith(".css") ? "css" : "tsx"),
-      };
-    });
-    const provided = new Set(files.map((file) => resolve(directory, file.path)));
-    for (const file of files.filter((file) => file.language === "React")) {
-      for (const node of babelParseFile({ code: file.sample.code }).ast.program.body) {
-        if (node.type !== "ImportDeclaration" || !node.source.value.startsWith(".")) continue;
-        const dependency = resolve(directory, dirname(file.path), node.source.value);
-        if (
-          ![
-            dependency,
-            `${dependency}.tsx`,
-            `${dependency}.ts`,
-            `${dependency}/index.tsx`,
-            `${dependency}/index.ts`,
-          ].some((path) => provided.has(path))
-        )
-          throw new Error(
-            `Missing recipe source dependency: ${file.path} imports ${node.source.value}`,
-          );
-      }
-    }
+    // Pages link to these on GitHub, where a stale path is a dead link.
+    for (const file of definition.files)
+      if (!existsSync(resolve(directory, file))) throw new Error(`Missing demo source: ${file}`);
     return {
       ...definition,
-      kind: "recipe",
       docsId: `${definition.defaultStoryId.split("--")[0]}--docs`,
-      markdown: readFileSync(resolve(directory, definition.guide), "utf8"),
       stories,
-      files,
     };
   });
 }
 
 export function loadSystemContent() {
-  return { recipes: loadRecipeSources(), guide: readFileSync(resolve(root, systemGuide), "utf8") };
+  return { recipes: loadRecipes(), guide: readFileSync(resolve(root, systemGuide), "utf8") };
 }
 
-export const recipeSourceFiles = [
+export const systemContentFiles = [
   systemGuide,
-  ...recipeDefinitions.flatMap((entry) => [entry.guide, entry.storyFile, ...entry.files]),
+  ...recipeDefinitions.map((entry) => entry.storyFile),
 ].map((path) => resolve(root, path));

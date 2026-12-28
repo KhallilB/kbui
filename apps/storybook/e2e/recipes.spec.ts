@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "playwright/test";
-import { loadRecipeSources } from "../catalog/recipes.ts";
+import { loadRecipes } from "../catalog/recipes.ts";
 import { siteURL } from "./urls.ts";
 
 const origin = process.env.RECIPE_SITE_URL ?? siteURL;
 
-const recipes = loadRecipeSources();
+const recipes = loadRecipes();
 for (const width of [320, 768, 1280]) {
   for (const theme of ["light", "dark"] as const) {
     test.describe(`${width}px ${theme}`, () => {
@@ -36,7 +36,7 @@ for (const width of [320, 768, 1280]) {
           await preview.locator(`html[data-theme='${theme}']`).waitFor();
           assert.equal(
             await page.getByRole("link", { name: "View source on GitHub" }).getAttribute("href"),
-            `https://github.com/KhallilB/kbui/blob/main/${recipe.files[0]?.path}`,
+            `https://github.com/KhallilB/kbui/blob/main/${recipe.files[0]}`,
           );
           assert.equal(
             await page

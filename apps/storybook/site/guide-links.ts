@@ -1,7 +1,5 @@
-import { recipeDefinitions } from "../catalog/content";
-
-/** Published site; guides link here so a copied guide still resolves. */
-export const siteOrigin = "https://kbui.kcb.pro";
+/** Published site; guide links to it stay on the current host. */
+const siteOrigin = "https://kbui.kcb.pro";
 
 export function guideLink(href: string, guide: string, siteRoot: string): string {
   if (href.startsWith("#")) return href;
@@ -16,8 +14,6 @@ export function guideLink(href: string, guide: string, siteRoot: string): string
   const component = /^packages\/react\/docs\/components\/(\w+)\.md$/.exec(path);
   if (component?.[1])
     return `${siteRoot}components/?component=${component[1].toLowerCase()}${url.hash}`;
-  const recipe = recipeDefinitions.find((entry) => entry.guide === path);
-  if (recipe) return `${siteRoot}recipes/?recipe=${recipe.id}${url.hash}`;
   if (path === "docs/guides/components-and-recipes.md") return `${siteRoot}recipes/#system-guide`;
   return url.href;
 }

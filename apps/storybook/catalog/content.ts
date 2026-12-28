@@ -1,6 +1,6 @@
-export type FlowFamily = "list-detail" | "resolve" | "intake";
+export type FlowFamily = "list-detail" | "intake";
 
-/** Task policy; a documented constant in the copied source, not a prop. */
+/** Task policy the flow contract reads; a constant in the demo, not a prop. */
 export type RecipePolicy = {
   /** Container width below which list and detail stop sharing the row. */
   collapseBelow: `${number}rem`;
@@ -14,12 +14,11 @@ export type RecipeDefinition = {
   id: string;
   name: string;
   description: string;
-  guide: string;
   storyFile: string;
   defaultStoryId: string;
   components: string[];
   files: string[];
-  /** Shared flow contract the recipe must pass, in `stories/<flow>-flow/`. */
+  /** Shared flow contract the demo must pass, in `stories/<flow>-flow/`. */
   flow: FlowFamily;
   policy?: RecipePolicy | undefined;
 };
@@ -30,7 +29,6 @@ export const recipeDefinitions: RecipeDefinition[] = [
     name: "ListDetail",
     description:
       "An operations queue with record details, supporting context and a validated edit form.",
-    guide: "docs/guides/list-detail.md",
     storyFile: "apps/storybook/recipes/ListDetail.stories.tsx",
     defaultStoryId: "recipes-listdetail--request-queue",
     components: [
@@ -61,7 +59,6 @@ export const recipeDefinitions: RecipeDefinition[] = [
     id: "inbox",
     name: "Inbox",
     description: "Read messages, write replies and check sender details.",
-    guide: "docs/guides/inbox.md",
     storyFile: "apps/storybook/recipes/Inbox.stories.tsx",
     defaultStoryId: "recipes-inbox--correspondence",
     components: [
@@ -92,7 +89,6 @@ export const recipeDefinitions: RecipeDefinition[] = [
     flow: "intake",
     description:
       "Describe a request, assign people, set quantity and retain supporting files for local review.",
-    guide: "docs/guides/request-intake.md",
     storyFile: "apps/storybook/recipes/RequestIntake.stories.tsx",
     defaultStoryId: "recipes-requestintake--submit-request",
     components: [

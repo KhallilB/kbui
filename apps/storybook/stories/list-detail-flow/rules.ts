@@ -1,8 +1,7 @@
-// Plain data: the site and generated guides read it without `storybook/test`.
 export type RuleGroup = "focus" | "navigation" | "editing" | "lists" | "async" | "data";
 
 export type RuleMeta = {
-  /** What a recipe guarantees; shown when a gap closes and in guides. */
+  /** What a recipe guarantees; shown when a gap closes. */
   summary: string;
   group: RuleGroup;
   /** Fixture capability the rule needs; recipes without it skip the rule. */

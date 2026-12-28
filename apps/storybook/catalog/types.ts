@@ -52,10 +52,7 @@ export type ComponentReference = {
   tables: Extract<ApiBlock, { kind: "table" }>[];
 };
 
-export type RecipeReference = Omit<import("./content").RecipeDefinition, "files"> & {
-  kind: "recipe";
+export type RecipeReference = import("./content").RecipeDefinition & {
   docsId: string;
-  markdown: string;
   stories: { id: string; name: string; exportName: string }[];
-  files: { path: string; name: string; language: "CSS" | "React"; sample: CodeSample }[];
 };

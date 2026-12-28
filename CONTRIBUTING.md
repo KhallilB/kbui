@@ -108,7 +108,7 @@ Test executable behavior, compilers, parsers and universal structural invariants
 Follow three patterns when adding or updating tests:
 
 1. **Prefer universal loops over spot-checks.** When an invariant applies to every public component, recipe or stylesheet, iterate over `Object.keys(publicApi)`, `loadCatalogSources()`, `recipeDefinitions` or `packages/css/src/components/*.css`. New components and recipes then enter coverage automatically without new per-item test blocks.
-2. **Pair universal checks with synthetic negative controls.** Prove that parsers and validators (`parseApiSection`, `paletteRefs`, `rawStyleValues`, `loadAdoptionCoverage`, `loadRecipeSources`) reject malformed inputs and name the offending item, using small inline fixtures rather than mutating production files.
+2. **Pair universal checks with synthetic negative controls.** Prove that parsers and validators (`parseApiSection`, `paletteRefs`, `rawStyleValues`, `loadAdoptionCoverage`, `loadRecipes`) reject malformed inputs and name the offending item, using small inline fixtures rather than mutating production files.
 3. **Match the test to the change.** Behavior, compiler and parser changes start with a failing test. Documentation-only and CSS-appearance-only changes run static, compilation (`verify:code`), snapshot and browser/theme checks without manufacturing artificial unit tests.
 
 ## Public docs and internal stories
