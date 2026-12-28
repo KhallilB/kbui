@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   collectReleasedTrains,
+  installAssetsForTag,
   publishedPackages,
   releaseProblems,
   releaseTargetsForTag,
@@ -197,21 +198,36 @@ test("this repository releases in lockstep", async () => {
   expect(await releaseProblems(join(import.meta.dir, ".."))).toEqual([]);
 });
 
-test("chat-core isolates its release-please train and zero-dependency contract", async () => {
+test("chat packages isolate their release-please trains and dependency contracts", async () => {
   const repoRoot = join(import.meta.dir, "..");
   const config = await Bun.file(join(repoRoot, "release-please-config.json")).json();
   const manifest = await Bun.file(join(repoRoot, ".release-please-manifest.json")).json();
 
-  expect(config.packages["."]["exclude-paths"]).toEqual(["packages/chat-core"]);
+  expect(config.packages["."]["exclude-paths"]).toEqual(["packages/chat-core", "packages/chat"]);
   expect(config.packages["packages/chat-core"]).toMatchObject({
     component: "chat-core",
     "include-component-in-tag": true,
   });
+  expect(config.packages["packages/chat"]).toMatchObject({
+    component: "chat",
+    "include-component-in-tag": true,
+  });
+
   const corePkg = await Bun.file(join(repoRoot, "packages/chat-core/package.json")).json();
   expect(corePkg.name).toBe("@kb.ui/chat-core");
   expect(corePkg.version).toMatch(/^\d+\.\d+\.\d+$/);
   expect(manifest["packages/chat-core"]).toBe(corePkg.version);
   expect(Object.keys(corePkg.dependencies ?? {})).toEqual([]);
+
+  const chatPkg = await Bun.file(join(repoRoot, "packages/chat/package.json")).json();
+  expect(chatPkg.name).toBe("@kb.ui/chat");
+  expect(chatPkg.version).toMatch(/^\d+\.\d+\.\d+$/);
+  expect(manifest["packages/chat"]).toBe(chatPkg.version);
+  expect(chatPkg.dependencies).toEqual({ "@kb.ui/chat-core": "workspace:*" });
+  expect(chatPkg.peerDependencies).toEqual({
+    react: ">=19",
+    "@kb.ui/react": ">=0.15.0 <1.0.0",
+  });
 });
 
 describe("release train routing", () => {
@@ -244,6 +260,20 @@ describe("release train routing", () => {
       packageDirs: ["packages/chat-core"],
       assetNames: ["kb.ui-chat-core-0.1.0.tgz"],
     });
+  });
+
+  test("includes workspace companion tarballs when installing a dependent component release", async () => {
+    const repoRoot = join(import.meta.dir, "..");
+    const { version: coreVersion } = await Bun.file(
+      join(repoRoot, "packages/chat-core/package.json"),
+    ).json();
+    expect(await installAssetsForTag(repoRoot, `chat-core-v${coreVersion}`)).toEqual([
+      { tag: `chat-core-v${coreVersion}`, asset: `kb.ui-chat-core-${coreVersion}.tgz` },
+    ]);
+    expect(await installAssetsForTag(repoRoot, "chat-v0.1.0")).toEqual([
+      { tag: `chat-core-v${coreVersion}`, asset: `kb.ui-chat-core-${coreVersion}.tgz` },
+      { tag: "chat-v0.1.0", asset: "kb.ui-chat-0.1.0.tgz" },
+    ]);
   });
 
   test("rejects unknown component tags", async () => {

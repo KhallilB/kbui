@@ -7,7 +7,7 @@
   "packages": {
     ".": {
       "changelog-path": "CHANGELOG.md",
-      "exclude-paths": ["packages/chat-core"],
+      "exclude-paths": ["packages/chat-core", "packages/chat"],
       "extra-files": [
         {
           "type": "json",
@@ -40,6 +40,10 @@
     },
     "packages/chat-core": {
       "component": "chat-core",
+      "include-component-in-tag": true
+    },
+    "packages/chat": {
+      "component": "chat",
       "include-component-in-tag": true
     }
   },

@@ -14,7 +14,7 @@
   },
   "scripts": {
     "prepare": "lefthook install",
-    "build": "bun run --filter @kb.ui/tokens build && bun run --filter @kb.ui/css build && bun run --filter @kb.ui/react build && bun run --filter @kb.ui/chat-core build",
+    "build": "bun run --filter @kb.ui/tokens build && bun run --filter @kb.ui/css build && bun run --filter @kb.ui/react build && bun run --filter @kb.ui/chat-core build && bun run --filter @kb.ui/chat build",
     "test": "bun run --filter './packages/*' test && bun test scripts apps/storybook/stories",
     "test:stories": "bun run --filter @kb.ui/storybook test",
     "validate:site": "bash scripts/validate-site.sh",

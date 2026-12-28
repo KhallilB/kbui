@@ -1,7 +1,13 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-type Manifest = { name: string; version?: string; private?: boolean; files?: string[] };
+type Manifest = {
+  name: string;
+  version?: string;
+  private?: boolean;
+  files?: string[];
+  dependencies?: Record<string, string>;
+};
 type ExtraFile = { type?: string; path?: string; jsonpath?: string };
 type PackageConfig = {
   "extra-files"?: ExtraFile[];
@@ -24,6 +30,11 @@ export type ReleaseTarget = {
   isRoot: boolean;
   packageDirs: string[];
   assetNames: string[];
+};
+
+export type InstallAsset = {
+  tag: string;
+  asset: string;
 };
 
 const readJson = async <T>(file: string): Promise<T> => JSON.parse(await readFile(file, "utf8"));
@@ -206,13 +217,56 @@ export function collectReleasedTrains(outputs: Record<string, string | undefined
   return trains;
 }
 
+/** Resolves GitHub Release tarballs needed to install a component release, including workspace deps. */
+export async function installAssetsForTag(root: string, tag: string): Promise<InstallAsset[]> {
+  const target = await releaseTargetsForTag(root, tag);
+  if (target.isRoot) {
+    return target.assetNames.map((asset) => ({ tag: target.tag, asset }));
+  }
+  const config = await readJson<{ packages: Record<string, PackageConfig> }>(
+    join(root, "release-please-config.json"),
+  );
+  const packages = await publishedPackages(root);
+  const byName = new Map(
+    packages.map(({ path, pkg }) => [pkg.name, { dir: path.replace(/\/package\.json$/, ""), pkg }]),
+  );
+  const selfDir = target.packageDirs[0];
+  const self = packages.find(({ path }) => path === `${selfDir}/package.json`);
+  const assets: InstallAsset[] = [];
+
+  for (const depName of Object.keys(self?.pkg.dependencies ?? {}).sort()) {
+    const dep = byName.get(depName);
+    if (!dep?.pkg.version) continue;
+    const depConfig = config.packages[dep.dir];
+    const depTag =
+      depConfig?.["include-component-in-tag"] === true && depConfig.component
+        ? `${depConfig.component}-v${dep.pkg.version}`
+        : `v${dep.pkg.version}`;
+    assets.push({ tag: depTag, asset: tarballName(dep.pkg.name, dep.pkg.version) });
+  }
+
+  for (const asset of target.assetNames) {
+    assets.push({ tag: target.tag, asset });
+  }
+  return assets;
+}
+
 if (import.meta.main) {
   const [flag, tag] = process.argv.slice(2);
-  if (!tag || (flag !== "--pack-dirs" && flag !== "--asset-names")) {
-    console.error("Usage: bun scripts/release.ts <--pack-dirs|--asset-names> <tag>");
+  if (!tag || (flag !== "--pack-dirs" && flag !== "--asset-names" && flag !== "--install-assets")) {
+    console.error(
+      "Usage: bun scripts/release.ts <--pack-dirs|--asset-names|--install-assets> <tag>",
+    );
     process.exit(1);
   }
-  const target = await releaseTargetsForTag(join(import.meta.dir, ".."), tag);
-  const items = flag === "--pack-dirs" ? target.packageDirs : target.assetNames;
-  for (const item of items) console.log(item);
+  const repoRoot = join(import.meta.dir, "..");
+  if (flag === "--install-assets") {
+    for (const { tag: assetTag, asset } of await installAssetsForTag(repoRoot, tag)) {
+      console.log(`${assetTag}/${asset}`);
+    }
+  } else {
+    const target = await releaseTargetsForTag(repoRoot, tag);
+    const items = flag === "--pack-dirs" ? target.packageDirs : target.assetNames;
+    for (const item of items) console.log(item);
+  }
 }
