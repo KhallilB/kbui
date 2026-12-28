@@ -79,10 +79,10 @@ export const adoptionRelationships: Record<string, AdoptionRelationship> = {
     "Invalid Settings submission focuses linked errors and retains values through correction",
   ),
   Fieldset: composed(
-    "recipes/FormSection.tsx",
-    "recipes/FormSection.stories.tsx",
-    "NarrowWithError",
-    "Copied recipe grouping retains ref/native props, merged descriptions and error-before-fields",
+    "site/SettingsScreen.tsx",
+    "stories/SettingsScreen.stories.tsx",
+    "ValidationRecovery",
+    "Workspace preferences stay a named group and disable together while saving",
   ),
   FileInput: intake(
     "Accepted original files survive mixed rejection, edit and reset; repeated names remove by stable ID with focus repair",
@@ -99,7 +99,7 @@ export const adoptionRelationships: Record<string, AdoptionRelationship> = {
     "IndependentActions",
     "Settings discard and save keep native button types and independent Tab order",
   ),
-  FormSection: request("Packaged edit form groups, separate from copied recipe", "EditAndValidate"),
+  FormSection: request("Packaged edit form groups", "EditAndValidate"),
   Gallery: pending("Discoverable product catalog composition"),
   Grid: request("Request fields and record layout"),
   Heading: composed(
@@ -172,10 +172,10 @@ export const adoptionRelationships: Record<string, AdoptionRelationship> = {
   ToggleButton: pending("A persistent workspace display option with a visible pressed state"),
   ToggleGroup: pending("Independent display options in a named workspace control group"),
   Toolbar: composed(
-    "recipes/PageHeader.stories.tsx",
-    "recipes/PageHeader.stories.tsx",
-    "RecordDetail",
-    "Audit actions in the copied PageHeader recipe with roving keyboard focus",
+    "stories/RecordHeader.stories.tsx",
+    "stories/RecordHeader.stories.tsx",
+    "CoordinatedActions",
+    "Record actions in a page header with roving keyboard focus",
   ),
   Tooltip: composed(
     "site/Catalog.tsx",
