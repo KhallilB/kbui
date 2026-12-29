@@ -1,6 +1,6 @@
 # KB Chat: Design
 
-How KB Chat looks, moves and handles long text. [Architecture](architecture.md) owns the packages, data model and safety rules. This page owns what a person sees and does.
+How KB Chat looks, moves and handles long text. [Architecture](architecture.md) owns the packages, data model and safety rules. This page owns what a person sees and does. [Parts](parts.md) has every size, color and word.
 
 **Status:** agreed, not built yet. The numbers come from an interactive prototype. Its behavior and layout checks ran in Chromium and WebKit. Its axe, reduced-motion and zoom checks ran in Chromium only, with zoom simulated by a narrow viewport, and forced colors was only looked at. Nobody has tried it with a screen reader, a real input method editor, Firefox, browser zoom or a physical phone. Check those before a release relies on them.
 
@@ -27,6 +27,7 @@ A bar shows how far the checks reach. An index line shows the current revision.
 | Recheck finished | The bar grows across the gap to meet the index |
 | Decision received | A light runs along the bar until the host confirms |
 | Failed on this revision | The bar meets the index in `--kb-color-danger` |
+| Applied | The bar stays where the checks reached. Nothing is hatched, because the new revision is your own change |
 | Coverage unknown | No bar |
 
 - The host passes `revisions`, oldest first, because the chat can't sort opaque revisions.
@@ -50,7 +51,7 @@ Rows end at the bottom right with the main button last, as in kbui's dialogs, pa
 
 - "Apply" stands for the host's `onApprove` button. Pressing it asks for the change; only the host's receipt says "Applied".
 - Inspect calls `onInspect` with the failed check.
-- A receipt of received, applied or rejected replaces the row. After a conflict or failure the row comes back, by the same rules. The host decides when an answer is overdue and sets `data-overdue`. The light stops, and the card says it may have saved and offers only `Check status`. The receipt keeps its last value. Nothing can be retried until the host answers.
+- A receipt of unconfirmed, received, applied, rejected or superseded replaces the row. After a conflict or failure the row comes back, by the same rules. The host decides when an answer is overdue and sets `data-overdue`. The light stops, and the card says it may have saved and offers only `Check status`. The receipt keeps its last value. Nothing can be retried until the host answers.
 - The bold button is the primary one. A button the host has no callback for is left out and the rest keep their order. If the missing one was primary, the last button that is on becomes primary, but never Reject.
 - A host that passes no checks at all gets drift only: Apply stays on while the revision is current. An empty result from a host that does run checks still counts as no proof.
 - New buttons join after Apply, so no button ever passes another.
@@ -71,7 +72,7 @@ The host says what each item is with `getRole`: `question`, `answer` or `other`.
 
 In Wide, evidence takes the space left beside a 33rem thread, from 20rem to 40rem. The button that opened a view stays in reach, so pressing it again closes the view. `Context`, the waiting count and `Compare A and B` say whether theirs is open with `aria-expanded`.
 
-**Wide.** The review card puts the change beside its checks once it is 41rem wide. Extra space goes to structure, not longer lines. Answers keep one line length (`--kb-chat-answer: 30rem`) at every wide size, so changing the width never re-wraps what you are reading. The question stays beside a long answer as you read down it.
+**Wide.** The review card puts the change beside its checks once the thread area is 41rem wide. Extra space goes to structure, not longer lines. Answers keep one line length (`--kb-chat-answer: 30rem`) at every wide size, so changing the width never re-wraps what you are reading. The question stays beside a long answer as you read down it.
 
 **Touch.** The host decides, because width alone can't tell a phone from a narrow sidebar.
 
@@ -86,7 +87,7 @@ In Wide, evidence takes the space left beside a 33rem thread, from 20rem to 40re
 
 - The thread follows new content only for a reader at the end.
 - **Your place is held.** After you scroll up, nothing that grows or folds can move you by more than 1px.
-- Following starts again only when you scroll back down to the end, press `Jump to new replies`, or send.
+- Following starts again only when you scroll back down to the end, press the jump button, or send.
 - **A long answer waits at its first line.** When that line reaches the top, following stops, so you read from the start. A question just above it stays in view if it takes less than 40% of the view.
 - The jump button hides when the end is already in view.
 - Sending always brings you to your message.
@@ -141,7 +142,7 @@ The field stays a multiline text box. It points at the menu with `aria-controls`
 
 **Pre-flight** appears above the field only when a request could mean two things that cost or change something different. It names the goal and the limits, then one or two either-or choices. One option is already picked, so `Start` alone is enough, and you can answer in your own words instead. Your choices stay written under your message. They settle what you meant. They never approve a change.
 
-**Files** show their progress on their own chip. A failed one says `Didn't upload` and offers `Try again` beside Remove. Send stays off, with the reason, until every file has arrived or been removed.
+**Files** can be picked or dropped on the message field, which shows it will take them. They show their progress on their own chip. A failed one says `Didn't upload` and offers `Try again` beside Remove. Send stays off, with the reason, until every file has arrived or been removed.
 
 ## When something doesn't get through
 
@@ -151,7 +152,7 @@ Nothing you wrote is lost, and nothing is sent twice without you.
 | --- | --- |
 | A message didn't send | It stays where it is, marked `Not sent`, with `Edit` and `Send again`. It never resends by itself, because the first try may have arrived |
 | You are offline | A strip above the field says so. Send becomes `Queue`. Messages wait in order and send in order when you're back |
-| An answer was cut short | The words that arrived stay. A line under them says whether you stopped it or the connection dropped. If the rest arrives later, it joins the same answer and the line goes |
+| An answer was cut short | The words that arrived stay. A line under them says whether you stopped it, the connection dropped or something failed. If the rest arrives later, it joins the same answer and the line goes |
 | The host never confirms a decision | See [Action rows](#action-rows) |
 
 `Edit` puts the message back in the field by the same rules as a queued one, so your newer words and target survive.
@@ -175,6 +176,7 @@ Nothing you wrote is lost, and nothing is sent twice without you.
 - **`Try again` keeps the answer you had.** The new one takes its place with `2 of 2` and a way back. The count always shows, even when the other buttons don't.
 - **`New chat from here`** copies everything up to that answer. A line marks where the new chat began, says the first one is unchanged, and offers `Go back`.
 - `Show earlier messages` adds them above without moving the line you are reading.
+- If history takes a moment to load, or can't load, the thread says so. It never looks like an empty chat.
 
 ## Waiting on you
 
@@ -197,6 +199,8 @@ Nothing you wrote is lost, and nothing is sent twice without you.
 - **Neither is recommended.** `Review A` and `Review B` look the same.
 - Choosing one opens a normal review. It applies nothing.
 - Below 26rem there is one tab each. Both tabs keep the same rows in the same places, so switching compares them.
+
+Proposals from different or unknown revisions are not lined up. The page says why, and each can still be opened for review.
 
 If the current revision moves on, the page says so, the middle column is renamed Base, and the checks turn stale. A proposal opened then is a drifted review, with Apply off.
 
@@ -277,6 +281,7 @@ These join the attributes in [Architecture, section 5](architecture.md#5-shared-
 | `data-sheet` | Chat root and detail view | `true`, `false` | A paste is open as a half-height sheet |
 | `data-role` | Thread item | `question`, `answer`, `other` | What the host says the item is |
 | `data-tall` | Composer | `true`, `false` | The message field is expanded |
+| `data-dropping` | Composer | `true`, `false` | A file is held over it |
 | `data-clamped` | Sent message text | `true`, `false` | Folded, or open |
 | `data-overdue` | Review card | `true`, `false` | The host has not answered in time. Only `Check status` shows |
 | `data-upload` | File chip | `going`, `failed` | Absent once the file has arrived |
@@ -284,12 +289,15 @@ These join the attributes in [Architecture, section 5](architecture.md#5-shared-
 | `data-settled` | Inbox row | `true`, `false` | Decided, and kept in place |
 | `data-expired`, `data-muted` | Memory rule | `true`, `false` | Listed but not sent |
 | `data-open` | Any fold | `true`, `false` | The fold is open |
-| `data-tone` | Ruler | `current`, `behind`, `failed` | Which color the bar and gap take. `data-receipt` drives the light |
+| `data-tone` | Ruler | `current`, `behind`, `failed` | Where the bar stands. The card's `data-receipt`, `data-overdue` and `data-outcome` win over it, as listed in [Parts](parts.md#coverage-ruler) |
 
 | Custom property | Default | Set by |
 | --- | --- | --- |
 | `--kb-chat-answer` | `30rem` | Stylesheet, host may override |
 | `--kb-chat-breadth` | `58rem` | Stylesheet, host may override |
+| `--kb-chat-measure` | `33rem` | Stylesheet. The thread's width beside open evidence |
+| `--kb-chat-pane-min` | `20rem` | Stylesheet. The narrowest evidence gets in Wide |
+| `--kb-chat-gutter` | `--kb-space-6`, or `--kb-space-4` in Narrow | Stylesheet |
 | `--kb-chat-most` | `50cqh` | Stylesheet. The chat root is the size container |
 | `--kb-chat-covered`, `--kb-chat-current` | 0 to 1 | Adapter, on the ruler |
 | `--kb-chat-sent` | 0 to 1 | Adapter, on a file chip that is uploading |

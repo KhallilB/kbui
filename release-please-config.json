@@ -2,6 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "release-type": "node",
   "include-component-in-tag": false,
+  "separate-pull-requests": true,
+  "always-update": true,
   "bump-minor-pre-major": true,
   "bootstrap-sha": "f89bfd362671759604286214ba198344ad447a7d",
   "packages": {
@@ -40,11 +42,13 @@
     },
     "packages/chat-core": {
       "component": "chat-core",
-      "include-component-in-tag": true
+      "include-component-in-tag": true,
+      "draft-pull-request": true
     },
     "packages/chat": {
       "component": "chat",
-      "include-component-in-tag": true
+      "include-component-in-tag": true,
+      "draft-pull-request": true
     }
   },
   "changelog-sections": [
