@@ -68,6 +68,11 @@ export function createDraftController(
     selectionPrompt: null,
     sendStatus: "idle",
   });
+  let sendingText: string | null = null;
+  const endWithError = (sendStatus: "failed" | "conflict", error?: string) => {
+    sendingText = null;
+    return patch({ sendStatus, error });
+  };
   return {
     subscribe,
     getSnapshot,
@@ -89,21 +94,25 @@ export function createDraftController(
     },
     beginSend() {
       const cur = getSnapshot();
-      // Send waits until the pending Keep/Switch selection prompt is resolved.
-      return cur.selectionPrompt
-        ? cur
-        : patch({ sendStatus: "sending", frozenSelection: cur.selection, error: undefined });
+      // Send waits for selection prompt resolution and never re-freezes an in-flight send.
+      if (cur.selectionPrompt || cur.sendStatus === "sending") return cur;
+      sendingText = cur.text;
+      return patch({ sendStatus: "sending", frozenSelection: cur.selection, error: undefined });
     },
-    failSend: (error?: string) => patch({ sendStatus: "failed", error }),
-    conflictSend: (error?: string) => patch({ sendStatus: "conflict", error }),
-    completeSend: () =>
-      patch({
-        text: "",
+    failSend: (error?: string) => endWithError("failed", error),
+    conflictSend: (error?: string) => endWithError("conflict", error),
+    completeSend() {
+      const cur = getSnapshot();
+      const text = cur.text === sendingText ? "" : cur.text;
+      sendingText = null;
+      return patch({
+        text,
         sendStatus: "idle",
         frozenSelection: null,
         selectionPrompt: null,
         error: undefined,
-      }),
+      });
+    },
   };
 }
 export type DraftController = ReturnType<typeof createDraftController>;

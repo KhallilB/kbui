@@ -71,10 +71,11 @@ function commit<R extends Revision>(
   rec: ExecutionReceipt<R>,
 ): readonly ExecutionReceipt<R>[] {
   const next = idx === -1 ? [...list, rec] : list.map((r, i) => (i === idx ? rec : r));
+  const appliedIdx = idx === -1 ? next.length - 1 : idx;
   return rec.status !== "applied"
     ? next
-    : next.map((r) =>
-        r.commandId === rec.commandId || r.reviewId !== rec.reviewId || isTerminal(r.status)
+    : next.map((r, i) =>
+        i >= appliedIdx || r.reviewId !== rec.reviewId || isTerminal(r.status)
           ? r
           : { ...r, status: "superseded", nextAction: "recheck" },
       );

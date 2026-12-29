@@ -158,6 +158,22 @@ describe("receipts", () => {
       status: "received",
     });
     expect(afterLateReceived.find((r) => r.commandId === "cmd-2")?.status).toBe("applied");
+
+    // Late apply of an older command must not supersede a newer command for the same reviewId.
+    let ordered: readonly ExecutionReceipt<string>[] = [];
+    ordered = submitDecisionCommand(
+      ordered,
+      makeCommand({ commandId: "cmd-v1", reviewId: "rev-11", proposalVersion: "v1" }),
+    ).receipts;
+    ordered = submitDecisionCommand(
+      ordered,
+      makeCommand({ commandId: "cmd-v2", reviewId: "rev-11", proposalVersion: "v2" }),
+    ).receipts;
+    ordered = applyExecutionReceipt(ordered, { commandId: "cmd-v1", status: "applied" });
+    expect(ordered.find((r) => r.commandId === "cmd-v1")?.status).toBe("applied");
+    expect(ordered.find((r) => r.commandId === "cmd-v2")?.status).toBe("unconfirmed");
+    ordered = applyExecutionReceipt(ordered, { commandId: "cmd-v2", status: "applied" });
+    expect(ordered.find((r) => r.commandId === "cmd-v2")?.status).toBe("applied");
   });
 
   test("reconciles pending decisions across reloads by stable reviewId", () => {

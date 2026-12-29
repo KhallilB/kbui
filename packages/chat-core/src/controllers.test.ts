@@ -68,6 +68,15 @@ describe("controllers", () => {
     expect(controller.getSnapshot().text).toBe("");
     expect(controller.getSnapshot().sendStatus).toBe("idle");
     expect(controller.getSnapshot().frozenSelection).toBeNull();
+
+    // Text entered while a send is in flight must survive completeSend.
+    controller.setText("First message");
+    controller.beginSend();
+    controller.setText("Next message");
+    controller.completeSend();
+    expect(controller.getSnapshot().text).toBe("Next message");
+    expect(controller.getSnapshot().sendStatus).toBe("idle");
+    expect(controller.getSnapshot().frozenSelection).toBeNull();
   });
 
   test("freezes selection on send and prompts keep/switch on mid-draft selection change", () => {
@@ -104,9 +113,13 @@ describe("controllers", () => {
     expect(controller.getSnapshot().selectionPrompt).toBeNull();
     expect(controller.getSnapshot().text).toBe("Explain this block");
 
-    // Sending freezes target identity; host selection changes do not alter frozenSelection.
+    // Sending freezes target identity; repeated beginSend while sending must not re-freeze.
     controller.beginSend();
     controller.setHostSelection(targetA);
+    expect(controller.getSnapshot().frozenSelection).toEqual(targetB);
+    controller.switchSelection();
+    const whileSending = controller.getSnapshot();
+    expect(controller.beginSend()).toBe(whileSending);
     expect(controller.getSnapshot().frozenSelection).toEqual(targetB);
   });
 
