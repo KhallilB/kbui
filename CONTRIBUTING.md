@@ -54,25 +54,11 @@ Run one stage locally with `bun run validate:site stories`, `overlays`, `themes`
 
 Container jobs use the image's Node/npm runtime to install the Bun version pinned in `packageManager`; no archive utilities are needed. Before dependency installation, they trust the exact checkout path so Git and Lefthook accept the mounted runner-owned workspace.
 
-## Local review limits
+## Review scope
 
-Ordinary comprehensive local reviews retain the review-loop defaults of 400 hand-written production lines and 10 production files. A coherent component family may use the separately approved family limits of **2,000 production lines and 40 production files**. This accounts for colocated public stories, catalog integration, component CSS, token definitions and reusable media assets, which the review tool counts as production surfaces.
+Keep a change focused on one outcome. Include the tests, examples and documentation that show how it works. Flag changes to public APIs, release artifacts or deployment behavior in the pull request. Maintainers review the final revision against the checks below.
 
-Use the family limits only when the components share one documented interaction or presentation contract and splitting would duplicate that contract. Keep unrelated work separate. Above these limits, reduce or split the scope before review. Record the chosen limit and actual size in the local completion report.
-
-The family allowance changes review size only. Exact-head evidence, the Full Slice probe floor, independent review lenses, source and artifact checks, coupled-surface validation, findings closure, signing and required repository checks remain mandatory. A size allowance never makes an unresolved finding acceptable.
-
-For an approved family review, pass these repository-owned limits to the installed review-loop gate:
-
-```bash
-REVIEW_LOOP_SIZE_LIMIT=2000 REVIEW_LOOP_FILE_LIMIT=40 \
-  ~/.codex/skills/review-loop/scripts/review_loop_round.sh gate \
-  tier=full probes=16 base=origin/main \
-  artifact="bun run --filter @kb.ui/storybook build:site" \
-  coupled="bun test scripts/feature-docs.test.ts apps/storybook/stories/catalog-source.test.ts"
-```
-
-Open the review round and record its exact-head executable probes before invoking the gate. Read the completion report; a refused gate still blocks push. The installed review skill owns the full procedure.
+Maintainers apply the ordinary review limits of 400 hand-written production lines and 10 production files. A pre-approved component family with one shared interaction or presentation contract can use 2,000 lines and 40 files. Record the scope and size in the review. All other checks still apply.
 
 ## Before you push
 
@@ -247,9 +233,11 @@ Keep product plans, roadmaps, architecture, decision records and research in `.i
 
 Local instruction files and tool settings are ignored too. Ignored files have no Git backup; keep private documentation in access-controlled storage outside this repository before deleting or replacing a checkout.
 
+Run `bun test scripts/neutrality.test.ts scripts/public-copy.test.ts` to check tracked text and progress links. Keep evidence URLs within this repository. The progress file is a historical snapshot. An empty evidence list means the supporting material is unavailable publicly.
+
 ## Feature documentation
 
-When a capability changes, update its canonical documentation and the [maintained feature map](docs/features.md). The `kbui-docs-features` skill supports this workflow. Link shared examples rather than copying them; distinguish local implementation from publication. `bun test scripts/feature-docs.test.ts` checks the register's local file destinations and runs inside `bun run check`.
+When a capability changes, update its canonical documentation and the [maintained feature map](docs/features.md). Link shared examples rather than copying them; distinguish local implementation from publication. `bun test scripts/feature-docs.test.ts` checks the register's local file destinations and runs inside `bun run check`.
 
 ### Adding an npm package
 

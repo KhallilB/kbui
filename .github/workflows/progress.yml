@@ -1,4 +1,3 @@
-# kcb.pro's progress check: contract, append-only, evidence of new entries.
 name: Progress
 on:
   pull_request:
@@ -6,8 +5,12 @@ on:
   push:
     branches: [main]
     paths: [progress.json]
+permissions:
+  contents: read
 jobs:
   progress:
-    uses: KhallilB/kcb.pro/.github/workflows/progress-check.yml@main
-    with:
-      slug: kbui
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - run: bun test scripts/public-copy.test.ts scripts/neutrality.test.ts
