@@ -1,13 +1,4 @@
-import {
-  applyExecutionReceipt,
-  type DecisionCommand,
-  type ExecutionReceipt,
-  markReceiptTimedOut,
-  type ReceiptUpdate,
-  type ReconciledDecision,
-  reconcilePendingDecisions,
-  submitDecisionCommand,
-} from "./receipts";
+import * as core from "./receipts";
 import type { NavTarget, PendingDecision, Revision } from "./types";
 
 export interface ExternalStore<S> {
@@ -31,8 +22,8 @@ export interface DraftSnapshot {
   readonly error?: string | undefined;
 }
 export interface ReceiptSnapshot<R extends Revision = Revision> {
-  readonly receipts: readonly ExecutionReceipt<R>[];
-  readonly byCommandId: Readonly<Record<string, ExecutionReceipt<R>>>;
+  readonly receipts: readonly core.ExecutionReceipt<R>[];
+  readonly byCommandId: Readonly<Record<string, core.ExecutionReceipt<R>>>;
 }
 export interface RunSnapshot {
   readonly connectionStatus: ConnectionStatus;
@@ -53,27 +44,26 @@ function createStore<S>(initial: S) {
   };
   return {
     getSnapshot: (): S => snap,
-    subscribe(fn: () => void): () => void {
+    subscribe(fn: () => void) {
       listeners.add(fn);
       return () => {
         listeners.delete(fn);
       };
     },
     set,
-    patch: (fields: Partial<S>): S => set({ ...snap, ...fields }),
+    patch: (f: Partial<S>) => set({ ...snap, ...f }),
   };
 }
 
 const sameTarget = (a: NavTarget | null, b: NavTarget | null) =>
-  a === b ||
-  (a !== null && b !== null && a.kind === b.kind && a.ref === b.ref && a.label === b.label);
+  a === b || (!!a && !!b && a.kind === b.kind && a.ref === b.ref && a.label === b.label);
 
 export function createDraftController(
-  initial: { readonly text?: string; readonly selection?: NavTarget | null } = {},
+  init: { readonly text?: string; readonly selection?: NavTarget | null } = {},
 ) {
   const { getSnapshot, subscribe, patch } = createStore<DraftSnapshot>({
-    text: initial.text ?? "",
-    selection: initial.selection ?? null,
+    text: init.text ?? "",
+    selection: init.selection ?? null,
     frozenSelection: null,
     selectionPrompt: null,
     sendStatus: "idle",
@@ -84,13 +74,11 @@ export function createDraftController(
     setText: (text: string) => (getSnapshot().text === text ? getSnapshot() : patch({ text })),
     setHostSelection(target: NavTarget | null) {
       const cur = getSnapshot();
-      if (sameTarget(cur.selection, target)) {
+      if (sameTarget(cur.selection, target))
         return cur.selectionPrompt ? patch({ selectionPrompt: null }) : cur;
-      }
       // Mid-draft host selection changes prompt Keep/Switch instead of losing draft target.
-      if (cur.text.length > 0 && cur.selection && target) {
+      if (cur.text.length > 0 && cur.selection && target)
         return patch({ selectionPrompt: { current: cur.selection, incoming: target } });
-      }
       return patch({ selection: target, selectionPrompt: null });
     },
     keepSelection: () =>
@@ -102,8 +90,9 @@ export function createDraftController(
     beginSend() {
       const cur = getSnapshot();
       // Send waits until the pending Keep/Switch selection prompt is resolved.
-      if (cur.selectionPrompt !== null) return cur;
-      return patch({ sendStatus: "sending", frozenSelection: cur.selection, error: undefined });
+      return cur.selectionPrompt
+        ? cur
+        : patch({ sendStatus: "sending", frozenSelection: cur.selection, error: undefined });
     },
     failSend: (error?: string) => patch({ sendStatus: "failed", error }),
     conflictSend: (error?: string) => patch({ sendStatus: "conflict", error }),
@@ -119,44 +108,42 @@ export function createDraftController(
 }
 export type DraftController = ReturnType<typeof createDraftController>;
 
-function toReceiptSnap<R extends Revision>(
-  receipts: readonly ExecutionReceipt<R>[],
-): ReceiptSnapshot<R> {
-  return { receipts, byCommandId: Object.fromEntries(receipts.map((r) => [r.commandId, r])) };
-}
-
 export function createReceiptController<R extends Revision = Revision>(
-  initialReceipts: readonly ExecutionReceipt<R>[] = [],
+  init: readonly core.ExecutionReceipt<R>[] = [],
 ) {
-  const store = createStore<ReceiptSnapshot<R>>(toReceiptSnap(initialReceipts));
-  const commit = (next: readonly ExecutionReceipt<R>[]) =>
-    next === store.getSnapshot().receipts ? store.getSnapshot() : store.set(toReceiptSnap(next));
+  const toSnap = (receipts: readonly core.ExecutionReceipt<R>[]): ReceiptSnapshot<R> => ({
+    receipts,
+    byCommandId: Object.fromEntries(receipts.map((r) => [r.commandId, r])),
+  });
+  const { getSnapshot, subscribe, set } = createStore<ReceiptSnapshot<R>>(toSnap(init));
+  const commit = (next: readonly core.ExecutionReceipt<R>[]) =>
+    next === getSnapshot().receipts ? getSnapshot() : set(toSnap(next));
   return {
-    subscribe: store.subscribe,
-    getSnapshot: store.getSnapshot,
-    submit(command: DecisionCommand<R>, hostResult?: ReceiptUpdate<R>): ExecutionReceipt<R> {
-      const res = submitDecisionCommand(store.getSnapshot().receipts, command, hostResult);
-      commit(res.receipts);
-      return res.receipt;
+    subscribe,
+    getSnapshot,
+    submit(cmd: core.DecisionCommand<R>, res?: core.ReceiptUpdate<R>): core.ExecutionReceipt<R> {
+      const out = core.submitDecisionCommand(getSnapshot().receipts, cmd, res);
+      commit(out.receipts);
+      return out.receipt;
     },
-    acknowledge: (commandId: string, update: ReceiptUpdate<R>) =>
-      commit(applyExecutionReceipt(store.getSnapshot().receipts, { ...update, commandId })),
-    markTimedOut(commandId: string, reason?: string) {
-      const cur = store.getSnapshot();
-      const existing = cur.byCommandId[commandId];
-      const updated = existing ? markReceiptTimedOut(existing, reason) : undefined;
-      return !updated || updated === existing
+    acknowledge: (id: string, u: core.ReceiptUpdate<R>) =>
+      commit(core.applyExecutionReceipt(getSnapshot().receipts, { ...u, commandId: id })),
+    markTimedOut(id: string, reason?: string) {
+      const cur = getSnapshot();
+      const ex = cur.byCommandId[id];
+      const next = ex ? core.markReceiptTimedOut(ex, reason) : undefined;
+      return !next || next === ex
         ? cur
-        : commit(cur.receipts.map((r) => (r.commandId === commandId ? updated : r)));
+        : commit(cur.receipts.map((r) => (r.commandId === id ? next : r)));
     },
-    reconcile(pending: readonly PendingDecision<R>[]): readonly ReconciledDecision<R>[] {
-      const cur = store.getSnapshot();
-      const reconciled = reconcilePendingDecisions(pending, cur.receipts);
-      const drifted = new Map<string, ExecutionReceipt<R>>();
-      for (const i of reconciled)
+    reconcile(pending: readonly PendingDecision<R>[]): readonly core.ReconciledDecision<R>[] {
+      const cur = getSnapshot();
+      const out = core.reconcilePendingDecisions(pending, cur.receipts);
+      const drifted = new Map<string, core.ExecutionReceipt<R>>();
+      for (const i of out)
         if (i.revisionDrifted && i.receipt) drifted.set(i.receipt.commandId, i.receipt);
-      if (drifted.size > 0) commit(cur.receipts.map((r) => drifted.get(r.commandId) ?? r));
-      return reconciled;
+      if (drifted.size) commit(cur.receipts.map((r) => drifted.get(r.commandId) ?? r));
+      return out;
     },
   };
 }
@@ -164,41 +151,35 @@ export type ReceiptController<R extends Revision = Revision> = ReturnType<
   typeof createReceiptController<R>
 >;
 
-export function createRunController(
-  initial: { readonly connectionStatus?: ConnectionStatus } = {},
-) {
+export function createRunController(init: { readonly connectionStatus?: ConnectionStatus } = {}) {
   const { getSnapshot, subscribe, patch } = createStore<RunSnapshot>({
-    connectionStatus: initial.connectionStatus ?? "connected",
+    connectionStatus: init.connectionStatus ?? "connected",
     runStatus: "idle",
     cancelStatus: "none",
     activeRunId: null,
   });
-  const transition = (runId: string, f: Partial<RunSnapshot>) => {
-    const cur = getSnapshot();
-    return cur.runStatus !== "running" || cur.activeRunId !== runId ? cur : patch(f);
-  };
+  const transition = (id: string, f: Partial<RunSnapshot>) =>
+    getSnapshot().runStatus !== "running" || getSnapshot().activeRunId !== id
+      ? getSnapshot()
+      : patch(f);
   return {
     subscribe,
     getSnapshot,
-    setConnectionStatus(connectionStatus: ConnectionStatus) {
-      const cur = getSnapshot();
+    setConnectionStatus: (s: ConnectionStatus) =>
       // Disconnect != Cancel: transport changes never alter runStatus or cancelStatus.
-      return cur.connectionStatus === connectionStatus ? cur : patch({ connectionStatus });
-    },
-    startRun: (runId: string) =>
-      patch({ activeRunId: runId, runStatus: "running", cancelStatus: "none", error: undefined }),
-    requestCancel() {
-      const cur = getSnapshot();
-      return cur.runStatus !== "running" || cur.cancelStatus !== "none"
-        ? cur
-        : patch({ cancelStatus: "pending" });
-    },
-    acknowledgeCancel: (runId: string) =>
-      transition(runId, { runStatus: "cancelled", cancelStatus: "acknowledged" }),
-    completeRun: (runId: string) =>
-      transition(runId, { runStatus: "completed", cancelStatus: "none", error: undefined }),
-    failRun: (runId: string, error?: string) =>
-      transition(runId, { runStatus: "failed", cancelStatus: "none", error }),
+      getSnapshot().connectionStatus === s ? getSnapshot() : patch({ connectionStatus: s }),
+    startRun: (id: string) =>
+      patch({ activeRunId: id, runStatus: "running", cancelStatus: "none", error: undefined }),
+    requestCancel: () =>
+      getSnapshot().runStatus !== "running" || getSnapshot().cancelStatus !== "none"
+        ? getSnapshot()
+        : patch({ cancelStatus: "pending" }),
+    acknowledgeCancel: (id: string) =>
+      transition(id, { runStatus: "cancelled", cancelStatus: "acknowledged" }),
+    completeRun: (id: string) =>
+      transition(id, { runStatus: "completed", cancelStatus: "none", error: undefined }),
+    failRun: (id: string, error?: string) =>
+      transition(id, { runStatus: "failed", cancelStatus: "none", error }),
   };
 }
 export type RunController = ReturnType<typeof createRunController>;

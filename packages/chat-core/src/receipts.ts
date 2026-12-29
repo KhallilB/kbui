@@ -10,7 +10,6 @@ export type ReceiptStatus =
   | "failed"
   | "superseded";
 export type ReceiptNextAction = "check-status" | "retry" | "recheck" | "none";
-
 export interface DecisionCommand<R extends Revision = Revision> {
   readonly commandId: string;
   readonly reviewId: string;
@@ -51,168 +50,131 @@ export type ExecutionReceiptEvent<R extends Revision = Revision> = ReceiptUpdate
   readonly commandId: string;
 };
 
+const INTENT_KEYS = ["reviewId", "proposalVersion", "expectedRevision", "action"] as const;
 const isTerminal = (s: ReceiptStatus) => s === "applied" || s === "rejected" || s === "superseded";
-const nextActionFor = (s: ReceiptStatus): ReceiptNextAction =>
-  s === "conflict" || s === "superseded"
-    ? "recheck"
-    : s === "failed"
-      ? "retry"
-      : s === "unconfirmed"
-        ? "check-status"
-        : "none";
-
-function withMeta<R extends Revision>(
-  base: ExecutionReceipt<R>,
-  u?: ReceiptUpdate<R>,
-): ExecutionReceipt<R> {
-  if (!u) return base;
-  return {
-    ...base,
-    ...(u.actualRevision !== undefined ? { actualRevision: u.actualRevision } : {}),
-    ...(u.reason !== undefined ? { reason: u.reason } : {}),
-    ...(u.updatedAt !== undefined ? { updatedAt: u.updatedAt } : {}),
-  };
+function nextAction(s: ReceiptStatus): ReceiptNextAction {
+  if (s === "conflict" || s === "superseded") return "recheck";
+  return s === "failed" ? "retry" : s === "unconfirmed" ? "check-status" : "none";
 }
 
-function commitReceipt<R extends Revision>(
+function merge<R extends Revision>(base: ExecutionReceipt<R>, u?: ReceiptUpdate<R>) {
+  if (!u) return base;
+  const out: Record<string, unknown> = { ...base };
+  for (const k of ["actualRevision", "reason", "updatedAt"] as const)
+    if (u[k] !== undefined) out[k] = u[k];
+  return out as unknown as ExecutionReceipt<R>;
+}
+
+function commit<R extends Revision>(
   list: readonly ExecutionReceipt<R>[],
-  index: number,
-  updated: ExecutionReceipt<R>,
+  idx: number,
+  rec: ExecutionReceipt<R>,
 ): readonly ExecutionReceipt<R>[] {
-  const next = index === -1 ? [...list, updated] : list.map((r, i) => (i === index ? updated : r));
-  if (updated.status !== "applied") return next;
-  return next.map((r) =>
-    r.commandId === updated.commandId || r.reviewId !== updated.reviewId || isTerminal(r.status)
-      ? r
-      : { ...r, status: "superseded", nextAction: "recheck" },
-  );
+  const next = idx === -1 ? [...list, rec] : list.map((r, i) => (i === idx ? rec : r));
+  return rec.status !== "applied"
+    ? next
+    : next.map((r) =>
+        r.commandId === rec.commandId || r.reviewId !== rec.reviewId || isTerminal(r.status)
+          ? r
+          : { ...r, status: "superseded", nextAction: "recheck" },
+      );
 }
 
 export function createDecisionCommand<R extends Revision>(
-  input: DecisionCommand<R>,
+  c: DecisionCommand<R>,
 ): DecisionCommand<R> {
-  const commandId = input.commandId.trim();
-  const reviewId = input.reviewId.trim();
-  const action = input.action.trim();
+  const [commandId, reviewId, action] = [c.commandId.trim(), c.reviewId.trim(), c.action.trim()];
   if (!commandId || !reviewId || !action) throw new Error("DecisionCommand IDs must be non-empty");
-  if (!isKnownRevision(input.proposalVersion) || !isKnownRevision(input.expectedRevision)) {
+  if (!isKnownRevision(c.proposalVersion) || !isKnownRevision(c.expectedRevision))
     throw new Error("DecisionCommand revisions must be known");
-  }
-  return {
-    commandId,
-    reviewId,
-    proposalVersion: input.proposalVersion,
-    expectedRevision: input.expectedRevision,
-    action,
-  };
+  return { ...c, commandId, reviewId, action };
 }
 
 export function evaluateCommandConcurrency<R extends Revision>(
   cmd: DecisionCommand<R>,
-  currentRevision: R | null,
-  currentProposalVersion?: R | null,
+  rev: R | null,
+  ver?: R | null,
 ): CommandConcurrencyResult<R> {
-  if (
-    currentProposalVersion !== undefined &&
-    (!isKnownRevision(currentProposalVersion) || currentProposalVersion !== cmd.proposalVersion)
-  ) {
-    return { status: "superseded", actualRevision: currentRevision, nextAction: "recheck" };
-  }
-  if (!isKnownRevision(currentRevision) || currentRevision !== cmd.expectedRevision) {
-    return { status: "conflict", actualRevision: currentRevision, nextAction: "recheck" };
-  }
+  if (ver !== undefined && (!isKnownRevision(ver) || ver !== cmd.proposalVersion))
+    return { status: "superseded", actualRevision: rev, nextAction: "recheck" };
+  if (!isKnownRevision(rev) || rev !== cmd.expectedRevision)
+    return { status: "conflict", actualRevision: rev, nextAction: "recheck" };
   return { status: "current" };
 }
 
 export function settleDecisionCallback<R extends Revision>(
   cmd: DecisionCommand<R>,
-  hostResult: ReceiptUpdate<R> | undefined,
+  res: ReceiptUpdate<R> | undefined,
 ): ExecutionReceipt<R> {
   // Void callbacks never synthesize applied; unconfirmed awaits host proof.
-  const valid = createDecisionCommand(cmd);
-  const status: ReceiptStatus = hostResult?.status ?? "unconfirmed";
-  return withMeta({ ...valid, status, attempts: 1, nextAction: nextActionFor(status) }, hostResult);
+  const status: ReceiptStatus = res?.status ?? "unconfirmed";
+  return merge(
+    { ...createDecisionCommand(cmd), status, attempts: 1, nextAction: nextAction(status) },
+    res,
+  );
 }
 
 export function markReceiptTimedOut<R extends Revision>(
-  receipt: ExecutionReceipt<R>,
+  rec: ExecutionReceipt<R>,
   reason?: string,
 ): ExecutionReceipt<R> {
-  if (isTerminal(receipt.status) || receipt.status === "conflict") return receipt;
-  const status = receipt.status === "received" ? "received" : "unconfirmed";
-  return { ...receipt, status, nextAction: "check-status", ...(reason ? { reason } : {}) };
+  if (isTerminal(rec.status) || rec.status === "conflict") return rec;
+  const status = rec.status === "received" ? "received" : "unconfirmed";
+  return { ...rec, status, nextAction: "check-status", ...(reason ? { reason } : {}) };
 }
 
 export function submitDecisionCommand<R extends Revision>(
-  receipts: readonly ExecutionReceipt<R>[],
-  command: DecisionCommand<R>,
-  hostResult?: ReceiptUpdate<R>,
+  list: readonly ExecutionReceipt<R>[],
+  cmd: DecisionCommand<R>,
+  res?: ReceiptUpdate<R>,
 ): SubmitDecisionResult<R> {
-  const valid = createDecisionCommand(command);
-  const index = receipts.findIndex((r) => r.commandId === valid.commandId);
-  const existing = index !== -1 ? receipts[index] : undefined;
-  if (existing) {
-    const mismatch =
-      existing.reviewId !== valid.reviewId ||
-      existing.proposalVersion !== valid.proposalVersion ||
-      existing.expectedRevision !== valid.expectedRevision ||
-      existing.action !== valid.action;
-    if (mismatch) throw new Error(`commandId "${valid.commandId}" cannot be reused for new intent`);
+  const valid = createDecisionCommand(cmd);
+  const idx = list.findIndex((r) => r.commandId === valid.commandId);
+  const cur = idx !== -1 ? list[idx] : undefined;
+  if (cur) {
+    if (INTENT_KEYS.some((k) => cur[k] !== valid[k]))
+      throw new Error(`commandId "${valid.commandId}" cannot be reused for new intent`);
     // Only failed receipts can retry; unconfirmed/timed-out commands require check-status first.
-    if (existing.status !== "failed") return { receipts, receipt: existing, deduplicated: true };
-    const retried = {
-      ...settleDecisionCallback(valid, hostResult),
-      attempts: existing.attempts + 1,
-    };
-    return {
-      receipts: commitReceipt(receipts, index, retried),
-      receipt: retried,
-      deduplicated: true,
-    };
+    if (cur.status !== "failed") return { receipts: list, receipt: cur, deduplicated: true };
+    const retried = { ...settleDecisionCallback(valid, res), attempts: cur.attempts + 1 };
+    return { receipts: commit(list, idx, retried), receipt: retried, deduplicated: true };
   }
-  const created = settleDecisionCallback(valid, hostResult);
-  return { receipts: commitReceipt(receipts, -1, created), receipt: created, deduplicated: false };
+  const created = settleDecisionCallback(valid, res);
+  return { receipts: commit(list, -1, created), receipt: created, deduplicated: false };
 }
 
 export function applyExecutionReceipt<R extends Revision>(
-  receipts: readonly ExecutionReceipt<R>[],
-  event: ExecutionReceiptEvent<R>,
+  list: readonly ExecutionReceipt<R>[],
+  ev: ExecutionReceiptEvent<R>,
 ): readonly ExecutionReceipt<R>[] {
-  const index = receipts.findIndex((r) => r.commandId === event.commandId);
-  const existing = index !== -1 ? receipts[index] : undefined;
-  if (!existing || isTerminal(existing.status)) return receipts;
-  if (existing.status === "received" && event.status === "unconfirmed") return receipts;
-  const updated = withMeta(
-    { ...existing, status: event.status, nextAction: nextActionFor(event.status) },
-    event,
+  const idx = list.findIndex((r) => r.commandId === ev.commandId);
+  const cur = idx !== -1 ? list[idx] : undefined;
+  if (!cur || isTerminal(cur.status) || (cur.status === "received" && ev.status === "unconfirmed"))
+    return list;
+  return commit(
+    list,
+    idx,
+    merge({ ...cur, status: ev.status, nextAction: nextAction(ev.status) }, ev),
   );
-  return commitReceipt(receipts, index, updated);
 }
 
 export function reconcilePendingDecisions<R extends Revision>(
-  pendingDecisions: readonly PendingDecision<R>[],
-  receipts: readonly ExecutionReceipt<R>[],
+  pending: readonly PendingDecision<R>[],
+  list: readonly ExecutionReceipt<R>[],
 ): readonly ReconciledDecision<R>[] {
-  const latest = new Map(receipts.map((r) => [r.reviewId, r]));
-  return pendingDecisions.map((decision) => {
-    const receipt = latest.get(decision.reviewId) ?? null;
-    if (
-      !receipt ||
-      decision.authorized ||
-      isTerminal(receipt.status) ||
-      (isKnownRevision(decision.revision) && decision.revision === receipt.expectedRevision)
-    ) {
-      return { decision, receipt, revisionDrifted: false };
-    }
-    return {
-      decision,
-      receipt: {
-        ...receipt,
-        status: "conflict",
-        actualRevision: decision.revision,
-        nextAction: "recheck",
-      },
-      revisionDrifted: true,
+  const latest = new Map(list.map((r) => [r.reviewId, r]));
+  return pending.map((decision) => {
+    const rec = latest.get(decision.reviewId) ?? null;
+    const same =
+      rec && isKnownRevision(decision.revision) && decision.revision === rec.expectedRevision;
+    if (!rec || decision.authorized || isTerminal(rec.status) || same)
+      return { decision, receipt: rec, revisionDrifted: false };
+    const receipt: ExecutionReceipt<R> = {
+      ...rec,
+      status: "conflict",
+      actualRevision: decision.revision,
+      nextAction: "recheck",
     };
+    return { decision, receipt, revisionDrifted: true };
   });
 }
