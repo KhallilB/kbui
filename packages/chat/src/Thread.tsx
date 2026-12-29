@@ -3,6 +3,7 @@ import * as React from "react";
 import { useChatContext } from "./Root";
 
 const UP_KEYS = new Set(["ArrowUp", "PageUp", "Home"]);
+const CONTROLS = new Set(["BUTTON", "INPUT", "SELECT", "TEXTAREA"]);
 const roleOf = (node: React.ReactNode) => {
   const r = React.isValidElement<{ "data-role"?: string }>(node) ? node.props["data-role"] : "";
   return r === "question" || r === "answer" ? r : "other";
@@ -62,10 +63,7 @@ export function Thread<T>(p: ThreadProps<T>) {
     waited: null as Element | null,
     last: 0,
   });
-  const readerRef = React.useRef<Record<
-    "mark" | "reconcile" | "sync" | "setJump",
-    () => void
-  > | null>(null);
+  const readerRef = React.useRef<Record<"hold" | "reconcile" | "sync", () => void> | null>(null);
   const [jump, setJump] = React.useState<"hidden" | "latest" | "new">("hidden");
   const [showLoading, setShowLoading] = React.useState(false);
 
@@ -112,7 +110,10 @@ export function Thread<T>(p: ThreadProps<T>) {
     const sync = () => {
       if (held) reserve(0);
       const endPos = end();
-      const reply = body.querySelector("[aria-busy='true']")?.closest(".kb-chat-turn");
+      const last = body.lastElementChild;
+      const root = last?.matches(".kb-chat-turn") ? last.firstElementChild : null;
+      const reply =
+        root?.getAttribute("aria-busy") === "true" && !CONTROLS.has(root.tagName) ? last : null;
       if (reply && reply !== s.waited) {
         const prev = reply.previousElementSibling;
         const prevQ =
@@ -192,7 +193,13 @@ export function Thread<T>(p: ThreadProps<T>) {
       if (deltaHeight - Math.max(0, shift) > 1) s.unseen = true;
       refreshJump();
     };
-    readerRef.current = { mark, reconcile, sync, setJump: refreshJump };
+    const hold = () => {
+      if (!s.following) return;
+      s.following = false;
+      refreshJump();
+      mark();
+    };
+    readerRef.current = { hold, reconcile, sync };
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(reconcile) : null;
     setScroll(end());
     ro?.observe(body);
@@ -238,12 +245,7 @@ export function Thread<T>(p: ThreadProps<T>) {
       chat?.announce("Couldn’t load earlier messages.", `earlier:${++earlierRef.current.seq}`);
   }, [earlierStatus, chat]);
 
-  const hold = () => {
-    if (!stRef.current.following) return;
-    stRef.current.following = false;
-    readerRef.current?.setJump();
-    readerRef.current?.mark();
-  };
+  const hold = () => readerRef.current?.hold();
   const follow = () => {
     [stRef.current.following, stRef.current.unseen] = [true, false];
     readerRef.current?.sync();

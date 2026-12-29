@@ -495,6 +495,68 @@ describe("Thread", () => {
     expect(jumpWrap?.getAttribute("data-shown")).toBe("true");
   });
 
+  test("ignores aria-busy controls inside earlier or latest turns when auto-following", () => {
+    const items: Msg[] = [
+      { id: "1", text: "Earlier card" },
+      { id: "2", text: "Latest reply" },
+    ];
+    const view = render(
+      <Thread
+        items={items}
+        getKey={(m) => m.id}
+        renderItem={(m) => (
+          <div>
+            <p>{m.text}</p>
+            <button type="button" aria-busy="true">
+              Working
+            </button>
+          </div>
+        )}
+      />,
+    );
+    const scroller = view.getByRole("region", { name: "Conversation" });
+    const threadEl = scroller.querySelector<HTMLElement>(".kb-chat-thread") as HTMLElement;
+    const turns = [...threadEl.children] as HTMLElement[];
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 1100 });
+    mockBoxMetrics(threadEl, { offsetHeight: 1100 });
+    mockRect(scroller, 0, 300);
+    mockRect(threadEl, 0, 1100);
+    mockRect(turns[0] as HTMLElement, 100, 120);
+    mockRect(turns[1] as HTMLElement, 240, 860);
+    scroller.scrollTop = 0;
+
+    act(() => {
+      triggerResize(threadEl);
+    });
+
+    // Busy buttons inside turns must not hijack following back to turn 1 or pause at turn 2.
+    expect(scroller.scrollTop).toBe(800);
+
+    // An earlier busy turn root must also not scroll backward once a newer turn is latest.
+    view.rerender(
+      <Thread
+        items={items}
+        getKey={(m) => m.id}
+        renderItem={(m) =>
+          m.id === "1" ? (
+            <article aria-busy="true" data-role="answer">
+              {m.text}
+            </article>
+          ) : (
+            <button type="button" aria-busy="true">
+              {m.text}
+            </button>
+          )
+        }
+      />,
+    );
+    scroller.scrollTop = 0;
+    act(() => {
+      triggerResize(threadEl);
+    });
+    expect(scroller.scrollTop).toBe(800);
+  });
+
   test("handles history loading 400ms delay, history error with Try again, and empty state with up to 3 starters (AC-003)", async () => {
     const onRetryHistory = mock(() => {});
     const onSelectStarter = mock((_text: string) => {});
