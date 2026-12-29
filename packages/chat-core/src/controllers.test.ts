@@ -64,18 +64,23 @@ describe("controllers", () => {
     expect(controller.getSnapshot().error).toBe("Revision drifted");
 
     controller.beginSend();
+    controller.setHostSelection(targetB);
     controller.completeSend();
     expect(controller.getSnapshot().text).toBe("");
+    expect(controller.getSnapshot().selection).toEqual(targetB);
+    expect(controller.getSnapshot().selectionPrompt).toBeNull();
     expect(controller.getSnapshot().sendStatus).toBe("idle");
     expect(controller.getSnapshot().frozenSelection).toBeNull();
 
     // Text and selection prompt created while a send is in flight must survive completeSend.
+    controller.setHostSelection(targetA);
     controller.setText("First message");
     controller.beginSend();
     controller.setText("Next message");
     controller.setHostSelection(targetB);
     controller.completeSend();
     expect(controller.getSnapshot().text).toBe("Next message");
+    expect(controller.getSnapshot().selection).toEqual(targetA);
     expect(controller.getSnapshot().selectionPrompt).toEqual({
       current: targetA,
       incoming: targetB,

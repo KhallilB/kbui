@@ -107,6 +107,7 @@ export function createDraftController(
       sendingText = null;
       return patch({
         text: keepNext ? cur.text : "",
+        selection: !keepNext && cur.selectionPrompt ? cur.selectionPrompt.incoming : cur.selection,
         sendStatus: "idle",
         frozenSelection: null,
         selectionPrompt: keepNext ? cur.selectionPrompt : null,

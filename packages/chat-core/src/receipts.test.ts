@@ -165,6 +165,23 @@ describe("receipts", () => {
     });
     expect(afterLateReceived.find((r) => r.commandId === "cmd-2")?.status).toBe("applied");
 
+    // Delayed unconfirmed/received events must not undo a confirmed failed or conflict receipt.
+    let failedLedger = submitDecisionCommand(
+      [],
+      makeCommand({ commandId: "cmd-fail", reviewId: "rev-12" }),
+    ).receipts;
+    failedLedger = applyExecutionReceipt(failedLedger, {
+      commandId: "cmd-fail",
+      status: "failed",
+      reason: "Host error",
+    });
+    const afterLateAck = applyExecutionReceipt(failedLedger, {
+      commandId: "cmd-fail",
+      status: "received",
+    });
+    expect(afterLateAck.find((r) => r.commandId === "cmd-fail")?.status).toBe("failed");
+    expect(afterLateAck.find((r) => r.commandId === "cmd-fail")?.nextAction).toBe("retry");
+
     // Late apply of an older command must not supersede a newer command for the same reviewId.
     let ordered: readonly ExecutionReceipt<string>[] = [];
     ordered = submitDecisionCommand(

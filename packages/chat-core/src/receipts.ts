@@ -52,6 +52,7 @@ export type ExecutionReceiptEvent<R extends Revision = Revision> = ReceiptUpdate
 
 const INTENT_KEYS = ["reviewId", "proposalVersion", "expectedRevision", "action"] as const;
 const isTerminal = (s: ReceiptStatus) => s === "applied" || s === "rejected" || s === "superseded";
+const isPending = (s: ReceiptStatus) => s === "unconfirmed" || s === "received";
 function nextAction(s: ReceiptStatus): ReceiptNextAction {
   if (s === "conflict" || s === "superseded") return "recheck";
   return s === "failed" ? "retry" : s === "unconfirmed" ? "check-status" : "none";
@@ -119,7 +120,7 @@ export function markReceiptTimedOut<R extends Revision>(
   rec: ExecutionReceipt<R>,
   reason?: string,
 ): ExecutionReceipt<R> {
-  if (rec.status !== "unconfirmed" && rec.status !== "received") return rec;
+  if (!isPending(rec.status)) return rec;
   return { ...rec, nextAction: "check-status", ...(reason ? { reason } : {}) };
 }
 
@@ -149,13 +150,11 @@ export function applyExecutionReceipt<R extends Revision>(
 ): readonly ExecutionReceipt<R>[] {
   const idx = list.findIndex((r) => r.commandId === ev.commandId);
   const cur = idx !== -1 ? list[idx] : undefined;
-  if (!cur || isTerminal(cur.status) || (cur.status === "received" && ev.status === "unconfirmed"))
+  if (!cur || isTerminal(cur.status) || (!isPending(cur.status) && isPending(ev.status)))
     return list;
-  return commit(
-    list,
-    idx,
-    merge({ ...cur, status: ev.status, nextAction: nextAction(ev.status) }, ev),
-  );
+  if (cur.status === "received" && ev.status === "unconfirmed") return list;
+  const next = merge({ ...cur, status: ev.status, nextAction: nextAction(ev.status) }, ev);
+  return commit(list, idx, next);
 }
 
 export function reconcilePendingDecisions<R extends Revision>(
