@@ -20,3 +20,11 @@ CLAUDE.local.md
 # Playwright Test outputs.
 .playwright/
 playwright-report/
+
+# Checkout-local tools and Storybook experiments.
+/AGENTS.md
+/lefthook-local.yml
+/.waveboard/
+/waveboard.json
+/apps/storybook/experiments/
+/apps/storybook/vite.experiments.config.ts
