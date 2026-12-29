@@ -86,7 +86,6 @@ export function Root(p: RootProps) {
     if (next) announce(next.msg, next.id);
   }, [p.announcement, announce]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-check focus when Back unmounts on layout change.
   React.useLayoutEffect(() => {
     const el = rootRef.current;
     if (!el) return;
