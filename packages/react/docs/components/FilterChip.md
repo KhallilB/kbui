@@ -70,7 +70,7 @@ export function AppliedFilters() {
 | `disabled` | `boolean` | `false` | Disables both available buttons |
 | `classNames` | `ClassNames<FilterChipSlot>` | unset | Keys are `root`, `icon`, `label`, `select`, `indicator`, and `remove` |
 
-The `ref`, `id` and `style` apply to the outer `<span>`. Selection and removal use separate native buttons. The selection button exposes `aria-pressed`. The marker and remove icon stay out of the accessible name. Keep surrounding actions outside the chip. See [the accessibility guide](../../../../docs/guides/accessibility.md) for verification steps.
+The `ref`, `id` and `style` apply to the outer `<span>`. Selection and removal use separate native buttons. The selection button exposes `aria-pressed`. The marker and remove icon stay out of the accessible name. Keep surrounding actions outside the chip. See [the accessibility guide](https://github.com/KhallilB/kbui/blob/v0.17.0/docs/guides/accessibility.md) for verification steps.
 
 Selected chips use a tint and checkmark. If both actions are present, a divider marks the removal target. On coarse pointers, each action gets a larger target.
 
