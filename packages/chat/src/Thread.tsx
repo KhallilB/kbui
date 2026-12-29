@@ -73,11 +73,13 @@ export function Thread<T>(p: ThreadProps<T>) {
     const [box, body] = [scrollerRef.current, contentRef.current];
     if (!box || !body) return;
     const s = stRef.current;
-    let height = body.offsetHeight;
-    let room = box.clientHeight;
-    let held = 0;
-    let squeezedAt = -1e9;
-    let touchY = 0;
+    let [height, room, held, squeezedAt, touchY] = [
+      body.offsetHeight,
+      box.clientHeight,
+      0,
+      -1e9,
+      0,
+    ];
     const end = () => Math.max(0, box.scrollHeight - box.clientHeight);
     const top = (el: Element) => el.getBoundingClientRect().top;
     const setScroll = (y: number) => {
@@ -118,6 +120,7 @@ export function Thread<T>(p: ThreadProps<T>) {
       return shift;
     };
     const sync = () => {
+      if (held) reserve(0);
       const endPos = end();
       const busy = body.querySelector("[aria-busy='true']");
       const reply = busy?.closest(".kb-chat-turn") ?? busy;
@@ -163,22 +166,24 @@ export function Thread<T>(p: ThreadProps<T>) {
       }
     };
     const onScroll = () => {
-      const [reading, moved, up, down, now] = [
-        !s.following,
-        Math.abs(box.scrollTop - s.last) > 0.5,
-        box.scrollTop < s.last - 1,
-        box.scrollTop > s.last,
-        performance.now(),
-      ];
+      const [reading, dy] = [!s.following, box.scrollTop - s.last];
       s.last = box.scrollTop;
-      if (end() - box.scrollTop <= (up ? 2 : 32)) {
-        if (down && !s.following) [s.following, s.unseen] = [true, false];
-      } else if (up && s.following && box.clientHeight === room && now - squeezedAt > 200) {
+      if (end() - box.scrollTop <= (dy < -1 ? 2 : 32)) {
+        if (dy > 0 && !s.following) {
+          [s.following, s.unseen] = [true, false];
+          reserve(0);
+        }
+      } else if (
+        dy < -1 &&
+        s.following &&
+        box.clientHeight === room &&
+        performance.now() - squeezedAt > 200
+      ) {
         s.following = false;
       }
       refreshJump();
       if (reading) keep();
-      if (moved || !reading) mark();
+      if (Math.abs(dy) > 0.5 || !reading) mark();
     };
 
     const reconcile = () => {
@@ -186,10 +191,7 @@ export function Thread<T>(p: ThreadProps<T>) {
       const deltaHeight = body.offsetHeight - height;
       if (room > 0 && box.clientHeight < room) squeezedAt = performance.now();
       [room, height] = [box.clientHeight, body.offsetHeight];
-      if (s.following) {
-        if (held && height >= held) reserve(0);
-        return sync();
-      }
+      if (s.following) return sync();
       const shift = keep();
       if (deltaHeight - Math.max(0, shift) > 1) s.unseen = true;
       refreshJump();

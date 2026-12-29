@@ -681,6 +681,7 @@ describe("Thread", () => {
     act(() => {
       fireEvent.scroll(scroller);
     });
+    expect(scroller.style.getPropertyValue("--kb-chat-held")).toBe("0px");
 
     // Subsequent reply must be followed instead of leaving the reader stranded at the bottom.
     mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 1100 });

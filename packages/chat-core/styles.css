@@ -114,12 +114,6 @@
 .kb-chat-view {
   position: relative;
 }
-.kb-chat-scroll::before {
-  content: "";
-  float: left;
-  width: 0;
-  height: var(--kb-chat-held);
-}
 .kb-chat-scroll,
 .kb-chat-pane-body {
   overflow: hidden auto;
@@ -129,11 +123,13 @@
 }
 .kb-chat-thread {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: var(--kb-space-4);
   box-sizing: border-box;
   width: 100%;
   max-width: var(--kb-chat-breadth);
+  min-height: var(--kb-chat-held);
   margin-inline: auto;
   padding: var(--kb-space-6) var(--kb-chat-gutter) var(--kb-space-8);
 }
