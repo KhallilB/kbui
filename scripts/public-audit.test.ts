@@ -87,3 +87,10 @@ test("the docs image cannot override the tested context rules", () => {
     'test ! -e "$tmp/source/docker/docs/Dockerfile.dockerignore"',
   );
 });
+
+test("the image index check runs where mise can resolve the pinned Bun", () => {
+  const script = readFileSync(join(root, "scripts/check-docs-image.sh"), "utf8");
+  const beforeBun = script.split("\nbun -e ")[0] ?? "";
+  expect(beforeBun.match(/^cd .+$/gm)?.at(-1)).toBe('cd "$repo"');
+  expect(script).toContain("const entries = Object.values(require(process.argv[1]).entries)");
+});

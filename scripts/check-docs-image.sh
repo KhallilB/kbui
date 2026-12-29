@@ -7,6 +7,7 @@ if [[ -n ${BASE_SHA:-} ]] && git diff --quiet --no-renames "$BASE_SHA" HEAD -- \
   exit 0
 fi
 
+repo=$PWD
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/context" "$tmp/source"
@@ -30,7 +31,8 @@ test "$(ls -A docs/guides)" = components-and-recipes.md
 
 cd "$tmp/source"
 docker build -f docker/docs/Dockerfile --output "type=local,dest=$tmp/image" .
-cd "$tmp/image/usr/share/nginx/storybook"
-test -s iframe.html
-bun -e 'const entries = Object.values(require("./index.json").entries);
-  if (!entries.length || entries.some(e => e.importPath.startsWith("./stories/"))) process.exit(1)'
+cd "$repo"
+site="$tmp/image/usr/share/nginx/storybook"
+test -s "$site/iframe.html"
+bun -e 'const entries = Object.values(require(process.argv[1]).entries);
+  if (!entries.length || entries.some(e => e.importPath.startsWith("./stories/"))) process.exit(1)' "$site/index.json"
