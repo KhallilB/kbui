@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.18.0](https://github.com/KhallilB/kbui/compare/v0.17.0...v0.18.0) (2026-12-29)
+
+
+### Features
+
+* **chat-core:** scaffold `[@kb](https://github.com/kb).ui/chat-core` workspace with isolated release train ([07a7882](https://github.com/KhallilB/kbui/commit/07a788278eb602fb03e7f2c13b2d9a83216a706c))
+* **chat-core:** scaffold `[@kb](https://github.com/kb).ui/chat-core` workspace with isolated release train ([5083338](https://github.com/KhallilB/kbui/commit/5083338b0c76a38b5cbce03cf5f81927f12993a8))
+* **chat:** scaffold `[@kb](https://github.com/kb).ui/chat` workspace with isolated release train ([5bf5bef](https://github.com/KhallilB/kbui/commit/5bf5bef9c6cd1c28946299e7f3c913b48749095e))
+* **chat:** scaffold `[@kb](https://github.com/kb).ui/chat` workspace with isolated release train ([995d016](https://github.com/KhallilB/kbui/commit/995d0167e6c5984a83e0af524ce4bf90b290fbb5))
+
+
+### Bug Fixes
+
+* **react:** keep resin controls visible when their layout covers the canvas ([ecdfb7e](https://github.com/KhallilB/kbui/commit/ecdfb7e962014c299196eda40e31f023e8549736))
+* **react:** keep resin controls visible when their layout covers the canvas ([a48d535](https://github.com/KhallilB/kbui/commit/a48d535cc5418585831de520f8e23f8437fb3fd4))
+* **release:** exclude chat workspaces from base prerelease change detection ([5abf10c](https://github.com/KhallilB/kbui/commit/5abf10c2b773f63845d7da61d6fa501c0707c07b))
+* **release:** exclude chat workspaces from base prerelease change detection ([255614a](https://github.com/KhallilB/kbui/commit/255614a859e4621ad1710715097b2f6d3a207747))
+* **release:** include workspace companion tarballs in component install ([f50e12d](https://github.com/KhallilB/kbui/commit/f50e12daa5334b1ac03bd215f903b318255118b9))
+* **release:** preserve historical root retries and update workflow tests ([5f598cc](https://github.com/KhallilB/kbui/commit/5f598ccf61da4284b9e53a5205333b95a643eee2))
+* **release:** route independent release-please trains in release workflow ([67a3981](https://github.com/KhallilB/kbui/commit/67a3981288192879150356cae126154679fb5e70))
+* **review:** keep removal verification independent of Git diff ordering ([dde0974](https://github.com/KhallilB/kbui/commit/dde097460677bb9be9dd294562457d268f035b5d))
+
+
+### Documentation
+
+* add KB Chat architecture spec and ADRs ([82b0bf8](https://github.com/KhallilB/kbui/commit/82b0bf834bfde20ab92e5e9d9167971775d4a9ed))
+* add KB Chat architecture spec and ADRs ([2657147](https://github.com/KhallilB/kbui/commit/26571478abda5003f4704f36cb978d958b52ae39))
+* **chat:** add the KB Chat design document ([fa68dad](https://github.com/KhallilB/kbui/commit/fa68dadcf3886c6fce5fb6fffd1069c5ef8e5ee0))
+* **chat:** define item roles, evidence width and queued edits ([c7163ed](https://github.com/KhallilB/kbui/commit/c7163ed63bbb689e45d6835508d5da840a584d0d))
+* **chat:** describe KB Chat's layouts, long text and motion ([fb8714d](https://github.com/KhallilB/kbui/commit/fb8714d1bfb5763b3f4276695a2399c60c5adef2))
+* **chat:** design the remaining chat components ([8d26c6e](https://github.com/KhallilB/kbui/commit/8d26c6e4568fb9aa6dee193ee6354c9ee93fc8ff))
+* **chat:** design the remaining chat components ([c30653a](https://github.com/KhallilB/kbui/commit/c30653a877da208a922fdfc6a4d4df03d40f6782))
+* **chat:** let a view's own button close it in wide panes ([684d08a](https://github.com/KhallilB/kbui/commit/684d08aa2e666d35c0e6d16834edf1d96d1054db))
+* **recipes:** retire the copied PageHeader and FormSection recipes ([8655e4c](https://github.com/KhallilB/kbui/commit/8655e4cefc1c7ba7244f7f2d4a671db43aac111e))
+* **recipes:** retire the copied PageHeader and FormSection recipes ([d2c9aca](https://github.com/KhallilB/kbui/commit/d2c9aca17b579abe3234108ef62ee9544001fbfa))
+* **recipes:** show the recipes as demos instead of source to copy ([ca57acf](https://github.com/KhallilB/kbui/commit/ca57acffd816c860299f289eb7195fa52ed046b1))
+* **recipes:** show the recipes as demos instead of source to copy ([49ba277](https://github.com/KhallilB/kbui/commit/49ba277c0264b104a7c9fc5e79265d6230f4e282))
+* **storybook:** correct why the dropdown story waits ([dd327c4](https://github.com/KhallilB/kbui/commit/dd327c466dcdaf083ca13e3f6a678d6495b064bf))
+
 ## [0.17.0](https://github.com/KhallilB/kbui/compare/v0.16.0...v0.17.0) (2026-12-22)
 
 
