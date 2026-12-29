@@ -6,11 +6,12 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { stageSite } from "./site-stage";
+import { checkProduction, stageSite } from "./site-stage";
 
 const temps: string[] = [];
 afterEach(() => {
@@ -34,10 +35,15 @@ function fixture() {
     "storybook/index.html",
     "storybook/iframe.html",
     "storybook/index.json",
-    "assets/main.js",
+    "assets/main-12345678.js",
   ]) {
     mkdirSync(dirname(join(source, file)), { recursive: true });
-    writeFileSync(join(source, file), file);
+    writeFileSync(
+      join(source, file),
+      file === "storybook/index.json"
+        ? JSON.stringify({ entries: { sample: { importPath: "./docs/Example.mdx" } } })
+        : file,
+    );
   }
   return { source, destination: join(root, "public") };
 }
@@ -50,7 +56,9 @@ test("deploy artifact serves the subdomain root and drops stale assets", () => {
   expect(readdirSync(destination)).toContain("index.html");
   expect(existsSync(join(destination, "kbui"))).toBe(false);
   expect(existsSync(join(destination, "stale.js"))).toBe(false);
-  expect(readFileSync(join(destination, "assets/main.js"), "utf8")).toBe("assets/main.js");
+  expect(readFileSync(join(destination, "assets/main-12345678.js"), "utf8")).toBe(
+    "assets/main-12345678.js",
+  );
   expect(readFileSync(join(destination, "components/qa/index.html"), "utf8")).toBe(
     "components/qa/index.html",
   );
@@ -110,4 +118,91 @@ test("missing recipe route preserves the previous deployment artifact", () => {
   rmSync(join(source, "recipes/index.html"));
   expect(() => stageSite(source, destination)).toThrow("Missing site entry: recipes/index.html");
   expect(readFileSync(join(destination, "previous"), "utf8")).toBe("keep");
+});
+
+test.each([
+  ["notes.txt", "private"],
+  [
+    "storybook/index.json",
+    JSON.stringify({
+      entries: { sample: { importPath: "./docs/Example.mdx", title: "Validation/Private" } },
+    }),
+  ],
+  ["index.html", String.raw`C:\Users\sample\work.ts`],
+  ["index.html", String.raw`..\\.internal\\notes`],
+  [
+    "storybook/index.json",
+    JSON.stringify({ entries: { sample: { importPath: "./docs/Story.stories.tsx" } } }),
+  ],
+  [
+    "storybook/index.json",
+    JSON.stringify({
+      entries: {
+        sample: {
+          importPath: "./docs/Example.mdx",
+          storiesImports: ["./stories/Internal.stories.tsx"],
+        },
+      },
+    }),
+  ],
+  ["assets/.hidden-12345678.js", "test"],
+  ["storybook/assets/.env", "test"],
+  [
+    "storybook/index.json",
+    JSON.stringify({ entries: { sample: { importPath: "./stories/Internal.stories.tsx" } } }),
+  ],
+  ["storybook/assets/tmp.js", "test"],
+  ["assets/site-ABCDEFGH.js", ["", "Users", "example", "source"].join("/")],
+  ["index.html", "-----BEGIN " + "PRIVATE KEY-----"],
+  ["storybook/notes", null],
+  ["assets/link-12345678.js", null],
+] as const)("rejects %s without replacing a good site", (file, content) => {
+  const { source, destination } = fixture();
+  mkdirSync(destination);
+  writeFileSync(join(destination, "previous"), "good");
+  const path = join(source, file);
+  mkdirSync(dirname(path), { recursive: true });
+  if (content === null) symlinkSync(join(source, "index.html"), path);
+  else writeFileSync(path, content);
+  expect(() => stageSite(source, destination)).toThrow();
+  expect(readFileSync(join(destination, "previous"), "utf8")).toBe("good");
+});
+
+test("packaged assets must match the validated site", () => {
+  const { source, destination } = fixture();
+
+  const assets = join(destination, "v0/workers/default/assets");
+  stageSite(source, assets);
+  for (const file of ["v0/config.json", "v0/workers/default/worker.config.json"])
+    writeFileSync(join(destination, file), "{}");
+  checkProduction(destination, source);
+  writeFileSync(join(assets, "index.html"), "changed");
+  expect(() => checkProduction(destination, source)).toThrow();
+  writeFileSync(join(assets, "index.html"), "index.html");
+  writeFileSync(join(destination, ".env"), "test");
+  expect(() => checkProduction(destination, source)).toThrow();
+});
+
+test("a destination with a dotted name inside the source still overlaps", () => {
+  const { source } = fixture();
+  expect(() => stageSite(source, join(source, "..output"))).toThrow("overlaps");
+});
+
+test("the bundled historical release note does not exempt new product wording", () => {
+  const { source, destination } = fixture();
+  const file = join(source, "assets/main-12345678.js");
+  const phrase = ["control", "room"].join(" ");
+  const note = `Add the faceted skin fixture and the ${phrase} showcase`;
+  writeFileSync(file, `\`${note}\``);
+  stageSite(source, destination);
+  writeFileSync(file, `\`${note}\` ${phrase}`);
+  expect(() => stageSite(source, destination)).toThrow("Sensitive");
+});
+
+test("a destination parent cannot alias the source", () => {
+  const { source } = fixture();
+  const alias = join(dirname(source), "alias");
+  symlinkSync(source, alias);
+  expect(() => stageSite(source, join(alias, "setup"))).toThrow("overlaps");
+  expect(existsSync(join(source, "setup/index.html"))).toBe(true);
 });
