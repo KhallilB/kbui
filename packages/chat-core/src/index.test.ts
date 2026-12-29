@@ -15,6 +15,7 @@ test("@kb.ui/chat-core built dist/index.js exports working runtime functions", a
   for (const name of [
     "assessEvidence",
     "compareReviews",
+    "reviewActions",
     "summarizeReturn",
     "createDecisionCommand",
     "submitDecisionCommand",

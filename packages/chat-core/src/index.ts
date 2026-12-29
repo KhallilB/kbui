@@ -1,3 +1,10 @@
+export {
+  type ReviewAction,
+  type ReviewActionAvailability,
+  type ReviewActionId,
+  type ReviewBlockReason,
+  reviewActions,
+} from "./actions";
 export * from "./controllers";
 export { assessEvidence } from "./evidence";
 export * from "./receipts";
