@@ -148,7 +148,7 @@ When the thread area is at least 41rem wide, the card has two equal columns, `sp
 | Failed † | `Not applied. {app} couldn't save it.` | The host's reason, or nothing | As the review's own state |
 | Superseded † | `A newer proposal replaced this one.` | `Nothing was applied.` | None |
 
-- With one check, `Checks passed` becomes its name, such as `Build passed` †. If any check had not passed on `{base}`, the sentence is `Checked on {noun} {base}.` †
+- With one check, `Checks passed` becomes its name, such as `Build passed` †. If any check had not passed on `{base}`, the sentence is `Checked on {noun} {base}.` If one is still running there, because the revision moved on during a recheck, it is `Checking {noun} {base}.` †
 - **With no checks at all, no sentence may say something was checked.** The first sentence is `Made from {noun} {base}.`, a drifted reason is `Apply is off: this was made from an older {noun}.`, and an applied card's second sentence is `No checks ran on it.` †
 - With both revisions unknown, the base's words win †.
 
@@ -286,7 +286,7 @@ Title: `Waiting on you`. Lead: `1 thing needs you.`, `{n} things need you.` or `
 
 - **Row:** a full-width button, at least 2.75 tall, padding `space-3` over 0, hairlines between. Arrow, title in `strong`, and under it in `caption`, `color-muted`, the subject and what it holds up. A 4.5rem ruler without labels at the right for a review.
 - **Settled:** the title turns regular and `color-muted`, and the second line ends `Applied`, `Rejected`, `Answered` or `Replaced` †.
-- **Open, a review:** `Checked on {noun} {base}, the one you're on.` or `Checked on {noun} {base}. You're on {current}.` With no checks, `Made from` replaces `Checked on` †. With an unknown base, `Made from an unknown {noun}. You're on {current}.` † Then the checks, the reason and the review card's buttons.
+- **Open, a review:** `Checked on {noun} {base}, the one you're on.` or `Checked on {noun} {base}. You're on {current}.` While a check is still running there, `Checking` replaces `Checked on` †. With no checks, `Made from` does †. With an unknown base, `Made from an unknown {noun}. You're on {current}.` † Then the checks, the reason and the review card's buttons.
 - **Its reasons:** `Every check covers this version.`, or `No checks are set up for this.` when there are none †, `Settled here and in the chat.`, or `Apply is off:` with one of `it was checked on an older version`, `the current version isn't known`, `it isn't known what this was made from` †, `this was made from an older version` when there are no checks †, `a check fails`, `checks are still running`, `a check is missing`.
 - **Open, a question:** a segmented choice named `Your answer` with nothing picked, then `Answer`, off until one is. Answered: `You answered: {answer}` and ghost `sm` `Change`.
 - **News:** under `Since you last looked`. Title, then in `caption`, `color-muted`, the latest line and `{n} updates` when there is more than one.
@@ -356,6 +356,8 @@ Title: `Context`. Small kbui `Tabs`: `Next`, `Sent`, `Memory`.
 
 **Updates.** One polite live region per chat, and nothing in it takes focus. It speaks changes that happen away from focus. An answer's words are not read as they stream; its end is announced.
 
+A result is always announced with the revision it ran on, and `You can apply this now.` is said only when Apply is on.
+
 | When | Words |
 | --- | --- |
 | An answer ends | `Reply finished.` or `Ready for review: {title}.` |
@@ -374,8 +376,10 @@ Title: `Context`. Small kbui `Tabs`: `Next`, `Sent`, `Memory`.
 | That is answered, or the chip is removed | `Your message is about {target}.`, `Removed from your message.` |
 | The revision moves on under an open review | `Now on {noun} {current}. The review's checks cover {base}.` With no checks, `The review was made from {base}.` † |
 | Recheck starts | `Checking {noun} {current}.` |
-| Recheck ends | `Every check passed on {noun} {current}. You can apply this now.` or `A check failed on {noun} {current}.` |
-| A check fails by itself | `{Check} failed on {noun} {current}.` |
+| Recheck ends, and Apply is on | `Every check passed on {noun} {rev}. You can apply this now.` |
+| Recheck ends, but the revision moved on meanwhile † | `Every check passed on {noun} {rev}. You're now on {current}.` or `A check failed on {noun} {rev}. You're now on {current}.` |
+| Recheck ends with a failure | `A check failed on {noun} {rev}.` |
+| A check fails by itself | `{Check} failed on {noun} {rev}.` |
 | Decision received | `Decision received.` |
 | Overdue | `{app} hasn't said whether it was applied.` |
 | `Check status` pressed | `Asking {app}.` |
