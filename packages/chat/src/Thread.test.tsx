@@ -691,4 +691,41 @@ describe("Thread", () => {
     });
     expect(scroller.scrollTop).toBe(800);
   });
+
+  test("separates reservation extent from natural thread height and preserves paused offset when viewport grows", () => {
+    const items: Msg[] = [
+      { id: "1", text: "First" },
+      { id: "2", text: "Second" },
+    ];
+    const view = render(
+      <Thread items={items} getKey={(m) => m.id} renderItem={(m) => <p>{m.text}</p>} />,
+    );
+    const scroller = view.getByRole("region", { name: "Conversation" });
+    const extent = scroller.querySelector<HTMLElement>(".kb-chat-extent");
+    const thread = scroller.querySelector<HTMLElement>(".kb-chat-thread") as HTMLElement;
+    expect(extent).not.toBeNull();
+    expect(extent?.contains(thread)).toBe(true);
+
+    // Paused near bottom at scrollTop=500 with clientHeight=300 -> held=800px.
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 800 });
+    mockBoxMetrics(thread, { offsetHeight: 800 });
+    act(() => {
+      triggerResize(thread);
+    });
+    scroller.scrollTop = 450;
+    act(() => {
+      fireEvent.wheel(scroller, { deltaY: -40 });
+      fireEvent.scroll(scroller);
+    });
+    expect(scroller.style.getPropertyValue("--kb-chat-held")).toBe("750px");
+
+    // Closing a half-height sheet grows viewport to 600 and browser clamps scrollTop to 200.
+    mockBoxMetrics(scroller, { clientHeight: 600, scrollHeight: 800 });
+    scroller.scrollTop = 200;
+    act(() => {
+      triggerResize(scroller);
+    });
+    expect(scroller.style.getPropertyValue("--kb-chat-held")).toBe("1050px");
+    expect(scroller.scrollTop).toBe(450);
+  });
 });

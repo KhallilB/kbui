@@ -73,13 +73,8 @@ export function Thread<T>(p: ThreadProps<T>) {
     const [box, body] = [scrollerRef.current, contentRef.current];
     if (!box || !body) return;
     const s = stRef.current;
-    let [height, room, held, squeezedAt, touchY] = [
-      body.offsetHeight,
-      box.clientHeight,
-      0,
-      -1e9,
-      0,
-    ];
+    let [height, room] = [body.offsetHeight, box.clientHeight];
+    let [held, squeezedAt, touchY] = [0, -1e9, 0];
     const end = () => Math.max(0, box.scrollHeight - box.clientHeight);
     const top = (el: Element) => el.getBoundingClientRect().top;
     const setScroll = (y: number) => {
@@ -90,15 +85,10 @@ export function Thread<T>(p: ThreadProps<T>) {
       held = px;
       box.style.setProperty("--kb-chat-held", `${px}px`);
     };
-    const refreshJump = () =>
-      setJump(
-        !s.following && (s.unseen || end() - box.scrollTop > 80)
-          ? s.unseen
-            ? "new"
-            : "latest"
-          : "hidden",
-      );
-
+    const refreshJump = () => {
+      const away = !s.following && (s.unseen || end() - box.scrollTop > 80);
+      setJump(away ? (s.unseen ? "new" : "latest") : "hidden");
+    };
     const mark = () => {
       height = body.offsetHeight;
       const turns = [...body.children].filter((c) => (c as HTMLElement).dataset.kind !== "earlier");
@@ -164,7 +154,15 @@ export function Thread<T>(p: ThreadProps<T>) {
         touchY = y;
       }
     };
+    const restoreGrow = () => {
+      if (s.following || room <= 0 || box.clientHeight <= room) return false;
+      room = box.clientHeight;
+      reserve(s.last + room);
+      setScroll(s.last);
+      return true;
+    };
     const onScroll = () => {
+      if (restoreGrow()) return;
       const [reading, dy] = [!s.following, box.scrollTop - s.last];
       s.last = box.scrollTop;
       if (end() - box.scrollTop <= (dy < -1 ? 2 : 32)) {
@@ -183,11 +181,11 @@ export function Thread<T>(p: ThreadProps<T>) {
       if (reading) keep();
       if (Math.abs(dy) > 0.5 || !reading) mark();
     };
-
     const reconcile = () => {
       if (box.clientHeight === 0 && body.offsetHeight === 0) return;
       const deltaHeight = body.offsetHeight - height;
       if (room > 0 && box.clientHeight < room) squeezedAt = performance.now();
+      restoreGrow();
       [room, height] = [box.clientHeight, body.offsetHeight];
       if (s.following) return sync();
       const shift = keep();
@@ -215,7 +213,7 @@ export function Thread<T>(p: ThreadProps<T>) {
     const appended =
       prevLastKey.current !== null && lastKey !== null && lastKey !== prevLastKey.current;
     prevLastKey.current = lastKey;
-    if (items.length === 0) return;
+    if (!items.length) return;
     if (stRef.current.following) readerRef.current?.sync();
     else {
       if (appended) stRef.current.unseen = true;
@@ -250,6 +248,9 @@ export function Thread<T>(p: ThreadProps<T>) {
     [stRef.current.following, stRef.current.unseen] = [true, false];
     readerRef.current?.sync();
   };
+  const starters = p.starters?.slice(0, 3) ?? [];
+  const showEmpty =
+    historyStatus === "idle" && !items.length && (p.welcome !== undefined || starters.length > 0);
   const showJump = jump !== "hidden" && !p.hideJump && !chat?.sheet;
   const jumpText =
     jump === "latest"
@@ -257,9 +258,6 @@ export function Thread<T>(p: ThreadProps<T>) {
       : p.latestNeedsReview
         ? "Jump to review"
         : "Jump to new replies";
-  const starters = p.starters?.slice(0, 3) ?? [];
-  const showEmpty =
-    historyStatus === "idle" && !items.length && (p.welcome !== undefined || starters.length > 0);
 
   return (
     <div className={p.className ? `kb-chat-view ${p.className}` : "kb-chat-view"}>
@@ -270,68 +268,70 @@ export function Thread<T>(p: ThreadProps<T>) {
         // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard reachable.
         tabIndex={0}
       >
-        <div
-          ref={contentRef}
-          className="kb-chat-thread"
-          onClickCapture={(e) =>
-            (e.target as HTMLElement | null)?.closest("[aria-expanded]") && hold()
-          }
-        >
-          {earlierStatus !== "none" && (
-            <div className="kb-chat-turn" data-kind="earlier">
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={earlierStatus === "loading"}
-                focusableWhenDisabled
-                onClick={() => {
-                  hold();
-                  p.onLoadEarlier?.();
-                }}
-              >
-                {EARLIER_TEXT[earlierStatus]}
-              </Button>
-            </div>
-          )}
-          {historyStatus === "loading" && showLoading && (
-            <div className="kb-chat-turn kb-chat-history" data-kind="history-loading">
-              <p>Loading the conversation</p>
-            </div>
-          )}
-          {historyStatus === "error" && (
-            <div className="kb-chat-turn kb-chat-history" data-kind="history-error">
-              <p>Couldn’t load the conversation.</p>
-              {p.onRetryHistory && (
-                <Button variant="secondary" size="sm" onClick={p.onRetryHistory}>
-                  Try again
+        <div className="kb-chat-extent">
+          <div
+            ref={contentRef}
+            className="kb-chat-thread"
+            onClickCapture={(e) =>
+              (e.target as HTMLElement | null)?.closest("[aria-expanded]") && hold()
+            }
+          >
+            {earlierStatus !== "none" && (
+              <div className="kb-chat-turn" data-kind="earlier">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={earlierStatus === "loading"}
+                  focusableWhenDisabled
+                  onClick={() => {
+                    hold();
+                    p.onLoadEarlier?.();
+                  }}
+                >
+                  {EARLIER_TEXT[earlierStatus]}
                 </Button>
-              )}
-            </div>
-          )}
-          {showEmpty && (
-            <div className="kb-chat-turn" data-kind="empty">
-              {p.welcome !== undefined && <p>{p.welcome}</p>}
-              {starters.length > 0 && (
-                <ul>
-                  {starters.map((s) => (
-                    <li key={s}>
-                      <button type="button" onClick={() => p.onSelectStarter?.(s)}>
-                        {s}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-          {items.map((item, i) => {
-            const node = p.renderItem(item, i);
-            return (
-              <div key={p.getKey(item, i)} className="kb-chat-turn" data-role={roleOf(node)}>
-                {node}
               </div>
-            );
-          })}
+            )}
+            {historyStatus === "loading" && showLoading && (
+              <div className="kb-chat-turn kb-chat-history" data-kind="history-loading">
+                <p>Loading the conversation</p>
+              </div>
+            )}
+            {historyStatus === "error" && (
+              <div className="kb-chat-turn kb-chat-history" data-kind="history-error">
+                <p>Couldn’t load the conversation.</p>
+                {p.onRetryHistory && (
+                  <Button variant="secondary" size="sm" onClick={p.onRetryHistory}>
+                    Try again
+                  </Button>
+                )}
+              </div>
+            )}
+            {showEmpty && (
+              <div className="kb-chat-turn" data-kind="empty">
+                {p.welcome !== undefined && <p>{p.welcome}</p>}
+                {starters.length > 0 && (
+                  <ul>
+                    {starters.map((s) => (
+                      <li key={s}>
+                        <button type="button" onClick={() => p.onSelectStarter?.(s)}>
+                          {s}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+            {items.map((item, i) => {
+              const node = p.renderItem(item, i);
+              return (
+                <div key={p.getKey(item, i)} className="kb-chat-turn" data-role={roleOf(node)}>
+                  {node}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
       <div className="kb-chat-jump" data-shown={showJump} inert={!showJump}>
