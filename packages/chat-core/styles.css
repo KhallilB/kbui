@@ -114,11 +114,10 @@
 .kb-chat-view {
   position: relative;
 }
-.kb-chat-scroll::before {
-  content: "";
-  float: left;
-  width: 0;
-  height: var(--kb-chat-held);
+.kb-chat-extent {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: var(--kb-chat-held);
 }
 .kb-chat-scroll,
 .kb-chat-pane-body {

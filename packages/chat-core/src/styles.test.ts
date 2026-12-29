@@ -461,6 +461,12 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(containerBlock).toContain('.kb-chat[data-layout="wide"] .kb-chat-thread');
     expect(containerBlock).toContain("grid-template-columns");
 
+    // Scroll reservation lives on non-shrinking .kb-chat-extent so .kb-chat-thread keeps natural height.
+    expect(css).not.toContain(".kb-chat-scroll::before");
+    expect(css).toMatch(/\.kb-chat-extent\s*\{[^}]*flex:\s*0 0 auto;/);
+    expect(css).toMatch(/\.kb-chat-extent\s*\{[^}]*min-height:\s*var\(--kb-chat-held\);/);
+    expect(css).not.toMatch(/\.kb-chat-thread\s*\{[^}]*min-height:\s*var\(--kb-chat-held\);/);
+
     // Running marks keep running style across freshness states; unconfirmed decisions sweep ruler.
     expect(css).toContain('.kb-chat-mark[data-freshness="stale"]:not([data-outcome="running"])');
     expect(css).toContain('.kb-chat-mark[data-freshness="unknown"]:not([data-outcome="running"])');
