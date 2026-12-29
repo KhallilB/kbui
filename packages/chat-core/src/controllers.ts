@@ -103,13 +103,13 @@ export function createDraftController(
     conflictSend: (error?: string) => endWithError("conflict", error),
     completeSend() {
       const cur = getSnapshot();
-      const text = cur.text === sendingText ? "" : cur.text;
+      const keepNext = sendingText !== null && cur.text !== sendingText;
       sendingText = null;
       return patch({
-        text,
+        text: keepNext ? cur.text : "",
         sendStatus: "idle",
         frozenSelection: null,
-        selectionPrompt: null,
+        selectionPrompt: keepNext ? cur.selectionPrompt : null,
         error: undefined,
       });
     },

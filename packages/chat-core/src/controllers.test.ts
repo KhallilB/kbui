@@ -69,12 +69,17 @@ describe("controllers", () => {
     expect(controller.getSnapshot().sendStatus).toBe("idle");
     expect(controller.getSnapshot().frozenSelection).toBeNull();
 
-    // Text entered while a send is in flight must survive completeSend.
+    // Text and selection prompt created while a send is in flight must survive completeSend.
     controller.setText("First message");
     controller.beginSend();
     controller.setText("Next message");
+    controller.setHostSelection(targetB);
     controller.completeSend();
     expect(controller.getSnapshot().text).toBe("Next message");
+    expect(controller.getSnapshot().selectionPrompt).toEqual({
+      current: targetA,
+      incoming: targetB,
+    });
     expect(controller.getSnapshot().sendStatus).toBe("idle");
     expect(controller.getSnapshot().frozenSelection).toBeNull();
   });

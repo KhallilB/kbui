@@ -90,6 +90,12 @@ describe("receipts", () => {
     expect(timedOut.status).toBe("unconfirmed");
     expect(timedOut.nextAction).toBe("check-status");
     expect(timedOut.reason).toBe("Host did not respond within 15s");
+
+    const fromFailed = settleDecisionCallback(cmd, { status: "failed", reason: "Host rejected" });
+    const afterLateTimeout = markReceiptTimedOut(fromFailed, "Late timeout");
+    expect(afterLateTimeout).toBe(fromFailed);
+    expect(afterLateTimeout.status).toBe("failed");
+    expect(afterLateTimeout.nextAction).toBe("retry");
   });
 
   test("deduplicates idempotent commandId retries, blocks retry until failed, and rejects mismatched intent", () => {

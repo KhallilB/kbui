@@ -119,9 +119,8 @@ export function markReceiptTimedOut<R extends Revision>(
   rec: ExecutionReceipt<R>,
   reason?: string,
 ): ExecutionReceipt<R> {
-  if (isTerminal(rec.status) || rec.status === "conflict") return rec;
-  const status = rec.status === "received" ? "received" : "unconfirmed";
-  return { ...rec, status, nextAction: "check-status", ...(reason ? { reason } : {}) };
+  if (rec.status !== "unconfirmed" && rec.status !== "received") return rec;
+  return { ...rec, nextAction: "check-status", ...(reason ? { reason } : {}) };
 }
 
 export function submitDecisionCommand<R extends Revision>(
