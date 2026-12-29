@@ -215,6 +215,10 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(css).toContain(
       '.kb-chat-review:is([data-receipt="unconfirmed"], [data-receipt="received"]) .kb-chat-ruler-bar',
     );
+
+    // Open evidence pane and its body are shrinkable and vertically scrollable within the chat.
+    expect(css).toContain(".kb-chat-pane-body");
+    expect(css).toMatch(/\.kb-chat-scroll,\s*\.kb-chat-pane-body\s*\{[^}]*overflow:\s*hidden auto/);
   });
 
   test("provides forced-colors and prefers-reduced-motion parity", async () => {
