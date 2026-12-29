@@ -23,8 +23,11 @@
     "./styles.css": "./styles.css"
   },
   "scripts": {
-    "build": "bun build src/index.ts --outdir=dist --format=esm --target=browser && tsc -p tsconfig.build.json",
+    "build": "vite build && tsc -p tsconfig.build.json",
     "test": "bun test",
     "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "vite": "^8.3.4"
   }
 }
