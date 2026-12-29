@@ -479,6 +479,17 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(css).toMatch(
       /\.kb-chat\[data-sheet="true"\]\s+\.kb-chat-pane\s*\{[^}]*max-height:\s*50%/,
     );
+
+    // Shell live region, floating jump control, history/empty states, and return-focus highlight exist.
+    expect(css).toContain(".kb-chat-sr");
+    expect(css).toContain(".kb-chat-jump");
+    expect(css).toContain('.kb-chat-jump[data-shown="false"]');
+    expect(css).toContain(".kb-chat-history");
+    expect(css).toContain('.kb-chat-turn[data-kind="empty"]');
+    expect(css).toContain('.kb-chat [data-returned=""]');
+    expect(css).toMatch(
+      /\.kb-chat-pane > header > h3:last-child\s*\{[^}]*font-weight:\s*var\(--kb-font-weight-regular\)/,
+    );
   });
 
   test("provides forced-colors and prefers-reduced-motion parity", async () => {

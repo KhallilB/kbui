@@ -19,8 +19,10 @@ test("@kb.ui/chat depends on @kb.ui/chat-core and declares React + @kb.ui/react 
   expect(patterns).toContain("^@kb\\.ui\\/react($|\\/)");
 });
 
-test("@kb.ui/chat built entry exports ReturnHeader at runtime", async () => {
+test("@kb.ui/chat built entry exports Root and ReturnHeader at runtime", async () => {
   const built = await import("../dist/index.js");
+  expect(typeof built.Root).toBe("function");
+  expect(typeof built.useChatContext).toBe("function");
   expect(typeof built.ReturnHeader).toBe("function");
   expect(typeof built.summarizeReturn).toBe("function");
 });
