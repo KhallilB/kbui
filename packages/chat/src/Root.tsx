@@ -37,10 +37,12 @@ const getChatContext = () => {
 };
 export const useChatContext = (): ChatContextValue | null => React.useContext(getChatContext());
 
+const keyOf = (msg: string, id?: string | number) =>
+  id === undefined ? msg : `${String(id)}:${msg}`;
 const noteOf = (v: ChatAnnouncement | null | undefined) => {
   const msg = (typeof v === "string" ? v : (v?.message ?? "")).trim();
   const id = typeof v === "object" && v !== null ? v.id : undefined;
-  return msg ? { msg, key: id === undefined ? msg : `${String(id)}:${msg}` } : null;
+  return msg ? { msg, id, key: keyOf(msg, id) } : null;
 };
 
 const icon = (d: string) => (
@@ -66,22 +68,22 @@ export function Root(p: RootProps) {
   const paneTitleId = React.useId();
   const [measured, setMeasured] = React.useState<ChatLayout>("narrow");
   const init = noteOf(p.announcement);
-  const [liveText, setLiveText] = React.useState(init?.msg ?? "");
+  const [live, setLive] = React.useState(() => ({ msg: init?.msg ?? "", seq: init ? 1 : 0 }));
   const liveRef = React.useRef({ last: init?.key ?? null, prop: init?.key ?? null });
 
   const announce = React.useCallback((message: string, key?: string | number) => {
     const msg = message.trim();
-    const k = key !== undefined ? `${String(key)}:${msg}` : msg;
+    const k = keyOf(msg, key);
     if (!msg || liveRef.current.last === k) return;
     liveRef.current.last = k;
-    setLiveText(msg);
+    setLive((prev) => ({ msg, seq: prev.seq + 1 }));
   }, []);
 
   React.useEffect(() => {
     const next = noteOf(p.announcement);
     if ((next?.key ?? null) === liveRef.current.prop) return;
     liveRef.current.prop = next?.key ?? null;
-    if (next) announce(next.msg, next.key);
+    if (next) announce(next.msg, next.id);
   }, [p.announcement, announce]);
 
   React.useLayoutEffect(() => {
@@ -219,7 +221,7 @@ export function Root(p: RootProps) {
           </aside>
         )}
         <p className="kb-chat-sr" role="status" aria-live="polite" aria-atomic="true">
-          {liveText}
+          {live.msg ? <span key={live.seq}>{live.msg}</span> : null}
         </p>
       </section>
     </ChatContext.Provider>

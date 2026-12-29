@@ -235,10 +235,7 @@ describe("Root", () => {
     focusBtn.focus();
     expect(document.activeElement).toBe(focusBtn);
 
-    const updates: string[] = [];
-    const mo = new MutationObserver(() => {
-      updates.push(liveRegion.textContent ?? "");
-    });
+    const mo = new MutationObserver(() => {});
     mo.observe(liveRegion, { childList: true, characterData: true, subtree: true });
 
     // Re-rendering with the same announcement deduplicates and does not move focus.
@@ -247,7 +244,7 @@ describe("Root", () => {
         <ContextProbe />
       </Root>,
     );
-    expect(updates).toEqual([]);
+    expect(mo.takeRecords()).toHaveLength(0);
     expect(document.activeElement).toBe(focusBtn);
 
     // Distinct host wording updates once without stealing focus.
@@ -256,6 +253,7 @@ describe("Root", () => {
         <ContextProbe />
       </Root>,
     );
+    expect(mo.takeRecords().length).toBeGreaterThan(0);
     expect(liveRegion.textContent).toBe("Recheck failed on commit r5.");
     expect(document.activeElement).toBe(focusBtn);
 
@@ -263,12 +261,51 @@ describe("Root", () => {
     act(() => {
       announcerRef.current?.("Earlier messages loaded.");
     });
+    expect(mo.takeRecords().length).toBeGreaterThan(0);
     expect(liveRegion.textContent).toBe("Earlier messages loaded.");
-    const countAfterFirst = updates.length;
+    const firstNode = liveRegion.firstElementChild;
     act(() => {
       announcerRef.current?.("Earlier messages loaded.");
     });
-    expect(updates.length).toBe(countAfterFirst);
+    expect(mo.takeRecords()).toHaveLength(0);
+    expect(liveRegion.firstElementChild).toBe(firstNode);
+    expect(document.activeElement).toBe(focusBtn);
+
+    // Distinct event keys with identical wording mutate the live region so AT speaks again.
+    act(() => {
+      announcerRef.current?.("Earlier messages loaded.", "req-1");
+    });
+    expect(mo.takeRecords().length).toBeGreaterThan(0);
+    const req1Node = liveRegion.firstElementChild;
+    expect(req1Node).not.toBe(firstNode);
+    act(() => {
+      announcerRef.current?.("Earlier messages loaded.", "req-2");
+    });
+    expect(mo.takeRecords().length).toBeGreaterThan(0);
+    const req2Node = liveRegion.firstElementChild;
+    expect(req2Node).not.toBe(req1Node);
+    expect(liveRegion.textContent).toBe("Earlier messages loaded.");
+    act(() => {
+      announcerRef.current?.("Earlier messages loaded.", "req-2");
+    });
+    expect(mo.takeRecords()).toHaveLength(0);
+    expect(liveRegion.firstElementChild).toBe(req2Node);
+
+    // Distinct announcement prop IDs with identical wording also mutate without stealing focus.
+    view.rerender(
+      <Root announcement={{ id: "e1", message: "Earlier messages loaded." }}>
+        <ContextProbe />
+      </Root>,
+    );
+    expect(mo.takeRecords().length).toBeGreaterThan(0);
+    const prop1Node = liveRegion.firstElementChild;
+    view.rerender(
+      <Root announcement={{ id: "e2", message: "Earlier messages loaded." }}>
+        <ContextProbe />
+      </Root>,
+    );
+    expect(mo.takeRecords().length).toBeGreaterThan(0);
+    expect(liveRegion.firstElementChild).not.toBe(prop1Node);
     expect(document.activeElement).toBe(focusBtn);
 
     mo.disconnect();
