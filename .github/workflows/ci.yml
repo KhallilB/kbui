@@ -58,6 +58,10 @@ jobs:
         run: bun run test:pack
       - name: Test consumer
         run: bun run test:consumer
+      - name: Check docs image
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash scripts/check-docs-image.sh
       - name: Build Storybook
         if: needs.scope.outputs.browser != 'true'
         run: bun run --cwd apps/storybook build-storybook --output-dir dist/storybook
