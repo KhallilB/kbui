@@ -1,0 +1,511 @@
+import { describe, expect, test } from "bun:test";
+import {
+  applyHistoricalPage,
+  type ChatEvent,
+  createEventReducerState,
+  getActionPause,
+  getStreamState,
+  isActionPaused,
+  listPausedReconciliations,
+  reconcileSnapshot,
+  reduceEvent,
+  signalGapTimeout,
+} from "./reducer";
+
+function makeEvent(
+  overrides: Partial<ChatEvent> & Record<string, unknown> = {},
+): ChatEvent & Record<string, unknown> {
+  return {
+    schemaVersion: 1,
+    scope: "ws-1",
+    streamId: "stream-1",
+    sequence: 1,
+    eventId: "ev-1",
+    type: "message.appended",
+    ...overrides,
+  };
+}
+
+describe("event reducer", () => {
+  test("deduplicates by (scope, streamId, eventId) without colliding across scopes or streams", () => {
+    let state = createEventReducerState();
+    const first = makeEvent({
+      scope: "ws-1",
+      streamId: "stream-1",
+      sequence: 1,
+      eventId: "shared-id",
+    });
+
+    const applied = reduceEvent(state, first);
+    expect(applied.status).toBe("applied");
+    expect(applied.appliedEvents).toEqual([first]);
+    expect(applied.stream.liveCursor).toBe(1);
+    state = applied.state;
+
+    // Exact replay is a deterministic no-op preserving state identity.
+    const replay = reduceEvent(state, first);
+    expect(replay.status).toBe("duplicate");
+    expect(replay.state).toBe(state);
+    expect(replay.appliedEvents).toEqual([]);
+    expect(replay.stream.liveCursor).toBe(1);
+
+    // Same eventId in a different scope is not treated as a duplicate.
+    const otherScope = makeEvent({
+      scope: "ws-2",
+      streamId: "stream-1",
+      sequence: 1,
+      eventId: "shared-id",
+    });
+    const otherScopeResult = reduceEvent(state, otherScope);
+    expect(otherScopeResult.status).toBe("applied");
+    expect(otherScopeResult.stream.liveCursor).toBe(1);
+    state = otherScopeResult.state;
+
+    // Same eventId in a different stream within the same scope is not treated as a duplicate.
+    const otherStream = makeEvent({
+      scope: "ws-1",
+      streamId: "stream-2",
+      sequence: 1,
+      eventId: "shared-id",
+    });
+    const otherStreamResult = reduceEvent(state, otherStream);
+    expect(otherStreamResult.status).toBe("applied");
+    expect(otherStreamResult.stream.liveCursor).toBe(1);
+    state = otherStreamResult.state;
+
+    // Delimiter-like scope/streamId combinations must not collide.
+    const colonA = reduceEvent(
+      state,
+      makeEvent({ scope: "a:b", streamId: "c", sequence: 1, eventId: "e-col" }),
+    );
+    const colonB = reduceEvent(
+      colonA.state,
+      makeEvent({ scope: "a", streamId: "b:c", sequence: 1, eventId: "e-col" }),
+    );
+    expect(colonA.status).toBe("applied");
+    expect(colonB.status).toBe("applied");
+  });
+
+  test("buffers short sequence gaps, deduplicates buffered replays, and drains in exact order", () => {
+    let state = createEventReducerState({ maxGapSize: 3 });
+
+    const ev1 = makeEvent({ sequence: 1, eventId: "ev-1" });
+    const ev2 = makeEvent({ sequence: 2, eventId: "ev-2" });
+    const ev3 = makeEvent({ sequence: 3, eventId: "ev-3" });
+    const ev4 = makeEvent({ sequence: 4, eventId: "ev-4" });
+
+    state = reduceEvent(state, ev1).state;
+
+    // Arrive out of order: 4 then 3 (missing 2).
+    const r4 = reduceEvent(state, ev4);
+    expect(r4.status).toBe("buffered");
+    expect(r4.appliedEvents).toEqual([]);
+    expect(r4.stream.liveCursor).toBe(1);
+    expect(r4.stream.gapStartSequence).toBe(2);
+    expect(r4.stream.bufferedEvents).toEqual([ev4]);
+    state = r4.state;
+
+    // Replay of already-buffered event is a deterministic no-op.
+    const r4Dup = reduceEvent(state, ev4);
+    expect(r4Dup.status).toBe("duplicate");
+    expect(r4Dup.state).toBe(state);
+
+    const r3 = reduceEvent(state, ev3);
+    expect(r3.status).toBe("buffered");
+    expect(r3.stream.bufferedEvents).toEqual([ev3, ev4]);
+    state = r3.state;
+
+    // Missing sequence 2 arrives and drains 2, 3, 4 in exact order.
+    const r2 = reduceEvent(state, ev2);
+    expect(r2.status).toBe("applied");
+    expect(r2.appliedEvents).toEqual([ev2, ev3, ev4]);
+    expect(r2.stream.liveCursor).toBe(4);
+    expect(r2.stream.gapStartSequence).toBeNull();
+    expect(r2.stream.bufferedEvents).toEqual([]);
+    expect(r2.stream.appliedEvents).toEqual([ev1, ev2, ev3, ev4]);
+    state = r2.state;
+
+    // Stale live sequence behind liveCursor with a new eventId never regresses cursor.
+    const stale = reduceEvent(state, makeEvent({ sequence: 2, eventId: "ev-2-late" }));
+    expect(stale.status).toBe("stale");
+    expect(stale.stream.liveCursor).toBe(4);
+  });
+
+  test("handles partial gap fill and triggers reconciliation on sequence conflict in buffer", () => {
+    let state = createEventReducerState({ maxGapSize: 3 });
+    state = reduceEvent(state, makeEvent({ sequence: 1, eventId: "e1" })).state;
+    state = reduceEvent(state, makeEvent({ sequence: 4, eventId: "e4" })).state;
+
+    const r2 = reduceEvent(state, makeEvent({ sequence: 2, eventId: "e2" }));
+    expect(r2.status).toBe("applied");
+    expect(r2.stream.liveCursor).toBe(2);
+    expect(r2.stream.gapStartSequence).toBe(3);
+    expect(r2.stream.bufferedEvents.map((e) => e.sequence)).toEqual([4]);
+    state = r2.state;
+
+    // Conflicting eventId at an already-buffered sequence requests snapshot refresh.
+    const conflict = reduceEvent(state, makeEvent({ sequence: 4, eventId: "e4-different" }));
+    expect(conflict.status).toBe("reconciliation-required");
+    expect(conflict.snapshotRefreshRequested).toBe(true);
+    expect(conflict.reconciliationReasons).toContain("sequence-conflict");
+  });
+
+  test("requests snapshot refresh and pauses stream actions on persistent gap and gap timeout", () => {
+    let state = createEventReducerState({ maxGapSize: 2 });
+    state = reduceEvent(state, makeEvent({ sequence: 1, eventId: "e1" })).state;
+
+    // Sequence 5 leaves 3 missing sequences (2, 3, 4) > maxGapSize(2).
+    const persistent = reduceEvent(state, makeEvent({ sequence: 5, eventId: "e5" }));
+    expect(persistent.status).toBe("reconciliation-required");
+    expect(persistent.snapshotRefreshRequested).toBe(true);
+    expect(persistent.reconciliationReasons).toEqual(["persistent-gap"]);
+    expect(persistent.stream.liveCursor).toBe(1);
+    expect(
+      isActionPaused(persistent.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        reviewId: "rev-1",
+        action: "approve",
+      }),
+    ).toBe(true);
+    expect(
+      isActionPaused(persistent.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        reviewId: "rev-1",
+        action: "compare",
+      }),
+    ).toBe(false);
+    expect(
+      isActionPaused(persistent.state, {
+        scope: "ws-2",
+        streamId: "stream-1",
+        reviewId: "rev-1",
+        action: "approve",
+      }),
+    ).toBe(false);
+
+    // Separate stream enters reconciliation via explicit gap timeout signal.
+    let s2 = createEventReducerState({ maxGapSize: 3 });
+    s2 = reduceEvent(s2, makeEvent({ streamId: "stream-2", sequence: 1, eventId: "s2-1" })).state;
+    // No active gap: timeout signal is a no-op.
+    const noGap = signalGapTimeout(s2, { scope: "ws-1", streamId: "stream-2" });
+    expect(noGap.state).toBe(s2);
+    expect(noGap.snapshotRefreshRequested).toBe(false);
+
+    s2 = reduceEvent(s2, makeEvent({ streamId: "stream-2", sequence: 3, eventId: "s2-3" })).state;
+    const timedOut = signalGapTimeout(s2, {
+      scope: "ws-1",
+      streamId: "stream-2",
+      detail: "Gap stalled waiting for sequence 2",
+    });
+    expect(timedOut.snapshotRefreshRequested).toBe(true);
+    expect(timedOut.stream?.reconciliation.reasons).toEqual(["gap-timeout"]);
+    const pause = getActionPause(timedOut.state, {
+      scope: "ws-1",
+      streamId: "stream-2",
+      action: "apply",
+    });
+    expect(pause).toMatchObject({
+      scope: "ws-1",
+      streamId: "stream-2",
+      action: "apply",
+      pauseScope: "stream",
+      reasons: ["gap-timeout"],
+      detail: "Gap stalled waiting for sequence 2",
+    });
+  });
+
+  test("requests reconciliation on unknown decision events, unknown reviewIds, and unknown decision schemas", () => {
+    let state = createEventReducerState({
+      supportedDecisionSchemaVersions: [1, "v1"],
+    });
+
+    // Out-of-order review creation (seq 1) + decision approval (seq 2) succeeds once gap fills.
+    const r0 = reduceEvent(state, makeEvent({ sequence: 0, eventId: "e0" }));
+    state = r0.state;
+    const r2Buffered = reduceEvent(
+      state,
+      makeEvent({ sequence: 2, eventId: "e2", type: "decision.approved", reviewId: "rev-1" }),
+    );
+    expect(r2Buffered.status).toBe("buffered");
+    state = r2Buffered.state;
+
+    const r1Create = reduceEvent(
+      state,
+      makeEvent({ sequence: 1, eventId: "e1", type: "review.created", reviewId: "rev-1" }),
+    );
+    expect(r1Create.status).toBe("applied");
+    expect(r1Create.appliedEvents).toHaveLength(2);
+    expect(r1Create.stream.liveCursor).toBe(2);
+    state = r1Create.state;
+
+    // Decision event referencing an unknown reviewId enters reconciliation and pauses that review.
+    const unknownReview = reduceEvent(
+      state,
+      makeEvent({ sequence: 3, eventId: "e3", type: "decision.approved", reviewId: "rev-unknown" }),
+    );
+    expect(unknownReview.status).toBe("reconciliation-required");
+    expect(unknownReview.snapshotRefreshRequested).toBe(true);
+    expect(unknownReview.reconciliationReasons).toEqual(["unknown-decision-review"]);
+    expect(unknownReview.stream.liveCursor).toBe(2);
+    expect(
+      isActionPaused(unknownReview.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        reviewId: "rev-unknown",
+        action: "approve",
+      }),
+    ).toBe(true);
+    expect(
+      isActionPaused(unknownReview.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        reviewId: "rev-1",
+        action: "approve",
+      }),
+    ).toBe(false);
+
+    // Unknown decision event without a sequence gap must not falsely escalate via signalGapTimeout.
+    const noGapTimeout = signalGapTimeout(unknownReview.state, {
+      scope: "ws-1",
+      streamId: "stream-1",
+    });
+    expect(noGapTimeout.stream?.reconciliation.reasons).toEqual(["unknown-decision-review"]);
+    expect(noGapTimeout.stream?.reconciliation.pauseScope).toBe("review");
+
+    // Subsequent live event for another review while reconciling is withheld and pauses that review.
+    const withheld = reduceEvent(
+      unknownReview.state,
+      makeEvent({ sequence: 4, eventId: "e4-held", type: "decision.approved", reviewId: "rev-1" }),
+    );
+    expect(withheld.status).toBe("reconciliation-required");
+    expect(withheld.stream.liveCursor).toBe(2);
+    expect(
+      isActionPaused(withheld.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        reviewId: "rev-1",
+        action: "approve",
+      }),
+    ).toBe(true);
+
+    // Unknown decision event without reviewId pauses the entire stream.
+    const noReviewId = reduceEvent(
+      state,
+      makeEvent({ sequence: 3, eventId: "e3-norev", type: "decision.auto_escalated" }),
+    );
+    expect(noReviewId.stream.reconciliation.pauseScope).toBe("stream");
+
+    // Unknown decision event type triggers reconciliation.
+    const unknownType = reduceEvent(
+      state,
+      makeEvent({
+        sequence: 3,
+        eventId: "e3-type",
+        type: "decision.auto_escalated",
+        reviewId: "rev-1",
+      }),
+    );
+    expect(unknownType.status).toBe("reconciliation-required");
+    expect(unknownType.reconciliationReasons).toEqual(["unknown-decision-event"]);
+    expect(listPausedReconciliations(unknownType.state, { scope: "ws-1" })).toEqual([
+      expect.objectContaining({
+        scope: "ws-1",
+        streamId: "stream-1",
+        pauseScope: "review",
+        pausedReviewIds: ["rev-1"],
+        reasons: ["unknown-decision-event"],
+        snapshotRefreshRequested: true,
+      }),
+    ]);
+
+    // Unsupported decision schemaVersion triggers reconciliation.
+    const unknownSchema = reduceEvent(
+      state,
+      makeEvent({
+        schemaVersion: "v2",
+        sequence: 3,
+        eventId: "e3-schema",
+        type: "decision.approved",
+        reviewId: "rev-1",
+      }),
+    );
+    expect(unknownSchema.status).toBe("reconciliation-required");
+    expect(unknownSchema.reconciliationReasons).toEqual(["unknown-decision-schema"]);
+
+    // Unknown decision event discovered while draining buffered events stops draining at that event.
+    let drainState = createEventReducerState();
+    drainState = reduceEvent(drainState, makeEvent({ sequence: 1, eventId: "d1" })).state;
+    drainState = reduceEvent(
+      drainState,
+      makeEvent({ sequence: 3, eventId: "d3", type: "decision.future_state", reviewId: "rev-9" }),
+    ).state;
+    const drainResult = reduceEvent(drainState, makeEvent({ sequence: 2, eventId: "d2" }));
+    expect(drainResult.status).toBe("reconciliation-required");
+    expect(drainResult.appliedEvents.map((e) => e.eventId)).toEqual(["d2"]);
+    expect(drainResult.stream.liveCursor).toBe(2);
+    expect(drainResult.reconciliationReasons).toEqual(["unknown-decision-event"]);
+  });
+
+  test("resumes paused actions cleanly on fresh snapshot and rejects stale snapshots", () => {
+    let state = createEventReducerState({ maxGapSize: 1 });
+    state = reduceEvent(state, makeEvent({ sequence: 5, eventId: "e5" })).state;
+    const gapped = reduceEvent(state, makeEvent({ sequence: 10, eventId: "e10" }));
+    expect(gapped.snapshotRefreshRequested).toBe(true);
+    state = gapped.state;
+
+    // Stale snapshot behind liveCursor must not regress cursor or unpause actions.
+    const staleSnap = reconcileSnapshot(state, {
+      scope: "ws-1",
+      streamId: "stream-1",
+      sequence: 4,
+      knownReviewIds: ["rev-1"],
+    });
+    expect(staleSnap.applied).toBe(false);
+    expect(staleSnap.resumed).toBe(false);
+    expect(staleSnap.stream.liveCursor).toBe(5);
+    expect(
+      isActionPaused(staleSnap.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        action: "approve",
+      }),
+    ).toBe(true);
+
+    // Fresh snapshot advances cursor, seeds knownReviewIds, and resumes all paused actions.
+    const freshSnap = reconcileSnapshot(state, {
+      scope: "ws-1",
+      streamId: "stream-1",
+      sequence: 10,
+      schemaVersion: "2026-02",
+      knownReviewIds: ["rev-1", "rev-2"],
+    });
+    expect(freshSnap.applied).toBe(true);
+    expect(freshSnap.resumed).toBe(true);
+    expect(freshSnap.stream.liveCursor).toBe(10);
+    expect(freshSnap.stream.reconciliation.status).toBe("idle");
+    expect(freshSnap.stream.reconciliation.snapshotRefreshRequested).toBe(false);
+    expect(listPausedReconciliations(freshSnap.state)).toEqual([]);
+    expect(
+      isActionPaused(freshSnap.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        action: "approve",
+      }),
+    ).toBe(false);
+
+    // Post-reconciliation decision event for snapshot-known reviewId applies normally.
+    const nextDecision = reduceEvent(
+      freshSnap.state,
+      makeEvent({
+        schemaVersion: "2026-02",
+        sequence: 11,
+        eventId: "e11",
+        type: "decision.applied",
+        reviewId: "rev-2",
+      }),
+    );
+    expect(nextDecision.status).toBe("applied");
+    expect(nextDecision.stream.liveCursor).toBe(11);
+  });
+
+  test("keeps wire schemaVersion independent of npm semver and tolerates additive fields", () => {
+    let state = createEventReducerState();
+    const ev1 = makeEvent({
+      schemaVersion: 7,
+      sequence: 1,
+      eventId: "wire-1",
+      type: "message.appended",
+      additiveFlag: true,
+      payload: { text: "hello", nestedFutureField: { rank: 3 } },
+    });
+    const ev2 = makeEvent({
+      schemaVersion: "wire-2027.04-draft",
+      sequence: 2,
+      eventId: "wire-2",
+      type: "tool.completed",
+      additiveMeta: ["a", "b"],
+    });
+
+    const r1 = reduceEvent(state, ev1);
+    expect(r1.status).toBe("applied");
+    expect(r1.stream.lastSchemaVersion).toBe(7);
+    expect(r1.appliedEvents[0]).toEqual(ev1);
+    state = r1.state;
+
+    const r2 = reduceEvent(state, ev2);
+    expect(r2.status).toBe("applied");
+    expect(r2.stream.lastSchemaVersion).toBe("wire-2027.04-draft");
+    expect(r2.appliedEvents[0]).toEqual(ev2);
+  });
+
+  test("keeps historical pagination isolated from liveCursor, gap detection, and live deduplication", () => {
+    // 1. Historical page loaded before any live event leaves liveCursor null.
+    let state = createEventReducerState({ maxGapSize: 2 });
+    const preLive = applyHistoricalPage(state, [
+      makeEvent({ sequence: 2, eventId: "h-2" }),
+      makeEvent({ sequence: 1, eventId: "h-1" }),
+    ]);
+    expect(preLive.addedEvents.map((e) => e.sequence)).toEqual([2, 1]);
+    expect(preLive.duplicateCount).toBe(0);
+    const streamPreLive = getStreamState(preLive.state, "ws-1", "stream-1");
+    expect(streamPreLive?.liveCursor).toBeNull();
+    expect(streamPreLive?.historicalEvents.map((e) => e.sequence)).toEqual([1, 2]);
+    state = preLive.state;
+
+    // 2. Live stream establishes cursor at 10 and opens a buffered gap (waiting for 11, buffered 12).
+    state = reduceEvent(state, makeEvent({ sequence: 10, eventId: "live-10" })).state;
+    state = reduceEvent(state, makeEvent({ sequence: 12, eventId: "live-12" })).state;
+
+    // 3. Loading an older page overlapping live-10 and h-2 must not alter liveCursor, gap, or reconciliation.
+    const page = applyHistoricalPage(state, [
+      makeEvent({ sequence: 2, eventId: "h-2" }),
+      makeEvent({ sequence: 8, eventId: "h-8" }),
+      makeEvent({ sequence: 9, eventId: "h-9" }),
+      makeEvent({ sequence: 10, eventId: "live-10" }),
+    ]);
+    expect(page.addedEvents.map((e) => e.eventId)).toEqual(["h-8", "h-9"]);
+    expect(page.duplicateCount).toBe(2);
+    const streamAfterPage = getStreamState(page.state, "ws-1", "stream-1");
+    expect(streamAfterPage?.liveCursor).toBe(10);
+    expect(streamAfterPage?.gapStartSequence).toBe(11);
+    expect(streamAfterPage?.bufferedEvents.map((e) => e.sequence)).toEqual([12]);
+    expect(streamAfterPage?.reconciliation.status).toBe("idle");
+    state = page.state;
+
+    // 4. Single-event historical mode also leaves liveCursor and gap intact.
+    const singleHist = reduceEvent(state, makeEvent({ sequence: 7, eventId: "h-7" }), {
+      mode: "historical",
+    });
+    expect(singleHist.status).toBe("historical");
+    expect(singleHist.stream.liveCursor).toBe(10);
+    expect(singleHist.stream.gapStartSequence).toBe(11);
+    state = singleHist.state;
+
+    // 5. Missing live sequence 11 arrives and drains 11 + 12 cleanly; live-10 replay still deduplicates.
+    const fill = reduceEvent(state, makeEvent({ sequence: 11, eventId: "live-11" }));
+    expect(fill.status).toBe("applied");
+    expect(fill.appliedEvents.map((e) => e.sequence)).toEqual([11, 12]);
+    expect(fill.stream.liveCursor).toBe(12);
+    expect(fill.stream.gapStartSequence).toBeNull();
+
+    const liveReplay = reduceEvent(fill.state, makeEvent({ sequence: 10, eventId: "live-10" }));
+    expect(liveReplay.status).toBe("duplicate");
+  });
+
+  test("rejects malformed event envelopes and invalid reducer options at the boundary", () => {
+    expect(() => createEventReducerState({ maxGapSize: -1 })).toThrow();
+    expect(() => createEventReducerState({ maxGapSize: 1.5 })).toThrow();
+
+    const state = createEventReducerState();
+    expect(() => reduceEvent(state, makeEvent({ scope: "   " }))).toThrow();
+    expect(() => reduceEvent(state, makeEvent({ streamId: "" }))).toThrow();
+    expect(() => reduceEvent(state, makeEvent({ eventId: "" }))).toThrow();
+    expect(() => reduceEvent(state, makeEvent({ type: "" }))).toThrow();
+    expect(() => reduceEvent(state, makeEvent({ sequence: -1 }))).toThrow();
+    expect(() => reduceEvent(state, makeEvent({ sequence: 1.2 }))).toThrow();
+    expect(() => reduceEvent(state, makeEvent({ schemaVersion: "" }))).toThrow();
+    expect(() => reduceEvent(state, makeEvent({ schemaVersion: Number.NaN }))).toThrow();
+  });
+});
