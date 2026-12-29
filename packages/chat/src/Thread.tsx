@@ -77,7 +77,6 @@ export function Thread<T>(p: ThreadProps<T>) {
     let room = box.clientHeight;
     let held = 0;
     let squeezedAt = -1e9;
-    let letGoAt = -1e9;
     let touchY = 0;
     const end = () => Math.max(0, box.scrollHeight - box.clientHeight);
     const top = (el: Element) => el.getBoundingClientRect().top;
@@ -145,7 +144,6 @@ export function Thread<T>(p: ThreadProps<T>) {
     };
     const letGo = () => {
       if (end() <= 0 || box.scrollTop <= 0) return;
-      letGoAt = performance.now();
       s.following = false;
       refreshJump();
       mark();
@@ -174,7 +172,7 @@ export function Thread<T>(p: ThreadProps<T>) {
       ];
       s.last = box.scrollTop;
       if (end() - box.scrollTop <= (up ? 2 : 32)) {
-        if (down && !s.following && now - letGoAt > 250) [s.following, s.unseen] = [true, false];
+        if (down && !s.following) [s.following, s.unseen] = [true, false];
       } else if (up && s.following && box.clientHeight === room && now - squeezedAt > 200) {
         s.following = false;
       }

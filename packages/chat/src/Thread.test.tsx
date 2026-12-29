@@ -649,4 +649,45 @@ describe("Thread", () => {
     });
     expect(view.getByRole("button", { name: "Jump to new replies" })).not.toBeNull();
   });
+
+  test("resumes following immediately when reader scrolls up and quickly returns to the bottom", () => {
+    const items: Msg[] = [
+      { id: "1", text: "First" },
+      { id: "2", text: "Second" },
+    ];
+    const view = render(
+      <Thread items={items} getKey={(m) => m.id} renderItem={(m) => <p>{m.text}</p>} />,
+    );
+    const scroller = view.getByRole("region", { name: "Conversation" });
+    const thread = scroller.querySelector<HTMLElement>(".kb-chat-thread") as HTMLElement;
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 900 });
+    mockBoxMetrics(thread, { offsetHeight: 900 });
+    act(() => {
+      triggerResize(thread);
+    });
+    expect(scroller.scrollTop).toBe(600);
+
+    // Reader wheels up, then immediately returns to the bottom (< 250ms).
+    act(() => {
+      fireEvent.wheel(scroller, { deltaY: -40 });
+    });
+    scroller.scrollTop = 400;
+    act(() => {
+      fireEvent.scroll(scroller);
+    });
+    expect(view.getByRole("button", { name: "Jump to latest" })).not.toBeNull();
+
+    scroller.scrollTop = 600;
+    act(() => {
+      fireEvent.scroll(scroller);
+    });
+
+    // Subsequent reply must be followed instead of leaving the reader stranded at the bottom.
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 1100 });
+    mockBoxMetrics(thread, { offsetHeight: 1100 });
+    act(() => {
+      triggerResize(thread);
+    });
+    expect(scroller.scrollTop).toBe(800);
+  });
 });
