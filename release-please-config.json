@@ -3,6 +3,7 @@
   "release-type": "node",
   "include-component-in-tag": false,
   "separate-pull-requests": true,
+  "always-update": true,
   "bump-minor-pre-major": true,
   "bootstrap-sha": "f89bfd362671759604286214ba198344ad447a7d",
   "packages": {

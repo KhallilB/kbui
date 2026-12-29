@@ -104,6 +104,7 @@ describe("releaseProblems", () => {
       join(root, "release-please-config.json"),
       json({
         "separate-pull-requests": true,
+        "always-update": true,
         packages: {
           ".": {
             "exclude-paths": ["packages/chat-core"],
@@ -129,6 +130,7 @@ describe("releaseProblems", () => {
       join(root, "release-please-config.json"),
       json({
         "separate-pull-requests": true,
+        "always-update": true,
         packages: {
           ".": { "extra-files": [entry("tokens"), entry("css")] },
           "packages/chat-core": {
@@ -153,6 +155,7 @@ describe("releaseProblems", () => {
       join(root, "release-please-config.json"),
       json({
         "separate-pull-requests": true,
+        "always-update": true,
         packages: {
           ".": {
             "exclude-paths": ["packages/chat-core"],
@@ -182,6 +185,7 @@ describe("releaseProblems", () => {
       json({
         "include-component-in-tag": false,
         "separate-pull-requests": true,
+        "always-update": true,
         packages: {
           ".": {
             "exclude-paths": ["packages/chat-core"],
@@ -197,7 +201,7 @@ describe("releaseProblems", () => {
     ]);
   });
 
-  test("rejects an independent train released in the same pull request as root", async () => {
+  test("requires separate, always refreshed release pull requests for independent trains", async () => {
     await writePackage("chat-core", { version: "0.1.0" });
     await writeFile(
       join(root, ".release-please-manifest.json"),
@@ -220,6 +224,7 @@ describe("releaseProblems", () => {
     );
     expect(await releaseProblems(root)).toEqual([
       "release-please-config.json has independent trains and must set separate-pull-requests: true",
+      "release-please-config.json has independent trains and must set always-update: true",
     ]);
   });
 });

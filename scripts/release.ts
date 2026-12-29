@@ -98,13 +98,18 @@ export async function releaseProblems(root: string): Promise<string[]> {
 
   const config = await readJson<{
     "separate-pull-requests"?: boolean;
+    "always-update"?: boolean;
     packages: Record<string, PackageConfig>;
   }>(join(root, "release-please-config.json"));
-  // Without it, merging one release PR releases every train.
-  if (Object.keys(config.packages).length > 1 && config["separate-pull-requests"] !== true) {
-    problems.push(
-      "release-please-config.json has independent trains and must set separate-pull-requests: true",
-    );
+  // Without these, trains share one release PR, or conflict in the manifest once one merges.
+  if (Object.keys(config.packages).length > 1) {
+    for (const key of ["separate-pull-requests", "always-update"] as const) {
+      if (config[key] !== true) {
+        problems.push(
+          `release-please-config.json has independent trains and must set ${key}: true`,
+        );
+      }
+    }
   }
   const rootConfig = config.packages["."];
   const extraFiles = rootConfig?.["extra-files"] ?? [];
