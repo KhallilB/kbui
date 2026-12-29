@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { CatalogEntry } from "../catalog/types";
 import { StoryPreview } from "./CatalogPreview";
-import { type CatalogAppearance, previewGlobals, previewLayout } from "./catalog-model";
+import { type CatalogAppearance, previewLayout, previewUrl } from "./catalog-model";
 import type { CodeRequest } from "./component-code";
 
 export function CatalogComparisonPreview({
@@ -47,7 +47,7 @@ export function CatalogComparisonPreview({
       }
       layout={previewLayout(entry.id, story.id)}
       title={`${entry.name} — ${story.name} Dark comparison`}
-      src={`${storybookRoot}iframe.html?id=${encodeURIComponent(story.id)}&viewMode=story${previewGlobals(appearance)}&embed=true`}
+      src={previewUrl(storybookRoot, story.id, appearance)}
       onLoad={() => setLoad({ key, phase: "ready" })}
       onSlow={() => setLoad({ key, phase: "slow" })}
       onError={() => setLoad({ key, phase: "failed" })}

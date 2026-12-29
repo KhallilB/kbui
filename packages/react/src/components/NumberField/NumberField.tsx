@@ -1,6 +1,7 @@
 import { NumberField as Base } from "@base-ui/react/number-field";
 import { clsx } from "clsx";
 import { type ComponentProps, type ReactNode, type Ref, useId } from "react";
+import { joinIds } from "../../utils/joinIds";
 import {
   type ClassNames,
   hasSlot,
@@ -128,16 +129,13 @@ export function NumberField({
     inputProps?.["aria-invalid"] ?? callerAriaInvalid,
   );
   const hasIndicator = hasSlot(stateIndicator);
-  const described =
-    [
-      hasIndicator ? `${id}-state` : null,
-      description ? `${id}-description` : null,
-      error ? `${id}-error` : null,
-      callerDescription,
-      inputProps?.["aria-describedby"],
-    ]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const described = joinIds(
+    hasIndicator ? `${id}-state` : null,
+    description ? `${id}-description` : null,
+    error ? `${id}-error` : null,
+    callerDescription,
+    inputProps?.["aria-describedby"],
+  );
   return (
     <div
       {...props}

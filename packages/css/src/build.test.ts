@@ -3,7 +3,14 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import tokens from "../../tokens/tokens.json";
-import { anatomyRoots, buildCss, paletteRefs, rawStyleValues } from "./build";
+import {
+  anatomyRoots,
+  buildCss,
+  paletteRefs,
+  paletteRefsIn,
+  rawStyleValues,
+  rawStyleValuesIn,
+} from "./build";
 
 const src = new URL("./", import.meta.url).pathname;
 let dist: string;
@@ -583,4 +590,20 @@ describe("buildCss", () => {
     ])
       expect(await read(file), file).not.toMatch(/box-shadow|kb-surface-(?:recessed|flush|raised)/);
   });
+});
+
+test("CSS policy inspects declaration values only and respects nested fallback boundaries", () => {
+  const css = `/* #abc var(--kb-gray-500) */
+  #abc { content: "height: 40px; #fff"; background: url(#abc);
+    padding: var(--space, calc(4px + 8px)) 5px;
+    color: var(--ink, #123);
+  }`;
+  expect(paletteRefsIn(css, "x")).toEqual(["x: #123"]);
+  expect(rawStyleValuesIn(css, "x")).toEqual(["x: padding: 5px"]);
+});
+
+test("CSS function names are case insensitive", () => {
+  const css = ".x { color: VAR(--kb-red-500); padding: VAR(--space, 8px); }";
+  expect(paletteRefsIn(css, "x")).toHaveLength(1);
+  expect(rawStyleValuesIn(css, "x")).toEqual([]);
 });

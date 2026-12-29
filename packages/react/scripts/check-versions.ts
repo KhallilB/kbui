@@ -2,8 +2,8 @@ import { realpathSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-
 import satisfies from "semver/functions/satisfies.js";
+import valid from "semver/functions/valid.js";
 
 // Inspect installed manifests: URL pins alone cannot prove resolved package versions.
 export async function checkVersions(root: string): Promise<string> {
@@ -45,9 +45,9 @@ async function manifest(path: string, name: string) {
     pkg.name !== name ||
     !("version" in pkg) ||
     typeof pkg.version !== "string" ||
-    !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(
-      pkg.version,
-    )
+    pkg.version.startsWith("v") ||
+    pkg.version.trim() !== pkg.version ||
+    !valid(pkg.version)
   ) {
     throw new Error(`Invalid KBUI manifest: ${name}`);
   }

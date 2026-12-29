@@ -7,6 +7,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from "react";
+import { joinIds } from "../../utils/joinIds";
 import { type ClassNames, kb, resolveInvalid } from "../../utils/kb";
 import { useMergeRefs } from "../../utils/useMergeRefs";
 import { useAutoGrow } from "./useAutoGrow";
@@ -96,8 +97,7 @@ export const Textarea = ({
   const { invalid, ariaInvalid } = resolveInvalid(Boolean(error), callerAriaInvalid);
   const descriptionId = description ? `${controlId}-description` : undefined;
   const errorId = error ? `${controlId}-error` : undefined;
-  const describedBy =
-    [descriptionId, errorId, ariaDescribedBy].filter(Boolean).join(" ") || undefined;
+  const describedBy = joinIds(descriptionId, errorId, ariaDescribedBy);
 
   return (
     <div

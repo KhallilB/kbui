@@ -2,6 +2,7 @@ import { mergeProps } from "@base-ui/react/merge-props";
 import { clsx } from "clsx";
 import { type ComponentProps, type CSSProperties, type ReactNode, useId, useRef } from "react";
 import { useSpringValue } from "../../motion/useSpringValue";
+import { joinIds } from "../../utils/joinIds";
 import { type ClassNames, kb, resolveInvalid } from "../../utils/kb";
 import { useResinSurface } from "../../utils/resin/useResinSurface";
 
@@ -109,9 +110,7 @@ export function Switch({
   const { invalid, ariaInvalid } = resolveInvalid(Boolean(error), callerAriaInvalid);
   const descriptionId = `${controlId}-description`;
   const errorId = `${controlId}-error`;
-  const descriptions =
-    [describedBy, description && descriptionId, error && errorId].filter(Boolean).join(" ") ||
-    undefined;
+  const descriptions = joinIds(describedBy, description && descriptionId, error && errorId);
   return (
     <div
       style={rootStyle}

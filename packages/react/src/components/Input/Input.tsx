@@ -2,6 +2,7 @@ import { Field } from "@base-ui/react/field";
 import { Input as BaseInput } from "@base-ui/react/input";
 import { clsx } from "clsx";
 import { type ReactNode, useId } from "react";
+import { joinIds } from "../../utils/joinIds";
 import {
   type ClassNames,
   hasSlot,
@@ -60,8 +61,7 @@ export function Input({
   const indicatorId = useId();
   const { invalid, ariaInvalid } = resolveInvalid(Boolean(error), callerAriaInvalid);
   const hasIndicator = hasSlot(stateIndicator);
-  const described =
-    [hasIndicator ? indicatorId : null, callerDescription].filter(Boolean).join(" ") || undefined;
+  const described = joinIds(hasIndicator ? indicatorId : null, callerDescription);
   return (
     <Field.Root
       {...kb(

@@ -1,5 +1,6 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
+import { tokenUsage } from "../packages/css/src/declarations";
 import { buildTokens, type TokenTree } from "../packages/tokens/src/build";
 
 export const RUNTIME_KB_VARS: ReadonlySet<string> = new Set([
@@ -17,13 +18,8 @@ export const RUNTIME_KB_VARS: ReadonlySet<string> = new Set([
   "--kb-switch-on-color",
 ]);
 
-const COMMENT_RE = /\/\*[\s\S]*?\*\//g;
-const KB_DECL_RE = /(--kb-[a-z0-9-]+)\s*:/g;
-const KB_REF_RE = /(--kb-[a-z0-9-]+)(?![a-z0-9-]|\s*:)/g;
-
 export function extractKbTokenReferences(css: string): string[] {
-  const uncommented = css.replace(COMMENT_RE, "");
-  return [...uncommented.matchAll(KB_REF_RE)].map((match) => match[1] as string);
+  return tokenUsage(css).references;
 }
 
 export function findUndefinedKbTokenReferences(
@@ -31,31 +27,14 @@ export function findUndefinedKbTokenReferences(
   definedTokens: ReadonlySet<string>,
   allowedRuntimeVars: ReadonlySet<string> = RUNTIME_KB_VARS,
 ): string[] {
-  const uncommented = css.replace(COMMENT_RE, "");
-  const localDecls = new Set(
-    [...uncommented.matchAll(KB_DECL_RE)].map((match) => match[1] as string),
-  );
+  const { declarations: localDecls, references } = tokenUsage(css);
   const missing = new Set<string>();
-  for (const ref of extractKbTokenReferences(uncommented)) {
+  for (const ref of references) {
     if (!definedTokens.has(ref) && !allowedRuntimeVars.has(ref) && !localDecls.has(ref)) {
       missing.add(ref);
     }
   }
   return [...missing];
-}
-
-async function walkCssFiles(dir: string): Promise<string[]> {
-  const entries = await readdir(dir, { withFileTypes: true });
-  const files: string[] = [];
-  for (const entry of entries) {
-    const fullPath = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...(await walkCssFiles(fullPath)));
-    } else if (entry.isFile() && entry.name.endsWith(".css")) {
-      files.push(fullPath);
-    }
-  }
-  return files.sort();
 }
 
 export async function checkRepositoryCssTokenReferences(rootDir = process.cwd()): Promise<{
@@ -66,10 +45,7 @@ export async function checkRepositoryCssTokenReferences(rootDir = process.cwd())
     await readFile(join(rootDir, "packages/tokens/tokens.json"), "utf8"),
   ) as TokenTree;
   const { css: tokenCss } = buildTokens(rawTokens);
-  const definedTokens = new Set(
-    [...tokenCss.matchAll(KB_DECL_RE)].map((match) => match[1] as string),
-  );
-
+  const definedTokens = tokenUsage(tokenCss).declarations;
   const ownedDirs = [
     join(rootDir, "packages/css/src/components"),
     join(rootDir, "apps/storybook/site"),
@@ -77,8 +53,9 @@ export async function checkRepositoryCssTokenReferences(rootDir = process.cwd())
     join(rootDir, "apps/storybook/.storybook"),
   ];
   const cssPaths = [join(rootDir, "packages/css/src/reset.css")];
+  const css = new Bun.Glob("**/*.css");
   for (const dir of ownedDirs) {
-    cssPaths.push(...(await walkCssFiles(dir)));
+    cssPaths.push(...css.scanSync({ cwd: dir, absolute: true, dot: true, onlyFiles: true }));
   }
 
   const filesChecked: string[] = [];

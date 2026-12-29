@@ -25,6 +25,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
-    "lightningcss": "1.33.0"
+    "lightningcss": "1.33.0",
+    "postcss": "8.5.30",
+    "postcss-value-parser": "4.2.0"
   }
 }

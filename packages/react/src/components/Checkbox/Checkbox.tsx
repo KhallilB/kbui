@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
+import { joinIds } from "../../utils/joinIds";
 import { type ClassNames, hasSlot, kb, resolveInvalid } from "../../utils/kb";
 export type CheckboxProps = Omit<
   ComponentProps<"input">,
@@ -63,14 +64,11 @@ export function Checkbox({
     if (input.current) input.current.indeterminate = indeterminate;
   });
   const { invalid, ariaInvalid } = resolveInvalid(Boolean(error), callerAriaInvalid);
-  const described =
-    [
-      description ? `${id}-description` : null,
-      error ? `${id}-error` : null,
-      props["aria-describedby"],
-    ]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const described = joinIds(
+    description ? `${id}-description` : null,
+    error ? `${id}-error` : null,
+    props["aria-describedby"],
+  );
   const theme = Object.fromEntries(
     Object.entries(style ?? {}).filter(([property]) => property.startsWith("--")),
   );

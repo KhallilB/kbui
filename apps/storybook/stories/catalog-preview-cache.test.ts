@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { previewUrl } from "../site/catalog-model";
 import {
   createPreviewCache,
   markPreviewReady,
@@ -53,4 +54,22 @@ test("least-recently-used eviction caps documents at six without evicting displa
   expect(cache.entries).toHaveLength(6);
   expect(cache.entries.some((entry) => entry.id === displayed)).toBe(true);
   expect(cache.entries.some((entry) => entry.title === "b")).toBe(false);
+});
+
+test("encoded theme changes reuse the preview", () => {
+  const encoded = (theme: string) => ({
+    ...request("a"),
+    src: request("a", 0, theme).src.replace(":", "%3A"),
+  });
+  const cache = createPreviewCache(encoded("light"));
+  expect(requestPreview(cache, encoded("dark"))).toBe(cache);
+});
+
+test("preview URLs preserve relative roots and isolate story IDs from query parameters", () => {
+  expect(previewUrl("../storybook/", "a&b")).toBe(
+    "../storybook/iframe.html?id=a%26b&viewMode=story&embed=true",
+  );
+  expect(previewUrl("./", "a", { theme: "dark" })).toBe(
+    "./iframe.html?id=a&viewMode=story&globals=previewTheme%3Adark&embed=true",
+  );
 });

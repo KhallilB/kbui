@@ -56,3 +56,9 @@ describe("token-references", () => {
     expect(report.violations).toEqual([]);
   });
 });
+
+test("quoted examples and URL fragments are not token references or declarations", () => {
+  const css =
+    '.x { content: "--kb-missing: var(--kb-fake)"; mask: url(#--kb-icon); color: var(--kb-missing) }';
+  expect(findUndefinedKbTokenReferences(css, new Set())).toEqual(["--kb-missing"]);
+});
