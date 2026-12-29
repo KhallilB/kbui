@@ -1,12 +1,14 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { Lexer, walkTokens } from "marked";
 import { babelParseFile } from "storybook/internal/csf-tools";
 
 export function extractDocumentationExamples(markdown: string): string[] {
   const examples: string[] = [];
-  for (const match of markdown.matchAll(/```tsx[^\n]*\r?\n([\s\S]*?)```/g)) {
-    const code = match[1] ?? "";
-    if (!/\bimport\b/.test(code) || !/\bexport\b/.test(code)) continue;
+  walkTokens(Lexer.lex(markdown), (block) => {
+    if (block.type !== "code" || block.lang?.split(/\s/)[0] !== "tsx") return;
+    const code = `${block.text}\n`;
+    if (!/\bimport\b/.test(code) || !/\bexport\b/.test(code)) return;
     const body = babelParseFile({ code }).ast.program.body;
     if (
       body.some((node) => node.type === "ImportDeclaration") &&
@@ -16,7 +18,7 @@ export function extractDocumentationExamples(markdown: string): string[] {
       )
     )
       examples.push(code);
-  }
+  });
   return examples;
 }
 

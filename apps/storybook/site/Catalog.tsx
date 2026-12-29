@@ -29,8 +29,8 @@ import {
   appearanceQuery,
   browsableStories,
   type CatalogAppearance,
-  previewGlobals,
   previewLayout,
+  previewUrl,
   storybookGlobals,
 } from "./catalog-model";
 import {
@@ -710,7 +710,7 @@ function CatalogDetail({
                   layout={layout}
                   expanded={expanded}
                   title={`${entry.name} — ${selected.name} live example`}
-                  src={`${storybookRoot}iframe.html?id=${encodeURIComponent(selected.id)}&viewMode=story${previewGlobals(appearance)}&embed=true`}
+                  src={previewUrl(storybookRoot, selected.id, appearance)}
                   onLoad={markReady}
                   onSlow={markSlow}
                   onError={() => {

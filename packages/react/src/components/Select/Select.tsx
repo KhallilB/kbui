@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { joinIds } from "../../utils/joinIds";
 import {
   type ClassNames,
   hasSlot,
@@ -104,15 +105,12 @@ export function Select({
   const help =
     [description, empty && "No options available"].filter(Boolean).join(" ") || undefined;
   const hasIndicator = hasSlot(stateIndicator);
-  const described =
-    [
-      hasIndicator ? `${id}-state` : null,
-      help ? `${id}-description` : null,
-      error ? `${id}-error` : null,
-      callerDescription,
-    ]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const described = joinIds(
+    hasIndicator ? `${id}-state` : null,
+    help ? `${id}-description` : null,
+    error ? `${id}-error` : null,
+    callerDescription,
+  );
   return (
     <div
       {...props}

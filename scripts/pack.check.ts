@@ -10,10 +10,15 @@ const root = join(import.meta.dir, "..");
 const out = await mkdtemp(join(tmpdir(), "kbui-pack-"));
 afterAll(() => rm(out, { recursive: true, force: true }));
 
-const packages = (await publishedPackages(root)).map(({ path, pkg }) => ({
-  dir: dirname(join(root, path)),
-  pkg,
-}));
+const js = new Bun.Transpiler({ loader: "js" });
+const packages = (await publishedPackages(root)).map(({ path, pkg }) => {
+  const dir = dirname(join(root, path));
+  const tarball = run(["bun", "pm", "pack", "--quiet", "--destination", out], dir);
+  const entries = run(["tar", "-tzf", tarball], dir)
+    .split("\n")
+    .map((e) => e.replace(/^package\//, ""));
+  return { dir, pkg, tarball, entries };
+});
 
 function run(cmd: string[], cwd: string): string {
   const result = Bun.spawnSync(cmd, { cwd, stderr: "pipe" });
@@ -24,11 +29,10 @@ function run(cmd: string[], cwd: string): string {
 test("@kb.ui/react ships the full stylesheet so one install is enough", async () => {
   const react = packages.find(({ pkg }) => pkg.name === "@kb.ui/react");
   if (!react) throw new Error("@kb.ui/react is not published");
-  const tarball = run(["bun", "pm", "pack", "--quiet", "--destination", out], react.dir);
-  const entries = run(["tar", "-tzf", tarball], react.dir).split("\n");
-  expect(entries).toContain("package/dist/styles.css");
-  expect(entries).toContain("package/docs/components/Button.md");
-  expect(entries).toContain("package/docs/components/Input.md");
+  const { entries } = react;
+  expect(entries).toContain("dist/styles.css");
+  expect(entries).toContain("docs/components/Button.md");
+  expect(entries).toContain("docs/components/Input.md");
   const pkg = react.pkg as { exports?: Record<string, unknown>; sideEffects?: unknown };
   expect(pkg.exports?.["./styles.css"]).toBe("./dist/styles.css");
   expect(pkg.sideEffects).toEqual(["*.css"]);
@@ -44,10 +48,9 @@ test("@kb.ui/react/motion ships as a CSS-free subpath that imports only React", 
     types: "./dist/motion/index.d.ts",
     default: "./dist/motion.js",
   });
-  const tarball = run(["bun", "pm", "pack", "--quiet", "--destination", out], react.dir);
-  const entries = run(["tar", "-tzf", tarball], react.dir).split("\n");
-  expect(entries).toContain("package/dist/motion.js");
-  expect(entries).toContain("package/dist/motion/index.d.ts");
+  const { entries } = react;
+  expect(entries).toContain("dist/motion.js");
+  expect(entries).toContain("dist/motion/index.d.ts");
 
   const seen = new Set<string>();
   const bare = new Set<string>();
@@ -56,7 +59,7 @@ test("@kb.ui/react/motion ships as a CSS-free subpath that imports only React", 
     if (seen.has(file)) continue;
     seen.add(file);
     const source = await Bun.file(file).text();
-    for (const [, specifier = ""] of source.matchAll(/(?:from|import)\s*["']([^"']+)["']/g)) {
+    for (const { path: specifier } of js.scan(source).imports) {
       if (specifier.startsWith(".")) queue.push(join(dirname(file), specifier));
       else bare.add(specifier);
     }
@@ -74,16 +77,12 @@ test("@kb.ui/tokens/theme ships as a zero-dependency, CSS-free subpath", async (
     default: "./dist/theme.js",
   });
   expect(pkg.sideEffects).toEqual(["*.css"]);
-  const tarball = run(["bun", "pm", "pack", "--quiet", "--destination", out], tokens.dir);
-  const entries = run(["tar", "-tzf", tarball], tokens.dir).split("\n");
-  expect(entries).toContain("package/dist/theme.js");
-  expect(entries).toContain("package/dist/theme.d.ts");
+  const { entries } = tokens;
+  expect(entries).toContain("dist/theme.js");
+  expect(entries).toContain("dist/theme.d.ts");
 
   const source = await Bun.file(join(tokens.dir, "dist/theme.js")).text();
-  const imports = [...source.matchAll(/(?:from|import)\s*["']([^"']+)["']/g)].map(
-    ([, specifier = ""]) => specifier,
-  );
-  expect(imports).toEqual([]);
+  expect(js.scan(source).imports).toEqual([]);
 });
 
 const { version } = await Bun.file(join(root, "package.json")).json();
@@ -98,12 +97,7 @@ function inTree(ref: string, path: string) {
   return trees.get(ref)?.has(path) ?? false;
 }
 
-describe.each(packages)("$pkg.name tarball", ({ dir, pkg }) => {
-  const tarball = run(["bun", "pm", "pack", "--quiet", "--destination", out], dir);
-  const entries = run(["tar", "-tzf", tarball], dir)
-    .split("\n")
-    .map((e) => e.replace(/^package\//, ""));
-
+describe.each(packages)("$pkg.name tarball", ({ dir, pkg, tarball, entries }) => {
   test("is named as the release asset consumers install", () => {
     expect(basename(tarball)).toBe(`${pkg.name.slice(1).replace("/", "-")}-${pkg.version}.tgz`);
   });
@@ -151,8 +145,9 @@ test("packed Chat manifests accept supported base versions and reject older peer
   const consumer = join(out, "chat-consumer");
   const modules = join(consumer, "node_modules");
   for (const name of ["chat", "chat-core"]) {
-    const dir = join(root, "packages", name);
-    const archive = run(["bun", "pm", "pack", "--quiet", "--destination", out], dir);
+    const packed = packages.find(({ pkg }) => pkg.name === `@kb.ui/${name}`);
+    if (!packed) throw new Error(`Missing package: ${name}`);
+    const { dir, tarball: archive } = packed;
     const target = join(modules, "@kb.ui", name);
     await mkdir(target, { recursive: true });
     run(["tar", "-xzf", archive, "--strip-components=1", "-C", target], dir);

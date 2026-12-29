@@ -24,8 +24,8 @@ export function nextPrereleaseVersion(stable: string, histories: string[][]) {
 
 type ManifestReader = (path: string) => {
   version?: string;
-  workspaces?: Record<string, Record<string, unknown>>;
-  packages?: Record<string, unknown[]>;
+  workspaces?: Bun.BunLockFile["workspaces"];
+  packages?: Bun.BunLockFile["packages"];
   [key: string]: unknown;
 };
 
@@ -34,13 +34,13 @@ const ignoredWorkspaces = new Set(["apps/storybook", "packages/chat-core", "pack
 function buildLock({ workspaces = {}, packages = {}, ...shared }: ReturnType<ManifestReader>) {
   const story = new Set<string>();
   const build = new Set<string>();
-  function visit(meta: Record<string, unknown>, parents: string[], seen: Set<string>) {
+  function visit(meta: Bun.BunLockFileBasePackageInfo, parents: string[], seen: Set<string>) {
     for (const field of [
       "dependencies",
       "devDependencies",
       "optionalDependencies",
       "peerDependencies",
-    ]) {
+    ] as const) {
       for (const name of Object.keys(meta[field] ?? {})) {
         // Bun stores nested resolutions under the nearest parent that overrides the root.
         const key =
@@ -49,20 +49,17 @@ function buildLock({ workspaces = {}, packages = {}, ...shared }: ReturnType<Man
         const entry = packages[key];
         if (!entry || seen.has(key)) continue;
         seen.add(key);
-        const deps = entry[2];
+        // Only npm entries store a registry before the dependency metadata.
+        const deps = typeof entry[1] === "string" ? entry[2] : entry[1];
         if (deps && typeof deps === "object") {
-          visit(
-            deps as Record<string, unknown>,
-            [key, ...parents.filter((p) => key.startsWith(`${p}/`))],
-            seen,
-          );
+          visit(deps, [key, ...parents.filter((p) => key.startsWith(`${p}/`))], seen);
         }
       }
     }
   }
   for (const [path, workspace] of Object.entries(workspaces)) {
     const seen = ignoredWorkspaces.has(path) ? story : build;
-    const name = typeof workspace.name === "string" ? workspace.name : undefined;
+    const name = workspace.name;
     if (name) seen.add(name);
     visit(workspace, name ? [name] : [], seen);
   }

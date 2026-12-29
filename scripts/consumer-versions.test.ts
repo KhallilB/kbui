@@ -72,7 +72,7 @@ test("CLI exits nonzero for mixed versions and passes synchronized installs", as
   expect(good.stdout.toString()).toContain("KBUI 0.4.0: synchronized");
 });
 
-test.each(["0.4.0-.", "0.4.0-01", "0.4.0+", "00.4.0"])(
+test.each(["0.4.0-.", "0.4.0-01", "0.4.0+", "00.4.0", "v0.4.0", " 0.4.0"])(
   "rejects malformed SemVer %s",
   async (version) => {
     await expect(checkVersions(await fixture({ react: version, css: version }))).rejects.toThrow(

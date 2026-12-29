@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 export type Step = { name: string; command: string[]; env?: Record<string, string> };
-// Component name to its non-test source text.
-type Sources = Record<string, string>;
+// Component name to its non-test imports.
+type Sources = Record<string, string[]>;
 // Component name to its story file names, placement stories included.
 type Stories = Record<string, string[]>;
 
@@ -19,12 +19,20 @@ function componentFor(path: string, sources: Sources): string | undefined {
 }
 
 export function affectedComponents(paths: string[], sources: Sources): string[] {
+  const users = new Map<string, Set<string>>();
+  for (const [user, imports] of Object.entries(sources)) {
+    for (const path of imports) {
+      const name = path.match(/^\.\.\/([^/]+)(?:\/|$)/)?.[1];
+      if (!name) continue;
+      if (!users.has(name)) users.set(name, new Set());
+      users.get(name)?.add(user);
+    }
+  }
   const affected = new Set<string>();
   const add = (name: string) => {
     if (affected.has(name)) return;
     affected.add(name);
-    for (const [user, source] of Object.entries(sources))
-      if (source.includes(`from "../${name}/`)) add(user);
+    for (const user of users.get(name) ?? []) add(user);
   };
   const own: string[] = [];
   for (const path of paths) {
@@ -76,6 +84,8 @@ export function changedPaths(base: string, cwd: string): string[] {
 }
 
 export function readComponents(root: string): { sources: Sources; stories: Stories } {
+  const ts = new Bun.Transpiler({ loader: "ts" });
+  const tsx = new Bun.Transpiler({ loader: "tsx" });
   const sources: Sources = {};
   const stories: Stories = {};
   for (const entry of readdirSync(resolve(root, componentRoot), { withFileTypes: true })) {
@@ -85,8 +95,10 @@ export function readComponents(root: string): { sources: Sources; stories: Stori
     stories[entry.name] = files.filter((file) => file.endsWith(".stories.tsx"));
     sources[entry.name] = files
       .filter((file) => /\.tsx?$/.test(file) && !testOnly.test(file))
-      .map((file) => readFileSync(resolve(directory, file), "utf8"))
-      .join();
+      .flatMap((file) => {
+        const parser = file.endsWith(".tsx") ? tsx : ts;
+        return parser.scan(readFileSync(resolve(directory, file))).imports.map(({ path }) => path);
+      });
   }
   return { sources, stories };
 }

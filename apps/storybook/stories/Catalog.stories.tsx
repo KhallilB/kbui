@@ -187,7 +187,7 @@ export const LegacyInputRecipe: Story = {
     expect(canvas.getByRole("radio", { name: "Icons and actions" })).toBeChecked();
     expect(canvas.getByTitle("Input — Icons and actions live example")).toHaveAttribute(
       "data-preview-src",
-      "./iframe.html?id=components-input--with-icons-and-actions&viewMode=story&globals=previewTheme:light&embed=true",
+      "./iframe.html?id=components-input--with-icons-and-actions&viewMode=story&globals=previewTheme%3Alight&embed=true",
     );
     expect(canvas.queryByText(/no longer exists/)).toBeNull();
   },
@@ -220,7 +220,7 @@ export const ButtonStates: Story = {
     expect(canvas.getByRole("link", { name: "All components" })).toHaveAttribute("href", "./");
     expect(canvas.getByTitle("Button — Loading live example")).toHaveAttribute(
       "data-preview-src",
-      "./iframe.html?id=components-button--loading&viewMode=story&globals=previewTheme:light&embed=true",
+      "./iframe.html?id=components-button--loading&viewMode=story&globals=previewTheme%3Alight&embed=true",
     );
     expect(canvas.getByRole("link", { name: "Open example in Storybook" })).toHaveAttribute(
       "href",

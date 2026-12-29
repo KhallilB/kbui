@@ -2,7 +2,7 @@ import components from "virtual:kbui-compact-components";
 import { Button } from "@kb.ui/react";
 import { useState } from "react";
 import { ComponentBrowser } from "./ComponentBrowser";
-import { previewGlobals } from "./catalog-model";
+import { previewUrl } from "./catalog-model";
 import { variants } from "./playground-model";
 import { readSiteTheme } from "./site-theme";
 import "./compact-playground.css";
@@ -66,7 +66,7 @@ export function CompactPlayground() {
           <iframe
             key={exampleId}
             title={`${component.name} example`}
-            src={`../storybook/iframe.html?id=${encodeURIComponent(exampleId)}&viewMode=story&embed=true${previewGlobals({ theme })}`}
+            src={previewUrl("../storybook/", exampleId, { theme })}
           />
         )}
       </div>
