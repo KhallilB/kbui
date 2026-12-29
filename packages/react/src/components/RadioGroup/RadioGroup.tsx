@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { joinIds } from "../../utils/joinIds";
 import { type ClassNames, kb, resolveInvalid } from "../../utils/kb";
 export type RadioGroupProps = Omit<ComponentProps<"div">, "onChange" | "defaultValue"> & {
   /** Visible group label. */
@@ -253,14 +254,11 @@ function RadioGroupRoot({
     (eligible.find(([, item]) => item.checked) ??
       eligible.find(([, item]) => item.tabIndex === 0) ??
       eligible[0])?.[0] ?? null;
-  const described =
-    [
-      description ? `${id}-description` : null,
-      error ? `${id}-error` : null,
-      props["aria-describedby"],
-    ]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const described = joinIds(
+    description ? `${id}-description` : null,
+    error ? `${id}-error` : null,
+    props["aria-describedby"],
+  );
   return (
     <EntryContext.Provider value={{ target, update, remove, markFocused, inside }}>
       <BaseGroup<string | null>

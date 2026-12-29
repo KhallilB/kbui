@@ -1,6 +1,7 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { Toggle as Base } from "@base-ui/react/toggle";
 import { type ComponentProps, type ReactNode, type Ref, useId, useRef } from "react";
+import { joinIds } from "../../utils/joinIds";
 import { hasSlot, kb } from "../../utils/kb";
 import { useResinSurface } from "../../utils/resin/useResinSurface";
 import { useMergeRefs } from "../../utils/useMergeRefs";
@@ -68,8 +69,7 @@ function ToggleSurface({
 }) {
   const indicatorId = useId();
   const hasIndicator = hasSlot(stateIndicator);
-  const described =
-    [hasIndicator ? indicatorId : null, callerDescription].filter(Boolean).join(" ") || undefined;
+  const described = joinIds(hasIndicator ? indicatorId : null, callerDescription);
   const root = useRef<HTMLButtonElement>(null);
   const mergedRef = useMergeRefs(root, ref);
   const material = pressed ? "raised" : "flush";

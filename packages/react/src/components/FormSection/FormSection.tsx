@@ -1,5 +1,6 @@
 import { clsx } from "clsx";
 import { type ComponentProps, type ReactNode, useId } from "react";
+import { joinIds } from "../../utils/joinIds";
 import { type ClassNames, kb, resolveInvalid } from "../../utils/kb";
 import { FormActions, type FormActionsAlign } from "../FormActions/FormActions";
 import { Heading } from "../Heading/Heading";
@@ -59,8 +60,7 @@ export const FormSection = ({
   const titleId = `${baseId}-title`;
   const descriptionId = description ? `${baseId}-description` : undefined;
   const errorId = hasError ? `${baseId}-error` : undefined;
-  const describedBy =
-    [descriptionId, errorId, ariaDescribedBy].filter(Boolean).join(" ") || undefined;
+  const describedBy = joinIds(descriptionId, errorId, ariaDescribedBy);
 
   return (
     // Heading names the group: a rendered legend cannot join the split layout.

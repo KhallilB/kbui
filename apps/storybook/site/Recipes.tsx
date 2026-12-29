@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { retiredRecipes, systemGuide } from "../catalog/content";
 import type { RecipeReference } from "../catalog/types";
 import { StoryPreview } from "./CatalogPreview";
+import { previewUrl } from "./catalog-model";
 import { GuideContent } from "./GuideContent";
 import { SiteFrame, SiteLink, useSiteTheme } from "./SiteFrame";
 import "./recipes.css";
@@ -107,7 +108,7 @@ function RecipeDetails({
       <RecipePreview
         key={story.id}
         title={`${recipe.name} — ${story.name} live example`}
-        src={`${storybookRoot}iframe.html?id=${story.id}&viewMode=story&embed=true`}
+        src={previewUrl(storybookRoot, story.id)}
       />
     </>
   );

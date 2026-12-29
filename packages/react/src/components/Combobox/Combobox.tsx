@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
 } from "react";
+import { joinIds } from "../../utils/joinIds";
 import { type ClassNames, kb, resolveInvalid } from "../../utils/kb";
 import { MultiSelect, type MultiSelectProps } from "../MultiSelect/MultiSelect";
 
@@ -160,10 +161,11 @@ const SingleCombobox = forwardRef<HTMLInputElement, ComboboxSingleProps>(functio
     callerAriaInvalid,
   );
   const hasDescription = Boolean(description);
-  const describedBy =
-    [hasDescription ? descId : null, hasError ? errId : null, ariaDescribedBy]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const describedBy = joinIds(
+    hasDescription ? descId : null,
+    hasError ? errId : null,
+    ariaDescribedBy,
+  );
 
   const collection = useMemo(
     () => Base.createItems(options, { getValue: (o) => o.value, getLabel: (o) => o.label }),

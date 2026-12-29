@@ -20,7 +20,13 @@ export type PreviewCache = {
   clock: number;
 };
 export function previewSourceKey(src: string) {
-  return src.replace(/(&globals=previewTheme:)(light|dark)/, "$1");
+  const start = src.indexOf("?");
+  if (start < 0) return src;
+  const query = new URLSearchParams(src.slice(start + 1));
+  const globals = query.get("globals");
+  if (globals !== "previewTheme:light" && globals !== "previewTheme:dark") return src;
+  query.set("globals", "previewTheme:");
+  return src.slice(0, start + 1) + query;
 }
 function entry(request: PreviewRequest, clock: number): PreviewEntry {
   const source = previewSourceKey(request.src);

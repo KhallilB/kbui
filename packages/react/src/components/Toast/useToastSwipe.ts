@@ -1,4 +1,5 @@
 import { type PointerEvent as ReactPointerEvent, type RefObject, useEffect, useRef } from "react";
+import { listenToPointer } from "../../utils/listenToPointer";
 import { rubberBand, startGesture, trailingSlope } from "../../utils/motion/gesture";
 import { SPRINGS, type SpringState, stepSpring } from "../../utils/motion/spring";
 import { usePrefersReducedMotion } from "../../utils/motion/usePrefersReducedMotion";
@@ -82,9 +83,7 @@ export function useToastSwipe(
       element.style.removeProperty("--_kb-swipe-x");
     }
     function detach() {
-      view?.removeEventListener("pointermove", move, true);
-      view?.removeEventListener("pointerup", finish, true);
-      view?.removeEventListener("pointercancel", cancel, true);
+      disconnect();
       listenersRef.current = null;
     }
     function settle(velocity: number) {
@@ -165,9 +164,7 @@ export function useToastSwipe(
       detach();
       clear();
     };
-    view.addEventListener("pointermove", move, { capture: true, passive: true });
-    view.addEventListener("pointerup", finish, true);
-    view.addEventListener("pointercancel", cancel, true);
+    const disconnect = listenToPointer(view, move, finish, cancel);
   }
 
   return { onPointerDown };
