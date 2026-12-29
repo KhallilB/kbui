@@ -50,4 +50,4 @@ Panels expand and collapse through measured height transitions; reversing mid-tr
 
 ## Related components
 
-Use [`Accordion`](Accordion.md) for related sections with headings, [`Panel`](Panel.md) for a structured work surface, or [`Popover`](Popover.md) for anchored supporting controls. [Overlay guidance](../../../../docs/guides/forms-and-overlays.md) covers choosing disclosure, popovers and modal patterns.
+Use [`Accordion`](Accordion.md) for related sections with headings, [`Panel`](Panel.md) for a structured work surface, or [`Popover`](Popover.md) for anchored supporting controls. [Overlay guidance](https://github.com/KhallilB/kbui/blob/v0.17.0/docs/guides/forms-and-overlays.md) covers choosing disclosure, popovers and modal patterns.

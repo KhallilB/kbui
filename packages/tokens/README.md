@@ -26,7 +26,7 @@ tokens.color.accent; // "--kb-color-accent"
 
 Wrap names in `var()` when using them as styles, for example ``color: `var(${tokens.color.accent})` ``. Importing the object does not load CSS.
 
-If your app does not load the full React or CSS stylesheet, import `@kb.ui/tokens/tokens.css` once to define the variables. JSON consumers can import `@kb.ui/tokens/tokens.json`. The [usage guide](../../docs/guides/using-kbui.md#choosing-packages) explains which package to choose.
+If your app does not load the full React or CSS stylesheet, import `@kb.ui/tokens/tokens.css` once to define the variables. JSON consumers can import `@kb.ui/tokens/tokens.json`. The [usage guide](https://github.com/KhallilB/kbui/blob/v0.17.0/docs/guides/using-kbui.md#choosing-packages) explains which package to choose.
 
 ## Exports
 
@@ -55,4 +55,4 @@ The build rejects a token file that:
 
 Try the [paper theme](https://github.com/KhallilB/kbui/blob/main/docs/guides/restyling.md#paper-theme) to scope display type, keyboard focus and button paint to one light region. The [attention colors](https://github.com/KhallilB/kbui/blob/main/docs/tokens.md#attention-colors) signal a required action.
 
-[`docs/tokens.md`](../../docs/tokens.md) explains the CSS-native DTCG-inspired format, token kinds, naming and dark mode.
+[`docs/tokens.md`](https://github.com/KhallilB/kbui/blob/v0.17.0/docs/tokens.md) explains the CSS-native DTCG-inspired format, token kinds, naming and dark mode.
