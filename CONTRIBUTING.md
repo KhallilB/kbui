@@ -56,8 +56,6 @@ Container jobs use the image's Node/npm runtime to install the Bun version pinne
 
 ## Review scope
 
-Keep a change focused on one outcome. Include the tests, examples and documentation that show how it works. Flag changes to public APIs, release artifacts or deployment behavior in the pull request. Maintainers review the final revision against the checks below.
-
 Maintainers apply the ordinary review limits of 400 hand-written production lines and 10 production files. A pre-approved component family with one shared interaction or presentation contract can use 2,000 lines and 40 files. Record the scope and size in the review. All other checks still apply.
 
 ## Before you push
