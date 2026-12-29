@@ -92,7 +92,7 @@ describe("receipts", () => {
     expect(timedOut.reason).toBe("Host did not respond within 15s");
   });
 
-  test("deduplicates idempotent commandId retries and rejects mismatched intent", () => {
+  test("deduplicates idempotent commandId retries, blocks retry until failed, and rejects mismatched intent", () => {
     const cmd = makeCommand({ commandId: "cmd-retry" });
 
     const first = submitDecisionCommand([], cmd);
@@ -101,7 +101,26 @@ describe("receipts", () => {
     expect(first.receipt.attempts).toBe(1);
     expect(first.receipts).toHaveLength(1);
 
-    const retry = submitDecisionCommand(first.receipts, cmd);
+    // Duplicate submit while unconfirmed/timed-out must not retry until host answers.
+    const dupUnconfirmed = submitDecisionCommand(first.receipts, cmd);
+    expect(dupUnconfirmed.deduplicated).toBe(true);
+    expect(dupUnconfirmed.receipt.attempts).toBe(1);
+    expect(dupUnconfirmed.receipt.nextAction).toBe("check-status");
+    expect(dupUnconfirmed.receipts).toHaveLength(1);
+
+    const timedOut = [markReceiptTimedOut(first.receipt, "Host timed out")];
+    const dupTimedOut = submitDecisionCommand(timedOut, cmd);
+    expect(dupTimedOut.deduplicated).toBe(true);
+    expect(dupTimedOut.receipt.attempts).toBe(1);
+    expect(dupTimedOut.receipt.nextAction).toBe("check-status");
+
+    // Once host confirms failure, retry reuses commandId and increments attempts.
+    const failed = applyExecutionReceipt(timedOut, {
+      commandId: "cmd-retry",
+      status: "failed",
+      reason: "Transient host error",
+    });
+    const retry = submitDecisionCommand(failed, cmd);
     expect(retry.deduplicated).toBe(true);
     expect(retry.receipt.commandId).toBe("cmd-retry");
     expect(retry.receipt.attempts).toBe(2);

@@ -99,8 +99,12 @@ export function createDraftController(
       const p = getSnapshot().selectionPrompt;
       return p ? patch({ selection: p.incoming, selectionPrompt: null }) : getSnapshot();
     },
-    beginSend: () =>
-      patch({ sendStatus: "sending", frozenSelection: getSnapshot().selection, error: undefined }),
+    beginSend() {
+      const cur = getSnapshot();
+      // Send waits until the pending Keep/Switch selection prompt is resolved.
+      if (cur.selectionPrompt !== null) return cur;
+      return patch({ sendStatus: "sending", frozenSelection: cur.selection, error: undefined });
+    },
     failSend: (error?: string) => patch({ sendStatus: "failed", error }),
     conflictSend: (error?: string) => patch({ sendStatus: "conflict", error }),
     completeSend: () =>

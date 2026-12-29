@@ -78,7 +78,7 @@ describe("controllers", () => {
     expect(controller.getSnapshot().selection).toEqual(targetA);
     expect(controller.getSnapshot().selectionPrompt).toBeNull();
 
-    // Mid-draft host selection change prompts keep/switch without losing draft.
+    // Mid-draft host selection change prompts keep/switch without losing draft, and Send waits.
     controller.setText("Explain this block");
     controller.setHostSelection(targetB);
     expect(controller.getSnapshot().text).toBe("Explain this block");
@@ -87,6 +87,11 @@ describe("controllers", () => {
       current: targetA,
       incoming: targetB,
     });
+
+    const beforeSend = controller.getSnapshot();
+    expect(controller.beginSend()).toBe(beforeSend);
+    expect(controller.getSnapshot().sendStatus).toBe("idle");
+    expect(controller.getSnapshot().frozenSelection).toBeNull();
 
     controller.keepSelection();
     expect(controller.getSnapshot().selection).toEqual(targetA);

@@ -52,7 +52,6 @@ export type ExecutionReceiptEvent<R extends Revision = Revision> = ReceiptUpdate
 };
 
 const isTerminal = (s: ReceiptStatus) => s === "applied" || s === "rejected" || s === "superseded";
-const isLocked = (s: ReceiptStatus) => isTerminal(s) || s === "received" || s === "conflict";
 const nextActionFor = (s: ReceiptStatus): ReceiptNextAction =>
   s === "conflict" || s === "superseded"
     ? "recheck"
@@ -159,7 +158,8 @@ export function submitDecisionCommand<R extends Revision>(
       existing.expectedRevision !== valid.expectedRevision ||
       existing.action !== valid.action;
     if (mismatch) throw new Error(`commandId "${valid.commandId}" cannot be reused for new intent`);
-    if (isLocked(existing.status)) return { receipts, receipt: existing, deduplicated: true };
+    // Only failed receipts can retry; unconfirmed/timed-out commands require check-status first.
+    if (existing.status !== "failed") return { receipts, receipt: existing, deduplicated: true };
     const retried = {
       ...settleDecisionCallback(valid, hostResult),
       attempts: existing.attempts + 1,
