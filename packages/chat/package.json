@@ -9,14 +9,18 @@
     "directory": "packages/chat"
   },
   "files": [
-    "dist"
+    "dist",
+    "styles.css"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./styles.css": "./styles.css"
   },
   "scripts": {
     "build": "bun build src/index.ts --outdir=dist --format=esm --target=browser --external=@kb.ui/chat-core --external=react --external=@kb.ui/react && tsc -p tsconfig.build.json",
