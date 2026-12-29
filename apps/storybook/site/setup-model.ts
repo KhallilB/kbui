@@ -15,18 +15,19 @@ const atLeastMinor = (version: string, floor: number) => {
 export function bundlesCss(version = releaseVersion): boolean {
   return atLeastMinor(version, 7);
 }
-// npm has @kb.ui from 0.10.0; older releases are @kbui GitHub tarballs only.
-function onRegistry(version = releaseVersion): boolean {
-  return atLeastMinor(version, 10);
+function scope(version: string) {
+  return atLeastMinor(version, 10) ? "@kb.ui" : "@kbui";
 }
 export function stylesheetImport(version = releaseVersion): string {
-  return bundlesCss(version) ? "@kb.ui/react/styles.css" : "@kb.ui/css/styles.css";
+  return `${scope(version)}/${bundlesCss(version) ? "react" : "css"}/styles.css`;
 }
 export function installCommand(
   manager: Manager,
   tokens: boolean,
   version = releaseVersion,
 ): string {
+  if (version === "0.9.1" || version === "0.10.0")
+    throw new Error(`No package downloads for kbui ${version}`);
   const prefix = manager === "npm" ? "npm install" : `${manager} add`;
   const packages = [
     "react",
@@ -34,7 +35,7 @@ export function installCommand(
     ...(tokens ? ["tokens"] : []),
   ];
   const source = (name: string) =>
-    onRegistry(version)
+    scope(version) === "@kb.ui"
       ? `@kb.ui/${name}@${version}`
       : `https://github.com/KhallilB/kbui/releases/download/v${version}/kbui-${name}-${version}.tgz`;
   return `${prefix} ${packages.map(source).join(" ")}`;
@@ -56,7 +57,7 @@ export function themeMarkup(theme: Theme): string {
   return `<html lang="en"${theme === "system" ? "" : ` data-theme="${theme}"`}>`;
 }
 export const firstComponent = `import "${stylesheetImport()}";
-import { Button } from "@kb.ui/react";
+import { Button } from "${scope(releaseVersion)}/react";
 
 export function App() {
   return <Button>Save changes</Button>;

@@ -121,7 +121,7 @@ The [React component index](../../packages/react/README.md#components) links to 
 
 ### Moving from `@kbui` to `@kb.ui` (0.10.0)
 
-The npm scope `@kbui` was unavailable, so from 0.10.0 the packages are `@kb.ui/react`, `@kb.ui/css` and `@kb.ui/tokens`. Stable npm publication starts at 0.10.1; 0.10.0 is available through GitHub release tarballs. Use a published npm version when following the current install command. The scope rename itself leaves component APIs unchanged.
+The npm scope `@kbui` was unavailable, so from 0.10.0 the packages are `@kb.ui/react`, `@kb.ui/css` and `@kb.ui/tokens`. Stable npm publication starts at 0.10.1. Versions 0.9.1 and 0.10.0 have no package downloads. Use a published npm version when following the current install command. The scope rename itself leaves component APIs unchanged.
 
 1. Remove every `@kbui/*` dependency from `package.json`, then run the install command from [Installing](#installing). Add `@kb.ui/tokens` if you used `@kbui/tokens`.
 
@@ -143,7 +143,9 @@ Missing dependencies, incompatible versions and invalid package manifests fail t
 
 ### Historical tarball installs
 
-Releases before 0.10.0 are not on npm and use `@kbui/*`. Their React archive is at `https://github.com/KhallilB/kbui/releases/download/v<version>/kbui-react-<version>.tgz`. Releases before 0.7.0 also need the matching CSS archive and `@kbui/css/styles.css`; 0.7.0 and later bundle the stylesheet in React. Version 0.10.0 uses the new `@kb.ui` scope and `kb.ui-react-0.10.0.tgz` asset name, but remains tarball-only. When moving to current npm releases, remove old tarball dependencies, switch imports to `@kb.ui/`, and load `@kb.ui/react/styles.css`. Keep a separate CSS package only when your app uses its individual exports.
+Releases through 0.9.0 are not on npm and use `@kbui/*`. Their React archive is at `https://github.com/KhallilB/kbui/releases/download/v<version>/kbui-react-<version>.tgz`. Releases before 0.7.0 also need the matching CSS archive and `@kbui/css/styles.css`; 0.7.0 and later bundle the stylesheet in React.
+
+When moving to current npm releases, remove old tarball dependencies, switch imports to `@kb.ui/`, and load `@kb.ui/react/styles.css`. Keep a separate CSS package only when your app uses its individual exports.
 
 ### Hearing about new releases
 
