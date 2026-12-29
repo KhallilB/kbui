@@ -1,5 +1,3 @@
-/* @kb.ui/chat-core — Framework-agnostic styles and data-* state contract on @kb.ui/tokens. */
-
 /* Shell & shared primitives */
 .kb-chat {
   position: relative;
@@ -48,7 +46,6 @@
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
-
 /* Interview thread (hairline exchanges, no bubbles) */
 .kb-chat-thread {
   display: flex;
@@ -74,9 +71,6 @@
   padding-top: var(--kb-space-6);
   border-top: 1px solid var(--kb-material-soft-border);
 }
-.kb-chat-turn[data-role="answer"] {
-  font-weight: var(--kb-font-weight-regular);
-}
 .kb-chat-turn[data-role="other"] {
   width: 100%;
 }
@@ -94,7 +88,6 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 6;
 }
-
 /* Responsive layout contract */
 .kb-chat[data-layout="wide"] {
   flex-direction: row;
@@ -145,7 +138,6 @@
 .kb-chat[data-touch="true"] textarea {
   font-size: max(1rem, var(--kb-text-body-size));
 }
-
 /* Review card, drift & receipt state contracts */
 .kb-chat-review {
   display: grid;
@@ -159,12 +151,10 @@
   transition: border-color var(--kb-motion-duration-base) var(--kb-motion-easing-standard);
 }
 .kb-chat-review[data-drift="current"] {
-  border-style: solid;
   border-color: var(--kb-color-border);
 }
 .kb-chat-review[data-drift="drifted"],
 .kb-chat-review[data-receipt="conflict"] {
-  border-style: solid;
   border-color: color-mix(in oklab, var(--kb-color-warning) 60%, var(--kb-color-border));
 }
 .kb-chat-review[data-drift="unknown"] {
@@ -176,7 +166,6 @@
   border-color: var(--kb-status-running);
 }
 .kb-chat-review[data-receipt="failed"] {
-  border-style: solid;
   border-color: color-mix(in oklab, var(--kb-color-danger) 60%, var(--kb-color-border));
 }
 .kb-chat-review[data-receipt="applied"],
@@ -211,7 +200,6 @@
 .kb-chat-receipt[data-receipt="superseded"] {
   color: var(--kb-color-muted);
 }
-
 /* Independent outcome and freshness marks */
 .kb-chat-mark {
   display: inline-flex;
@@ -256,7 +244,6 @@
 .kb-chat-check-result[data-freshness="unknown"] {
   color: var(--kb-color-muted);
 }
-
 /* Coverage ruler */
 @keyframes kb-chat-sweep {
   50% {
@@ -302,7 +289,6 @@
   width: 2px;
   background: var(--kb-color-fg);
 }
-
 /* Composer, folds & memory scope */
 .kb-chat-composer {
   border: 1px solid var(--kb-surface-recessed-border);
@@ -344,7 +330,6 @@
 .kb-chat-rule[data-muted="true"] {
   text-decoration: line-through;
 }
-
 /* Reduced motion & forced colors parity */
 @media (prefers-reduced-motion: reduce) {
   .kb-chat-turn,
