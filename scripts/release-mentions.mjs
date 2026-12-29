@@ -4,10 +4,10 @@ export function sanitizePackageMentions(markdown) {
   return markdown.replace(
     /(`+)[\s\S]*?\1|\[@kb\]\(https:\/\/github\.com\/kb\/?\)\.ui(?:\/[\w-]+)?|\[@kbui\]\(https:\/\/github\.com\/kbui\/?\)(?:\/[\w-]+)?|(?<![\w@`])@(?:kb\.ui|kbui)(?![\w-]|\.[\w])(?:\/[\w-]+)?/g,
     (match, code) => {
-      if (code) return match;
       const scope = match
         .replace(/\[@kb\]\(https:\/\/github\.com\/kb\/?\)\.ui/, "@kb.ui")
         .replace(/\[@kbui\]\(https:\/\/github\.com\/kbui\/?\)/, "@kbui");
+      if (code) return /^`@(?:kb\.ui|kbui)(?:\/[\w-]+)?`$/.test(scope) ? scope : match;
       return `\`${scope}\``;
     },
   );
