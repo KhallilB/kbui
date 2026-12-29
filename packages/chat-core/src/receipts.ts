@@ -114,12 +114,9 @@ export function settleDecisionCallback<R extends Revision>(
   return merge({ ...valid, status, attempts: 1, nextAction: nextAction(status) }, res);
 }
 
-export function markReceiptTimedOut<R extends Revision>(
-  rec: ExecutionReceipt<R>,
-  reason?: string,
-): ExecutionReceipt<R> {
+export function markReceiptTimedOut<R extends Revision>(rec: ExecutionReceipt<R>, reason?: string) {
   if (!isPending(rec.status)) return rec;
-  return { ...rec, nextAction: "check-status", ...(reason ? { reason } : {}) };
+  return { ...rec, nextAction: "check-status" as const, ...(reason ? { reason } : {}) };
 }
 
 export function submitDecisionCommand<R extends Revision>(
