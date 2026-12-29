@@ -62,9 +62,12 @@ function splitSelectorList(group: string): string[] {
   return parts;
 }
 
-function extractTopLevelSelectors(css: string): string[] {
+type ExtractedSelector = { selector: string; atRules: string[] };
+
+function extractSelectors(css: string): ExtractedSelector[] {
   const cleaned = stripComments(css);
-  const selectors: string[] = [];
+  const results: ExtractedSelector[] = [];
+  const atStack: { depth: number; header: string }[] = [];
   let depth = 0;
   let inKeyframes = false;
   let keyframesDepth = 0;
@@ -79,12 +82,20 @@ function extractTopLevelSelectors(css: string): string[] {
       if (header.startsWith("@keyframes")) {
         inKeyframes = true;
         keyframesDepth = depth;
-      } else if (!inKeyframes && !header.startsWith("@") && header.length > 0) {
-        selectors.push(header);
+      } else if (header.startsWith("@")) {
+        atStack.push({ depth, header });
+      } else if (!inKeyframes && header.length > 0) {
+        const atRules = atStack.map((a) => a.header);
+        for (const selector of splitSelectorList(header)) {
+          results.push({ selector, atRules });
+        }
       }
     } else if (ch === "}") {
       if (inKeyframes && depth === keyframesDepth) {
         inKeyframes = false;
+      }
+      if (atStack.length > 0 && atStack.at(-1)?.depth === depth) {
+        atStack.pop();
       }
       depth = Math.max(0, depth - 1);
       buf = "";
@@ -95,7 +106,7 @@ function extractTopLevelSelectors(css: string): string[] {
     }
   }
 
-  return selectors.flatMap(splitSelectorList);
+  return results;
 }
 
 function extractMediaBlock(css: string, query: string): string {
@@ -223,11 +234,23 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(css).not.toMatch(/@import\b/);
     expect(css).not.toContain('data-motion="reduced"');
 
-    const selectors = extractTopLevelSelectors(css);
+    const selectors = extractSelectors(css);
     expect(selectors.length).toBeGreaterThan(0);
 
-    for (const selector of selectors) {
-      if (selector === ":where(:root)") continue;
+    const motionOverrideMedia = new Set([
+      "@media (prefers-reduced-motion: reduce)",
+      "@media (forced-colors: active)",
+    ]);
+
+    for (const { selector, atRules } of selectors) {
+      if (selector === ":where(:root)" && atRules.length === 0) continue;
+      if (
+        selector === ":root" &&
+        atRules.length === 1 &&
+        motionOverrideMedia.has(atRules[0] ?? "")
+      ) {
+        continue;
+      }
       expect(selector).toMatch(/^\.kb-chat(?:$|[-\s.:[\]>+~])/);
       const kbClasses = [...selector.matchAll(/\.kb-[a-z0-9-]+/g)].map((m) => m[0]);
       for (const cls of kbClasses) {
@@ -246,6 +269,7 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
 
     const rootBodies = extractRuleBodies(cleaned, ":where(:root)", true);
     expect(rootBodies.length).toBe(1);
+    expect(extractRuleBodies(cleaned, ":root", true)).toEqual([]);
     const defaults = parseCustomProperties(rootBodies[0] ?? "");
 
     const expectedLayout: Record<string, string> = {
@@ -359,8 +383,10 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
       "@media (forced-colors: active)",
     ]) {
       const mediaBlock = extractMediaBlock(cleaned, query);
-      const overrideBodies = extractRuleBodies(mediaBlock, ":where(:root)");
+      // Use :root (not :where(:root)) so reduced-motion and forced-colors overrides beat host :root defaults.
+      const overrideBodies = extractRuleBodies(mediaBlock, ":root");
       expect(overrideBodies.length).toBe(1);
+      expect(extractRuleBodies(mediaBlock, ":where(:root)")).toEqual([]);
       const overrides = parseCustomProperties(overrideBodies[0] ?? "");
 
       for (const token of travelTokens) {
