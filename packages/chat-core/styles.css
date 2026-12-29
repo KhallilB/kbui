@@ -63,6 +63,7 @@
   min-height: 0;
   overflow: clip;
   container-type: size;
+  contain-intrinsic-block-size: 32rem;
   background: var(--kb-color-bg);
   color: var(--kb-color-fg);
   font:

@@ -289,7 +289,9 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(narrowProps.get("--kb-chat-gutter")).toBe("var(--kb-space-4)");
 
     const rootShellBodies = extractRuleBodies(cleaned, ".kb-chat", true);
-    expect(rootShellBodies.join("\n")).toMatch(/container-type:\s*size\s*;/);
+    const rootShell = rootShellBodies.join("\n");
+    expect(rootShell).toMatch(/container-type:\s*size\s*;/);
+    expect(rootShell).toMatch(/contain-intrinsic-block-size:\s*[1-9]\d*(?:\.\d+)?rem\s*;/);
 
     expect(cleaned).toMatch(/@property\s+--kb-chat-covered\s*\{[^}]*syntax:\s*"<number>"/);
     expect(cleaned).toMatch(/@property\s+--kb-chat-current\s*\{[^}]*syntax:\s*"<number>"/);
