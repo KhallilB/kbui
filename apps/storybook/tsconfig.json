@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "include": [".storybook", "stories", "themes", "*.ts", "site", "catalog", "recipes", "e2e"],
-  "exclude": ["stories/**/*.test.ts"],
+  "exclude": ["stories/**/*.test.ts", "vite.experiments.config.ts"],
   "compilerOptions": {
     "allowImportingTsExtensions": true
   }

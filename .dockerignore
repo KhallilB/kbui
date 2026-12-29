@@ -11,3 +11,11 @@ docs
 .agents
 [Cc][Ll][Aa][Uu][Dd][Ee].[Mm][Dd]
 CLAUDE.local.md
+
+AGENTS.md
+lefthook-local.yml
+.waveboard
+waveboard.json
+apps/storybook/experiments
+apps/storybook/vite.experiments.config.ts
+**/dist-experiments
