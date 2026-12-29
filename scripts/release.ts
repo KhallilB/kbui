@@ -96,9 +96,16 @@ export async function releaseProblems(root: string): Promise<string[]> {
     problems.push(`.release-please-manifest.json is ${manifest["."]}, root is ${version}`);
   }
 
-  const config = await readJson<{ packages: Record<string, PackageConfig> }>(
-    join(root, "release-please-config.json"),
-  );
+  const config = await readJson<{
+    "separate-pull-requests"?: boolean;
+    packages: Record<string, PackageConfig>;
+  }>(join(root, "release-please-config.json"));
+  // Without it, merging one release PR releases every train.
+  if (Object.keys(config.packages).length > 1 && config["separate-pull-requests"] !== true) {
+    problems.push(
+      "release-please-config.json has independent trains and must set separate-pull-requests: true",
+    );
+  }
   const rootConfig = config.packages["."];
   const extraFiles = rootConfig?.["extra-files"] ?? [];
   const excluded = new Set(rootConfig?.["exclude-paths"] ?? []);
