@@ -40,14 +40,15 @@ function hasPendingDecisionChange<R extends Revision>(
   previous: readonly PendingDecision<R>[],
   currentUnresolved: readonly PendingDecision<R>[],
 ): boolean {
-  const previousById = new Map<string, PendingDecision<R>>();
+  const previousUnresolvedById = new Map<string, PendingDecision<R>>();
   for (const decision of previous) {
-    previousById.set(decision.reviewId, decision);
+    if (!decision.authorized) previousUnresolvedById.set(decision.reviewId, decision);
   }
+  if (previousUnresolvedById.size !== currentUnresolved.length) return true;
 
   for (const decision of currentUnresolved) {
-    const prior = previousById.get(decision.reviewId);
-    if (!prior || prior.authorized) return true;
+    const prior = previousUnresolvedById.get(decision.reviewId);
+    if (!prior) return true;
     if (
       prior.blocking !== decision.blocking ||
       prior.label !== decision.label ||

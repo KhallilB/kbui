@@ -191,4 +191,32 @@ describe("summarizeReturn", () => {
     expect(changed?.revisionChanged).toBe(true);
     expect(changed?.hasDeltaSinceLastSeen).toBe(true);
   });
+
+  test("treats resolved or removed pending decisions as material changes", () => {
+    const blocker = makeDecision({ reviewId: "rev-block", blocking: true });
+    const lastSeen: ReturnSnapshot<string> = {
+      revision: "r1",
+      pendingDecisions: [blocker],
+      updates: [],
+    };
+
+    const authorizedNow: ReturnSnapshot<string> = {
+      revision: "r1",
+      pendingDecisions: [{ ...blocker, authorized: true }],
+      updates: [],
+    };
+    const afterAuth = summarizeReturn(lastSeen, authorizedNow);
+    expect(afterAuth?.hasDeltaSinceLastSeen).toBe(true);
+    expect(afterAuth?.pendingDecisions).toEqual([]);
+    expect(afterAuth?.blockingCount).toBe(0);
+
+    const removedNow: ReturnSnapshot<string> = {
+      revision: "r1",
+      pendingDecisions: [],
+      updates: [],
+    };
+    const afterRemove = summarizeReturn(lastSeen, removedNow);
+    expect(afterRemove?.hasDeltaSinceLastSeen).toBe(true);
+    expect(afterRemove?.pendingDecisions).toEqual([]);
+  });
 });
