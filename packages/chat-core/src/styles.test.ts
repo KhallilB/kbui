@@ -208,6 +208,13 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     const containerBlock = extractMediaBlock(css, "@container (min-width: 43.5rem)");
     expect(containerBlock).toContain('.kb-chat[data-layout="wide"] .kb-chat-thread');
     expect(containerBlock).toContain("grid-template-columns");
+
+    // Running marks keep running style across freshness states; unconfirmed decisions sweep ruler.
+    expect(css).toContain('.kb-chat-mark[data-freshness="stale"]:not([data-outcome="running"])');
+    expect(css).toContain('.kb-chat-mark[data-freshness="unknown"]:not([data-outcome="running"])');
+    expect(css).toContain(
+      '.kb-chat-review:is([data-receipt="unconfirmed"], [data-receipt="received"]) .kb-chat-ruler-bar',
+    );
   });
 
   test("provides forced-colors and prefers-reduced-motion parity", async () => {

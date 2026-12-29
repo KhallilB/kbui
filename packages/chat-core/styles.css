@@ -221,11 +221,11 @@
 .kb-chat-mark[data-freshness="unknown"] {
   background: transparent;
 }
-.kb-chat-mark[data-freshness="stale"],
+.kb-chat-mark[data-freshness="stale"]:not([data-outcome="running"]),
 .kb-chat-check-result[data-freshness="stale"] {
   color: var(--kb-color-warning);
 }
-.kb-chat-mark[data-freshness="unknown"] {
+.kb-chat-mark[data-freshness="unknown"]:not([data-outcome="running"]) {
   border-style: dotted;
 }
 .kb-chat-check-result[data-freshness="fresh"][data-outcome="failed"] {
@@ -274,7 +274,7 @@
 .kb-chat-review[data-receipt="applied"] .kb-chat-ruler-bar {
   background: var(--kb-color-success);
 }
-.kb-chat-review[data-receipt="received"] .kb-chat-ruler-bar {
+.kb-chat-review:is([data-receipt="unconfirmed"], [data-receipt="received"]) .kb-chat-ruler-bar {
   background: var(--kb-status-running);
   animation: kb-chat-sweep var(--kb-motion-duration-slow) var(--kb-motion-easing-standard) infinite;
 }
@@ -341,7 +341,7 @@
   .kb-chat-review {
     transition: none;
   }
-  .kb-chat-review[data-receipt="received"] .kb-chat-ruler-bar {
+  .kb-chat-review:is([data-receipt="unconfirmed"], [data-receipt="received"]) .kb-chat-ruler-bar {
     animation: none;
   }
 }
