@@ -137,6 +137,10 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
 
     const rawColors = [...cleaned.matchAll(RAW_COLOR)].map((m) => m[0]);
     expect(rawColors).toEqual([]);
+
+    // Layout-limit and motion :where(:root) --kb-chat-* tokens belong to KBW-045.
+    expect(cleaned).not.toContain(":where(:root)");
+    expect(cleaned).not.toMatch(/--kb-chat-[a-z0-9-]+\s*:/);
   });
 
   test("contains zero global resets, zero @kb.ui/react selectors, and zero @import directives", async () => {
