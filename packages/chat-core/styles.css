@@ -1,15 +1,76 @@
+@property --kb-chat-covered {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --kb-chat-current {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+:where(:root) {
+  --kb-chat-breadth: 58rem;
+  --kb-chat-answer: 30rem;
+  --kb-chat-measure: 33rem;
+  --kb-chat-most: 50cqh;
+  --kb-chat-gutter: var(--kb-space-6);
+  --kb-chat-pane-min: 20rem;
+
+  --kb-chat-fade-duration: 100ms;
+  --kb-chat-fade-easing: var(--kb-motion-easing-enter);
+  --kb-chat-beat-duration: var(--kb-motion-duration-fast);
+  --kb-chat-stagger-duration: 30ms;
+
+  --kb-chat-turn-duration: 200ms;
+  --kb-chat-turn-easing: var(--kb-motion-easing-enter);
+  --kb-chat-turn-travel: 8px;
+  --kb-chat-word-duration: 140ms;
+  --kb-chat-shimmer-duration: 1800ms;
+  --kb-chat-fold-duration: 280ms;
+  --kb-chat-fold-easing: var(--kb-motion-easing-standard);
+  --kb-chat-swap-duration: 180ms;
+  --kb-chat-index-duration: var(--kb-motion-duration-spring-snap);
+  --kb-chat-index-easing: var(--kb-motion-easing-spring-snap);
+  --kb-chat-reach-duration: var(--kb-motion-duration-spring-exhale);
+  --kb-chat-reach-easing: var(--kb-motion-easing-spring-exhale);
+  --kb-chat-regroup-duration: var(--kb-motion-duration-spring-engage);
+  --kb-chat-regroup-easing: var(--kb-motion-easing-spring-engage);
+  --kb-chat-regroup-travel: 1;
+  --kb-chat-sweep-duration: 1100ms;
+  --kb-chat-settle-duration: var(--kb-motion-duration-spring-press);
+  --kb-chat-settle-easing: var(--kb-motion-easing-spring-press);
+  --kb-chat-settle-scale: 0.94;
+  --kb-chat-conflict-duration: 380ms;
+  --kb-chat-conflict-travel: 4px;
+  --kb-chat-return-duration: var(--kb-motion-duration-spring-engage);
+  --kb-chat-return-easing: var(--kb-motion-easing-spring-engage);
+  --kb-chat-return-travel: 12px;
+  --kb-chat-jump-duration: var(--kb-motion-duration-slow);
+  --kb-chat-jump-travel: 24px;
+  --kb-chat-chip-duration: var(--kb-motion-duration-spring-snap);
+  --kb-chat-chip-easing: var(--kb-motion-easing-spring-snap);
+  --kb-chat-chip-travel: 12px;
+  --kb-chat-chip-scale: 0.92;
+  --kb-chat-axis-duration: 280ms;
+  --kb-chat-axis-easing: var(--kb-motion-easing-standard);
+  --kb-chat-axis-travel: 32px;
+  --kb-chat-landing-duration: 1200ms;
+}
 .kb-chat {
   position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: clip;
-  container-type: inline-size;
+  container-type: size;
   background: var(--kb-color-bg);
   color: var(--kb-color-fg);
   font:
     var(--kb-font-weight-regular) var(--kb-text-body-size) / var(--kb-text-leading-body)
     var(--kb-font-sans);
+}
+.kb-chat[data-layout="narrow"] {
+  --kb-chat-gutter: var(--kb-space-4);
 }
 .kb-chat :where(button, [tabindex], a):focus-visible {
   outline: 2px solid var(--kb-color-ring);
@@ -337,6 +398,35 @@
   text-decoration: line-through;
 }
 @media (prefers-reduced-motion: reduce) {
+  :where(:root) {
+    --kb-chat-beat-duration: 0ms;
+    --kb-chat-stagger-duration: 0ms;
+    --kb-chat-turn-duration: 100ms;
+    --kb-chat-turn-travel: 0px;
+    --kb-chat-word-duration: 0ms;
+    --kb-chat-shimmer-duration: 0ms;
+    --kb-chat-fold-duration: 0ms;
+    --kb-chat-swap-duration: 100ms;
+    --kb-chat-index-duration: 0ms;
+    --kb-chat-reach-duration: 0ms;
+    --kb-chat-regroup-duration: 0ms;
+    --kb-chat-regroup-travel: 0;
+    --kb-chat-sweep-duration: 0ms;
+    --kb-chat-settle-duration: 100ms;
+    --kb-chat-settle-scale: 1;
+    --kb-chat-conflict-duration: 0ms;
+    --kb-chat-conflict-travel: 0px;
+    --kb-chat-return-duration: 100ms;
+    --kb-chat-return-travel: 0px;
+    --kb-chat-jump-duration: 100ms;
+    --kb-chat-jump-travel: 0px;
+    --kb-chat-chip-duration: 100ms;
+    --kb-chat-chip-travel: 0px;
+    --kb-chat-chip-scale: 1;
+    --kb-chat-axis-duration: 100ms;
+    --kb-chat-axis-travel: 0px;
+    --kb-chat-landing-duration: 100ms;
+  }
   .kb-chat-turn,
   .kb-chat-review {
     transition: none;
@@ -346,6 +436,35 @@
   }
 }
 @media (forced-colors: active) {
+  :where(:root) {
+    --kb-chat-beat-duration: 0ms;
+    --kb-chat-stagger-duration: 0ms;
+    --kb-chat-turn-duration: 100ms;
+    --kb-chat-turn-travel: 0px;
+    --kb-chat-word-duration: 0ms;
+    --kb-chat-shimmer-duration: 0ms;
+    --kb-chat-fold-duration: 0ms;
+    --kb-chat-swap-duration: 100ms;
+    --kb-chat-index-duration: 0ms;
+    --kb-chat-reach-duration: 0ms;
+    --kb-chat-regroup-duration: 0ms;
+    --kb-chat-regroup-travel: 0;
+    --kb-chat-sweep-duration: 0ms;
+    --kb-chat-settle-duration: 100ms;
+    --kb-chat-settle-scale: 1;
+    --kb-chat-conflict-duration: 0ms;
+    --kb-chat-conflict-travel: 0px;
+    --kb-chat-return-duration: 100ms;
+    --kb-chat-return-travel: 0px;
+    --kb-chat-jump-duration: 100ms;
+    --kb-chat-jump-travel: 0px;
+    --kb-chat-chip-duration: 100ms;
+    --kb-chat-chip-travel: 0px;
+    --kb-chat-chip-scale: 1;
+    --kb-chat-axis-duration: 100ms;
+    --kb-chat-axis-travel: 0px;
+    --kb-chat-landing-duration: 100ms;
+  }
   .kb-chat-turn,
   .kb-chat-review {
     transition: none;
