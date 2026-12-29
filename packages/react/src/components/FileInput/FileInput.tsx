@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { joinIds } from "../../utils/joinIds";
 import { type ClassNames, kb, resolveInvalid } from "../../utils/kb";
 import { Button } from "../Button/Button";
 
@@ -131,10 +132,11 @@ export function FileInput({
   useImperativeHandle(triggerRef, () => trigger.current as HTMLButtonElement);
   const { invalid, ariaInvalid } = resolveInvalid(Boolean(error), callerAriaInvalid);
   const blocked = disabled || readOnly;
-  const described =
-    [description ? `${id}-description` : null, error ? `${id}-error` : null, callerDescription]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const described = joinIds(
+    description ? `${id}-description` : null,
+    error ? `${id}-error` : null,
+    callerDescription,
+  );
   useLayoutEffect(() => {
     const request = pending.current;
     if (!request || items.some((item) => item.id === request.item.id)) return;

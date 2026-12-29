@@ -1,11 +1,10 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { bundle, transform } from "lightningcss";
+import valueParser from "postcss-value-parser";
+import { walkValues } from "./declarations";
 
-const VAR = /var\(\s*(--kb-[a-z0-9-]+)/gi;
 const PALETTE = /^--kb-(?:white|black|gray|blue|red|amber|green|teal)(?:-|$)/i;
-const RAW_COLOR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/gi;
-
 export async function componentFiles(src: string): Promise<string[]> {
   const dir = join(src, "components");
   return (await readdir(dir))
@@ -33,10 +32,16 @@ export async function anatomyRoots(src: string): Promise<string[]> {
 // Denylist: palette primitives and raw color literals; other token groups pass.
 export function paletteRefsIn(css: string, file: string): string[] {
   const hits: string[] = [];
-  for (const m of css.matchAll(VAR)) {
-    if (PALETTE.test(m[1] as string)) hits.push(`${file}: ${m[0]}`);
-  }
-  for (const m of css.matchAll(RAW_COLOR)) hits.push(`${file}: ${m[0]}`);
+  walkValues(css, (_, node) => {
+    if (node.type === "function") {
+      if (node.value.toLowerCase() === "var") {
+        const name = node.nodes.find((n) => n.type === "word")?.value;
+        if (name && PALETTE.test(name)) hits.push(`${file}: var(${name}`);
+      }
+      if (/^(rgba?|hsla?|oklch)$/i.test(node.value)) hits.push(`${file}: ${node.value}(`);
+    } else if (node.type === "word" && /^#[0-9a-f]{3,8}$/i.test(node.value))
+      hits.push(`${file}: ${node.value}`);
+  });
   return hits;
 }
 
@@ -51,27 +56,28 @@ export async function paletteRefs(src: string): Promise<string[]> {
 // Restyle-facing properties must read tokens; hairlines (<=2px), zero and em stay literal.
 const SKIN_PROP =
   /^(?:font-size|font-weight|(?:min-)?(?:height|width|block-size|inline-size)|padding(?:-[a-z-]+)?|(?:row-|column-)?gap|border-radius|(?:transition|animation)(?:-duration|-timing-function)?)$/;
-const DECL = /(?:^|[;{\s])([a-z-]+)\s*:\s*([^;{}]+)(?=[;}])/g;
-const LENGTH = /(?<![\w.-])(\d*\.?\d+)(px|rem)\b/g;
-const TIME = /(?<![\w.-])(\d*\.?\d+)m?s\b/g;
-const EASING =
-  /(?<![\w-])(?:ease(?:-in|-out|-in-out)?|linear|step-start|step-end)(?![\w-])|cubic-bezier\(|steps\(/g;
+const EASING = /^(?:ease(?:-in|-out|-in-out)?|linear|step-start|step-end|cubic-bezier|steps)$/;
 const WEIGHT = /^(?:\d{3}|bold|bolder|lighter|normal)$/;
 
 export function rawStyleValuesIn(css: string, file: string): string[] {
   const hits: string[] = [];
-  for (const [, prop = "", raw = ""] of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(DECL)) {
-    if (!SKIN_PROP.test(prop)) continue;
-    const value = raw.replace(/var\([^)]*\)/g, "").trim();
-    const found: string[] = [];
-    for (const [lit, n, unit] of value.matchAll(LENGTH)) {
-      if (Number(n) !== 0 && (unit === "rem" || Number(n) > 2)) found.push(lit);
-    }
-    for (const [lit, n] of value.matchAll(TIME)) if (Number(n) !== 0) found.push(lit);
-    for (const [lit] of value.matchAll(EASING)) found.push(lit.replace("(", ""));
-    if (prop === "font-weight" && WEIGHT.test(value)) found.push(value);
-    for (const lit of found) hits.push(`${file}: ${prop}: ${lit}`);
-  }
+  walkValues(css, (prop, node) => {
+    if (!SKIN_PROP.test(prop)) return false;
+    const lit = node.value;
+    if (node.type === "function" && lit.toLowerCase() === "var") return false;
+    if (node.type !== "word" && node.type !== "function") return;
+    const size = valueParser.unit(lit);
+    if (size && Number(size.number) !== 0 && size.unit) {
+      if (
+        size.unit === "rem" ||
+        (size.unit === "px" && Number(size.number) > 2) ||
+        size.unit === "ms" ||
+        size.unit === "s"
+      )
+        hits.push(`${file}: ${prop}: ${lit}`);
+    } else if (EASING.test(lit) || (prop === "font-weight" && WEIGHT.test(lit)))
+      hits.push(`${file}: ${prop}: ${lit}`);
+  });
   return hits;
 }
 

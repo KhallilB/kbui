@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 import { kb } from "../../utils/kb";
+import { useMergeRefs } from "../../utils/useMergeRefs";
 
 export type PanelTone = "quiet" | "default" | "sunken" | "active" | "critical";
 export type PanelRail = "none" | "accent" | "status";
@@ -183,6 +184,7 @@ function PanelHandle({
   const [dragging, setDragging] = useState(false);
   const restore = useRef(current);
   const node = useRef<HTMLDivElement | null>(null);
+  const mergedRef = useMergeRefs(node, ref);
   const fallbackId = useId();
 
   useLayoutEffect(() => {
@@ -253,11 +255,7 @@ function PanelHandle({
     // biome-ignore lint/a11y/useSemanticElements: a focusable splitter with a value cannot be an hr.
     <div
       {...props}
-      ref={(element) => {
-        node.current = element;
-        if (typeof ref === "function") return ref(element);
-        if (ref) ref.current = element;
-      }}
+      ref={mergedRef}
       role="separator"
       tabIndex={0}
       aria-orientation={row ? "vertical" : "horizontal"}

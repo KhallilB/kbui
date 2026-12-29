@@ -5,11 +5,10 @@ import { join, resolve } from "node:path";
 import { affectedComponents, changedPaths, plan, readComponents } from "./check-changed";
 
 const sources = {
-  Button: "",
-  Dialog: "",
-  CommandPalette: 'import { Dialog } from "../Dialog/Dialog";',
-  ConfirmAction:
-    'import { Dialog } from "../Dialog/Dialog";\nimport { Button } from "../Button/Button";',
+  Button: [],
+  Dialog: [],
+  CommandPalette: ["../Dialog/Dialog"],
+  ConfirmAction: ["../Dialog/Dialog", "../Button/Button"],
 };
 
 const stories = Object.fromEntries(
@@ -35,14 +34,14 @@ test("changing a component also tests the components built on it", () => {
   expect(
     affectedComponents(["packages/react/src/components/Dialog/Dialog.tsx"], {
       ...sources,
-      Launcher: 'import { CommandPalette } from "../CommandPalette/CommandPalette";',
+      Launcher: ["../CommandPalette/CommandPalette"],
     }),
   ).toContain("Launcher");
   // Collection is not CollectionList.
   expect(
     affectedComponents(["packages/css/src/components/collection.css"], {
-      Collection: "",
-      Dashboard: 'import { CollectionList } from "../CollectionList/CollectionList";',
+      Collection: [],
+      Dashboard: ["../CollectionList/CollectionList"],
     }),
   ).toEqual(["Collection"]);
   // Its stories, tests and docs cannot break another component.
@@ -70,7 +69,7 @@ test("every story file of an affected component runs", () => {
     );
   const real = readComponents(resolve(import.meta.dir, ".."));
   expect(real.stories.Dialog).toContain("Dialog.placement.stories.tsx");
-  expect(real.sources.ConfirmAction).toContain('from "../Dialog/');
+  expect(real.sources.ConfirmAction).toContain("../Dialog/Dialog");
 });
 
 test("unknown and shared files name no component", () => {
@@ -170,5 +169,31 @@ test("one failed step fails the command and names the step", () => {
     expect(build.output).not.toContain("lint");
   } finally {
     rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("tracks TS and TSX imports regardless of formatting and ignores comments", () => {
+  const root = mkdtempSync(join(tmpdir(), "kbui-helpers-"));
+  try {
+    const dir = join(root, "packages/react/src/components");
+    for (const name of ["Dialog", "Wrapper", "Lazy", "Unrelated"])
+      mkdirSync(join(dir, name), { recursive: true });
+    writeFileSync(
+      join(dir, "Wrapper", "helper.ts"),
+      "export { Dialog } from '../Dialog/Dialog'; export const id = <T>(a:T):T => a;",
+    );
+    writeFileSync(
+      join(dir, "Lazy", "View.tsx"),
+      "const load = () => import('../Dialog/Dialog'); export const View = () => <div />;",
+    );
+    writeFileSync(
+      join(dir, "Unrelated", "test.ts"),
+      '// import { Dialog } from "../Dialog/Dialog"',
+    );
+    expect(
+      affectedComponents(["packages/css/src/components/dialog.css"], readComponents(root).sources),
+    ).toEqual(["Dialog", "Lazy", "Wrapper"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

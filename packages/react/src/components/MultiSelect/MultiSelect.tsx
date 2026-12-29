@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
 } from "react";
+import { joinIds } from "../../utils/joinIds";
 import { type ClassNames, kb, resolveInvalid } from "../../utils/kb";
 
 /** Single selectable option in a MultiSelect list. */
@@ -149,10 +150,11 @@ export const MultiSelect = forwardRef<HTMLInputElement, MultiSelectProps>(functi
     callerAriaInvalid,
   );
   const hasDescription = Boolean(description);
-  const describedBy =
-    [hasDescription ? descId : null, hasError ? errId : null, ariaDescribedBy]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const describedBy = joinIds(
+    hasDescription ? descId : null,
+    hasError ? errId : null,
+    ariaDescribedBy,
+  );
 
   const collection = useMemo(
     () => Base.createItems(options, { getValue: (o) => o.value, getLabel: (o) => o.label }),

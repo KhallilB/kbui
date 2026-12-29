@@ -1,5 +1,6 @@
 import { clsx } from "clsx";
 import { type ComponentProps, type MouseEvent, type ReactNode, useId } from "react";
+import { joinIds } from "../../utils/joinIds";
 import { type ClassNames, kb } from "../../utils/kb";
 
 export type ErrorSummaryHeadingLevel = 2 | 3 | 4;
@@ -84,7 +85,7 @@ export const ErrorSummary = ({
   const titleId = `${baseId}-title`;
   const descriptionId = description ? `${baseId}-description` : undefined;
   const labelledBy = ariaLabelledBy ?? titleId;
-  const describedBy = [descriptionId, ariaDescribedBy].filter(Boolean).join(" ") || undefined;
+  const describedBy = joinIds(descriptionId, ariaDescribedBy);
   const HeadingTag = `h${headingLevel}` as const;
   const seenKeys = new Map<string, number>();
 

@@ -51,3 +51,28 @@ test("includes complete API and specialized-guide examples in compilation", () =
       examples.some((example) => example.id.includes(path.replaceAll(/[^a-z0-9]/gi, "-"))),
     ).toBe(true);
 });
+
+test("checks tilde fences and skips literal nested examples", () => {
+  const expected = example.replace("Save", "Go");
+  const markdown = [
+    "~~~~md",
+    "```tsx",
+    example.trimEnd(),
+    "```",
+    "~~~~",
+    "",
+    "~~~tsx",
+    expected.trimEnd(),
+    "~~~",
+  ].join("\n");
+  expect(extractDocumentationExamples(markdown)).toEqual([expected]);
+});
+
+test("checks examples nested under list items", () => {
+  const nested = example
+    .trimEnd()
+    .split("\n")
+    .map((line) => `  ${line}`)
+    .join("\n");
+  expect(extractDocumentationExamples(`- Usage\n\n  ~~~tsx\n${nested}\n  ~~~`)).toEqual([example]);
+});

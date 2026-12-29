@@ -328,3 +328,15 @@ test("catalogPlugin resolves virtual modules, watches sources, and invalidates o
   expect(invalidated).toContain("\0virtual:kbui-reference");
   expect(reloaded).toBe(true);
 });
+
+test("only real Markdown headings delimit component sections", () => {
+  expect(
+    parseApiSection("## Button\n\n~~~txt\n## Literal\n~~~\n\n## Other\n\nIgnore", "Button"),
+  ).toEqual([{ kind: "code", text: "## Literal" }]);
+});
+
+test("API rows preserve text without outer pipes", () => {
+  expect(
+    parseApiSection("## Button\n\nProp | Type\n--- | ---\nvariant | string", "Button"),
+  ).toEqual([{ kind: "table", headers: ["Prop", "Type"], rows: [["variant", "string"]] }]);
+});

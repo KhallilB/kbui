@@ -22,8 +22,11 @@ export function browsableStories(entry: CatalogEntry) {
 export function appearanceQuery({ theme }: CatalogAppearance) {
   return theme === "light" ? "" : `&theme=${theme}`;
 }
-export function previewGlobals({ theme }: CatalogAppearance) {
-  return `&globals=previewTheme:${theme}`;
+export function previewUrl(root: string, id: string, appearance?: CatalogAppearance) {
+  const query = new URLSearchParams({ id, viewMode: "story" });
+  if (appearance) query.set("globals", `previewTheme:${appearance.theme}`);
+  query.set("embed", "true");
+  return `${root}iframe.html?${query}`;
 }
 export function storybookGlobals({ theme }: CatalogAppearance) {
   return `&globals=theme:${theme}`;

@@ -193,6 +193,16 @@ describe("Panel", () => {
 });
 
 describe("Panel.Handle", () => {
+  test("keeps the ref attached across renders and cleans up on detach", () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn(() => cleanup);
+    const { rerender, unmount } = render(<Split ref={ref} />);
+    cleanup.mockClear();
+    rerender(<Split ref={ref} />);
+    expect(cleanup).not.toHaveBeenCalled();
+    unmount();
+    expect(cleanup).toHaveBeenCalledTimes(1);
+  });
   function Split({
     direction = "row",
     ...handle

@@ -1,4 +1,5 @@
 import { type PointerEvent as ReactPointerEvent, type RefObject, useEffect, useRef } from "react";
+import { listenToPointer } from "../../utils/listenToPointer";
 import { rubberBand, startGesture } from "../../utils/motion/gesture";
 import { usePrefersReducedMotion } from "../../utils/motion/usePrefersReducedMotion";
 
@@ -72,9 +73,7 @@ export function useDrawerDismiss(
     }
 
     function stop() {
-      view?.removeEventListener("pointermove", move, true);
-      view?.removeEventListener("pointerup", finish, true);
-      view?.removeEventListener("pointercancel", cancel, true);
+      disconnect();
       cleanupRef.current = null;
     }
 
@@ -121,9 +120,7 @@ export function useDrawerDismiss(
       stop();
       clearDrag();
     };
-    view.addEventListener("pointermove", move, { capture: true, passive: true });
-    view.addEventListener("pointerup", finish, true);
-    view.addEventListener("pointercancel", cancel, true);
+    const disconnect = listenToPointer(view, move, finish, cancel);
   }
 
   return enabled ? { onPointerDown } : {};

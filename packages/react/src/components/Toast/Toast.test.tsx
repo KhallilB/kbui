@@ -569,16 +569,14 @@ describe("Toast", () => {
     });
 
     test("unmounting mid-drag removes window listeners", () => {
-      const { toast, view } = swipeable();
-      const remove = vi.spyOn(window, "removeEventListener");
+      const { toast, view, onClose } = swipeable();
       sendPointer(toast, "pointerdown", { pointerId: 10, clientX: 40, clientY: 20 }, 0);
       sendPointer(window, "pointermove", { pointerId: 10, clientX: 90, clientY: 20 }, 40);
       view.unmount();
-      const removed = remove.mock.calls.map(([type]) => type);
-      expect(removed).toEqual(
-        expect.arrayContaining(["pointermove", "pointerup", "pointercancel"]),
-      );
-      remove.mockRestore();
+      sendPointer(window, "pointermove", { pointerId: 10, clientX: 260, clientY: 20 }, 60);
+      sendPointer(window, "pointerup", { pointerId: 10, clientX: 260, clientY: 20 }, 70);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(toast).not.toHaveAttribute("data-kb-swiping");
     });
 
     test("reduced motion leaves dismissal to the close control", () => {

@@ -68,7 +68,7 @@ test("Storybook inputs cannot invalidate or schedule a package build", () => {
 });
 
 test("lockfile edits limited to the Storybook workspace or release versions skip publication", () => {
-  const lock = (version: string) => ({
+  const lock = (version: string): Partial<Bun.BunLockFile> => ({
     workspaces: {
       "apps/storybook": { dependencies: { axe: version } },
       "packages/css": { version },
@@ -85,13 +85,13 @@ test("lockfile edits limited to the Storybook workspace or release versions skip
     hasPackageChange(
       ["bun.lock"],
       () => ({ packages: {} }),
-      () => ({ packages: { react: [] } }),
+      () => ({ packages: { react: ["react@1", "", {}, "hash"] } }),
     ),
   ).toBe(true);
 });
 
 test("Storybook-only resolutions skip publication while shared dependencies still trigger", () => {
-  const lock = (docs: boolean, shared = "1") => ({
+  const lock = (docs: boolean, shared = "1"): Partial<Bun.BunLockFile> => ({
     workspaces: {
       "apps/storybook": {
         name: "@kb.ui/storybook",
@@ -100,10 +100,10 @@ test("Storybook-only resolutions skip publication while shared dependencies stil
       "packages/react": { dependencies: { react: "1" } },
     },
     packages: {
-      react: ["react@1", "", { dependencies: { shared: "*" } }],
+      react: ["react@1", "", { dependencies: { shared: "*" } }, "hash"],
       shared: [`shared@${shared}`],
       ...(docs && {
-        markdown: ["markdown@1", "", { dependencies: { parser: "2", shared: "1" } }],
+        markdown: ["markdown@1", "", { dependencies: { parser: "2", shared: "1" } }, "hash"],
         "markdown/parser": ["parser@2"],
       }),
     },
@@ -116,7 +116,7 @@ test("Storybook-only resolutions skip publication while shared dependencies stil
 });
 
 test("adding a workspace import to Storybook keeps the package resolution stable", () => {
-  const lock = (dependencies: Record<string, string>) => ({
+  const lock = (dependencies: Record<string, string>): Partial<Bun.BunLockFile> => ({
     workspaces: {
       "apps/storybook": { dependencies },
       "packages/tokens": { name: "tokens" },
@@ -147,7 +147,7 @@ test("independent chat workspace edits do not schedule base prereleases", () => 
       () => ({ files: ["dist", "styles.css"] }),
     ),
   ).toBe(false);
-  const lock = (dep: string) => ({
+  const lock = (dep: string): Partial<Bun.BunLockFile> => ({
     workspaces: {
       "packages/chat-core": { name: "@kb.ui/chat-core", version: "0.1.0" },
       "packages/chat": { name: "@kb.ui/chat", dependencies: { "@kb.ui/chat-core": dep } },
@@ -162,4 +162,24 @@ test("independent chat workspace edits do not schedule base prereleases", () => 
       () => lock("0.1.0"),
     ),
   ).toBe(false);
+});
+
+test("a local build dependency keeps its shared transitive resolution in the release check", () => {
+  const lock = (version: string): Partial<Bun.BunLockFile> => ({
+    workspaces: {
+      "apps/storybook": { dependencies: { shared: "*" } },
+      "packages/react": { dependencies: { local: "file:../local" } },
+    },
+    packages: {
+      local: ["local@file:../local", { dependencies: { shared: "*" } }],
+      shared: [`shared@${version}`, "", {}, "hash"],
+    },
+  });
+  expect(
+    hasPackageChange(
+      ["bun.lock"],
+      () => lock("1"),
+      () => lock("2"),
+    ),
+  ).toBe(true);
 });
