@@ -110,10 +110,13 @@ export function settleDecisionCallback<R extends Revision>(
 ): ExecutionReceipt<R> {
   // Void callbacks never synthesize applied; unconfirmed awaits host proof.
   const status: ReceiptStatus = res?.status ?? "unconfirmed";
-  return merge(
-    { ...createDecisionCommand(cmd), status, attempts: 1, nextAction: nextAction(status) },
-    res,
-  );
+  const base = {
+    ...createDecisionCommand(cmd),
+    status,
+    attempts: 1,
+    nextAction: nextAction(status),
+  };
+  return merge(base, res);
 }
 
 export function markReceiptTimedOut<R extends Revision>(
@@ -152,7 +155,9 @@ export function applyExecutionReceipt<R extends Revision>(
   const cur = idx !== -1 ? list[idx] : undefined;
   if (!cur || isTerminal(cur.status) || (!isPending(cur.status) && isPending(ev.status)))
     return list;
-  if (cur.status === "received" && ev.status === "unconfirmed") return list;
+  const sameTs = ev.updatedAt === undefined || ev.updatedAt === cur.updatedAt;
+  const staleAck = ev.status === "received" && cur.nextAction === "check-status" && sameTs;
+  if (cur.status === "received" && (ev.status === "unconfirmed" || staleAck)) return list;
   const next = merge({ ...cur, status: ev.status, nextAction: nextAction(ev.status) }, ev);
   return commit(list, idx, next);
 }

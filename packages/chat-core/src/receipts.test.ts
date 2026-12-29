@@ -182,6 +182,25 @@ describe("receipts", () => {
     expect(afterLateAck.find((r) => r.commandId === "cmd-fail")?.status).toBe("failed");
     expect(afterLateAck.find((r) => r.commandId === "cmd-fail")?.nextAction).toBe("retry");
 
+    // Replayed received ack after timeout must preserve check-status when updatedAt is absent/unchanged.
+    let timedOutLedger = submitDecisionCommand(
+      [],
+      makeCommand({ commandId: "cmd-ack", reviewId: "rev-13" }),
+      { status: "received", updatedAt: "2026-12-29T00:01:00Z" },
+    ).receipts;
+    timedOutLedger = timedOutLedger.map((r) => markReceiptTimedOut(r, "Timed out"));
+    const afterSameReplay = applyExecutionReceipt(timedOutLedger, {
+      commandId: "cmd-ack",
+      status: "received",
+      updatedAt: "2026-12-29T00:01:00Z",
+    });
+    expect(afterSameReplay[0]?.nextAction).toBe("check-status");
+    const afterNoTsReplay = applyExecutionReceipt(timedOutLedger, {
+      commandId: "cmd-ack",
+      status: "received",
+    });
+    expect(afterNoTsReplay[0]?.nextAction).toBe("check-status");
+
     // Late apply of an older command must not supersede a newer command for the same reviewId.
     let ordered: readonly ExecutionReceipt<string>[] = [];
     ordered = submitDecisionCommand(
