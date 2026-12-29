@@ -124,6 +124,11 @@ describe("ReturnHeader", () => {
     const dismissButton = view.getByRole("button", { name: "Dismiss" });
     expect(dismissButton.getAttribute("data-variant")).toBe("ghost");
     expect(dismissButton.getAttribute("data-size")).toBe("icon");
+    const dismissIcon = dismissButton.querySelector("svg.kb-chat-icon");
+    expect(dismissIcon?.getAttribute("fill")).toBe("none");
+    expect(dismissIcon?.getAttribute("stroke")).toBe("currentColor");
+    expect(dismissIcon?.getAttribute("stroke-width")).toBe("1.6");
+    expect(dismissIcon?.getAttribute("stroke-linecap")).toBe("round");
     fireEvent.click(dismissButton);
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });

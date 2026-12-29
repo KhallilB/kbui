@@ -225,7 +225,15 @@ export function ReturnHeader<R extends Revision = Revision>({
           aria-label={labels?.dismissAction ?? "Dismiss"}
           onClick={() => onDismiss(summary)}
         >
-          <svg className="kb-chat-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <svg
+            className="kb-chat-icon"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.6}
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
             <path d="m4.5 4.5 7 7m0-7-7 7" />
           </svg>
         </Button>
