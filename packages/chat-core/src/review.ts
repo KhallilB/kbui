@@ -40,14 +40,16 @@ function assessDrift<R extends Revision>(
 export function compareReviews<R extends Revision>(
   baseRevision: R | null,
   currentRevision: R | null,
-  checks: readonly Check<R>[] = [],
+  checks?: readonly Check<R>[] | undefined,
 ): ReviewComparison<R> {
   const drift = assessDrift(baseRevision, currentRevision);
-  const assessed = assessEvidence(checks, currentRevision);
+  const checksProvided = checks !== undefined;
+  const assessed = assessEvidence(checks ?? [], currentRevision);
 
   return {
     drift,
     checks: assessed,
+    checksProvided,
     hasChecks: assessed.length > 0,
     hasStaleChecks: assessed.some((item) => item.freshness === "stale"),
     hasFailedChecks: assessed.some((item) => item.check.outcome === "failed"),

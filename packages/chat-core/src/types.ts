@@ -37,6 +37,7 @@ export interface ReviewDrift<R extends Revision = Revision> {
 export interface ReviewComparison<R extends Revision = Revision> {
   readonly drift: ReviewDrift<R>;
   readonly checks: readonly AssessedCheck<R>[];
+  readonly checksProvided: boolean;
   readonly hasChecks: boolean;
   readonly hasStaleChecks: boolean;
   readonly hasFailedChecks: boolean;
