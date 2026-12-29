@@ -259,7 +259,10 @@ export const DropdownAndFocus: Story = {
     expect(variant).toHaveTextContent("Primary");
     expect(size).toHaveTextContent("Medium");
     await userEvent.click(variant);
-    await within(document.body).findByRole("listbox");
+    // The list takes focus after it appears; pressing Reset sooner sends focus back to Variant.
+    await waitFor(() =>
+      expect(within(document.body).getByRole("option", { name: "Primary" })).toHaveFocus(),
+    );
     await userEvent.click(canvas.getByRole("button", { name: "Reset controls" }));
     await waitFor(() => expect(within(document.body).queryByRole("listbox")).toBeNull());
     await userEvent.keyboard("{Tab}{Tab}");
