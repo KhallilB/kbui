@@ -31,9 +31,9 @@ Import the stylesheet once at your app entry or framework's global-style entry. 
 
 ## Versioning
 
-All packages share one version. Keep every kbui package your app installs on that version. Before 1.0, a minor release can include breaking changes; read the [release notes](https://kbui.kcb.pro/changelog/) before upgrading.
+Keep React, CSS and tokens on the same version. Chat and chat-core are versioned separately. Before 1.0, a minor release can include breaking changes; read the [release notes](https://kbui.kcb.pro/changelog/) before upgrading.
 
-Release Please opens a release PR from conventional commits on `main`. Merging it creates the tag and GitHub assets. GitHub Actions validates the packages and consumer installs on Linux, macOS and Windows, then publishes the same tarballs to npm through trusted publishing. Release PRs update the installation examples here, in the usage guide and in Storybook. The site derives commands from the root package version, and checks reject stale managed examples. Older `@kbui/*` releases use their original GitHub tarballs; see the [upgrade guide](docs/guides/using-kbui.md#upgrading).
+For the base packages, Release Please opens a release PR from conventional commits on `main`. Merging it creates the tag and GitHub assets. GitHub Actions validates the packages and consumer installs on Linux, macOS and Windows, then publishes the same tarballs to npm through trusted publishing. Release PRs update the installation examples here, in the usage guide and in Storybook. The site derives commands from the root package version, and checks reject stale managed examples. Older `@kbui/*` releases use their original GitHub tarballs; see the [upgrade guide](docs/guides/using-kbui.md#upgrading).
 
 ## Working on kbui
 

@@ -131,13 +131,15 @@ The npm scope `@kbui` was unavailable, so from 0.10.0 the packages are `@kb.ui/r
 
 ### Updating current npm releases
 
-Read the [release notes](https://kbui.kcb.pro/changelog/) and [full changelog](https://github.com/KhallilB/kbui/blob/main/CHANGELOG.md) for the versions between yours and the new one. Before 1.0, a minor version can contain breaking changes. Run the install command again with the new version, updating optional CSS and tokens packages in the same change. Commit the updated manifest and lockfile. kbui does not support mixed installed package versions. Run the installed-version guard after installing and before building:
+Read the [release notes](https://kbui.kcb.pro/changelog/) and [full changelog](https://github.com/KhallilB/kbui/blob/main/CHANGELOG.md) for the versions between yours and the new one. Before 1.0, a minor version can contain breaking changes. Run the install command again with the new version, updating optional CSS and tokens packages in the same change. Commit the updated manifest and lockfile. Keep React, CSS and tokens on the same version. Chat and chat-core have independent versions. Run the installed-version guard after installing and before building:
 
 ```bash
 node node_modules/@kb.ui/react/dist/check-versions.js
 ```
 
-Add this command to the consumer build or check script. Bun can run the same file. The guard requires `@kb.ui/react`, treats separate CSS and tokens packages as optional, compares every top-level `node_modules/@kb.ui/*/package.json` (including optional tokens), and exits nonzero on mismatches, missing required packages, unreadable files or malformed manifests. It expects a `node_modules` installation; Yarn Plug'n'Play is outside its coverage. It does not inspect nested dependency trees. There are no package exemptions.
+Add this command to the consumer build or check script. Bun can run the same file. The guard requires `@kb.ui/react` and checks that optional CSS and tokens packages match its version. If you install Chat from a local tarball, the guard checks its declared ranges for React, `@kb.ui/react` and `@kb.ui/chat-core` against the packages it can resolve.
+
+Missing dependencies, incompatible versions and invalid package manifests fail the check. You need a `node_modules` installation. Yarn Plug’n’Play isn’t supported.
 
 ### Historical tarball installs
 
@@ -145,7 +147,7 @@ Releases before 0.10.0 are not on npm and use `@kbui/*`. Their React archive is 
 
 ### Hearing about new releases
 
-Because kbui is on npm, the usual tools see new versions: `bun outdated` or `npm outdated` lists them, and Dependabot or Renovate opens upgrade pull requests. kbui packages must share a version, so group them into one Dependabot update:
+Because kbui is on npm, the usual tools see new versions: `bun outdated` or `npm outdated` lists them, and Dependabot or Renovate opens upgrade pull requests. Group React, CSS and tokens into one Dependabot update:
 
 ```yaml
 # .github/dependabot.yml
@@ -156,7 +158,7 @@ updates:
     schedule: { interval: weekly }
     groups:
       kbui:
-        patterns: ["@kb.ui/*"]
+        patterns: ["@kb.ui/react", "@kb.ui/css", "@kb.ui/tokens"]
 ```
 
 These tools cannot see a project that installs kbui from a tarball URL; switch it to the command in [Installing](#installing). Without a bot, choose **Watch → Custom → Releases** on [the repository](https://github.com/KhallilB/kbui), or subscribe to [its releases feed](https://github.com/KhallilB/kbui/releases.atom).

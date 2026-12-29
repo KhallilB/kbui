@@ -1,3 +1,3 @@
 # `@kb.ui/chat`
 
-Controlled React components for KB Chat, built on `@kb.ui/chat-core` and `@kb.ui/react`.
+This work in progress re-exports the helpers from `@kb.ui/chat-core`. You can import its styles from `@kb.ui/chat/styles.css`. It doesn't include React components yet.

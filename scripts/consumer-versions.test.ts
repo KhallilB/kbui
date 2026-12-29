@@ -94,3 +94,73 @@ test("Node CLI checks installed versions through a symlink", async () => {
   expect(result.exitCode).toBe(1);
   expect(result.stderr.toString()).toContain("Mixed KBUI versions");
 });
+
+async function chatFixture(base: string, core: string, peer = ">=0.15.0 <1.0.0", host = "19.3.1") {
+  const root = await fixture({ react: base, chat: "0.1.0", "chat-core": core });
+  const modules = join(root, "node_modules");
+  await mkdir(join(modules, "react"));
+  await writeFile(
+    join(modules, "react/package.json"),
+    JSON.stringify({ name: "react", version: host }),
+  );
+  await writeFile(
+    join(modules, "@kb.ui/chat/package.json"),
+    JSON.stringify({
+      name: "@kb.ui/chat",
+      version: "0.1.0",
+      dependencies: { "@kb.ui/chat-core": "^0.2.0" },
+      peerDependencies: { "@kb.ui/react": peer, react: ">=19" },
+    }),
+  );
+  return root;
+}
+
+test.each(["0.15.0", "0.17.0"])(
+  "Chat accepts compatible independent versions with %s",
+  async (base) => {
+    expect(await checkVersions(await chatFixture(base, "0.2.1"))).toBe(base);
+  },
+);
+test("Chat checks its declared peers and companion version", async () => {
+  await expect(checkVersions(await chatFixture("0.14.0", "0.2.0"))).rejects.toThrow(
+    "requires @kb.ui/react",
+  );
+  await expect(checkVersions(await chatFixture("0.17.0", "0.3.0"))).rejects.toThrow(
+    "requires @kb.ui/chat-core",
+  );
+  await expect(checkVersions(await chatFixture("0.17.0", "0.2.1", "*", "18.3.1"))).rejects.toThrow(
+    "requires react",
+  );
+  await expect(checkVersions(await fixture({ react: "0.17.0", chat: "0.17.0" }))).rejects.toThrow(
+    "Invalid KBUI manifest",
+  );
+});
+test("Chat uses its nested core before the hoisted copy", async () => {
+  const root = await chatFixture("0.17.0", "0.3.0");
+  const dir = join(root, "node_modules/@kb.ui/chat/node_modules/@kb.ui/chat-core");
+  await mkdir(dir, { recursive: true });
+  await writeFile(
+    join(dir, "package.json"),
+    JSON.stringify({ name: "@kb.ui/chat-core", version: "0.2.1" }),
+  );
+  expect(await checkVersions(root)).toBe("0.17.0");
+  await rm(dir, { recursive: true });
+  await rm(join(root, "node_modules/@kb.ui/chat-core"), { recursive: true });
+  await expect(checkVersions(root)).rejects.toThrow("Missing @kb.ui/chat-core");
+});
+test("standalone core does not change the reported base", async () => {
+  expect(await checkVersions(await fixture({ react: "0.17.0", "chat-core": "0.1.0" }))).toBe(
+    "0.17.0",
+  );
+});
+
+test("rejects a nested incompatible React adapter even when the app peer matches", async () => {
+  const root = await chatFixture("0.17.0", "0.2.1");
+  const dir = join(root, "node_modules/@kb.ui/chat/node_modules/@kb.ui/react");
+  await mkdir(dir, { recursive: true });
+  await writeFile(
+    join(dir, "package.json"),
+    JSON.stringify({ name: "@kb.ui/react", version: "0.14.0" }),
+  );
+  await expect(checkVersions(root)).rejects.toThrow("requires @kb.ui/react");
+});
