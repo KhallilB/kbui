@@ -570,4 +570,31 @@ describe("Thread", () => {
     fireEvent.click(view.getByRole("button", { name: "Two" }));
     expect(onSelectStarter).toHaveBeenCalledWith("Two");
   });
+
+  test("mirrors valid item data-role onto .kb-chat-turn grid wrappers and defaults to other", () => {
+    const items: { id: string; text: string; role?: string }[] = [
+      { id: "1", text: "Plain item" },
+      { id: "2", text: "Question item", role: "question" },
+      { id: "3", text: "Answer item", role: "answer" },
+      { id: "4", text: "Unknown role item", role: "invalid" },
+    ];
+
+    const view = render(
+      <Thread
+        items={items}
+        getKey={(m) => m.id}
+        renderItem={(m) =>
+          m.role ? <article data-role={m.role}>{m.text}</article> : <p>{m.text}</p>
+        }
+      />,
+    );
+
+    const turns = [...view.container.querySelectorAll<HTMLElement>(".kb-chat-turn")];
+    expect(turns.map((el) => el.getAttribute("data-role"))).toEqual([
+      "other",
+      "question",
+      "answer",
+      "other",
+    ]);
+  });
 });

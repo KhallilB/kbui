@@ -3,6 +3,10 @@ import * as React from "react";
 import { useChatContext } from "./Root";
 
 const UP_KEYS = new Set(["ArrowUp", "PageUp", "Home"]);
+const roleOf = (node: React.ReactNode) => {
+  const r = React.isValidElement<{ "data-role"?: string }>(node) ? node.props["data-role"] : "";
+  return r === "question" || r === "answer" ? r : "other";
+};
 const INTENT_EVENTS = ["wheel", "keydown", "touchstart", "touchmove", "pointerdown"] as const;
 const EARLIER_TEXT = {
   idle: "Show earlier messages",
@@ -58,12 +62,10 @@ export function Thread<T>(p: ThreadProps<T>) {
     waited: null as Element | null,
     last: 0,
   });
-  const readerRef = React.useRef<{
-    mark: () => void;
-    reconcile: () => void;
-    sync: () => void;
-    setJump: () => void;
-  } | null>(null);
+  const readerRef = React.useRef<Record<
+    "mark" | "reconcile" | "sync" | "setJump",
+    () => void
+  > | null>(null);
   const [jump, setJump] = React.useState<"hidden" | "latest" | "new">("hidden");
   const [showLoading, setShowLoading] = React.useState(false);
 
@@ -228,14 +230,15 @@ export function Thread<T>(p: ThreadProps<T>) {
     return () => clearTimeout(id);
   }, [historyStatus]);
 
-  const prevEarlier = React.useRef(earlierStatus);
+  const earlierRef = React.useRef({ status: earlierStatus, seq: 0 });
   React.useEffect(() => {
-    const prev = prevEarlier.current;
-    prevEarlier.current = earlierStatus;
+    const prev = earlierRef.current.status;
+    earlierRef.current.status = earlierStatus;
     if (prev !== "loading") return;
     if (earlierStatus === "idle" || earlierStatus === "none")
-      chat?.announce("Earlier messages loaded.");
-    else if (earlierStatus === "error") chat?.announce("Couldn’t load earlier messages.");
+      chat?.announce("Earlier messages loaded.", `earlier:${++earlierRef.current.seq}`);
+    else if (earlierStatus === "error")
+      chat?.announce("Couldn’t load earlier messages.", `earlier:${++earlierRef.current.seq}`);
   }, [earlierStatus, chat]);
 
   const hold = () => {
@@ -258,10 +261,6 @@ export function Thread<T>(p: ThreadProps<T>) {
   const starters = p.starters?.slice(0, 3) ?? [];
   const showEmpty =
     historyStatus === "idle" && !items.length && (p.welcome !== undefined || starters.length > 0);
-  const onEarlier = () => {
-    hold();
-    p.onLoadEarlier?.();
-  };
 
   return (
     <div className={p.className ? `kb-chat-view ${p.className}` : "kb-chat-view"}>
@@ -288,7 +287,10 @@ export function Thread<T>(p: ThreadProps<T>) {
                 size="sm"
                 disabled={earlierStatus === "loading"}
                 focusableWhenDisabled
-                onClick={onEarlier}
+                onClick={() => {
+                  hold();
+                  p.onLoadEarlier?.();
+                }}
               >
                 {EARLIER_TEXT[earlierStatus]}
               </Button>
@@ -325,11 +327,14 @@ export function Thread<T>(p: ThreadProps<T>) {
               )}
             </div>
           )}
-          {items.map((item, i) => (
-            <div key={p.getKey(item, i)} className="kb-chat-turn">
-              {p.renderItem(item, i)}
-            </div>
-          ))}
+          {items.map((item, i) => {
+            const node = p.renderItem(item, i);
+            return (
+              <div key={p.getKey(item, i)} className="kb-chat-turn" data-role={roleOf(node)}>
+                {node}
+              </div>
+            );
+          })}
         </div>
       </div>
       <div className="kb-chat-jump" data-shown={showJump} inert={!showJump}>
