@@ -42,11 +42,13 @@
     },
     "packages/chat-core": {
       "component": "chat-core",
-      "include-component-in-tag": true
+      "include-component-in-tag": true,
+      "draft-pull-request": true
     },
     "packages/chat": {
       "component": "chat",
-      "include-component-in-tag": true
+      "include-component-in-tag": true,
+      "draft-pull-request": true
     }
   },
   "changelog-sections": [
