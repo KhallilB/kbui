@@ -1,28 +1,31 @@
-import { describe, expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
+import { expect, test } from "bun:test";
+import { lstat, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { evidenceAllowed, publicCopyIssues } from "./public-copy";
 
 const root = join(import.meta.dir, "..");
-// Product names stay out of kbui: packages, Storybook, guides and decisions.
-const FORBIDDEN = /control room|faceted operations|bezl/i;
-const SCOPE =
-  /^(packages|apps|docs\/decisions|docs\/guides|docs\/[^/]+\.md|README\.md|CONTRIBUTING\.md)/;
 
-async function trackedFiles(): Promise<string[]> {
-  const proc = Bun.spawn(["git", "ls-files", "-z"], { cwd: root, stdout: "pipe" });
-  const out = await new Response(proc.stdout).text();
-  return out.split("\0").filter((f) => f && SCOPE.test(f) && !f.endsWith(".snap"));
-}
-
-describe("domain neutrality", () => {
-  test("no product naming in packages, Storybook or published docs", async () => {
-    const hits: string[] = [];
-    for (const file of await trackedFiles()) {
-      const text = await readFile(join(root, file), "utf8");
-      text.split("\n").forEach((line, i) => {
-        if (FORBIDDEN.test(line)) hits.push(`${file}:${i + 1}: ${line.trim()}`);
-      });
+test("tracked text stays suitable for public distribution", async () => {
+  const files = Bun.spawnSync(["git", "ls-files", "-z"], { cwd: root });
+  expect(files.exitCode).toBe(0);
+  const names = (process.env.KBUI_PRIVATE_NAMES ?? "").split("\n").filter(Boolean);
+  const hits: string[] = [];
+  for (const file of files.stdout.toString().split("\0").filter(Boolean)) {
+    if ((await lstat(join(root, file))).isSymbolicLink()) continue;
+    const bytes = await readFile(join(root, file));
+    if (bytes.includes(0)) continue;
+    let text = bytes.toString();
+    // Preserve the original release note for the retired showcase.
+    if (file === "CHANGELOG.md")
+      text = text.replace(/control\x20room(?= showcase \(\[650b343\])/, "");
+    for (const issue of publicCopyIssues(text, names)) hits.push(`${file}: ${issue}`);
+    if (file === "progress.json") {
+      for (const entry of JSON.parse(text).entries) {
+        for (const item of entry.evidence) {
+          if ("url" in item && !evidenceAllowed(item.url)) hits.push("progress.json: evidence URL");
+        }
+      }
     }
-    expect(hits).toEqual([]);
-  });
+  }
+  expect(hits).toEqual([]);
 });

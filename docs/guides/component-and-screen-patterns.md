@@ -8,7 +8,7 @@ This is a contribution method. It does not introduce screen APIs, approve a them
 
 Read the active checkout's public exports, maintained references, relevant implementation and nearest tests. Record the source revision and local changes that affect the task. Separate released, main-only, local/in-progress and proposed capabilities. A package version, branch name, story file or passing build alone does not establish publication or complete task support.
 
-When concurrent work can overlap, inspect its branches, worktrees and PRs. If Codex chat tools are available, check relevant active chats as well: requested work may not have reached source yet. Record owner and uncertainty; an idle or absent chat does not prove abandonment. Do not message, redirect or modify another task without authorization. Reconcile overlapping responsibilities before creating a second implementation.
+Check open pull requests and active branches for overlapping changes. Coordinate ownership before starting a second implementation.
 
 Use existing public imports to reproduce the need. Capture the concrete failed interaction, repeated behavior, brittle override or missing composition contract. A catalog checklist identifies coverage to investigate; it does not justify every abstraction in it.
 

@@ -117,12 +117,7 @@
           "value": "Built on kbui 0.4.0 components, in review"
         }
       ],
-      "evidence": [
-        {
-          "label": "Product pull request",
-          "url": "https://github.com/KhallilB/bezl/pull/3"
-        }
-      ],
+      "evidence": [],
       "commit": "a1bde87"
     },
     {
@@ -262,16 +257,7 @@
           "value": "Panel, Progress, Stat, Badge, ScrollArea, Button and Dialog from 0.4.0"
         }
       ],
-      "evidence": [
-        {
-          "label": "Product pull request",
-          "url": "https://github.com/KhallilB/bezl-archive/pull/3"
-        },
-        {
-          "label": "Merge commit",
-          "url": "https://github.com/KhallilB/bezl-archive/commit/20f28ca0ff6016637a64ea052df55fb218654624"
-        }
-      ],
+      "evidence": [],
       "commit": "828a06c"
     }
   ]
