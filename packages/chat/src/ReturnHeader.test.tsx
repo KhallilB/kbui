@@ -305,4 +305,50 @@ describe("ReturnHeader", () => {
     );
     expect(view.container.querySelector(".kb-chat-ruler")).toBeNull();
   });
+
+  test("advances seen once when hidden or inert clears on the same snapshot", () => {
+    const lastSeen: ReturnSnapshot<string> = {
+      revision: "r1",
+      pendingDecisions: [],
+      updates: [],
+    };
+    const current: ReturnSnapshot<string> = {
+      revision: "r2",
+      pendingDecisions: [makeDecision({ reviewId: "rev-1", blocking: true })],
+      updates: [makeUpdate({ id: "u2", summary: "Checks finished" })],
+    };
+
+    const onAdvanceHidden = mock((_event: ReturnSeenEvent<string>) => {});
+    const hiddenView = render(
+      <ReturnHeader lastSeen={lastSeen} current={current} hidden onAdvanceSeen={onAdvanceHidden} />,
+    );
+    expect(onAdvanceHidden).not.toHaveBeenCalled();
+
+    hiddenView.rerender(
+      <ReturnHeader
+        lastSeen={lastSeen}
+        current={current}
+        hidden={false}
+        onAdvanceSeen={onAdvanceHidden}
+      />,
+    );
+    expect(onAdvanceHidden).toHaveBeenCalledTimes(1);
+    hiddenView.unmount();
+
+    const onAdvanceInert = mock((_event: ReturnSeenEvent<string>) => {});
+    const inertView = render(
+      <ReturnHeader lastSeen={lastSeen} current={current} inert onAdvanceSeen={onAdvanceInert} />,
+    );
+    expect(onAdvanceInert).not.toHaveBeenCalled();
+
+    inertView.rerender(
+      <ReturnHeader
+        lastSeen={lastSeen}
+        current={current}
+        inert={false}
+        onAdvanceSeen={onAdvanceInert}
+      />,
+    );
+    expect(onAdvanceInert).toHaveBeenCalledTimes(1);
+  });
 });

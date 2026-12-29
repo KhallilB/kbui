@@ -142,11 +142,17 @@ export function ReturnHeader<R extends Revision = Revision>({
   const hasAdvanceSeen = onAdvanceSeen !== undefined;
 
   useEffect(() => {
-    if (!visible || !summary || !hasAdvanceSeen) return;
+    if (!visible || props.hidden || props.inert || !summary || !hasAdvanceSeen) return;
     const callback = onAdvanceSeenRef.current;
     if (!callback) return;
     const node = rootRef.current;
-    if (node && (node.hidden || node.closest("[hidden]") !== null || node.hasAttribute("inert"))) {
+    if (
+      node &&
+      (node.hidden ||
+        node.closest("[hidden]") !== null ||
+        node.hasAttribute("inert") ||
+        node.closest("[inert]") !== null)
+    ) {
       return;
     }
     if (lastNotifiedRef.current === current) return;
@@ -156,7 +162,7 @@ export function ReturnHeader<R extends Revision = Revision>({
       summary,
       acknowledgment: { ...VIEWED_ACKNOWLEDGMENT },
     });
-  }, [current, hasAdvanceSeen, summary, visible]);
+  }, [current, hasAdvanceSeen, props.hidden, props.inert, summary, visible]);
 
   if (!visible || !summary) return null;
 
