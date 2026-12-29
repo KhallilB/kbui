@@ -597,4 +597,56 @@ describe("Thread", () => {
       "other",
     ]);
   });
+
+  test("preserves last visible size when hidden so closing narrow detail does not fake new replies", () => {
+    const items: Msg[] = [
+      { id: "1", text: "First" },
+      { id: "2", text: "Second" },
+    ];
+    const view = render(
+      <Thread items={items} getKey={(m) => m.id} renderItem={(m) => <p>{m.text}</p>} />,
+    );
+    const scroller = view.getByRole("region", { name: "Conversation" });
+    const thread = scroller.querySelector<HTMLElement>(".kb-chat-thread") as HTMLElement;
+    const setGeom = (clientHeight: number, scrollHeight: number, offsetHeight: number) => {
+      Object.defineProperty(scroller, "clientHeight", { value: clientHeight, configurable: true });
+      Object.defineProperty(scroller, "scrollHeight", { value: scrollHeight, configurable: true });
+      Object.defineProperty(thread, "offsetHeight", { value: offsetHeight, configurable: true });
+    };
+
+    // Visible and scrolled up away from bottom -> shows "Jump to latest".
+    setGeom(300, 900, 900);
+    act(() => {
+      triggerResize(thread);
+    });
+    scroller.scrollTop = 200;
+    act(() => {
+      fireEvent.wheel(scroller, { deltaY: -40 });
+      fireEvent.scroll(scroller);
+    });
+    expect(view.getByRole("button", { name: "Jump to latest" })).not.toBeNull();
+
+    // Narrow detail hides .kb-chat-main (display: none -> 0x0), then closes back to 300/900.
+    setGeom(0, 0, 0);
+    act(() => {
+      triggerResize(thread);
+    });
+    setGeom(300, 900, 900);
+    act(() => {
+      triggerResize(thread);
+    });
+    expect(view.getByRole("button", { name: "Jump to latest" })).not.toBeNull();
+    expect(view.queryByRole("button", { name: "Jump to new replies" })).toBeNull();
+
+    // Real growth while hidden DOES flip to "Jump to new replies" when restored.
+    setGeom(0, 0, 0);
+    act(() => {
+      triggerResize(thread);
+    });
+    setGeom(300, 1100, 1100);
+    act(() => {
+      triggerResize(thread);
+    });
+    expect(view.getByRole("button", { name: "Jump to new replies" })).not.toBeNull();
+  });
 });

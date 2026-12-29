@@ -184,6 +184,7 @@ export function Thread<T>(p: ThreadProps<T>) {
     };
 
     const reconcile = () => {
+      if (box.clientHeight === 0 && body.offsetHeight === 0) return;
       const deltaHeight = body.offsetHeight - height;
       if (room > 0 && box.clientHeight < room) squeezedAt = performance.now();
       [room, height] = [box.clientHeight, body.offsetHeight];
