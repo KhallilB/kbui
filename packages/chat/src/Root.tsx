@@ -1,0 +1,227 @@
+import { Button } from "@kb.ui/react";
+import * as React from "react";
+
+export type ChatLayout = "wide" | "narrow";
+export type ChatAnnouncement =
+  | string
+  | { readonly id?: string | number | undefined; readonly message: string };
+export interface ChatDetail {
+  readonly title: string;
+  readonly content: React.ReactNode;
+  readonly backTo?: string | undefined;
+  readonly sheet?: boolean | undefined;
+  readonly nested?: boolean | undefined;
+  readonly returnFocusTo?: HTMLElement | string | null | undefined;
+}
+export interface ChatContextValue {
+  readonly layout: ChatLayout;
+  readonly touch: boolean;
+  readonly paneOpen: boolean;
+  readonly sheet: boolean;
+  readonly announce: (message: string, key?: string | number) => void;
+}
+export interface RootProps {
+  readonly className?: string | undefined;
+  readonly label?: string | undefined;
+  readonly touch?: boolean | undefined;
+  readonly detail?: ChatDetail | null | undefined;
+  readonly onCloseDetail?: (() => void) | undefined;
+  readonly announcement?: ChatAnnouncement | null | undefined;
+  readonly children?: React.ReactNode | undefined;
+}
+
+let chatContext: React.Context<ChatContextValue | null> | null = null;
+const getChatContext = () => {
+  chatContext ??= React.createContext<ChatContextValue | null>(null);
+  return chatContext;
+};
+export const useChatContext = (): ChatContextValue | null => React.useContext(getChatContext());
+
+const noteOf = (v: ChatAnnouncement | null | undefined) => {
+  const msg = (typeof v === "string" ? v : (v?.message ?? "")).trim();
+  const id = typeof v === "object" && v !== null ? v.id : undefined;
+  return msg ? { msg, key: id === undefined ? msg : `${String(id)}:${msg}` } : null;
+};
+
+const icon = (d: string) => (
+  <svg
+    className="kb-chat-icon"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.6}
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    <path d={d} />
+  </svg>
+);
+
+export function Root(p: RootProps) {
+  const touch = p.touch ?? false;
+  const detail = p.detail ?? null;
+  const rootRef = React.useRef<HTMLElement>(null);
+  const mainRef = React.useRef<HTMLDivElement>(null);
+  const paneRef = React.useRef<HTMLElement>(null);
+  const paneTitleId = React.useId();
+  const [measured, setMeasured] = React.useState<ChatLayout>("narrow");
+  const init = noteOf(p.announcement);
+  const [liveText, setLiveText] = React.useState(init?.msg ?? "");
+  const liveRef = React.useRef({ last: init?.key ?? null, prop: init?.key ?? null });
+
+  const announce = React.useCallback((message: string, key?: string | number) => {
+    const msg = message.trim();
+    const k = key !== undefined ? `${String(key)}:${msg}` : msg;
+    if (!msg || liveRef.current.last === k) return;
+    liveRef.current.last = k;
+    setLiveText(msg);
+  }, []);
+
+  React.useEffect(() => {
+    const next = noteOf(p.announcement);
+    if ((next?.key ?? null) === liveRef.current.prop) return;
+    liveRef.current.prop = next?.key ?? null;
+    if (next) announce(next.msg, next.key);
+  }, [p.announcement, announce]);
+
+  React.useLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const read = (es?: ResizeObserverEntry[]) =>
+      setMeasured((el.clientWidth || es?.[0]?.contentRect?.width || 0) >= 760 ? "wide" : "narrow");
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const layout: ChatLayout = touch ? "narrow" : measured;
+  const paneOpen = detail !== null;
+  const sheet = layout === "narrow" && Boolean(detail?.sheet);
+  const drilled = layout === "narrow" && paneOpen && !sheet;
+  const showBack = layout === "narrow" || Boolean(detail?.nested);
+  const ps = React.useRef({
+    open: false,
+    trigger: null as HTMLElement | null,
+    explicit: null as HTMLElement | string | null,
+    ret: false,
+  });
+
+  if (paneOpen && !ps.current.open && typeof document !== "undefined") {
+    const a = document.activeElement;
+    ps.current.trigger = a instanceof HTMLElement && mainRef.current?.contains(a) ? a : null;
+    ps.current.explicit = detail.returnFocusTo ?? null;
+  }
+
+  React.useLayoutEffect(() => {
+    const st = ps.current;
+    const prev = st.open;
+    st.open = paneOpen;
+    if (paneOpen && !prev) {
+      paneRef.current?.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
+      return;
+    }
+    if (!paneOpen && prev) {
+      const a = typeof document !== "undefined" ? document.activeElement : null;
+      const root = rootRef.current;
+      const need = st.ret || !(a instanceof HTMLElement) || !mainRef.current?.contains(a);
+      let target: HTMLElement | null = null;
+      if (need) {
+        if (st.explicit instanceof HTMLElement && st.explicit.isConnected) target = st.explicit;
+        else if (typeof st.explicit === "string" && root) {
+          target =
+            [...root.querySelectorAll<HTMLElement>(".kb-chat-main [data-origin]")].find(
+              (el) => el.dataset.origin === st.explicit,
+            ) ?? null;
+        }
+        target ??= st.trigger?.isConnected
+          ? st.trigger
+          : (root?.querySelector<HTMLElement>(".kb-chat-main textarea") ?? null);
+      }
+      ps.current = { open: false, trigger: null, explicit: null, ret: false };
+      if (target) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView?.({ block: "nearest" });
+        const spot = target.closest<HTMLElement>(".kb-chat-review") ?? target;
+        spot.dataset.returned = "";
+        spot.addEventListener("animationend", () => delete spot.dataset.returned, { once: true });
+      }
+    }
+  }, [paneOpen]);
+
+  const closePane = () => {
+    ps.current.ret = true;
+    p.onCloseDetail?.();
+  };
+  const ctx = React.useMemo(
+    () => ({ layout, touch, paneOpen, sheet, announce }),
+    [layout, touch, paneOpen, sheet, announce],
+  );
+
+  const ChatContext = getChatContext();
+
+  return (
+    <ChatContext.Provider value={ctx}>
+      <section
+        ref={rootRef}
+        className={p.className ? `kb-chat ${p.className}` : "kb-chat"}
+        data-layout={layout}
+        data-touch={touch}
+        data-pane={paneOpen ? "open" : "closed"}
+        data-sheet={sheet}
+        aria-label={p.label ?? "KB Chat"}
+        onMouseDown={(e) => {
+          if (touch && (e.target as HTMLElement | null)?.closest("button")) e.preventDefault();
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || !paneOpen || !p.onCloseDetail) return;
+          e.stopPropagation();
+          ps.current.ret = (e.target as HTMLElement | null)?.closest(".kb-chat-pane") !== null;
+          p.onCloseDetail();
+        }}
+      >
+        <div ref={mainRef} className="kb-chat-main" inert={drilled}>
+          {p.children}
+        </div>
+        {detail && (
+          <aside
+            ref={paneRef}
+            className="kb-chat-pane"
+            data-sheet={sheet}
+            aria-labelledby={paneTitleId}
+          >
+            <header>
+              {showBack && (
+                <Button data-first="" variant="ghost" onClick={closePane}>
+                  {icon("M10 3.5 5.5 8l4.5 4.5")}
+                  {`Back to ${detail.backTo ?? "chat"}`}
+                </Button>
+              )}
+              <h3 id={paneTitleId} data-first={!showBack ? "" : undefined} tabIndex={-1}>
+                {detail.title}
+              </h3>
+              {!showBack && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Close ${detail.title}`}
+                  onClick={closePane}
+                >
+                  {icon("m4.5 4.5 7 7m0-7-7 7")}
+                </Button>
+              )}
+            </header>
+            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard reachable. */}
+            <section className="kb-chat-pane-body" aria-labelledby={paneTitleId} tabIndex={0}>
+              {detail.content}
+            </section>
+          </aside>
+        )}
+        <p className="kb-chat-sr" role="status" aria-live="polite" aria-atomic="true">
+          {liveText}
+        </p>
+      </section>
+    </ChatContext.Provider>
+  );
+}
