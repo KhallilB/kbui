@@ -239,13 +239,16 @@ test("chat packages isolate their release-please trains and dependency contracts
   const manifest = await Bun.file(join(repoRoot, ".release-please-manifest.json")).json();
 
   expect(config.packages["."]["exclude-paths"]).toEqual(["packages/chat-core", "packages/chat"]);
+  // Draft release PRs cannot merge, so neither package publishes until someone marks its PR ready.
   expect(config.packages["packages/chat-core"]).toMatchObject({
     component: "chat-core",
     "include-component-in-tag": true,
+    "draft-pull-request": true,
   });
   expect(config.packages["packages/chat"]).toMatchObject({
     component: "chat",
     "include-component-in-tag": true,
+    "draft-pull-request": true,
   });
 
   const corePkg = await Bun.file(join(repoRoot, "packages/chat-core/package.json")).json();
