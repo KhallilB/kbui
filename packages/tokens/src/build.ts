@@ -1,33 +1,9 @@
+import { type Flat, flatten, type TokenTree, varName } from "./tree";
 import { validateTokenCycles, validateTokenValuesAndTypes } from "./validate";
 
-export type Token = {
-  $type: string;
-  $value: string;
-  $extensions?: { "kb.dark"?: string; "kb.forced"?: string };
-};
-export type TokenTree = { [key: string]: Token | TokenTree };
+export type { Token, TokenTree } from "./tree";
 
-type Flat = { path: string[]; token: Token };
 type VarTree = { [key: string]: string | VarTree };
-
-const KEY = /^[A-Za-z0-9_-]+$/;
-
-function flatten(tree: TokenTree, prefix: string[] = []): Flat[] {
-  return Object.entries(tree).flatMap(([key, node]) => {
-    if (key.startsWith("$")) return [];
-    if (!KEY.test(key)) throw new Error(`Invalid token key "${key}"`);
-    const path = [...prefix, key];
-    if ("$value" in node) {
-      if (typeof node.$value !== "string") {
-        throw new Error(`Token ${path.join(".")} has non-string $value`);
-      }
-      return [{ path, token: node as Token }];
-    }
-    return flatten(node as TokenTree, path);
-  });
-}
-
-const varName = (path: string[]) => `--kb-${path.join("-")}`;
 
 // Alias "{a.b}" becomes var(--kb-a-b); unknown alias is a build error, not a silent raw string.
 function resolve(value: string, known: Set<string>): string {
@@ -79,8 +55,8 @@ export function buildTokens(tree: TokenTree): {
     if (seen.has(name)) throw new Error(`Duplicate token var ${name}`);
     seen.add(name);
   }
-  validateTokenCycles(tree);
-  validateTokenValuesAndTypes(tree);
+  validateTokenCycles(flat);
+  validateTokenValuesAndTypes(flat);
   const decl = (f: Flat, value: string) => `${varName(f.path)}: ${resolve(value, seen)};`;
   const darkOf = (f: Flat) => f.token.$extensions?.["kb.dark"] ?? f.token.$value;
   // Containers redeclare only theme-dependent tokens; the rest inherit consumer :root overrides.

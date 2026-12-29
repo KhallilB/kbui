@@ -2,7 +2,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { checkLicense, checkLinks, checkMap, releaseTree } from "./package-content";
 import { publishedPackages } from "./release";
 
@@ -11,14 +11,20 @@ const out = await mkdtemp(join(tmpdir(), "kbui-pack-"));
 afterAll(() => rm(out, { recursive: true, force: true }));
 
 const js = new Bun.Transpiler({ loader: "js" });
-const packages = (await publishedPackages(root)).map(({ path, pkg }) => {
-  const dir = dirname(join(root, path));
-  const tarball = run(["bun", "pm", "pack", "--quiet", "--destination", out], dir);
-  const entries = run(["tar", "-tzf", tarball], dir)
-    .split("\n")
-    .map((e) => e.replace(/^package\//, ""));
-  return { dir, pkg, tarball, entries };
-});
+const packages = await Promise.all(
+  (await publishedPackages(root)).map(async ({ path, pkg }) => {
+    const dir = dirname(join(root, path));
+    const tarball = run(["bun", "pm", "pack", "--quiet", "--destination", out], dir);
+    const files = await new Bun.Archive(await Bun.file(resolve(dir, tarball)).bytes()).files();
+    const entries = Array.from(files.keys(), (path) => path.replace(/^package\//, ""));
+    async function read(entry: string) {
+      const file = files.get(`package/${entry}`);
+      if (!file) throw new Error(`Cannot read ${entry}`);
+      return Buffer.from(await file.arrayBuffer());
+    }
+    return { dir, pkg, tarball, entries, read };
+  }),
+);
 
 function run(cmd: string[], cwd: string): string {
   const result = Bun.spawnSync(cmd, { cwd, stderr: "pipe" });
@@ -97,7 +103,7 @@ function inTree(ref: string, path: string) {
   return trees.get(ref)?.has(path) ?? false;
 }
 
-describe.each(packages)("$pkg.name tarball", ({ dir, pkg, tarball, entries }) => {
+describe.each(packages)("$pkg.name tarball", ({ dir, pkg, tarball, entries, read }) => {
   test("is named as the release asset consumers install", () => {
     expect(basename(tarball)).toBe(`${pkg.name.slice(1).replace("/", "-")}-${pkg.version}.tgz`);
   });
@@ -111,28 +117,24 @@ describe.each(packages)("$pkg.name tarball", ({ dir, pkg, tarball, entries }) =>
     expect(entries.filter((e) => !allowed(e))).toEqual([]);
   });
 
-  function read(entry: string) {
-    const result = Bun.spawnSync(["tar", "-xOzf", tarball, `package/${entry}`], { cwd: dir });
-    if (result.exitCode) throw new Error(`Cannot read ${entry}`);
-    return result.stdout;
-  }
-
   test("ships the current package README byte for byte", async () => {
     expect(entries).toContain("README.md");
-    expect(read("README.md").equals(await Bun.file(join(dir, "README.md")).bytes())).toBe(true);
+    expect((await read("README.md")).equals(await Bun.file(join(dir, "README.md")).bytes())).toBe(
+      true,
+    );
   });
 
   test("ships the root license", async () => {
     const notice = Buffer.from(await Bun.file(join(root, "LICENSE")).arrayBuffer());
-    checkLicense(entries.includes("LICENSE") ? read("LICENSE") : undefined, notice);
+    checkLicense(entries.includes("LICENSE") ? await read("LICENSE") : undefined, notice);
   });
 
-  test("resolves shipped Markdown and checks embedded sources", () => {
+  test("resolves shipped Markdown and checks embedded sources", async () => {
     const names = (process.env.KBUI_PRIVATE_NAMES ?? "").split("\n").filter(Boolean);
     const paths = new Set(entries);
     for (const entry of paths) {
-      if (/\.mdx?$/i.test(entry)) checkLinks(entry, read(entry).toString(), paths, inTree);
-      if (entry.endsWith(".map")) checkMap(entry, read(entry).toString(), names);
+      if (/\.mdx?$/i.test(entry)) checkLinks(entry, (await read(entry)).toString(), paths, inTree);
+      if (entry.endsWith(".map")) checkMap(entry, (await read(entry)).toString(), names);
     }
   });
 
