@@ -110,13 +110,8 @@ export function settleDecisionCallback<R extends Revision>(
 ): ExecutionReceipt<R> {
   // Void callbacks never synthesize applied; unconfirmed awaits host proof.
   const status: ReceiptStatus = res?.status ?? "unconfirmed";
-  const base = {
-    ...createDecisionCommand(cmd),
-    status,
-    attempts: 1,
-    nextAction: nextAction(status),
-  };
-  return merge(base, res);
+  const valid = createDecisionCommand(cmd);
+  return merge({ ...valid, status, attempts: 1, nextAction: nextAction(status) }, res);
 }
 
 export function markReceiptTimedOut<R extends Revision>(
@@ -169,14 +164,18 @@ export function reconcilePendingDecisions<R extends Revision>(
   const latest = new Map(list.map((r) => [r.reviewId, r]));
   return pending.map((decision) => {
     const rec = latest.get(decision.reviewId) ?? null;
-    const same =
-      rec && isKnownRevision(decision.revision) && decision.revision === rec.expectedRevision;
-    if (!rec || decision.authorized || isTerminal(rec.status) || same)
+    const rev = decision.revision;
+    if (
+      !rec ||
+      decision.authorized ||
+      isTerminal(rec.status) ||
+      (isKnownRevision(rev) && rev === rec.expectedRevision)
+    )
       return { decision, receipt: rec, revisionDrifted: false };
     const receipt: ExecutionReceipt<R> = {
       ...rec,
       status: "conflict",
-      actualRevision: decision.revision,
+      actualRevision: rev,
       nextAction: "recheck",
     };
     return { decision, receipt, revisionDrifted: true };
