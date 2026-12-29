@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { lstat, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { reviewChangelog } from "./public-audit";
 import { evidenceAllowed, publicCopyIssues } from "./public-copy";
 
 const root = join(import.meta.dir, "..");
@@ -15,9 +16,7 @@ test("tracked text stays suitable for public distribution", async () => {
     const bytes = await readFile(join(root, file));
     if (bytes.includes(0)) continue;
     let text = bytes.toString();
-    // Preserve the original release note for the retired showcase.
-    if (file === "CHANGELOG.md")
-      text = text.replace(/control\x20room(?= showcase \(\[650b343\])/, "");
+    if (file === "CHANGELOG.md") text = reviewChangelog(text);
     for (const issue of publicCopyIssues(text, names)) hits.push(`${file}: ${issue}`);
     if (file === "progress.json") {
       for (const entry of JSON.parse(text).entries) {

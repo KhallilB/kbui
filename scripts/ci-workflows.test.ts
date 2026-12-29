@@ -1134,3 +1134,12 @@ test("production checks the packaged output before upload", () => {
   expect(steps[index - 1]?.run).toBe("bun scripts/site-stage.ts --production");
   expect(steps[index - 1]?.if).toBeUndefined();
 });
+
+test("the code gate checks the docs image even when browser tests are skipped", () => {
+  const step = job("ci", "check").steps.find(
+    (item) => item.run === "bash scripts/check-docs-image.sh",
+  );
+  expect(step).toBeDefined();
+  expect(step?.if).toBeUndefined();
+  expect(step?.env?.BASE_SHA).toBe(`\${{ github.event.pull_request.base.sha }}`);
+});
