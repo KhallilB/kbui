@@ -103,6 +103,8 @@ describe("releaseProblems", () => {
     await writeFile(
       join(root, "release-please-config.json"),
       json({
+        "separate-pull-requests": true,
+        "always-update": true,
         packages: {
           ".": {
             "exclude-paths": ["packages/chat-core"],
@@ -127,6 +129,8 @@ describe("releaseProblems", () => {
     await writeFile(
       join(root, "release-please-config.json"),
       json({
+        "separate-pull-requests": true,
+        "always-update": true,
         packages: {
           ".": { "extra-files": [entry("tokens"), entry("css")] },
           "packages/chat-core": {
@@ -150,6 +154,8 @@ describe("releaseProblems", () => {
     await writeFile(
       join(root, "release-please-config.json"),
       json({
+        "separate-pull-requests": true,
+        "always-update": true,
         packages: {
           ".": {
             "exclude-paths": ["packages/chat-core"],
@@ -178,6 +184,8 @@ describe("releaseProblems", () => {
       join(root, "release-please-config.json"),
       json({
         "include-component-in-tag": false,
+        "separate-pull-requests": true,
+        "always-update": true,
         packages: {
           ".": {
             "exclude-paths": ["packages/chat-core"],
@@ -190,6 +198,33 @@ describe("releaseProblems", () => {
     expect(await releaseProblems(root)).toEqual([
       "@kb.ui/chat-core is an independent train and must set component",
       "@kb.ui/chat-core is an independent train and must set include-component-in-tag: true",
+    ]);
+  });
+
+  test("requires separate, always refreshed release pull requests for independent trains", async () => {
+    await writePackage("chat-core", { version: "0.1.0" });
+    await writeFile(
+      join(root, ".release-please-manifest.json"),
+      json({ ".": "0.3.0", "packages/chat-core": "0.1.0" }),
+    );
+    await writeFile(
+      join(root, "release-please-config.json"),
+      json({
+        packages: {
+          ".": {
+            "exclude-paths": ["packages/chat-core"],
+            "extra-files": [entry("tokens"), entry("css")],
+          },
+          "packages/chat-core": {
+            component: "chat-core",
+            "include-component-in-tag": true,
+          },
+        },
+      }),
+    );
+    expect(await releaseProblems(root)).toEqual([
+      "release-please-config.json has independent trains and must set separate-pull-requests: true",
+      "release-please-config.json has independent trains and must set always-update: true",
     ]);
   });
 });
