@@ -62,7 +62,16 @@ describe("assessEvidence", () => {
   });
 
   test("prevents assistant prose or blank source from certifying fresh or passed checks", () => {
-    const sources = ["assistant", "Assistant-Prose", "prose", "assistant_summary", "   "];
+    const sources = [
+      "assistant",
+      "Assistant-Prose",
+      "assistant:prose",
+      "assistant/summary",
+      "prose",
+      "prose-summary",
+      "assistant_summary",
+      "   ",
+    ];
     const inputs = sources.map((source, index) =>
       makeCheck({
         id: `prose-${index}`,

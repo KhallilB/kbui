@@ -1,15 +1,10 @@
 import { type AssessedCheck, type Check, isKnownRevision, type Revision } from "./types";
 
+const UNCERTIFIABLE_SOURCE = /^(?:assistant|prose)(?:[\s:_./-]|$)/;
+
 function isUncertifiableSource(source: string): boolean {
   const normalized = source.trim().toLowerCase();
-  return (
-    normalized === "" ||
-    normalized === "assistant" ||
-    normalized === "prose" ||
-    normalized.startsWith("assistant-") ||
-    normalized.startsWith("assistant_") ||
-    normalized.startsWith("assistant ")
-  );
+  return normalized === "" || UNCERTIFIABLE_SOURCE.test(normalized);
 }
 
 function assessSingleCheck<R extends Revision>(
