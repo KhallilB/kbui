@@ -58,4 +58,4 @@ Keep zero values visible. Write a meaningful unavailable value such as Not sched
 
 ## Related components
 
-Use [`Table`](Table.md) for comparing fields across records, [`CollectionRow`](CollectionRow.md) for summarizing records with actions, and [`Status`](Status.md) for an explicit state. See [Structured data](../../../../docs/guides/structured-data.md) for choosing and composing these patterns.
+Use [`Table`](Table.md) for comparing fields across records, [`CollectionRow`](CollectionRow.md) for summarizing records with actions, and [`Status`](Status.md) for an explicit state. See [Structured data](https://github.com/KhallilB/kbui/blob/v0.17.0/docs/guides/structured-data.md) for choosing and composing these patterns.

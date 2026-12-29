@@ -41,4 +41,4 @@ Your app owns stable keys, data ordering, filtering, selection policy, paginatio
 
 ## Related components
 
-[`CollectionRow`](CollectionRow.md) supplies record slots; [`DescriptionList`](DescriptionList.md) presents individual record facts; [`Table`](Table.md) supports aligned column comparison. See [Structured data](../../../../docs/guides/structured-data.md) for composition guidance.
+[`CollectionRow`](CollectionRow.md) supplies record slots; [`DescriptionList`](DescriptionList.md) presents individual record facts; [`Table`](Table.md) supports aligned column comparison. See [Structured data](https://github.com/KhallilB/kbui/blob/v0.17.0/docs/guides/structured-data.md) for composition guidance.

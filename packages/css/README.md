@@ -38,11 +38,11 @@ Plain HTML works as well:
 
 `accordion.css` supplies `.kb-accordion`, `-item`, `-header`, `-trigger` and `-panel` parts. `disclosure.css` supplies `.kb-disclosure`, `-trigger` and `-panel`. Triggers use `data-panel-open` and `data-disabled`; closed panels must remain hidden or unmounted. Renderers own ARIA relationships and state.
 
-`popover.css` supplies `.kb-popover-positioner`, `.kb-popover`, `-header`, `-body`, `-footer`, `-title` and `-description`. A positioning engine supplies `--available-width` and `--available-height`; open/starting/ending attributes control anchored motion. A direct Body child enables constrained content scrolling while Header/Footer remain visible. See the [overlay guide](../../docs/guides/forms-and-overlays.md) for portals, drawers and confirmation compositions.
+`popover.css` supplies `.kb-popover-positioner`, `.kb-popover`, `-header`, `-body`, `-footer`, `-title` and `-description`. A positioning engine supplies `--available-width` and `--available-height`; open/starting/ending attributes control anchored motion. A direct Body child enables constrained content scrolling while Header/Footer remain visible. See the [overlay guide](https://github.com/KhallilB/kbui/blob/v0.17.0/docs/guides/forms-and-overlays.md) for portals, drawers and confirmation compositions.
 
 ## Components
 
-The first line of each stylesheet describes the markup it expects. The table shows common entries; [`styles.css`](src/styles.css) lists every component import.
+The first line of each stylesheet describes the markup it expects. The table shows common entries; [`styles.css`](https://github.com/KhallilB/kbui/blob/v0.17.0/packages/css/src/styles.css) lists every component import.
 
 | File | Expected markup |
 |---|---|
@@ -95,7 +95,7 @@ The first line of each stylesheet describes the markup it expects. The table sho
 | `descriptionlist.css` | Native dl/dt/dd groups with responsive label/value columns, density and dividers |
 | `collectionlist.css` | Native unordered/ordered record lists with immediate-row density and separators |
 | `collectionrow.css` | Native li with aligned leading/content/aside slots, selected state, wrapping actions and responsive stacking |
-| `table.css` | Native table parts with density, sorting, selected rows, sticky headers/edges, a keyboard-scrollable container and independent row actions; see [`Table` API](../react/docs/components/Table.md) |
+| `table.css` | Native table parts with density, sorting, selected rows, sticky headers/edges, a keyboard-scrollable container and independent row actions; see [`Table` API](https://github.com/KhallilB/kbui/blob/v0.17.0/packages/react/docs/components/Table.md) |
 | `dialog.css` | `.kb-dialog-popup` with `-title`, `-description` and `-actions` parts, beside a `.kb-dialog-backdrop`. Both use Base UI's open, starting and ending attributes for animation |
 | `confirmaction.css` | `.kb-confirmaction` on a `.kb-dialog-popup`, with `data-pending` and `-details` and `-error` parts; the error reuses `.kb-callout` |
 | `commandpalette.css` | `.kb-commandpalette` on a `.kb-dialog-popup`, with `-field`, `-input`, `-list`, `-item` (`[data-highlighted]`, `[aria-disabled]`), `-icon`, `-label`, `-description`, `-group`, `-heading`, `-hint`, `-empty` and `-footer`. Load `dialog.css`, plus `kbd.css` for hints and `spinner.css` for loading |
@@ -112,11 +112,11 @@ bun run --cwd packages/css test
 
 The tests check that each component file starts with its `Anatomy:` line and styles the root class it names. They fail if component or reset CSS uses a palette color such as `--kb-gray-500` or a raw color such as `#fff`.
 
-[Adding a component](../../docs/guides/adding-a-component.md) describes the anatomy contract and its checks.
+[Adding a component](https://github.com/KhallilB/kbui/blob/v0.17.0/docs/guides/adding-a-component.md) describes the anatomy contract and its checks.
 
-[Typography](../../docs/guides/typography.md) covers hierarchy, composition, plain HTML recipes and theme tokens.
+[Typography](https://github.com/KhallilB/kbui/blob/v0.17.0/docs/guides/typography.md) covers hierarchy, composition, plain HTML recipes and theme tokens.
 
-See [Layout composition](../../docs/guides/layout.md) for widths, gutters, collapse thresholds and plain HTML recipes.
+See [Layout composition](https://github.com/KhallilB/kbui/blob/v0.17.0/docs/guides/layout.md) for widths, gutters, collapse thresholds and plain HTML recipes.
 
-See [Loading and feedback](../../docs/guides/loading-and-feedback.md) for waiting, missing content, completion and recoverable failure recipes.
+See [Loading and feedback](https://github.com/KhallilB/kbui/blob/v0.17.0/docs/guides/loading-and-feedback.md) for waiting, missing content, completion and recoverable failure recipes.
 

@@ -59,4 +59,4 @@ Your app owns loading, error text, formatting, focus after a removed record, and
 
 ## Related components
 
-Use [`CollectionList`](CollectionList.md) for a native record list, [`DescriptionList`](DescriptionList.md) for key/value details, [`Table`](Table.md) for comparison across columns, and [`Menu`](Menu.md) for overflow actions. See [Structured data](../../../../docs/guides/structured-data.md) for the shared decision guide.
+Use [`CollectionList`](CollectionList.md) for a native record list, [`DescriptionList`](DescriptionList.md) for key/value details, [`Table`](Table.md) for comparison across columns, and [`Menu`](Menu.md) for overflow actions. See [Structured data](https://github.com/KhallilB/kbui/blob/v0.17.0/docs/guides/structured-data.md) for the shared decision guide.

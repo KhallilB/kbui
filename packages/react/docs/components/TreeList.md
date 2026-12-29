@@ -57,7 +57,7 @@ Tab and Shift+Tab navigate visible branch buttons and leaf links. Enter and Spac
 
 Collapsing a branch immediately removes its descendants from keyboard and assistive-technology navigation. Reduced motion makes expansion and collapse instant.
 
-Use `--kb-treelist-indent`, `--kb-treelist-rail`, `--kb-treelist-row-height`, and `--kb-treelist-hover-background` to style spacing, rails, and row highlights. Use `--kb-treelist-motion-duration` and `--kb-treelist-motion-easing` to adjust branch and chevron motion. They default to kbui’s 160 ms duration and standard easing. Preserve readable text, visible focus, and a clear branch indicator when overriding tokens. See [Implementing and verifying accessibility](../../../../docs/guides/accessibility.md) for keyboard, assistive technology, and visual verification.
+Use `--kb-treelist-indent`, `--kb-treelist-rail`, `--kb-treelist-row-height`, and `--kb-treelist-hover-background` to style spacing, rails, and row highlights. Use `--kb-treelist-motion-duration` and `--kb-treelist-motion-easing` to adjust branch and chevron motion. They default to kbui’s 160 ms duration and standard easing. Preserve readable text, visible focus, and a clear branch indicator when overriding tokens. See [Implementing and verifying accessibility](https://github.com/KhallilB/kbui/blob/v0.17.0/docs/guides/accessibility.md) for keyboard, assistive technology, and visual verification.
 
 ## Related components
 
