@@ -115,7 +115,7 @@ export function Thread<T>(p: ThreadProps<T>) {
       const root = last?.matches(".kb-chat-turn") ? last.firstElementChild : null;
       const reply =
         root?.getAttribute("aria-busy") === "true" && !CONTROLS.has(root.tagName) ? last : null;
-      if (reply && reply !== s.waited) {
+      if (reply && reply !== s.waited && reply.getBoundingClientRect().height > box.clientHeight) {
         const prev = reply.previousElementSibling;
         const prevQ =
           prev?.matches('[data-role="question"]') || prev?.querySelector('[data-role="question"]');
@@ -128,8 +128,8 @@ export function Thread<T>(p: ThreadProps<T>) {
         if (endPos - waitAt > 0.5) {
           setScroll(waitAt);
           [s.waited, s.following, s.unseen] = [reply, false, true];
-          refreshJump();
-          return mark();
+          mark();
+          return refreshJump();
         }
       }
       setScroll(endPos);

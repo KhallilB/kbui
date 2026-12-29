@@ -495,6 +495,57 @@ describe("Thread", () => {
     expect(jumpWrap?.getAttribute("data-shown")).toBe("true");
   });
 
+  test("keeps following a short aria-busy answer that fits inside the viewport until it exceeds viewport height", () => {
+    const items: Msg[] = [
+      { id: "q1", text: "Short question", role: "question" },
+      { id: "a1", text: "Short streaming reply", busy: true, role: "answer" },
+    ];
+    const view = render(
+      <Thread
+        items={items}
+        getKey={(m) => m.id}
+        renderItem={(m) => (
+          <article aria-busy={m.busy} data-role={m.role}>
+            {m.text}
+          </article>
+        )}
+      />,
+    );
+    const scroller = view.getByRole("region", { name: "Conversation" });
+    const threadEl = scroller.querySelector<HTMLElement>(".kb-chat-thread") as HTMLElement;
+    const turns = [...threadEl.children] as HTMLElement[];
+    const questionTurn = turns[0] as HTMLElement;
+    const answerTurn = turns[1] as HTMLElement;
+
+    // 300px viewport, 100px question at y=24, 200px answer at y=140, 32px bottom padding -> end=72.
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 372 });
+    mockBoxMetrics(threadEl, { offsetHeight: 372 });
+    mockRect(scroller, 0, 300);
+    mockRect(threadEl, 0, 372);
+    mockRect(questionTurn, 24, 100);
+    mockRect(answerTurn, 140, 200);
+    scroller.scrollTop = 0;
+
+    act(() => {
+      triggerResize(threadEl);
+    });
+    expect(scroller.scrollTop).toBe(72);
+    const jumpWrap = view.container.querySelector<HTMLElement>(".kb-chat-jump");
+    expect(jumpWrap?.getAttribute("data-shown")).toBe("false");
+
+    // Once the same streaming answer exceeds the 300px viewport, pause at the short question lead.
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 522 });
+    mockBoxMetrics(threadEl, { offsetHeight: 522 });
+    mockRect(threadEl, -72, 522);
+    mockRect(questionTurn, 24 - 72, 100);
+    mockRect(answerTurn, 140 - 72, 350);
+    act(() => {
+      triggerResize(threadEl);
+    });
+    expect(scroller.scrollTop).toBe(24);
+    expect(jumpWrap?.getAttribute("data-shown")).toBe("true");
+  });
+
   test("ignores aria-busy controls inside earlier or latest turns when auto-following", () => {
     const items: Msg[] = [
       { id: "1", text: "Earlier card" },
