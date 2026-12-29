@@ -37,8 +37,9 @@ export function Avatar({
   ...props
 }: AvatarProps) {
   const words = name.trim().split(/\s+/).filter(Boolean);
+  const segmenter = new Intl.Segmenter();
   const letters = [words[0], ...(words.length > 1 ? [words.at(-1)] : [])]
-    .map((word) => Array.from(word ?? "")[0] ?? "")
+    .map((word) => segmenter.segment(word ?? "").containing(0)?.segment ?? "")
     .join("")
     .toLocaleUpperCase();
   return (

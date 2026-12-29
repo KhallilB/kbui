@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { parseChangelog } from "../catalog/changelog";
 import { definitions } from "../catalog/definitions";
-import { parseChangelog, releaseHeadline } from "../site/changelog-model";
+import { releaseHeadline } from "../site/changelog-model";
 
 const components = ["Card", "Checkbox", "Grid", "Input", "NumberField", "FileInput", "Status"];
 const sha = (id: string) => ` ([${id}](https://github.com/KhallilB/kbui/commit/${id}0000))`;
@@ -115,4 +116,10 @@ test("an added component may carry a component or intent suffix", () => {
     components: ["Stack", "Form", "Settings", "FormSection"],
     improvements: ["Add Grid adornments"],
   });
+});
+
+test("release lists ignore fenced examples and keep wrapped entries", () => {
+  const markdown =
+    "## 1.0.0 (2026-01-01)\n\n### Bug Fixes\n\n~~~\n* example\n~~~\n\n- keep focus\n  on close";
+  expect(parseChangelog(markdown, components)[0]?.fixes).toEqual(["Keep focus on close"]);
 });

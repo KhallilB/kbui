@@ -3,7 +3,6 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { browsableStories } from "../site/catalog-model.ts";
-import { parseChangelog } from "../site/changelog-model.ts";
 import {
   firstComponent,
   installCommand,
@@ -11,6 +10,7 @@ import {
   themeMarkup,
   themes,
 } from "../site/setup-model.ts";
+import { parseChangelog } from "./changelog.ts";
 import {
   componentsRoot,
   guidancePath,

@@ -1,4 +1,5 @@
 import { posix } from "node:path";
+import { Lexer, walkTokens } from "marked";
 import { publicCopyIssues } from "./public-copy";
 
 export function checkLicense(actual: Buffer | undefined, expected: Buffer) {
@@ -14,11 +15,13 @@ export function checkLinks(
   entries: Set<string>,
   inTree: (ref: string, path: string) => boolean,
 ) {
-  const markdown = text.replace(/^```.*?^```/gms, "");
-  for (const [, angle, plain] of markdown.matchAll(
-    /(?:\]\(\s*|^\s*\[[^\]]+\]:\s*)(?:<([^>\n]+)>|([^\s)>]+))/gm,
-  )) {
-    const path = decodeURIComponent((angle ?? plain)?.split(/[?#]/)[0] ?? "");
+  const tokens = Lexer.lex(text);
+  const links = new Set(Object.values(tokens.links).map((link) => link.href));
+  walkTokens(tokens, (token) => {
+    if (token.type === "link" || token.type === "image") links.add(token.href);
+  });
+  for (const href of links) {
+    const path = decodeURIComponent(href.split(/[?#]/)[0] ?? "");
     if (!path) continue;
     if (path.startsWith(repository)) {
       const match = /^(main|v\d+\.\d+\.\d+)\/(.+)$/.exec(path.slice(repository.length));
