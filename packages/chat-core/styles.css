@@ -158,10 +158,7 @@
   line-height: 1.5;
   transition: border-color var(--kb-motion-duration-base) var(--kb-motion-easing-standard);
 }
-.kb-chat-review[data-drift="current"],
-.kb-chat-review[data-receipt="applied"],
-.kb-chat-review[data-receipt="rejected"],
-.kb-chat-review[data-receipt="superseded"] {
+.kb-chat-review[data-drift="current"] {
   border-style: solid;
   border-color: var(--kb-color-border);
 }
@@ -181,6 +178,12 @@
 .kb-chat-review[data-receipt="failed"] {
   border-style: solid;
   border-color: color-mix(in oklab, var(--kb-color-danger) 60%, var(--kb-color-border));
+}
+.kb-chat-review[data-receipt="applied"],
+.kb-chat-review[data-receipt="rejected"],
+.kb-chat-review[data-receipt="superseded"] {
+  border-style: solid;
+  border-color: var(--kb-color-border);
 }
 .kb-chat-review[data-overdue="true"] {
   border-color: var(--kb-color-muted);

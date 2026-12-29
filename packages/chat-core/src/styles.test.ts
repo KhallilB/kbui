@@ -178,6 +178,15 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
         expect(css).toContain(`[${attr}="${value}"]`);
       }
     }
+
+    // Settled receipts keep a plain border even after drift (docs/chat/parts.md).
+    const driftedBorderPos = css.indexOf('.kb-chat-review[data-drift="drifted"]');
+    const unknownBorderPos = css.indexOf('.kb-chat-review[data-drift="unknown"]');
+    for (const settled of ["applied", "rejected", "superseded"]) {
+      const settledPos = css.indexOf(`.kb-chat-review[data-receipt="${settled}"]`);
+      expect(settledPos).toBeGreaterThan(driftedBorderPos);
+      expect(settledPos).toBeGreaterThan(unknownBorderPos);
+    }
   });
 
   test("provides forced-colors and prefers-reduced-motion parity", async () => {
