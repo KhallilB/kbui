@@ -140,18 +140,6 @@ Remove its entry from `recipeDefinitions`, and delete its source, stories and do
 `build:site` rejects missing files, component dependencies and built Storybook targets. Against a combined static preview, `verify:recipes` checks demo discovery, live previews, refresh and history, invalid addresses, Storybook links and theme changes. It runs during `validate:site`.
 
 
-### One-time Storybook experiment removal
-
-The experiment cleanup removes 106 example files and their Vite config. The five companion changes cover Git and Docker exclusions, Storybook type checking and a test against accidental reintroduction. Before merging, warn contributors that updating a checkout may delete tracked copies. Verify each affected checkout has a recoverable external backup.
-
-Only this exact change qualifies for a review size limit of 15,117 production lines across 96 production files. Use the verifier from the approved base checkout with full commit IDs and a private backup containing the original Storybook paths.
-
-```bash
-bun scripts/experiment-removal.ts "$BASE_SHA" "$HEAD_SHA" "$BACKUP_DIR"
-```
-
-Record the verified commit pair in the review. Any failure, changed commit pair or other diff requires fresh verification. The ordinary limits apply unless verification succeeds. Keep all other review, signing, build, test and publication gates in force. This allowance expires when the removal lands or is abandoned. Remove the verifier and this section afterward.
-
 ## Component conventions
 
 The existing components follow every rule below and are the best reference.
