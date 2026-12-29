@@ -259,7 +259,7 @@ export const DropdownAndFocus: Story = {
     expect(variant).toHaveTextContent("Primary");
     expect(size).toHaveTextContent("Medium");
     await userEvent.click(variant);
-    // The list takes focus after it appears; pressing Reset sooner sends focus back to Variant.
+    // Size's list may still be closing, so wait until Variant's own list is open and focused.
     await waitFor(() =>
       expect(within(document.body).getByRole("option", { name: "Primary" })).toHaveFocus(),
     );
