@@ -84,7 +84,8 @@ export function Thread<T>(p: ThreadProps<T>) {
       box.style.setProperty("--kb-chat-held", `${px}px`);
     };
     const refreshJump = () => {
-      const away = !s.following && (s.unseen || end() - box.scrollTop > 80);
+      const away =
+        !s.following && (s.unseen || end() - box.scrollTop > 80 || held > body.offsetHeight + 1);
       setJump(away ? (s.unseen ? "new" : "latest") : "hidden");
     };
     const mark = () => {
@@ -138,8 +139,8 @@ export function Thread<T>(p: ThreadProps<T>) {
     const letGo = () => {
       if (end() <= 0 || box.scrollTop <= 0) return;
       s.following = false;
-      refreshJump();
       mark();
+      refreshJump();
     };
     const onIntent = (e: Event) => {
       const t = e.type;
@@ -163,7 +164,7 @@ export function Thread<T>(p: ThreadProps<T>) {
       return true;
     };
     const onScroll = () => {
-      if (restoreGrow()) return;
+      if (restoreGrow()) return refreshJump();
       const [reading, dy] = [!s.following, box.scrollTop - s.last];
       s.last = box.scrollTop;
       if (end() - box.scrollTop <= (dy < -1 ? 2 : 32)) {
@@ -178,9 +179,9 @@ export function Thread<T>(p: ThreadProps<T>) {
         performance.now() - squeezedAt > 200
       )
         s.following = false;
-      refreshJump();
       if (reading) keep();
       if (Math.abs(dy) > 0.5 || !reading) mark();
+      refreshJump();
     };
     const reconcile = () => {
       if (box.clientHeight === 0 && body.offsetHeight === 0) return;
@@ -196,8 +197,8 @@ export function Thread<T>(p: ThreadProps<T>) {
     const hold = () => {
       if (!s.following) return;
       s.following = false;
-      refreshJump();
       mark();
+      refreshJump();
     };
     readerRef.current = { hold, reconcile, sync };
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(reconcile) : null;

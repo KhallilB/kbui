@@ -790,4 +790,52 @@ describe("Thread", () => {
     expect(scroller.style.getPropertyValue("--kb-chat-held")).toBe("1050px");
     expect(scroller.scrollTop).toBe(450);
   });
+
+  test("keeps Jump to latest visible when reservation extends past a collapsed natural thread", () => {
+    const items: Msg[] = [
+      { id: "1", text: "First" },
+      { id: "2", text: "Second" },
+    ];
+    const view = render(
+      <Thread items={items} getKey={(m) => m.id} renderItem={(m) => <p>{m.text}</p>} />,
+    );
+    const scroller = view.getByRole("region", { name: "Conversation" });
+    const thread = scroller.querySelector<HTMLElement>(".kb-chat-thread") as HTMLElement;
+    const turns = [...thread.children] as HTMLElement[];
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 1000 });
+    mockBoxMetrics(thread, { offsetHeight: 1000 });
+    mockRect(scroller, 0, 300);
+    mockRect(thread, 0, 1000);
+    mockRect(turns[0] as HTMLElement, 0, 500);
+    mockRect(turns[1] as HTMLElement, 500, 500);
+    act(() => {
+      triggerResize(thread);
+    });
+
+    // Pause at scrollTop=500 -> reserves 800px.
+    scroller.scrollTop = 500;
+    act(() => {
+      fireEvent.wheel(scroller, { deltaY: -40 });
+      fireEvent.scroll(scroller);
+    });
+    expect(scroller.style.getPropertyValue("--kb-chat-held")).toBe("800px");
+
+    // Card below collapses to natural height 600, while reservation keeps scrollHeight at 800.
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 800 });
+    mockBoxMetrics(thread, { offsetHeight: 600 });
+    act(() => {
+      triggerResize(thread);
+    });
+
+    const jumpWrap = view.container.querySelector<HTMLElement>(".kb-chat-jump");
+    expect(jumpWrap?.getAttribute("data-shown")).toBe("true");
+    const btn = view.getByRole("button", { name: "Jump to latest" });
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 600 });
+    act(() => {
+      fireEvent.click(btn);
+    });
+    expect(scroller.style.getPropertyValue("--kb-chat-held")).toBe("0px");
+    expect(scroller.scrollTop).toBe(300);
+    expect(jumpWrap?.getAttribute("data-shown")).toBe("false");
+  });
 });
