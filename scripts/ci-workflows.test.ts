@@ -1118,3 +1118,19 @@ esac
   expect(verify.run).toContain("seq 1 20");
   expect(verify.run).toContain("sleep 15");
 });
+
+test("both preview uploads inspect the built directory immediately before upload", () => {
+  for (const key of ["check", "browser-built"]) {
+    const steps = job("ci", key).steps;
+    const index = steps.findIndex((step) => step.name === "Save preview");
+    expect(steps[index - 1]?.run).toBe("bun scripts/site-stage.ts --preview");
+    expect(steps[index - 1]?.if).toBe(steps[index]?.if);
+  }
+});
+
+test("production checks the packaged output before upload", () => {
+  const steps = job("ci", "browser-built").steps;
+  const index = steps.findIndex((step) => step.id === "production_artifact");
+  expect(steps[index - 1]?.run).toBe("bun scripts/site-stage.ts --production");
+  expect(steps[index - 1]?.if).toBeUndefined();
+});

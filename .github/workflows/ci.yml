@@ -61,6 +61,9 @@ jobs:
       - name: Build Storybook
         if: needs.scope.outputs.browser != 'true'
         run: bun run --cwd apps/storybook build-storybook --output-dir dist/storybook
+      - name: Validate preview files
+        if: needs.scope.outputs.browser != 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: bun scripts/site-stage.ts --preview
       - name: Save preview
         if: needs.scope.outputs.browser != 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/upload-artifact@v4
@@ -168,6 +171,8 @@ jobs:
         run: bun run build
       - name: Check site
         run: bun run validate:site built-site
+      - name: Validate production files
+        run: bun scripts/site-stage.ts --production
       - name: Save production artifact
         id: production_artifact
         if: github.ref == 'refs/heads/main'
@@ -178,6 +183,9 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+      - name: Validate preview files
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: bun scripts/site-stage.ts --preview
       - name: Save preview
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/upload-artifact@v4
