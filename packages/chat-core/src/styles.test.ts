@@ -219,6 +219,14 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     // Open evidence pane and its body are shrinkable and vertically scrollable within the chat.
     expect(css).toContain(".kb-chat-pane-body");
     expect(css).toMatch(/\.kb-chat-scroll,\s*\.kb-chat-pane-body\s*\{[^}]*overflow:\s*hidden auto/);
+
+    // Narrow paste sheets keep the conversation visible above a half-height sheet.
+    expect(css).toContain(
+      '.kb-chat[data-layout="narrow"][data-pane="open"]:not([data-sheet="true"]) .kb-chat-main',
+    );
+    expect(css).toMatch(
+      /\.kb-chat\[data-sheet="true"\]\s+\.kb-chat-pane\s*\{[^}]*max-height:\s*50%/,
+    );
   });
 
   test("provides forced-colors and prefers-reduced-motion parity", async () => {
