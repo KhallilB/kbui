@@ -69,7 +69,7 @@ The chat reacts to its own width, never the window's. Wide starts at 760px. Touc
 
 The host says what each item is with `getRole`: `question`, `answer` or `other`. Only questions and answers share a row; everything else spans both columns. Without `getRole`, the thread stays in one column at every width.
 
-In Wide, evidence takes the space left beside a 33rem thread, from 20rem to 40rem.
+In Wide, evidence takes the space left beside a 33rem thread, from 20rem to 40rem. The button that opened a view stays in reach, so pressing it again closes the view. `Context`, the waiting count and `Compare A and B` say whether theirs is open with `aria-expanded`.
 
 **Wide.** The review card puts the change beside its checks once it is 41rem wide. Extra space goes to structure, not longer lines. Answers keep one line length (`--kb-chat-answer: 30rem`) at every wide size, so changing the width never re-wraps what you are reading. The question stays beside a long answer as you read down it.
 
