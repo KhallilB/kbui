@@ -86,6 +86,7 @@ export function Root(p: RootProps) {
     if (next) announce(next.msg, next.id);
   }, [p.announcement, announce]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-check focus when Back unmounts on layout change.
   React.useLayoutEffect(() => {
     const el = rootRef.current;
     if (!el) return;
@@ -116,12 +117,22 @@ export function Root(p: RootProps) {
     ps.current.explicit = detail.returnFocusTo ?? null;
   }
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-check focus when Back unmounts on layout change.
   React.useLayoutEffect(() => {
     const st = ps.current;
     const prev = st.open;
     st.open = paneOpen;
     if (paneOpen && !prev) {
       paneRef.current?.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
+      return;
+    }
+    if (paneOpen && prev) {
+      const a = typeof document !== "undefined" ? document.activeElement : null;
+      const inPane = a instanceof HTMLElement && Boolean(paneRef.current?.contains(a));
+      const inMain = a instanceof HTMLElement && Boolean(mainRef.current?.contains(a));
+      if (!inPane && (drilled || !inMain)) {
+        paneRef.current?.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
+      }
       return;
     }
     if (!paneOpen && prev) {
@@ -150,7 +161,7 @@ export function Root(p: RootProps) {
         spot.addEventListener("animationend", () => delete spot.dataset.returned, { once: true });
       }
     }
-  }, [paneOpen]);
+  }, [paneOpen, showBack, drilled]);
 
   const closePane = () => {
     ps.current.ret = true;

@@ -310,4 +310,68 @@ describe("Root", () => {
 
     mo.disconnect();
   });
+
+  test("recovers pane focus across narrow/wide layout transitions while detail stays open", () => {
+    function Harness() {
+      const [detail, setDetail] = useState<ChatDetail | null>(null);
+      return (
+        <Root detail={detail} onCloseDetail={() => setDetail(null)}>
+          <button
+            type="button"
+            onClick={() =>
+              setDetail({
+                title: "Compare",
+                backTo: "review",
+                content: <button type="button">Pane inner action</button>,
+              })
+            }
+          >
+            Open detail
+          </button>
+          <textarea aria-label="Message" />
+        </Root>
+      );
+    }
+
+    const view = render(<Harness />);
+    const root = view.getByRole("region", { name: "KB Chat" });
+    const openBtn = view.getByRole("button", { name: "Open detail" });
+    const composer = view.getByRole("textbox", { name: "Message" });
+
+    // Narrow with non-nested detail open -> Back button holds focus.
+    act(() => {
+      setContainerWidth(root, 480);
+    });
+    openBtn.focus();
+    fireEvent.click(openBtn);
+    const backBtn = view.getByRole("button", { name: "Back to review" });
+    expect(document.activeElement).toBe(backBtn);
+
+    // Expanding to wide removes Back button -> focus recovers to surviving pane heading.
+    act(() => {
+      setContainerWidth(root, 860);
+    });
+    expect(view.queryByRole("button", { name: "Back to review" })).toBeNull();
+    const pane = root.querySelector<HTMLElement>("aside.kb-chat-pane");
+    expect(pane).not.toBeNull();
+    expect(pane?.contains(document.activeElement)).toBe(true);
+
+    // Shrinking back to narrow while composer has focus moves focus into the pane instead of inert main.
+    composer.focus();
+    expect(document.activeElement).toBe(composer);
+    act(() => {
+      setContainerWidth(root, 480);
+    });
+    const backBtnAgain = view.getByRole("button", { name: "Back to review" });
+    expect(document.activeElement).toBe(backBtnAgain);
+
+    // Surviving control inside pane body keeps focus across narrow -> wide resize.
+    const innerBtn = view.getByRole("button", { name: "Pane inner action" });
+    innerBtn.focus();
+    expect(document.activeElement).toBe(innerBtn);
+    act(() => {
+      setContainerWidth(root, 860);
+    });
+    expect(document.activeElement).toBe(innerBtn);
+  });
 });
