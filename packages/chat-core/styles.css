@@ -1,4 +1,3 @@
-/* Shell & shared primitives */
 .kb-chat {
   position: relative;
   display: flex;
@@ -19,14 +18,6 @@
 .kb-chat :where(.kb-chat-scroll, .kb-chat-pane-body, .kb-chat-said, pre):focus-visible {
   outline-offset: -2px;
 }
-.kb-chat-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .kb-chat-id {
   font-family: var(--kb-font-mono);
   font-size: 0.93em;
@@ -46,7 +37,6 @@
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
-/* Interview thread (hairline exchanges, no bubbles) */
 .kb-chat-thread {
   display: flex;
   flex-direction: column;
@@ -88,7 +78,6 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 6;
 }
-/* Responsive layout contract */
 .kb-chat[data-layout="wide"] {
   flex-direction: row;
 }
@@ -138,7 +127,6 @@
 .kb-chat[data-touch="true"] textarea {
   font-size: max(1rem, var(--kb-text-body-size));
 }
-/* Review card, drift & receipt state contracts */
 .kb-chat-review {
   display: grid;
   gap: var(--kb-space-3);
@@ -200,7 +188,6 @@
 .kb-chat-receipt[data-receipt="superseded"] {
   color: var(--kb-color-muted);
 }
-/* Independent outcome and freshness marks */
 .kb-chat-mark {
   display: inline-flex;
   align-items: center;
@@ -244,7 +231,6 @@
 .kb-chat-check-result[data-freshness="unknown"] {
   color: var(--kb-color-muted);
 }
-/* Coverage ruler */
 @keyframes kb-chat-sweep {
   50% {
     opacity: 0.45;
@@ -261,15 +247,29 @@
   top: 0.1875rem;
   height: 0.3125rem;
 }
-.kb-chat-ruler-bar,
+.kb-chat-ruler-bar {
+  left: 0;
+  width: calc(var(--kb-chat-covered, 0) * 100%);
+  background: var(--kb-color-muted);
+}
 .kb-chat-ruler[data-tone="behind"] .kb-chat-ruler-bar {
   background: var(--kb-color-muted);
 }
 .kb-chat-ruler[data-tone="current"] .kb-chat-ruler-bar {
   background: var(--kb-color-success);
 }
+.kb-chat-review[data-outcome="running"] .kb-chat-ruler-bar {
+  background: var(--kb-status-running);
+}
 .kb-chat-ruler[data-tone="failed"] .kb-chat-ruler-bar {
   background: var(--kb-color-danger);
+}
+.kb-chat-review[data-receipt="rejected"] .kb-chat-ruler-bar,
+.kb-chat-review[data-receipt="superseded"] .kb-chat-ruler-bar {
+  background: var(--kb-color-muted);
+}
+.kb-chat-review[data-receipt="applied"] .kb-chat-ruler-bar {
+  background: var(--kb-color-success);
 }
 .kb-chat-review[data-receipt="received"] .kb-chat-ruler-bar {
   background: var(--kb-status-running);
@@ -280,16 +280,18 @@
   animation: none;
 }
 .kb-chat-ruler-gap {
+  left: calc(var(--kb-chat-covered, 0) * 100%);
+  width: calc(max(0, var(--kb-chat-current, 0) - var(--kb-chat-covered, 0)) * 100%);
   background: repeating-linear-gradient(115deg, var(--kb-color-warning) 0 2px, transparent 2px 6px);
 }
 .kb-chat-ruler-index {
   position: absolute;
   top: 0;
   bottom: -0.3125rem;
+  left: calc(var(--kb-chat-current, 0) * 100%);
   width: 2px;
   background: var(--kb-color-fg);
 }
-/* Composer, folds & memory scope */
 .kb-chat-composer {
   border: 1px solid var(--kb-surface-recessed-border);
   border-radius: var(--kb-radius-lg);
@@ -309,6 +311,7 @@
   border-color: var(--kb-color-danger);
   color: var(--kb-color-danger);
 }
+.kb-chat-review[data-receipt="applied"] .kb-chat-ruler-gap,
 .kb-chat-fold[data-open="false"] .kb-chat-fold-body {
   display: none;
 }
@@ -330,7 +333,6 @@
 .kb-chat-rule[data-muted="true"] {
   text-decoration: line-through;
 }
-/* Reduced motion & forced colors parity */
 @media (prefers-reduced-motion: reduce) {
   .kb-chat-turn,
   .kb-chat-review {
@@ -346,7 +348,10 @@
     transition: none;
   }
   .kb-chat-ruler-bar,
-  .kb-chat-review[data-receipt="received"] .kb-chat-ruler-bar {
+  .kb-chat-ruler[data-tone] .kb-chat-ruler-bar,
+  .kb-chat-review[data-outcome] .kb-chat-ruler-bar,
+  .kb-chat-review[data-receipt] .kb-chat-ruler-bar,
+  .kb-chat-review[data-overdue] .kb-chat-ruler-bar {
     background: CanvasText;
     forced-color-adjust: none;
     animation: none;

@@ -126,7 +126,10 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     );
     expect(referencedVars.length).toBeGreaterThan(0);
 
-    const unknownVars = referencedVars.filter((v) => !knownTokens.has(v));
+    const adapterRulerVars = new Set(["--kb-chat-covered", "--kb-chat-current"]);
+    const unknownVars = referencedVars.filter(
+      (v) => !knownTokens.has(v) && !adapterRulerVars.has(v),
+    );
     expect(unknownVars).toEqual([]);
 
     const paletteVars = referencedVars.filter((v) => PALETTE_VAR.test(v));
@@ -187,6 +190,15 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
       expect(settledPos).toBeGreaterThan(driftedBorderPos);
       expect(settledPos).toBeGreaterThan(unknownBorderPos);
     }
+
+    // Ruler geometry consumes adapter position properties and applies card-state overrides.
+    expect(css).toContain("var(--kb-chat-covered");
+    expect(css).toContain("var(--kb-chat-current");
+    expect(css).toContain('.kb-chat-review[data-outcome="running"] .kb-chat-ruler-bar');
+    expect(css).toContain('.kb-chat-review[data-receipt="applied"] .kb-chat-ruler-bar');
+    expect(css).toContain('.kb-chat-review[data-receipt="applied"] .kb-chat-ruler-gap');
+    expect(css).toContain('.kb-chat-review[data-receipt="rejected"] .kb-chat-ruler-bar');
+    expect(css).toContain('.kb-chat-review[data-receipt="superseded"] .kb-chat-ruler-bar');
   });
 
   test("provides forced-colors and prefers-reduced-motion parity", async () => {
@@ -195,6 +207,9 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     const forcedBlock = extractMediaBlock(css, "@media (forced-colors: active)");
     expect(forcedBlock.length).toBeGreaterThan(0);
     expect(forcedBlock).toContain("CanvasText");
+    expect(forcedBlock).toContain(".kb-chat-ruler[data-tone] .kb-chat-ruler-bar");
+    expect(forcedBlock).toContain(".kb-chat-review[data-receipt] .kb-chat-ruler-bar");
+    expect(forcedBlock).toContain(".kb-chat-review[data-overdue] .kb-chat-ruler-bar");
     expect(forcedBlock).toContain("Highlight");
     expect(forcedBlock).toContain("Mark");
     expect(forcedBlock).toContain("forced-color-adjust: none");
