@@ -1,6 +1,6 @@
 // Needs built dist/. Run through `bun run test:pack`, not `bun run test`.
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { checkLicense, checkLinks, checkMap, releaseTree } from "./package-content";
@@ -145,4 +145,53 @@ describe.each(packages)("$pkg.name tarball", ({ dir, pkg }) => {
   test("ships built output", () => {
     expect(entries.some((e) => e.startsWith("dist/"))).toBe(true);
   });
+});
+
+test("packed Chat manifests accept supported base versions and reject older peers", async () => {
+  const consumer = join(out, "chat-consumer");
+  const modules = join(consumer, "node_modules");
+  for (const name of ["chat", "chat-core"]) {
+    const dir = join(root, "packages", name);
+    const archive = run(["bun", "pm", "pack", "--quiet", "--destination", out], dir);
+    const target = join(modules, "@kb.ui", name);
+    await mkdir(target, { recursive: true });
+    run(["tar", "-xzf", archive, "--strip-components=1", "-C", target], dir);
+  }
+  run(
+    [
+      "node",
+      "--input-type=module",
+      "-e",
+      `import * as chat from "@kb.ui/chat";
+       import * as core from "@kb.ui/chat-core";
+       import { readFileSync } from "node:fs";
+       for (const name of ["compareReviews", "assessEvidence", "summarizeReturn"]) {
+         if (typeof core[name] !== "function" || chat[name] !== core[name]) throw Error(name);
+       }
+       for (const pkg of ["chat", "chat-core"]) {
+         const css = import.meta.resolve("@kb.ui/" + pkg + "/styles.css");
+         if (!readFileSync(new URL(css)).length) throw Error(pkg);
+       }`,
+    ],
+    consumer,
+  );
+  await Bun.write(
+    join(modules, "react/package.json"),
+    JSON.stringify({ name: "react", version: "19.0.0" }),
+  );
+  const cli = join(root, "packages/react/dist/check-versions.js");
+  for (const version of ["0.15.0", "0.17.0", "0.14.0"]) {
+    await Bun.write(
+      join(modules, "@kb.ui/react/package.json"),
+      JSON.stringify({ name: "@kb.ui/react", version }),
+    );
+    const result = Bun.spawnSync(["node", cli, consumer]);
+    if (version === "0.14.0") {
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("requires @kb.ui/react");
+    } else {
+      expect(result.exitCode).toBe(0);
+      expect(result.stdout.toString()).toContain(version);
+    }
+  }
 });

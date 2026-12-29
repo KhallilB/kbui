@@ -407,11 +407,9 @@ test("release publishing uses host tools after container validation", () => {
 test("release notes clean npm mentions before assets run without changing real contributors", () => {
   const release = job("release", "release-please");
   const cleanup = release.steps.find((step) => step.name === "Keep npm scopes out of contributors");
-  expect(cleanup?.if).toBe(
-    "steps.resolve.outputs.has_releases == 'true' && github.event_name == 'push'",
-  );
+  expect(cleanup?.if).toBe("github.event_name == 'push'");
   expect(cleanup?.uses).toBe("actions/github-script@v7");
-  expect(cleanup?.env?.RELEASES).toBe(`\${{ steps.resolve.outputs.releases }}`);
+  expect(cleanup?.env?.RELEASES).toBe(`\${{ steps.resolve.outputs.created }}`);
   const script = String(cleanup?.with?.script);
   expect(script).toContain("/scripts/release-mentions.mjs");
   expect(script).toContain("cleanReleaseNotes(github, context.repo, release.tag_name)");
@@ -494,28 +492,15 @@ test("manual publishing retries validate the tag and require a published release
       { path: ".", tag_name: "v0.10.1", version: "0.10.1", is_root: true },
     ]),
   });
-  await resolveTrains(
-    github,
-    { repo: { owner: "KhallilB", repo: "kbui" } },
-    {
-      setOutput: (key: string, value: string) => {
-        outputs[key] = value;
-      },
-    },
-    { env: { EVENT_NAME: "workflow_dispatch", RETRY_TAG: "chat-core-v0.1.0" } },
-    mockFs,
-  );
-  expect(outputs).toEqual({
-    has_releases: "true",
-    releases: JSON.stringify([
-      {
-        path: "packages/chat-core",
-        tag_name: "chat-core-v0.1.0",
-        version: "0.1.0",
-        is_root: false,
-      },
-    ]),
-  });
+  await expect(
+    resolveTrains(
+      github,
+      { repo: {} },
+      {},
+      { env: { EVENT_NAME: "workflow_dispatch", RETRY_TAG: "chat-core-v0.1.0" } },
+      mockFs,
+    ),
+  ).rejects.toThrow("Chat publication is on hold");
   await expect(
     resolveTrains(
       github,
@@ -541,6 +526,43 @@ test("manual publishing retries validate the tag and require a published release
     (step) => step.uses === "googleapis/release-please-action@v4",
   ))
     expect(step.if).toBe("github.event_name == 'push'");
+});
+
+test("Chat packages stay out of the publish matrix without dropping a base release", async () => {
+  const script = job("release", "release-please").steps.find(
+    (step) => step.name === "Resolve release trains",
+  )?.with?.script;
+  if (!script) throw new Error("Missing resolver");
+  const resolve = new Function("require", "core", "process", `return (async()=>{${script}})()`);
+  for (const paths of [
+    ["packages/chat"],
+    ["packages/chat-core"],
+    [".", "packages/chat", "packages/chat-core"],
+  ]) {
+    const outputs: Record<string, string> = {};
+    const releases: Record<string, string> = { paths_released: JSON.stringify(paths) };
+    for (const path of paths) {
+      const prefix = path === "." ? "" : `${path}--`;
+      releases[`${prefix}release_created`] = "true";
+      releases[`${prefix}version`] = "0.1.0";
+      releases[`${prefix}tag_name`] = `${path === "." ? "" : `${path.slice(9)}-`}v0.1.0`;
+    }
+    await resolve(
+      require,
+      {
+        setOutput: (key: string, value: string) => {
+          outputs[key] = value;
+        },
+        warning: () => {},
+      },
+      { env: { EVENT_NAME: "push", RELEASE_OUTPUTS: JSON.stringify(releases) } },
+    );
+    expect(
+      JSON.parse(outputs.releases ?? "").map((release: { path: string }) => release.path),
+    ).toEqual(paths.includes(".") ? ["."] : []);
+    expect(JSON.parse(outputs.created ?? "").map((r: { path: string }) => r.path)).toEqual(paths);
+    expect(outputs.has_releases).toBe(String(paths.includes(".")));
+  }
 });
 
 test("manual retries reuse uploaded bytes and never repack or replace release assets", async () => {
