@@ -157,6 +157,44 @@ test("packed Chat manifests accept supported base versions and reject older peer
     await mkdir(target, { recursive: true });
     run(["tar", "-xzf", archive, "--strip-components=1", "-C", target], dir);
   }
+  // Prove @kb.ui/chat-core loads in Node with zero React or @kb.ui/react peers installed.
+  run(
+    [
+      "node",
+      "--input-type=module",
+      "-e",
+      `import * as core from "@kb.ui/chat-core";
+       import { readFileSync } from "node:fs";
+       for (const name of ["compareReviews", "assessEvidence", "summarizeReturn", "submitDecisionCommand", "createDraftController"]) {
+         if (typeof core[name] !== "function") throw Error(name);
+       }
+       const css = import.meta.resolve("@kb.ui/chat-core/styles.css");
+       if (!readFileSync(new URL(css)).length) throw Error("chat-core styles.css");`,
+    ],
+    consumer,
+  );
+  await Bun.write(
+    join(modules, "react/package.json"),
+    JSON.stringify({
+      name: "react",
+      version: "19.0.0",
+      type: "module",
+      exports: { ".": "./index.js", "./jsx-runtime": "./jsx-runtime.js" },
+    }),
+  );
+  await Bun.write(
+    join(modules, "react/index.js"),
+    "export const useEffect = () => {}; export const useMemo = (fn) => fn(); export const useRef = (v) => ({ current: v });\n",
+  );
+  await Bun.write(
+    join(modules, "react/jsx-runtime.js"),
+    "export const jsx = () => null; export const jsxs = () => null; export const Fragment = Symbol('Fragment');\n",
+  );
+  await Bun.write(
+    join(modules, "@kb.ui/react/package.json"),
+    JSON.stringify({ name: "@kb.ui/react", version: "0.17.0", type: "module", main: "./index.js" }),
+  );
+  await Bun.write(join(modules, "@kb.ui/react/index.js"), "export const Button = () => null;\n");
   run(
     [
       "node",
@@ -165,19 +203,14 @@ test("packed Chat manifests accept supported base versions and reject older peer
       `import * as chat from "@kb.ui/chat";
        import * as core from "@kb.ui/chat-core";
        import { readFileSync } from "node:fs";
+       if (typeof chat.ReturnHeader !== "function") throw Error("ReturnHeader");
        for (const name of ["compareReviews", "assessEvidence", "summarizeReturn"]) {
-         if (typeof core[name] !== "function" || chat[name] !== core[name]) throw Error(name);
+         if (chat[name] !== core[name]) throw Error(name);
        }
-       for (const pkg of ["chat", "chat-core"]) {
-         const css = import.meta.resolve("@kb.ui/" + pkg + "/styles.css");
-         if (!readFileSync(new URL(css)).length) throw Error(pkg);
-       }`,
+       const css = import.meta.resolve("@kb.ui/chat/styles.css");
+       if (!readFileSync(new URL(css)).length) throw Error("chat styles.css");`,
     ],
     consumer,
-  );
-  await Bun.write(
-    join(modules, "react/package.json"),
-    JSON.stringify({ name: "react", version: "19.0.0" }),
   );
   const cli = join(root, "packages/react/dist/check-versions.js");
   for (const version of ["0.15.0", "0.17.0", "0.14.0"]) {
