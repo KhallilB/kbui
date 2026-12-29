@@ -72,3 +72,13 @@ test("leaves clean or empty release bodies untouched", async () => {
     await cleanReleaseNotes(github, { owner: "KhallilB", repo: "kbui" }, "v0.10.0");
   }
 });
+
+test("repairs scoped package autolinks inside inline code without rewriting examples", () => {
+  const linked = "[@kb](https://github.com/kb).ui/chat-core";
+  const legacy = "[@kbui](https://github.com/kbui)/react";
+  const examples = [`\`example ${linked}\``, "```md", linked, "```"].join("\n");
+  const body = `Ship \`${linked}\` and \`${legacy}\`.\n${examples}`;
+  const expected = `Ship \`@kb.ui/chat-core\` and \`@kbui/react\`.\n${examples}`;
+  expect(sanitizePackageMentions(body)).toBe(expected);
+  expect(sanitizePackageMentions(expected)).toBe(expected);
+});
