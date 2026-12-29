@@ -203,6 +203,11 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(css).toContain('.kb-chat-review[data-receipt="applied"] .kb-chat-ruler-gap');
     expect(css).toContain('.kb-chat-review[data-receipt="rejected"] .kb-chat-ruler-bar');
     expect(css).toContain('.kb-chat-review[data-receipt="superseded"] .kb-chat-ruler-bar');
+
+    // Two-column thread collapses below 43.5rem when an open pane narrows .kb-chat-main.
+    const containerBlock = extractMediaBlock(css, "@container (min-width: 43.5rem)");
+    expect(containerBlock).toContain('.kb-chat[data-layout="wide"] .kb-chat-thread');
+    expect(containerBlock).toContain("grid-template-columns");
   });
 
   test("provides forced-colors and prefers-reduced-motion parity", async () => {
