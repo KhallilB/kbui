@@ -1,0 +1,353 @@
+import { Button } from "@kb.ui/react";
+import * as React from "react";
+import { useChatContext } from "./Root";
+
+const UP_KEYS = new Set(["ArrowUp", "PageUp", "Home"]);
+const INTENT_EVENTS = ["wheel", "keydown", "touchstart", "touchmove", "pointerdown"] as const;
+const EARLIER_TEXT = {
+  idle: "Show earlier messages",
+  loading: "Loading",
+  error: "Couldn’t load. Try again",
+} as const;
+
+export type HistoryStatus = "idle" | "loading" | "error";
+export type EarlierStatus = "none" | "idle" | "loading" | "error";
+export interface ThreadProps<T> {
+  readonly defaultItems?: never | undefined;
+  readonly initialItems?: never | undefined;
+  readonly endpoint?: never | undefined;
+  readonly className?: string | undefined;
+  readonly items: readonly T[];
+  readonly getKey: (item: T, index: number) => React.Key;
+  readonly renderItem: (item: T, index: number) => React.ReactNode;
+  readonly label?: string | undefined;
+  readonly historyStatus?: HistoryStatus | undefined;
+  readonly onRetryHistory?: (() => void) | undefined;
+  readonly earlierStatus?: EarlierStatus | undefined;
+  readonly onLoadEarlier?: (() => void) | undefined;
+  readonly welcome?: React.ReactNode | undefined;
+  readonly starters?: readonly string[] | undefined;
+  readonly onSelectStarter?: ((starter: string) => void) | undefined;
+  readonly latestNeedsReview?: boolean | undefined;
+  readonly hideJump?: boolean | undefined;
+}
+
+function useSingleWriter(hasItems: boolean, p: Record<string, unknown>) {
+  const managed =
+    p.defaultItems !== undefined || p.initialItems !== undefined || p.endpoint !== undefined;
+  if (hasItems && managed)
+    throw new Error("kb-chat: Single-writer violation — mixed controlled and managed props.");
+  const mode = hasItems ? "controlled" : managed ? "managed" : "none";
+  const initial = React.useRef(mode);
+  if (initial.current !== mode)
+    throw new Error("kb-chat: Single-writer violation — switched ownership across renders.");
+}
+
+export function Thread<T>(p: ThreadProps<T>) {
+  useSingleWriter(p.items !== undefined, p as unknown as Record<string, unknown>);
+  const items = p.items ?? [];
+  const historyStatus = p.historyStatus ?? "idle";
+  const earlierStatus = p.earlierStatus ?? "none";
+  const chat = useChatContext();
+  const scrollerRef = React.useRef<HTMLDivElement>(null);
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  const stRef = React.useRef({
+    following: true,
+    unseen: false,
+    place: null as { el: Element; top: number } | null,
+    waited: null as Element | null,
+    last: 0,
+  });
+  const readerRef = React.useRef<{
+    mark: () => void;
+    reconcile: () => void;
+    sync: () => void;
+    setJump: () => void;
+  } | null>(null);
+  const [jump, setJump] = React.useState<"hidden" | "latest" | "new">("hidden");
+  const [showLoading, setShowLoading] = React.useState(false);
+
+  React.useLayoutEffect(() => {
+    const [box, body] = [scrollerRef.current, contentRef.current];
+    if (!box || !body) return;
+    const s = stRef.current;
+    let height = body.offsetHeight;
+    let room = box.clientHeight;
+    let held = 0;
+    let squeezedAt = -1e9;
+    let letGoAt = -1e9;
+    let touchY = 0;
+    const end = () => Math.max(0, box.scrollHeight - box.clientHeight);
+    const top = (el: Element) => el.getBoundingClientRect().top;
+    const setScroll = (y: number) => {
+      box.scrollTop = y;
+      s.last = y;
+    };
+    const reserve = (px: number) => {
+      held = px;
+      box.style.setProperty("--kb-chat-held", `${px}px`);
+    };
+    const refreshJump = () =>
+      setJump(
+        !s.following && (s.unseen || end() - box.scrollTop > 80)
+          ? s.unseen
+            ? "new"
+            : "latest"
+          : "hidden",
+      );
+
+    const mark = () => {
+      height = body.offsetHeight;
+      const turns = [...body.children].filter((c) => (c as HTMLElement).dataset.kind !== "earlier");
+      const el = turns.find((c) => c.getBoundingClientRect().bottom > top(box) + 1) ?? turns[0];
+      s.place = el ? { el, top: top(el) - top(body) } : null;
+      if (!s.following) reserve(box.scrollTop + box.clientHeight);
+    };
+    const keep = (): number => {
+      if (!s.place?.el.isConnected) {
+        mark();
+        return 0;
+      }
+      const shift = top(s.place.el) - top(body) - s.place.top;
+      if (Math.abs(shift) <= 0.5) return 0;
+      const from = box.scrollTop;
+      setScroll(Math.max(0, from + shift));
+      s.place.top += box.scrollTop - from;
+      if (!s.following) reserve(box.scrollTop + box.clientHeight);
+      return shift;
+    };
+    const sync = () => {
+      const endPos = end();
+      const busy = body.querySelector("[aria-busy='true']");
+      const reply = busy?.closest(".kb-chat-turn") ?? busy;
+      if (reply && reply !== s.waited) {
+        const prev = reply.previousElementSibling;
+        const prevQ =
+          prev?.matches('[data-role="question"]') || prev?.querySelector('[data-role="question"]');
+        const lead =
+          prev && prevQ && top(reply) - top(prev) < box.clientHeight * 0.4 ? prev : reply;
+        const waitAt = Math.max(
+          0,
+          box.scrollTop + top(lead) - top(box) - (lead === reply ? 12 : 0),
+        );
+        if (endPos - waitAt > 0.5) {
+          setScroll(waitAt);
+          [s.waited, s.following, s.unseen] = [reply, false, true];
+          refreshJump();
+          return mark();
+        }
+      }
+      setScroll(endPos);
+      s.unseen = false;
+      refreshJump();
+    };
+    const letGo = () => {
+      if (end() <= 0 || box.scrollTop <= 0) return;
+      letGoAt = performance.now();
+      s.following = false;
+      refreshJump();
+      mark();
+    };
+    const onIntent = (e: Event) => {
+      const t = e.type;
+      if (
+        (t === "wheel" && (e as WheelEvent).deltaY < 0) ||
+        (t === "keydown" && e.target === box && UP_KEYS.has((e as KeyboardEvent).key)) ||
+        (t === "pointerdown" && e.target === box && (e as PointerEvent).offsetX > box.clientWidth)
+      ) {
+        letGo();
+      } else if (t === "touchstart" || t === "touchmove") {
+        const y = (e as TouchEvent).touches[0]?.clientY ?? 0;
+        if (t === "touchmove" && y > touchY + 2) letGo();
+        touchY = y;
+      }
+    };
+    const onScroll = () => {
+      const [reading, moved, up, down, now] = [
+        !s.following,
+        Math.abs(box.scrollTop - s.last) > 0.5,
+        box.scrollTop < s.last - 1,
+        box.scrollTop > s.last,
+        performance.now(),
+      ];
+      s.last = box.scrollTop;
+      if (end() - box.scrollTop <= (up ? 2 : 32)) {
+        if (down && !s.following && now - letGoAt > 250) [s.following, s.unseen] = [true, false];
+      } else if (up && s.following && box.clientHeight === room && now - squeezedAt > 200) {
+        s.following = false;
+      }
+      refreshJump();
+      if (reading) keep();
+      if (moved || !reading) mark();
+    };
+
+    const reconcile = () => {
+      const deltaHeight = body.offsetHeight - height;
+      if (room > 0 && box.clientHeight < room) squeezedAt = performance.now();
+      [room, height] = [box.clientHeight, body.offsetHeight];
+      if (s.following) {
+        if (held && height >= held) reserve(0);
+        return sync();
+      }
+      const shift = keep();
+      if (deltaHeight - Math.max(0, shift) > 1) s.unseen = true;
+      refreshJump();
+    };
+    readerRef.current = { mark, reconcile, sync, setJump: refreshJump };
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(reconcile) : null;
+    setScroll(end());
+    ro?.observe(body);
+    ro?.observe(box);
+    box.addEventListener("scroll", onScroll, { passive: true });
+    for (const ev of INTENT_EVENTS) box.addEventListener(ev, onIntent, { passive: true });
+    return () => {
+      ro?.disconnect();
+      box.removeEventListener("scroll", onScroll);
+      for (const ev of INTENT_EVENTS) box.removeEventListener(ev, onIntent);
+    };
+  }, []);
+
+  const lastKey =
+    items.length > 0 ? p.getKey(items[items.length - 1] as T, items.length - 1) : null;
+  const prevLastKey = React.useRef<React.Key | null>(lastKey);
+  React.useLayoutEffect(() => {
+    const appended =
+      prevLastKey.current !== null && lastKey !== null && lastKey !== prevLastKey.current;
+    prevLastKey.current = lastKey;
+    if (items.length === 0) return;
+    if (stRef.current.following) readerRef.current?.sync();
+    else {
+      if (appended) stRef.current.unseen = true;
+      readerRef.current?.reconcile();
+    }
+  }, [items, lastKey]);
+
+  React.useEffect(() => {
+    if (historyStatus !== "loading") return setShowLoading(false);
+    const id = setTimeout(() => setShowLoading(true), 400);
+    return () => clearTimeout(id);
+  }, [historyStatus]);
+
+  const prevEarlier = React.useRef(earlierStatus);
+  React.useEffect(() => {
+    const prev = prevEarlier.current;
+    prevEarlier.current = earlierStatus;
+    if (prev !== "loading") return;
+    if (earlierStatus === "idle" || earlierStatus === "none")
+      chat?.announce("Earlier messages loaded.");
+    else if (earlierStatus === "error") chat?.announce("Couldn’t load earlier messages.");
+  }, [earlierStatus, chat]);
+
+  const hold = () => {
+    if (!stRef.current.following) return;
+    stRef.current.following = false;
+    readerRef.current?.setJump();
+    readerRef.current?.mark();
+  };
+  const follow = () => {
+    [stRef.current.following, stRef.current.unseen] = [true, false];
+    readerRef.current?.sync();
+  };
+  const showJump = jump !== "hidden" && !p.hideJump && !chat?.sheet;
+  const jumpText =
+    jump === "latest"
+      ? "Jump to latest"
+      : p.latestNeedsReview
+        ? "Jump to review"
+        : "Jump to new replies";
+  const starters = p.starters?.slice(0, 3) ?? [];
+  const showEmpty =
+    historyStatus === "idle" && !items.length && (p.welcome !== undefined || starters.length > 0);
+  const onEarlier = () => {
+    hold();
+    p.onLoadEarlier?.();
+  };
+
+  return (
+    <div className={p.className ? `kb-chat-view ${p.className}` : "kb-chat-view"}>
+      {/* biome-ignore lint/a11y/useSemanticElements: styled scroll region keeps div structure. */}
+      <div
+        ref={scrollerRef}
+        className="kb-chat-scroll"
+        role="region"
+        aria-label={p.label ?? "Conversation"}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard reachable.
+        tabIndex={0}
+      >
+        <div
+          ref={contentRef}
+          className="kb-chat-thread"
+          onClickCapture={(e) =>
+            (e.target as HTMLElement | null)?.closest("[aria-expanded]") && hold()
+          }
+        >
+          {earlierStatus !== "none" && (
+            <div className="kb-chat-turn" data-kind="earlier">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={earlierStatus === "loading"}
+                focusableWhenDisabled
+                onClick={onEarlier}
+              >
+                {EARLIER_TEXT[earlierStatus]}
+              </Button>
+            </div>
+          )}
+          {historyStatus === "loading" && showLoading && (
+            <div className="kb-chat-turn kb-chat-history" data-kind="history-loading">
+              <p>Loading the conversation</p>
+            </div>
+          )}
+          {historyStatus === "error" && (
+            <div className="kb-chat-turn kb-chat-history" data-kind="history-error">
+              <p>Couldn’t load the conversation.</p>
+              {p.onRetryHistory && (
+                <Button variant="secondary" size="sm" onClick={p.onRetryHistory}>
+                  Try again
+                </Button>
+              )}
+            </div>
+          )}
+          {showEmpty && (
+            <div className="kb-chat-turn" data-kind="empty">
+              {p.welcome !== undefined && <p>{p.welcome}</p>}
+              {starters.length > 0 && (
+                <ul>
+                  {starters.map((s) => (
+                    <li key={s}>
+                      <button type="button" onClick={() => p.onSelectStarter?.(s)}>
+                        {s}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          {items.map((item, i) => (
+            <div key={p.getKey(item, i)} className="kb-chat-turn">
+              {p.renderItem(item, i)}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="kb-chat-jump" data-shown={showJump} inert={!showJump}>
+        <Button variant="secondary" onClick={follow}>
+          <svg
+            className="kb-chat-icon"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.6}
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M8 3.5v9m0 0-3.5-3.5M8 12.5l3.5-3.5" />
+          </svg>
+          {jumpText}
+        </Button>
+      </div>
+    </div>
+  );
+}
