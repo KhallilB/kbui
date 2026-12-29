@@ -33,6 +33,7 @@ if (import.meta.main) {
   const raw = git(
     "diff",
     "--raw",
+    "-O/dev/null",
     "--no-abbrev",
     "--no-renames",
     "--ignore-submodules=none",
