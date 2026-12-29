@@ -53,7 +53,7 @@ export function Thread<T>(p: ThreadProps<T>) {
   const historyStatus = p.historyStatus ?? "idle";
   const earlierStatus = p.earlierStatus ?? "none";
   const chat = useChatContext();
-  const scrollerRef = React.useRef<HTMLDivElement>(null);
+  const scrollerRef = React.useRef<HTMLElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
   const stRef = React.useRef({
     following: true,
@@ -122,8 +122,7 @@ export function Thread<T>(p: ThreadProps<T>) {
     const sync = () => {
       if (held) reserve(0);
       const endPos = end();
-      const busy = body.querySelector("[aria-busy='true']");
-      const reply = busy?.closest(".kb-chat-turn") ?? busy;
+      const reply = body.querySelector("[aria-busy='true']")?.closest(".kb-chat-turn");
       if (reply && reply !== s.waited) {
         const prev = reply.previousElementSibling;
         const prevQ =
@@ -178,9 +177,8 @@ export function Thread<T>(p: ThreadProps<T>) {
         s.following &&
         box.clientHeight === room &&
         performance.now() - squeezedAt > 200
-      ) {
+      )
         s.following = false;
-      }
       refreshJump();
       if (reading) keep();
       if (Math.abs(dy) > 0.5 || !reading) mark();
@@ -265,11 +263,9 @@ export function Thread<T>(p: ThreadProps<T>) {
 
   return (
     <div className={p.className ? `kb-chat-view ${p.className}` : "kb-chat-view"}>
-      {/* biome-ignore lint/a11y/useSemanticElements: styled scroll region keeps div structure. */}
-      <div
+      <section
         ref={scrollerRef}
         className="kb-chat-scroll"
-        role="region"
         aria-label={p.label ?? "Conversation"}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard reachable.
         tabIndex={0}
@@ -337,7 +333,7 @@ export function Thread<T>(p: ThreadProps<T>) {
             );
           })}
         </div>
-      </div>
+      </section>
       <div className="kb-chat-jump" data-shown={showJump} inert={!showJump}>
         <Button variant="secondary" onClick={follow}>
           <svg

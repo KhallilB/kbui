@@ -12,23 +12,18 @@ export interface ChatProps<T>
 }
 
 function ChatBase<T>(p: ChatProps<T>) {
-  const {
-    className,
-    label,
-    touch,
-    detail,
-    onCloseDetail,
-    announcement,
-    header,
-    footer,
-    threadLabel,
-    ...thread
-  } = p;
   return (
-    <Root {...{ className, label, touch, detail, onCloseDetail, announcement }}>
-      {header}
-      <Thread {...(thread as ThreadProps<T>)} label={threadLabel} />
-      {footer}
+    <Root
+      className={p.className}
+      label={p.label}
+      touch={p.touch}
+      detail={p.detail}
+      onCloseDetail={p.onCloseDetail}
+      announcement={p.announcement}
+    >
+      {p.header}
+      <Thread {...(p as unknown as ThreadProps<T>)} className={undefined} label={p.threadLabel} />
+      {p.footer}
     </Root>
   );
 }
