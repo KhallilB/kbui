@@ -268,7 +268,7 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
       };
       expect(pkg.exports?.["./styles.css"]).toBe("./styles.css");
       expect(pkg.files).toContain("styles.css");
-      expect(pkg.sideEffects).toEqual(["*.css"]);
+      expect(pkg.sideEffects).toEqual(raw === corePkgRaw ? ["*.css", "src/*.ts"] : ["*.css"]);
     }
 
     expect(baseCss).not.toContain("chat");
