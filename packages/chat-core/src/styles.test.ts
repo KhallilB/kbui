@@ -251,7 +251,7 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
       ) {
         continue;
       }
-      expect(selector).toMatch(/^\.kb-chat(?:$|[-\s.:[\]>+~])/);
+      expect(selector).toMatch(/^(?:\.kb-chat|:where\(\.kb-chat)(?:$|[-\s.:[\]>+~()])/);
       const kbClasses = [...selector.matchAll(/\.kb-[a-z0-9-]+/g)].map((m) => m[0]);
       for (const cls of kbClasses) {
         expect(cls).toMatch(/^\.kb-chat(?:$|-)/);
@@ -521,6 +521,29 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(css).toContain(".kb-chat-ruler-track");
     expect(css).toContain(".kb-chat-ruler-index::before");
     expect(css).toContain(".kb-chat-ruler-label");
+
+    // Host-rendered answer prose uses layered zero-specificity :where(.kb-chat-prose ...) rules
+    // and excludes component-owned code frames ([data-kb-surface], [data-block]).
+    const layerOrderPos = css.indexOf("@layer kbui.tokens, kbui.reset, kbui.components;");
+    const componentsLayerPos = css.indexOf("@layer kbui.components {");
+    expect(layerOrderPos).toBeGreaterThanOrEqual(0);
+    expect(componentsLayerPos).toBeGreaterThan(layerOrderPos);
+    const proseSelectors = extractSelectors(css).filter(({ selector }) =>
+      selector.includes(".kb-chat-prose"),
+    );
+    expect(proseSelectors.length).toBeGreaterThan(0);
+    for (const { selector, atRules } of proseSelectors) {
+      expect(selector).toMatch(/^:where\(\.kb-chat-prose\b/);
+      expect(atRules).toContain("@layer kbui.components");
+    }
+    expect(css).toMatch(/:where\(\.kb-chat-prose[^)]*h1[^)]*h2[^)]*h3[^)]*h4/);
+    expect(css).toMatch(/:where\(\.kb-chat-prose\s+li\)::marker/);
+    expect(css).toMatch(
+      /:where\(\.kb-chat-prose\s+pre:not\([^)]*\[data-kb-surface\]\s+pre[^)]*\[data-block\]\s+pre[^)]*\)\)\s*\{[^}]*max-height:\s*var\(--kb-chat-most\);[^}]*overflow:\s*auto;/,
+    );
+    expect(css).toMatch(
+      /:where\(\.kb-chat-prose\s+code:not\([^)]*\[data-kb-surface\][^)]*\)\)\s*\{[^}]*font-size:\s*var\(--kb-text-caption-size\);/,
+    );
   });
 
   test("provides forced-colors and prefers-reduced-motion parity", async () => {
