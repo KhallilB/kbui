@@ -147,13 +147,16 @@ test.each([
 
 test("CI checks token history and requires a breaking marker in range", () => {
   const cwd = mkdtempSync(join(tmpdir(), "kbui-token-api-"));
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
+  );
   try {
     mkdirSync(join(cwd, "scripts"));
     copyFileSync(join(import.meta.dir, "token-api.ts"), join(cwd, "scripts/token-api.ts"));
     cpSync(join(import.meta.dir, "../packages/tokens/src"), join(cwd, "packages/tokens/src"), {
       recursive: true,
     });
-    execFileSync("git", ["init", "-q", "-b", "main"], { cwd });
+    execFileSync("git", ["init", "-q", "-b", "main"], { cwd, env });
     const revision = (message: string, data: string, file = "packages/tokens/tokens.json") =>
       `commit refs/heads/main
 committer Fixture <fixture@example.org> 1000000000 +0000
@@ -166,6 +169,7 @@ ${data}
 `;
     execFileSync("git", ["fast-import", "--quiet"], {
       cwd,
+      env,
       input:
         revision("before tokens", "initial", "README.md") +
         revision("broken", "{") +
@@ -173,11 +177,11 @@ ${data}
         revision("remove tokens", "{}") +
         revision("feat!: authorize removal", "{}"),
     });
-    execFileSync("git", ["checkout", "-q", "HEAD", "--", "packages"], { cwd });
+    execFileSync("git", ["checkout", "-q", "HEAD", "--", "packages"], { cwd, env });
     const check = (base: string) =>
       Bun.spawnSync([process.execPath, "scripts/token-api.ts", "--base", base], {
         cwd,
-        env: { ...process.env, CI: "true" },
+        env: { ...env, CI: "true" },
       });
     const firstPublication = check("HEAD~4");
     expect(firstPublication.exitCode).toBe(1);
@@ -191,7 +195,7 @@ ${data}
     const malformed = check("HEAD~3");
     expect(malformed.exitCode).toBe(1);
     expect(malformed.stderr.toString()).toContain("JSON");
-    execFileSync("git", ["checkout", "-q", "HEAD~1"], { cwd });
+    execFileSync("git", ["checkout", "-q", "HEAD~1"], { cwd, env });
     const future = check("main");
     expect(future.exitCode).toBe(1);
     expect(future.stderr.toString()).toContain("ancestor");
