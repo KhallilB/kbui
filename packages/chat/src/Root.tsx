@@ -106,13 +106,19 @@ export function Root(p: RootProps) {
   const ps = React.useRef({
     open: false,
     trigger: null as HTMLElement | null,
+    last: null as HTMLElement | null,
     explicit: null as HTMLElement | string | null,
     ret: false,
   });
 
   if (paneOpen && !ps.current.open && typeof document !== "undefined") {
     const a = document.activeElement;
-    ps.current.trigger = a instanceof HTMLElement && mainRef.current?.contains(a) ? a : null;
+    const active = a instanceof HTMLElement && mainRef.current?.contains(a) ? a : null;
+    const clicked =
+      ps.current.last?.isConnected && mainRef.current?.contains(ps.current.last)
+        ? ps.current.last
+        : null;
+    ps.current.trigger = active ?? clicked;
     ps.current.explicit = detail.returnFocusTo ?? null;
   }
 
@@ -151,7 +157,7 @@ export function Root(p: RootProps) {
           ? st.trigger
           : (root?.querySelector<HTMLElement>(".kb-chat-main textarea") ?? null);
       }
-      ps.current = { open: false, trigger: null, explicit: null, ret: false };
+      ps.current = { open: false, trigger: null, last: null, explicit: null, ret: false };
       if (target) {
         target.focus({ preventScroll: true });
         target.scrollIntoView?.({ block: "nearest" });
@@ -193,7 +199,17 @@ export function Root(p: RootProps) {
           p.onCloseDetail();
         }}
       >
-        <div ref={mainRef} className="kb-chat-main" inert={drilled}>
+        <div
+          ref={mainRef}
+          className="kb-chat-main"
+          inert={drilled}
+          onPointerDownCapture={(e) => {
+            const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(
+              "button, a, [tabindex]:not([tabindex='-1'])",
+            );
+            if (el) ps.current.last = el;
+          }}
+        >
           {p.children}
         </div>
         {detail && (

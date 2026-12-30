@@ -371,4 +371,45 @@ describe("Chat and Root", () => {
     );
     expect(roles).toEqual(["question", "answer", "other"]);
   });
+
+  test("restores focus to pointer-activated trigger even when browser click does not focus buttons", () => {
+    function Harness() {
+      const [detail, setDetail] = useState<ChatDetail | null>(null);
+      return (
+        <Chat
+          items={[{ id: "1", text: "Summary" }]}
+          getKey={(m) => m.id}
+          renderItem={(m) => (
+            <button
+              type="button"
+              onClick={() => setDetail({ title: "Evidence", content: <p>{m.text}</p> })}
+            >
+              Open evidence
+            </button>
+          )}
+          detail={detail}
+          onCloseDetail={() => setDetail(null)}
+        />
+      );
+    }
+
+    const view = render(<Harness />);
+    const root = view.getByRole("region", { name: "KB Chat" });
+    act(() => {
+      setContainerWidth(root, 1200);
+    });
+    const trigger = view.getByRole("button", { name: "Open evidence" });
+
+    // Simulate WebKit mouse click: pointerdown + click without moving document.activeElement.
+    fireEvent.pointerDown(trigger);
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.click(trigger);
+
+    const pane = root.querySelector<HTMLElement>("aside.kb-chat-pane");
+    expect(pane).not.toBeNull();
+    if (pane) fireEvent.keyDown(pane, { key: "Escape" });
+
+    expect(root.getAttribute("data-pane")).toBe("closed");
+    expect(document.activeElement).toBe(trigger);
+  });
 });
