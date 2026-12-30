@@ -34,10 +34,12 @@ export const chatJumpButton = (page: Page) => chatRoot(page).locator(".kb-chat-j
 export const chatReturnHeader = (page: Page) => chatRoot(page).locator(".kb-chat-return");
 export const chatDetailPane = (page: Page) => chatRoot(page).locator(".kb-chat-pane");
 
-export async function openChatScript(page: Page, theme: "light" | "dark" = "light") {
-  await page.goto(
-    `${origin}/iframe.html?id=site-chat-script--default&viewMode=story&globals=theme:${theme}`,
-  );
+export async function openChatScript(
+  page: Page,
+  theme: "light" | "dark" = "light",
+  story = "site-chat-script--default",
+) {
+  await page.goto(`${origin}/iframe.html?id=${story}&viewMode=story&globals=theme:${theme}`);
   await expect(chatRoot(page)).toBeVisible();
   await page.waitForFunction((mode) => document.documentElement.dataset.theme === mode, theme);
   await page.waitForFunction(() => typeof window.__kbChatClock?.advance === "function");
