@@ -18,7 +18,7 @@ async function knobContrast(page: Page) {
   if (!clip || !knob) throw new Error("Missing switch track or knob");
   const image = (await page.screenshot({ clip, scale: "css" })).toString("base64");
   return page.evaluate(
-    async ({ image, left, right }) => {
+    async ({ image, left, top, diameter }) => {
       const picture = new Image();
       picture.src = `data:image/png;base64,${image}`;
       await picture.decode();
@@ -31,8 +31,11 @@ async function knobContrast(page: Page) {
       const pixels = context.getImageData(0, 0, picture.width, picture.height).data;
       let contrasting = 0;
       let total = 0;
-      for (let y = Math.floor(picture.height / 4); y < Math.ceil((3 * picture.height) / 4); y++) {
-        for (let x = Math.ceil(left); x < Math.floor(right); x++) {
+      // Include the curved rim of outline-only knobs and exclude the track at the corners.
+      const radius = diameter / 2;
+      for (let y = 0; y < picture.height; y++) {
+        for (let x = 0; x < picture.width; x++) {
+          if (Math.hypot(x + 0.5 - left - radius, y + 0.5 - top - radius) > radius) continue;
           const face = (y * picture.width + x) * 4;
           const track = (y * picture.width + picture.width - 1 - x) * 4;
           if (
@@ -47,11 +50,10 @@ async function knobContrast(page: Page) {
       }
       return contrasting / total;
     },
-    { image, left: knob.x - clip.x, right: knob.x + knob.width - clip.x },
+    { image, left: knob.x - clip.x, top: knob.y - clip.y, diameter: knob.width },
   );
 }
 
-// Outline-only thumbs cover about a fifth of the sampled band.
 const minimumContrastArea = 1 / 6;
 const expectKnob = (page: Page) =>
   expect.poll(() => knobContrast(page)).toBeGreaterThan(minimumContrastArea);
@@ -145,12 +147,10 @@ for (const theme of ["light", "dark"]) {
       }
       await expect(page.locator(".kb-switch-thumb")).toHaveAttribute("data-kb-resin-mode", "css");
       await expectKnobOnAndOff(page);
-      if (name === "forced colors") {
-        await page.locator(".kb-switch-thumb").evaluate((node) => {
-          node.style.visibility = "hidden";
-        });
-        await expect.poll(() => knobContrast(page)).toBeLessThan(minimumContrastArea);
-      }
+      await page.locator(".kb-switch-thumb").evaluate((node) => {
+        node.style.visibility = "hidden";
+      });
+      await expect.poll(() => knobContrast(page)).toBeLessThan(minimumContrastArea);
     });
   }
 }
