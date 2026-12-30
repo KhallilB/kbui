@@ -96,7 +96,13 @@ export const MoveThroughSteps: Story = {
     await expect(approve).toHaveAttribute("data-state", "current");
     await expect(canvas.getByRole("status")).toHaveTextContent("An editor signs off");
     await expect(next).toHaveFocus();
-    await waitFor(() => expect(filled(preview)).toBeCloseTo(filled(build), 1));
+    await Promise.all(
+      [build, preview].flatMap((step) =>
+        step.getAnimations({ subtree: true }).map((animation) => animation.finished),
+      ),
+    );
+    await expect(filled(build)).toBeGreaterThan(0);
+    await expect(filled(preview)).toBeCloseTo(filled(build), 1);
     await waitFor(() =>
       expect(
         getComputedStyle(preview.querySelector(".kb-stepper-tick path") as Element)

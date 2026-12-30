@@ -7,6 +7,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 
@@ -140,7 +141,7 @@ function canonical(path: string): string {
   return join(canonical(dirname(path)), basename(path));
 }
 
-export function stageSite(source: string, destination: string): void {
+export function stageSite(source: string, destination: string, revision?: string): void {
   const from = resolve(source);
   const to = resolve(destination);
   const outside = (path: string) => path === ".." || path.startsWith("../") || isAbsolute(path);
@@ -149,9 +150,19 @@ export function stageSite(source: string, destination: string): void {
   if (!outside(relative(a, b)) || !outside(relative(b, a)))
     throw new Error("Staging destination overlaps source");
   validate(from);
+  if (revision && !/^[a-f0-9]{40}$/.test(revision)) throw new Error("Invalid revision");
+  const setup = "setup/index.html";
+  const html = revision ? readFileSync(join(from, setup), "utf8") : "";
+  if (revision && !html.includes("</head>")) throw new Error("Missing setup page head");
   rmSync(to, { recursive: true, force: true });
   mkdirSync(to, { recursive: true });
   cpSync(from, to, { recursive: true });
+  if (revision) {
+    writeFileSync(
+      join(to, setup),
+      html.replace("</head>", `<meta name="kbui-revision" content="${revision}"></head>`),
+    );
+  }
 }
 
 if (import.meta.main) {
@@ -162,5 +173,5 @@ if (import.meta.main) {
   else if (process.argv[2] === "--production")
     checkProduction(join(root, "deployment/site/.cloudflare/output"), site);
   else if (process.argv[2]) throw new Error("Unknown staging option");
-  else stageSite(dist, site);
+  else stageSite(dist, site, process.env.GITHUB_SHA);
 }

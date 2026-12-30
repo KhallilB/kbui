@@ -13,6 +13,33 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+async function visibleMenu(host: HTMLElement) {
+  return waitFor(
+    () => {
+      const menu = within(host).getByRole("menu");
+      expect(menu).toBeVisible();
+      return menu;
+    },
+    {
+      timeout: 5000,
+      onTimeout(error) {
+        const menu = host.querySelector('[role="menu"]');
+        const state = {
+          host: menu?.closest("[data-base-ui-portal]")?.parentElement?.tagName,
+          connected: menu?.isConnected,
+          starting: menu?.hasAttribute("data-starting-style"),
+          focus: document.activeElement?.outerHTML.slice(0, 140),
+          theme: menu?.closest("[data-theme]")?.getAttribute("data-theme"),
+          reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+          opacity: menu && getComputedStyle(menu).opacity,
+          animations: menu?.getAnimations().map((animation) => animation.playState),
+        };
+        return new Error(`${error.message}\nMenu state ${JSON.stringify(state)}`);
+      },
+    },
+  );
+}
+
 export const Default: Story = {
   render: () => (
     <Menu>
@@ -27,8 +54,7 @@ export const Default: Story = {
   ),
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Actions" }));
-    const menu = await within(document.body).findByRole("menu");
-    await waitFor(() => expect(menu).toBeVisible());
+    const menu = await visibleMenu(document.body);
     if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
       expect(getComputedStyle(menu).transitionDuration).toBe("0.08s, 0.08s");
     }
@@ -43,8 +69,7 @@ export const MotionTokens: Story = {
     root.style.setProperty("--kb-popup-motion-duration", "300ms");
     try {
       await userEvent.click(within(canvasElement).getByRole("button", { name: "Actions" }));
-      const menu = await within(document.body).findByRole("menu");
-      await waitFor(() => expect(menu).toBeVisible());
+      const menu = await visibleMenu(document.body);
       if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
         expect(getComputedStyle(menu).transitionDuration).toBe("0.3s, 0.3s");
       }
@@ -85,8 +110,7 @@ export const NestedTheme: Story = {
   },
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Workspace actions" }));
-    const menu = await within(canvasElement).findByRole("menu");
-    await waitFor(() => expect(menu).toBeVisible());
+    const menu = await visibleMenu(canvasElement);
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reducedMotion) {
       await expect(getComputedStyle(menu).backgroundColor).toBe("rgb(21, 43, 43)");
@@ -99,6 +123,7 @@ export const NestedTheme: Story = {
       reducedMotion ? "0s" : "0.14s, 0.14s",
     );
     await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(within(canvasElement).queryByRole("menu")).toBeNull());
     await waitFor(() =>
       expect(
         within(canvasElement).getByRole("button", { name: "Workspace actions" }),

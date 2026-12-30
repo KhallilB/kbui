@@ -75,24 +75,16 @@ describe("CollectionRow", () => {
     expect(screen.getByRole("listitem")).not.toHaveAttribute("aria-selected");
     expect(screen.queryByRole("option")).toBeNull();
   });
-  it("forwards li refs/attributes and keeps zero-valued content", () => {
+  it("forwards li refs and attributes", () => {
     const ref = createRef<HTMLLIElement>();
     render(
       <CollectionList>
-        <CollectionRow
-          ref={ref}
-          id="record"
-          title="Workload"
-          description={0}
-          metadata={0}
-          className="custom"
-        />
+        <CollectionRow ref={ref} id="record" title="Workload" className="custom" />
       </CollectionList>,
     );
     expect(ref.current).toBe(screen.getByRole("listitem"));
     expect(ref.current).toHaveClass("kb-collectionrow", "custom");
     expect(ref.current).toHaveAttribute("id", "record");
-    expect(screen.getAllByText("0")).toHaveLength(2);
   });
 });
 

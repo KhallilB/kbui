@@ -50,12 +50,13 @@ function unclipped(story: StoryObj): StoryObj {
     play: async (context) => {
       await story.play?.(context);
       const items = [...context.canvasElement.querySelectorAll<HTMLElement>(".kb-stepper-item")];
+      expect(items.length).toBeGreaterThanOrEqual(2);
       await expectJoinedCaps(items);
       for (const item of items) {
         const bounds = item.getBoundingClientRect();
-        for (const part of item.querySelectorAll<HTMLElement>(
-          ".kb-stepper-step, .kb-stepper-indicator, .kb-stepper-label",
-        )) {
+        for (const selector of [".kb-stepper-step", ".kb-stepper-indicator", ".kb-stepper-label"]) {
+          const part = item.querySelector<HTMLElement>(selector);
+          if (!part) throw new Error(`Missing ${selector}`);
           const box = part.getBoundingClientRect();
           await expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth + 1);
           await expect(box.left).toBeGreaterThanOrEqual(bounds.left - 1);

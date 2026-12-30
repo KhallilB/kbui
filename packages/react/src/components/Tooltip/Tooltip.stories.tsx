@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type CSSProperties, useRef } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { settleTransitions } from "../../protocol/story-transitions";
 import { Button } from "../Button/Button";
 import { Tooltip } from "./Tooltip";
 
@@ -34,7 +35,22 @@ export const OnHover: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.hover(within(canvasElement).getByRole("button", { name: "Stop" }));
     const popup = await within(document.body).findByText("Stop worker");
+    await settleTransitions(popup);
     await waitFor(() => expect(popup).toBeVisible());
+  },
+};
+
+export const Keyboard: Story = {
+  tags: ["!dev", "!autodocs"],
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole("button", { name: "Stop" });
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.tab();
+    await waitFor(() => expect(page.getByRole("tooltip")).toBeVisible());
+    await expect(trigger).toHaveAccessibleDescription("Stop worker");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(page.queryByRole("tooltip")).toBeNull());
+    await expect(trigger).toHaveFocus();
   },
 };
 
@@ -61,6 +77,7 @@ export const NestedTheme: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.hover(within(canvasElement).getByRole("button", { name: "Stop" }));
     const hint = await within(canvasElement).findByText("Stop worker");
+    await settleTransitions(hint);
     await waitFor(() => expect(hint).toBeVisible());
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reducedMotion) {

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { createRef, StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -453,19 +453,22 @@ describe("Toast", () => {
       return { toast, onClose, manager, view };
     }
 
-    test("a short slow drag springs back without dismissing", async () => {
+    test("a short slow drag springs back without dismissing", () => {
+      vi.useFakeTimers();
       const { toast, onClose } = swipeable();
       sendPointer(toast, "pointerdown", { pointerId: 1, clientX: 40, clientY: 20 }, 0);
       sendPointer(window, "pointermove", { pointerId: 1, clientX: 70, clientY: 22 }, 200);
       expect(toast).toHaveAttribute("data-kb-swiping");
       expect(toast.style.getPropertyValue("--_kb-swipe-x")).toBe("30.0px");
       sendPointer(window, "pointerup", { pointerId: 1, clientX: 70, clientY: 22 }, 400);
-      await waitFor(() => expect(toast).not.toHaveAttribute("data-kb-swiping"));
+      act(() => vi.advanceTimersByTime(1000));
+      expect(toast).not.toHaveAttribute("data-kb-swiping");
       expect(toast.style.getPropertyValue("--_kb-swipe-x")).toBe("");
       expect(onClose).not.toHaveBeenCalled();
     });
 
-    test("catching a message mid snap-back continues from where it is", async () => {
+    test("catching a message mid snap-back continues from where it is", () => {
+      vi.useFakeTimers();
       const { toast, onClose } = swipeable();
       sendPointer(toast, "pointerdown", { pointerId: 11, clientX: 40, clientY: 20 }, 0);
       sendPointer(window, "pointermove", { pointerId: 11, clientX: 70, clientY: 20 }, 200);
@@ -484,19 +487,22 @@ describe("Toast", () => {
 
       // Letting go without a flick resumes the spring to rest.
       sendPointer(window, "pointerup", { pointerId: 12, clientX: 112, clientY: 20 }, 900);
-      await waitFor(() => expect(toast).not.toHaveAttribute("data-kb-swiping"));
+      act(() => vi.advanceTimersByTime(1000));
+      expect(toast).not.toHaveAttribute("data-kb-swiping");
       expect(toast.style.getPropertyValue("--_kb-swipe-x")).toBe("");
       expect(onClose).not.toHaveBeenCalled();
     });
 
-    test("a tap during snap-back lets the spring finish", async () => {
+    test("a tap during snap-back lets the spring finish", () => {
+      vi.useFakeTimers();
       const { toast } = swipeable();
       sendPointer(toast, "pointerdown", { pointerId: 13, clientX: 40, clientY: 20 }, 0);
       sendPointer(window, "pointermove", { pointerId: 13, clientX: 80, clientY: 20 }, 200);
       sendPointer(window, "pointerup", { pointerId: 13, clientX: 80, clientY: 20 }, 400);
       sendPointer(toast, "pointerdown", { pointerId: 14, clientX: 100, clientY: 20 }, 450);
       sendPointer(window, "pointerup", { pointerId: 14, clientX: 100, clientY: 20 }, 460);
-      await waitFor(() => expect(toast).not.toHaveAttribute("data-kb-swiping"));
+      act(() => vi.advanceTimersByTime(1000));
+      expect(toast).not.toHaveAttribute("data-kb-swiping");
       expect(toast.style.getPropertyValue("--_kb-swipe-x")).toBe("");
     });
 

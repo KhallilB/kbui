@@ -122,6 +122,12 @@ export const EditComponentCss: Story = {
   },
 };
 
+function activateStarter(source: string, example: string) {
+  return source.replace(/\/\*[^\n]*\n([\s\S]*?)\*\//g, (comment, body: string) =>
+    body.includes(example) ? body : comment,
+  );
+}
+
 export const CommentedStarters: Story = {
   play: async ({ canvasElement }) => {
     const page = within(canvasElement);
@@ -134,27 +140,25 @@ export const CommentedStarters: Story = {
     style.textContent = previewCss;
     doc.head.append(style);
     doc.body.innerHTML =
-      '<div id="storybook-root"><button class="kb-button" data-variant="primary">Preview action</button></div>';
+      '<div id="storybook-root"><button class="kb-button caller" data-variant="primary">Preview action</button></div>';
     const button = doc.querySelector("button");
     if (!button) throw new Error("Missing preview action");
     const css = page.getByRole("textbox", { name: "Style this component" }) as HTMLTextAreaElement;
-    expect(css.value).toContain("/* Uncomment to try:");
+    const initialCss = css.value;
     await userEvent.click(page.getByRole("radio", { name: "CSS" }));
     await waitFor(() => expect(page.getByRole("button", { name: "Copy styling" })).toBeEnabled());
     expect(getComputedStyle(button).borderRadius).toBe("8px");
     fireEvent.change(css, {
-      target: { value: css.value.replace("  /* Uncomment to try:\n", "").replace("  */", "") },
+      target: { value: activateStarter(css.value, "999px") },
     });
     await waitFor(() => expect(getComputedStyle(button).borderRadius).toBe("999px"));
     await userEvent.click(page.getByRole("radio", { name: "Tailwind" }));
     const classes = page.getByRole("textbox", { name: "Tailwind classes" }) as HTMLTextAreaElement;
-    expect(classes.value).toContain("bg-sky-500 text-slate-950");
+    const initialClasses = classes.value;
     await waitFor(() => expect(getComputedStyle(button).borderRadius).toBe("8px"));
     expect(button).not.toHaveClass("bg-sky-500");
     expect(button).not.toHaveClass("/*");
-    expect(classes.parentElement?.querySelector('[data-syntax="comment"]')).toHaveTextContent(
-      "Color",
-    );
+    expect(classes.parentElement?.querySelector('[data-syntax="comment"]')).not.toBeNull();
     const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
     let copied = "";
     try {
@@ -172,7 +176,7 @@ export const CommentedStarters: Story = {
       expect(copied).not.toContain("bg-sky-500");
       fireEvent.change(classes, {
         target: {
-          value: classes.value.replace("/* Color — uncomment to try:\n", "").replace("*/", ""),
+          value: activateStarter(classes.value, "bg-sky-500"),
         },
       });
       await waitFor(() => expect(button).toHaveClass("bg-sky-500"));
@@ -182,11 +186,13 @@ export const CommentedStarters: Story = {
       expect(copied).not.toContain("rounded-full");
       await userEvent.click(page.getByRole("radio", { name: "CSS" }));
       await userEvent.click(page.getByRole("radio", { name: "Tailwind" }));
-      expect(classes.value).toContain("/* Shape and spacing:\nrounded-full px-3 py-1\n*/");
+      expect(classes.value).toBe(activateStarter(initialClasses, "bg-sky-500"));
+      expect(button).toHaveClass("caller");
       await userEvent.click(page.getByRole("button", { name: "Reset styling" }));
-      expect(css.value).toContain("/* Uncomment to try:");
+      expect(css.value).toBe(initialCss);
       await userEvent.click(page.getByRole("radio", { name: "Tailwind" }));
-      expect(classes.value).toContain("/* Color — uncomment to try:");
+      expect(classes.value).toBe(initialClasses);
+      expect(button).toHaveClass("caller");
       await waitFor(() => expect(button).not.toHaveClass("bg-sky-500"));
     } finally {
       if (original) Object.defineProperty(navigator, "clipboard", original);
@@ -196,6 +202,7 @@ export const CommentedStarters: Story = {
 };
 
 export const PreviewLocalStyling: Story = {
+  tags: ["forced-colors"],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const forced = matchMedia("(forced-colors: active)").matches;

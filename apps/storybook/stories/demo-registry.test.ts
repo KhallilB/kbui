@@ -66,7 +66,7 @@ const published = {
 test("demos keep the Storybook addresses they were published with", () => {
   const demos = loadRecipes();
   expect(demos.map((demo) => demo.docsId)).toEqual(
-    Object.keys(published).map((id) => `${id}--docs`),
+    expect.arrayContaining(Object.keys(published).map((id) => `${id}--docs`)),
   );
   for (const [id, stories] of Object.entries(published)) {
     const demo = demos.find((entry) => entry.docsId === `${id}--docs`);

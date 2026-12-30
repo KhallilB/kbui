@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 import { Button } from "../Button/Button";
 import { EmptyState } from "./EmptyState";
 
@@ -74,9 +74,12 @@ export const Default: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const root = canvasElement.querySelector<HTMLElement>(".kb-emptystate");
-    expect(root).not.toBeNull();
-    expect(root?.querySelector(".kb-emptystate-title")?.tagName).toBe("H3");
+    expect(
+      within(canvasElement).getByRole("heading", {
+        name: "No release pipelines configured",
+        level: 3,
+      }),
+    ).toBeVisible();
   },
 };
 

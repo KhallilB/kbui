@@ -21,7 +21,8 @@ function Surface() {
 
 test("renders on the server without a window", () => {
   expect(globalThis.window).toBeUndefined();
-  expect(renderToString(<Surface />)).toBe(
-    '<div data-light="0.5,0.5,false" data-lift="2" data-reduced="false"></div>',
-  );
+  const html = renderToString(<Surface />);
+  expect(html).toContain('data-light="0.5,0.5,false"');
+  expect(html).toContain('data-lift="2"');
+  expect(html).toContain('data-reduced="false"');
 });

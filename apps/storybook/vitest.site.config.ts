@@ -1,6 +1,7 @@
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
+import { chromiumOptions } from "./browser-environment";
 
 const viewports = [
   "narrow-mobile",
@@ -37,6 +38,7 @@ export default defineConfig({
           enabled: true,
           headless: true,
           provider: playwright({
+            ...chromiumOptions,
             contextOptions: name === "forced-colors" ? { forcedColors: "active" } : {},
           }),
           instances: [{ browser: "chromium" }],

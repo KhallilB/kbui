@@ -56,8 +56,8 @@ export const ResizeModes: Story = {
     const canvas = within(canvasElement);
     const vertical = canvas.getByLabelText("Vertical resize");
     const fixed = canvas.getByLabelText("Fixed height");
-    expect(vertical.closest(".kb-textarea")).toHaveAttribute("data-resize", "vertical");
-    expect(fixed.closest(".kb-textarea")).toHaveAttribute("data-resize", "none");
+    expect(getComputedStyle(vertical).resize).toBe("vertical");
+    expect(getComputedStyle(fixed).resize).toBe("none");
     await userEvent.type(vertical, "Added form primitives.");
     expect(vertical).toHaveValue("Added form primitives.");
   },

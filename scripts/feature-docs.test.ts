@@ -8,7 +8,7 @@ const register = resolve(root, "docs/features.md");
 test("feature register links resolve to files inside the repository", () => {
   expect(lstatSync(register).isFile()).toBe(true);
   const links = [...readFileSync(register, "utf8").matchAll(/\[[^\]]+\]\(([^)]+)\)/g)];
-  expect(links.length).toBeGreaterThan(0);
+  let checked = 0;
   for (const [, raw] of links) {
     if (!raw || /^(https?:|mailto:|#)/.test(raw)) continue;
     const target = resolve(dirname(register), decodeURIComponent(raw.split("#")[0] ?? ""));
@@ -16,7 +16,9 @@ test("feature register links resolve to files inside the repository", () => {
     expect(local.startsWith(".."), `Link escapes repository`).toBe(false);
     expect(existsSync(target), `Missing feature reference`).toBe(true);
     expect(statSync(target).isFile(), `Feature reference is not a file`).toBe(true);
+    checked++;
   }
+  expect(checked).toBeGreaterThan(0);
 });
 
 test("public Markdown links resolve within the tracked tree", () => {

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { transform } from "lightningcss";
 import tokens from "../../tokens/tokens.json";
 import {
   anatomyRoots,
@@ -23,6 +24,34 @@ beforeAll(async () => {
 afterAll(async () => {
   await rm(dist, { recursive: true, force: true });
 });
+
+function mediaRules(css: string, name: string, value: string) {
+  return transform({
+    filename: "component.css",
+    code: Buffer.from(css),
+    visitor: {
+      StyleSheet(sheet) {
+        return {
+          ...sheet,
+          rules: sheet.rules.filter(
+            (rule) =>
+              rule.type === "media" &&
+              rule.value.query.mediaQueries.some(
+                ({ condition }) =>
+                  condition?.type === "feature" &&
+                  condition.value.type === "plain" &&
+                  condition.value.name === name &&
+                  condition.value.value.type === "ident" &&
+                  condition.value.value.value === value,
+              ),
+          ),
+        };
+      },
+    },
+  }).code.toString();
+}
+const forcedColors = (css: string) => mediaRules(css, "forced-colors", "active");
+const reducedMotion = (css: string) => mediaRules(css, "prefers-reduced-motion", "reduce");
 
 async function fixture(files: Record<string, string>): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "kbui-fixture-"));
@@ -308,7 +337,7 @@ describe("buildCss", () => {
     }
     const stylesCss = await readFile(join(src, "styles.css"), "utf8");
     const imports = [...stylesCss.matchAll(/@import "\.\/components\/([^"]+)"/g)].map((m) => m[1]);
-    expect(imports).toEqual([...imports].sort());
+    expect(imports).toEqual(files);
   });
 
   test("controls, overlays, and animated surfaces preserve state specificity, forced-colors, and reduced-motion rules", async () => {
@@ -318,7 +347,7 @@ describe("buildCss", () => {
     expect(inputCss).toContain(
       ".kb-input:not([data-invalid]) .kb-input-control:hover:not(:disabled):not(:focus-visible)",
     );
-    expect(inputCss).toContain("@media (forced-colors: active)");
+    expect(forcedColors(inputCss)).toMatch(/\.kb-input-control[^{]*\{[^}]*background: field;/);
 
     const textareaCss = await read("textarea.css");
     expect(textareaCss).toContain(".kb-textarea[data-invalid] .kb-textarea-control:focus-visible");
@@ -328,7 +357,7 @@ describe("buildCss", () => {
     );
 
     const menuCss = await read("menu.css");
-    expect(menuCss).toContain("@media (forced-colors: active)");
+    expect(forcedColors(menuCss)).toMatch(/\.kb-menu\s*\{[^}]*border: 1px solid canvastext;/);
     expect(menuCss).not.toMatch(/\.kb-menu-item\[data-highlighted\]\s*\{/);
     expect(menuCss).toContain(".kb-menu-item[data-highlighted]:not([data-disabled])");
     expect(menuCss).toContain("var(--kb-surface-ghost-bg-hover)");
@@ -350,8 +379,8 @@ describe("buildCss", () => {
     expect(toastCss).toMatch(/\.kb-toast \{[^}]*touch-action: pan-y pinch-zoom/);
     expect(toastCss).toContain('.kb-toast[data-ending-style][data-kb-swipe-out="right"]');
     expect(toastCss).toMatch(/\.kb-toast\[data-kb-swiping\][^{]*\{[^}]*user-select: none/);
-    expect(toastCss).toMatch(
-      /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.kb-toast\[data-ending-style\]\[data-kb-swipe-out\]/,
+    expect(reducedMotion(toastCss)).toMatch(
+      /\.kb-toast\[data-ending-style\]\[data-kb-swipe-out\][^{]*\{[^}]*transform: none/,
     );
     expect(toastCss).not.toContain("data-swipe-direction");
 
@@ -383,11 +412,11 @@ describe("buildCss", () => {
     }
 
     const numberfieldCss = await read("numberfield.css");
-    expect(numberfieldCss).toMatch(
-      /@media \(forced-colors: active\)[\s\S]*\.kb-numberfield-input:focus-visible/,
+    expect(forcedColors(numberfieldCss)).toMatch(
+      /\.kb-numberfield-input:focus-visible[^{}]*\{[^}]*outline-color: highlight/,
     );
-    expect(numberfieldCss).toMatch(
-      /@media \(forced-colors: active\)[\s\S]*\.kb-numberfield\[data-disabled\] \.kb-numberfield-group/,
+    expect(forcedColors(numberfieldCss)).toMatch(
+      /\.kb-numberfield\[data-disabled\] \.kb-numberfield-group[^{}]*\{[^}]*border-color: graytext/,
     );
 
     const radiogroupCss = await read("radiogroup.css");
@@ -402,11 +431,11 @@ describe("buildCss", () => {
     expect(fileinputCss).toContain(".kb-fileinput[data-invalid] .kb-fileinput-trigger");
 
     const selectCss = await read("select.css");
-    expect(selectCss).toMatch(
-      /@media \(forced-colors: active\)[\s\S]*\.kb-select\[data-invalid\] \.kb-select-control/,
+    expect(forcedColors(selectCss)).toMatch(
+      /\.kb-select\[data-invalid\] \.kb-select-control[^{}]*\{[^}]*border-color: highlight/,
     );
-    expect(selectCss).toMatch(
-      /@media \(forced-colors: active\)[\s\S]*\.kb-select\[data-disabled\] \.kb-select-control/,
+    expect(forcedColors(selectCss)).toMatch(
+      /\.kb-select\[data-disabled\] \.kb-select-control[^{}]*\{[^}]*border-color: graytext/,
     );
 
     const comboboxCss = await read("combobox.css");
@@ -414,8 +443,8 @@ describe("buildCss", () => {
       /\.kb-combobox:not\(\[data-disabled\]\):not\(\[data-readonly\]\):not\(\[data-invalid\]\)\s+\.kb-combobox-shell:hover:not\(:focus-within\)/,
     );
     expect(comboboxCss).not.toContain("outline-color: var(--kb-color-danger)");
-    expect(comboboxCss).toMatch(
-      /@media \(forced-colors: active\)[\s\S]*\.kb-combobox\[data-invalid\] \.kb-combobox-shell/,
+    expect(forcedColors(comboboxCss)).toMatch(
+      /\.kb-combobox\[data-invalid\] \.kb-combobox-shell[^{}]*\{[^}]*border-color: highlight/,
     );
 
     const multiselectCss = await read("multiselect.css");
@@ -423,24 +452,22 @@ describe("buildCss", () => {
       /\.kb-multiselect:not\(\[data-disabled\]\):not\(\[data-readonly\]\):not\(\[data-invalid\]\)\s+\.kb-multiselect-shell:hover:not\(:focus-within\)/,
     );
     expect(multiselectCss).not.toContain("outline-color: var(--kb-color-danger)");
-    expect(multiselectCss).toMatch(
-      /@media \(forced-colors: active\)[\s\S]*\.kb-multiselect\[data-invalid\] \.kb-multiselect-shell/,
+    expect(forcedColors(multiselectCss)).toMatch(
+      /\.kb-multiselect\[data-invalid\] \.kb-multiselect-shell[^{}]*\{[^}]*border-color: highlight/,
     );
 
     const buttonCss = await read("button.css");
-    expect(buttonCss).toMatch(
-      /@media \(forced-colors: active\)[\s\S]*\.kb-button:focus-visible[\s\S]*outline-color: Highlight/,
+    expect(forcedColors(buttonCss)).toMatch(
+      /\.kb-button:focus-visible[^{}]*\{[^}]*outline-color: highlight/,
     );
-    expect(buttonCss.slice(buttonCss.lastIndexOf("@media (forced-colors: active)"))).not.toContain(
-      "var(--kb-color-danger)",
-    );
+    expect(forcedColors(buttonCss)).not.toContain("var(--kb-color-danger)");
 
     const switchCss = await read("switch.css");
-    expect(switchCss).toMatch(
-      /@media \(forced-colors: active\)[\s\S]*\.kb-switch\[data-invalid\] \.kb-switch-control \+ \.kb-switch-track/,
+    expect(forcedColors(switchCss)).toMatch(
+      /\.kb-switch\[data-invalid\] \.kb-switch-control \+ \.kb-switch-track[^{}]*\{[^}]*border-color: highlight/,
     );
-    expect(switchCss).toMatch(
-      /@media \(forced-colors: active\)[\s\S]*\.kb-switch \.kb-switch-control:disabled \+ \.kb-switch-track/,
+    expect(forcedColors(switchCss)).toMatch(
+      /\.kb-switch \.kb-switch-control:disabled \+ \.kb-switch-track[^{}]*\{[^}]*border-color: graytext/,
     );
 
     for (const file of [
@@ -455,7 +482,9 @@ describe("buildCss", () => {
       "stepper.css",
       "status.css",
     ]) {
-      expect(await read(file), file).toContain("@media (forced-colors: active)");
+      expect(forcedColors(await read(file)), file).toMatch(
+        /(?:color|background|border|outline|display|box-shadow)[^:;{}]*: [^;]+;/,
+      );
     }
 
     for (const file of [
@@ -472,8 +501,12 @@ describe("buildCss", () => {
       "togglebutton.css",
     ]) {
       const css = await read(file);
-      expect(css, file).toContain("@media (prefers-reduced-motion: reduce)");
-      expect(css, file).toContain("@media (forced-colors: active)");
+      expect(reducedMotion(css), file).toMatch(
+        /(?:animation|transition)(?:-duration)?: (?:none|0s)/,
+      );
+      expect(forcedColors(css), file).toMatch(
+        /(?:color|background|border|outline|display|box-shadow)[^:;{}]*: [^;]+;/,
+      );
     }
   });
   test("tactile trigger styles preserve vertical scrolling and pinch zoom", async () => {

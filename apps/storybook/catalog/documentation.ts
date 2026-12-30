@@ -27,6 +27,9 @@ export function loadDocumentationExamples(root: string, changed?: string[]) {
     "README.md",
     "docs/guides/using-kbui.md",
     "docs/guides/restyling.md",
+    "docs/guides/layout.md",
+    "docs/guides/motion.md",
+    "docs/guides/typography.md",
     "apps/storybook/docs/Introduction.mdx",
     "packages/react/README.md",
     ...readdirSync(join(root, "packages/react/docs/components"))

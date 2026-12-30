@@ -50,10 +50,11 @@ test("least-recently-used eviction caps documents at six without evicting displa
   let cache = createPreviewCache(request("a"));
   cache = markPreviewReady(cache, cache.requested);
   const displayed = cache.displayed;
-  for (const id of ["b", "c", "d", "e", "f", "g", "h"]) cache = requestPreview(cache, request(id));
+  for (const id of ["b", "c", "d", "e", "f", "b", "g"]) cache = requestPreview(cache, request(id));
   expect(cache.entries).toHaveLength(6);
   expect(cache.entries.some((entry) => entry.id === displayed)).toBe(true);
-  expect(cache.entries.some((entry) => entry.title === "b")).toBe(false);
+  expect(cache.entries.map((entry) => entry.title)).toContain("b");
+  expect(cache.entries.map((entry) => entry.title)).not.toContain("c");
 });
 
 test("encoded theme changes reuse the preview", () => {

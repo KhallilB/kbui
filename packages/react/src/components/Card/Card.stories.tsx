@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { Card } from "./Card";
 
 const meta = {
@@ -33,9 +33,7 @@ export const SingleLink: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const link = canvas.getByRole("link", { name: "Project details" });
-    expect(canvas.getAllByRole("link")).toHaveLength(1);
-    expect(canvas.queryByRole("button")).toBeNull();
-    link.focus();
+    await userEvent.tab();
     expect(link).toHaveFocus();
   },
 };

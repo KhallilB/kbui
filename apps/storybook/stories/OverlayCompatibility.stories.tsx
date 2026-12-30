@@ -236,7 +236,12 @@ export const DrawerScrollAndResize: Story = {
       const body = within(popup).getByRole("region", { name: "Review context" });
       const title = within(popup).getByRole("heading", { name: "Scrollable review" });
       const close = within(popup).getByRole("button", { name: "Finish review" });
-      await waitFor(() => expect(title).toHaveFocus());
+      await waitFor(() => {
+        expect(title).toHaveFocus();
+        expect(popup.getAnimations()).toHaveLength(0);
+        expect(body.clientHeight).toBeGreaterThan(0);
+        expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+      });
       await browserUserEvent.tab();
       await waitFor(() => expect(body).toHaveFocus());
       await browserUserEvent.keyboard("{End}");

@@ -43,7 +43,33 @@ describe("Code", () => {
     expect(screen.getByText("src/index.ts")).toHaveClass("kb-code-title");
   });
 
-  test("highlights TSX, CSS, HTML, JSON, and Shell while preserving exact textContent", () => {
+  test.each([
+    [
+      "css",
+      "/* token rule */\n@media (min-width: 640px) {\n  .kb-code[data-block] {\n    padding: var(--kb-space-4);\n    line-height: 1.65;\n  }\n}",
+      ["comment", "keyword", "tag", "attribute", "function", "number"],
+    ],
+    [
+      "html",
+      '<!-- banner -->\n<!DOCTYPE html>\n<pre class="kb-code" data-block></pre>',
+      ["comment", "keyword", "tag", "attribute", "string"],
+    ],
+    [
+      "json",
+      '{\n  "name": "@kb.ui/react",\n  "version": 1,\n  "private": false\n}',
+      ["property", "string", "number", "keyword"],
+    ],
+    [
+      "bash",
+      '# install\nbun add --exact "$PKG_NAME"',
+      ["comment", "function", "attribute", "string"],
+    ],
+  ] as const)("recognizes %s syntax categories", (language, source, kinds) => {
+    const syntax = tokenizeCode(source, language).map(([, , kind]) => kind);
+    expect(syntax).toEqual(expect.arrayContaining([...kinds]));
+  });
+
+  test("highlights TSX and preserves text when switching to plain and custom syntax", () => {
     const tsxSource =
       // biome-ignore lint/suspicious/noTemplateCurlyInString: Fixture tests template syntax as source text.
       '// <Ignored />\nconst label = `Step ${3}`;\nexport function Demo(): ReactNode {\n  return <Button size="sm" onClick={() => save(3)}>save(3)</Button>;\n}';
@@ -68,42 +94,6 @@ describe("Code", () => {
     expect(syntaxSpans).toContainEqual(["save", "function"]);
     expect(syntaxSpans).toContainEqual(["3", "number"]);
     expect(syntaxSpans).not.toContainEqual(["Ignored", "tag"]);
-
-    const cssParts = tokenizeCode(
-      "/* token rule */\n@media (min-width: 640px) {\n  .kb-code[data-block] {\n    padding: var(--kb-space-4);\n    line-height: 1.65;\n  }\n}",
-      "css",
-    );
-    expect(cssParts.some(([, , kind]) => kind === "comment")).toBe(true);
-    expect(cssParts.some(([, , kind]) => kind === "keyword")).toBe(true);
-    expect(cssParts.some(([, , kind]) => kind === "tag")).toBe(true);
-    expect(cssParts.some(([, , kind]) => kind === "attribute")).toBe(true);
-    expect(cssParts.some(([, , kind]) => kind === "function")).toBe(true);
-    expect(cssParts.some(([, , kind]) => kind === "number")).toBe(true);
-
-    const htmlParts = tokenizeCode(
-      '<!-- banner -->\n<!DOCTYPE html>\n<pre class="kb-code" data-block></pre>',
-      "html",
-    );
-    expect(htmlParts.some(([, , kind]) => kind === "comment")).toBe(true);
-    expect(htmlParts.some(([, , kind]) => kind === "keyword")).toBe(true);
-    expect(htmlParts.some(([, , kind]) => kind === "tag")).toBe(true);
-    expect(htmlParts.some(([, , kind]) => kind === "attribute")).toBe(true);
-    expect(htmlParts.some(([, , kind]) => kind === "string")).toBe(true);
-
-    const jsonParts = tokenizeCode(
-      '{\n  "name": "@kb.ui/react",\n  "version": 1,\n  "private": false\n}',
-      "json",
-    );
-    expect(jsonParts.some(([, , kind]) => kind === "property")).toBe(true);
-    expect(jsonParts.some(([, , kind]) => kind === "string")).toBe(true);
-    expect(jsonParts.some(([, , kind]) => kind === "number")).toBe(true);
-    expect(jsonParts.some(([, , kind]) => kind === "keyword")).toBe(true);
-
-    const shParts = tokenizeCode('# install\nbun add --exact "$PKG_NAME"', "bash");
-    expect(shParts.some(([, , kind]) => kind === "comment")).toBe(true);
-    expect(shParts.some(([, , kind]) => kind === "function")).toBe(true);
-    expect(shParts.some(([, , kind]) => kind === "attribute")).toBe(true);
-    expect(shParts.some(([, , kind]) => kind === "string")).toBe(true);
 
     rerender(
       <Code language="plain" block>

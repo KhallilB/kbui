@@ -32,8 +32,10 @@ export const Settings: Story = {
     await userEvent.click(page.getByLabelText("Dark mode"));
     expect(page.getByRole("textbox", { name: "Workspace name" })).toBe(name);
     expect(name).toHaveValue("Northstar Studio ");
-    await userEvent.click(page.getByRole("button", { name: "Save changes" }));
-    expect(page.getByRole("button", { name: "Saving…" })).toBeDisabled();
+    await Promise.all([
+      waitFor(() => expect(page.getByRole("button", { name: "Saving…" })).toBeDisabled()),
+      userEvent.click(page.getByRole("button", { name: "Save changes" })),
+    ]);
     await waitFor(() => expect(page.getByText("Changes saved for this session.")).toBeVisible());
     expect(page.getByRole("textbox", { name: "Workspace name" })).toHaveValue("Northstar Studio");
     await userEvent.type(page.getByRole("textbox", { name: "Workspace name" }), " draft");
@@ -189,9 +191,14 @@ export const SettingsDropdowns: Story = {
     await waitFor(() => expect(within(document.body).queryByRole("listbox")).toBeNull());
     await userEvent.click(page.getByRole("button", { name: "Save changes" }));
     expect(page.getByRole("combobox", { name: "Timezone" })).toBeDisabled();
-    await waitFor(() => expect(page.getByText("Changes saved for this session.")).toBeVisible());
+    await waitFor(() => {
+      expect(page.getByRole("button", { name: "Save changes" })).toBeEnabled();
+      expect(page.getByRole("button", { name: "Discard changes" })).toBeDisabled();
+      expect(page.getByText("Changes saved for this session.")).toBeVisible();
+    });
     await userEvent.click(page.getByLabelText("Dark mode"));
     expect(page.getByRole("combobox", { name: "Activity digest" })).toHaveTextContent("Daily");
+    expect(page.getByRole("combobox", { name: "Timezone" })).toHaveTextContent("London");
   },
 };
 

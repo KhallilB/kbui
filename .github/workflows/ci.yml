@@ -54,10 +54,8 @@ jobs:
         run: bun run --filter @kb.ui/storybook verify:code
       - name: Run tests
         run: bun run test
-      - name: Check packages
-        run: bun run test:pack
-      - name: Test consumer
-        run: bun run test:consumer
+      - name: Check packages and consumers
+        run: bun run test:artifacts
       - name: Check docs image
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -258,7 +256,12 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Check production setup page
-        run: curl --fail --retry 5 --retry-all-errors --silent --show-error https://kbui.kcb.pro/setup/ | grep -Fq '<title>Get started — kbui</title>'
+        run: |
+          for attempt in {1..6}; do
+            node scripts/verify-production.ts https://kbui.kcb.pro/setup/ && exit 0
+            sleep 5
+          done
+          exit 1
 
   preview:
     name: "Deploy: preview"
@@ -293,6 +296,10 @@ jobs:
         with:
           name: storybook-${{ github.sha }}
           path: deployment/site/public
+      - name: Package preview
+        run: npm run build:preview --prefix deployment/site
+      - name: Check upload
+        run: npm run upload:preview --prefix deployment/site -- --preview-alias "pr-${PR_NUMBER}" --dry-run
       - name: Check PR state
         id: preview-state
         uses: actions/github-script@v7
@@ -301,13 +308,7 @@ jobs:
             const { data: pr } = await github.rest.pulls.get({
               ...context.repo, pull_number: context.payload.number,
             });
-            core.setOutput('open', pr.state === 'open');
-      - name: Package preview
-        if: steps.preview-state.outputs.open == 'true'
-        run: npm run build:preview --prefix deployment/site
-      - name: Check upload
-        if: steps.preview-state.outputs.open == 'true'
-        run: npm run upload:preview --prefix deployment/site -- --preview-alias "pr-${PR_NUMBER}" --dry-run
+            core.setOutput('open', pr.state === 'open' && pr.head.sha === context.payload.pull_request.head.sha);
       - name: Deploy preview
         if: steps.preview-state.outputs.open == 'true'
         run: |
@@ -357,6 +358,10 @@ jobs:
             const existing = comments.find(comment =>
               comment.user?.login === 'github-actions[bot]' && comment.body?.includes(marker)
             );
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo, pull_number: issue_number,
+            });
+            if (pr.state !== 'open' || pr.head.sha !== context.payload.pull_request.head.sha) return;
             if (existing) {
               await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
             } else {

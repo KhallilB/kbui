@@ -58,17 +58,36 @@ import {
   TreeList,
 } from "./index";
 
-// Every key resolves to `slot-<key>`, so any rendered part can be checked without listing slots.
 const every = new Proxy({} as Record<string, string>, {
   get: (_, key) => (typeof key === "string" ? `slot-${key}` : undefined),
   has: () => true,
 });
 const camel = (part: string) => part.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
 
-const cases: [string, () => ReactElement][] = [
-  ["kbd", () => <Kbd keys={["K"]} classNames={every} />],
+function expectSlots(host: HTMLElement, name: string, slots: string) {
+  const prefix = `kb-${name}-`;
+  const missing = new Set(slots.split(" "));
+  for (const part of host.querySelectorAll(`[class*="${prefix}"]`)) {
+    for (const cls of part.classList) {
+      if (!cls.startsWith(prefix)) continue;
+      const slot = cls.slice(prefix.length);
+      missing.delete(slot);
+      expect(part, cls).toHaveClass(`slot-${camel(slot)}`);
+    }
+  }
+  expect([...missing], `missing ${name} slots`).toEqual([]);
+}
+
+const multiSelectSlots =
+  "label shell chips chip chip-label chip-remove input actions clear trigger description error positioner popup list option option-indicator option-label empty";
+const codeBlockSlots =
+  "header meta title language actions toggle action-label copy feedback viewport pre content line line-number line-text";
+
+const cases: [string, string, () => ReactElement][] = [
+  ["kbd", "key", () => <Kbd keys={["K"]} classNames={every} />],
   [
     "stepper",
+    "list item step indicator number tick label",
     () => (
       <Stepper
         label="Progress"
@@ -80,6 +99,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "filterchip",
+    "select indicator icon label remove",
     () => (
       <FilterChip
         icon="★"
@@ -93,6 +113,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "treelist",
+    "item trigger label branch",
     () => (
       <TreeList
         items={[{ id: "parent", label: "Parent", children: [{ id: "leaf", label: "Leaf" }] }]}
@@ -103,6 +124,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "gallery",
+    "header filters items item",
     () => (
       <Gallery header="H" filters="F" classNames={every}>
         <Gallery.Item className="slot-item">Item</Gallery.Item>
@@ -111,6 +133,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "supportingpane",
+    "main aside",
     () => (
       <SupportingPane aside="A" asideLabel="A" classNames={every}>
         Main
@@ -119,6 +142,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "tabs",
+    "list tab tab-icon tab-label tab-badge indicator panel",
     () => (
       <Tabs defaultValue="a" classNames={every}>
         <Tabs.List aria-label="Tabs">
@@ -130,14 +154,16 @@ const cases: [string, () => ReactElement][] = [
       </Tabs>
     ),
   ],
-  ["image", () => <Image src="/a.jpg" alt="Photo" classNames={every} />],
-  ["avatar", () => <Avatar name="Maya Chen" classNames={every} />],
+  ["image", "fallback image", () => <Image src="/a.jpg" alt="Photo" classNames={every} />],
+  ["avatar", "media initials", () => <Avatar name="Maya Chen" classNames={every} />],
   [
     "thumbnail",
+    "media caption title description",
     () => <Thumbnail alt="Photo" caption="Study" description="JPG" classNames={every} />,
   ],
   [
     "collection",
+    "toolbar filters bulk status viewport table caption head row cell pagination",
     () => (
       <Collection
         items={[{ id: "a" }]}
@@ -151,14 +177,17 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "dashboard",
+    "header metrics panels primary secondary",
     () => <Dashboard header="H" metrics="M" primary="P" secondary="S" classNames={every} />,
   ],
   [
     "copyabletext",
+    "value code highlight actions copy feedback",
     () => <CopyableText value="const count = 42;" highlight="count" classNames={every} />,
   ],
   [
     "copyabletext",
+    "value highlight link actions copy feedback",
     () => (
       <CopyableText
         value="Request https://example.com"
@@ -170,10 +199,12 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "copyabletext",
+    "label value actions toggle copy feedback",
     () => <CopyableText label="Request" value="id_123" truncate classNames={every} />,
   ],
   [
     "code",
+    codeBlockSlots,
     () => (
       <CodeBlock title="Source" language="ts" lineNumbers collapsible classNames={every}>
         {"const value = 1;"}
@@ -182,6 +213,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "input",
+    "label shell start control end state-indicator description error",
     () => (
       <Input
         label="L"
@@ -194,9 +226,14 @@ const cases: [string, () => ReactElement][] = [
       />
     ),
   ],
-  ["textarea", () => <Textarea label="L" description="d" error="e" classNames={every} />],
+  [
+    "textarea",
+    "label control description error",
+    () => <Textarea label="L" description="d" error="e" classNames={every} />,
+  ],
   [
     "fieldset",
+    "legend description fields error",
     () => (
       <Fieldset legend="L" description="d" error="e" classNames={every}>
         Child
@@ -205,6 +242,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "formsection",
+    "header title description body fields error actions",
     () => (
       <FormSection
         title="T"
@@ -219,6 +257,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "form",
+    "header body actions",
     () => (
       <Form header="H" actions={<button type="submit">S</button>} classNames={every}>
         Body
@@ -227,6 +266,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "settings",
+    "header sections",
     () => (
       <Settings header="H" classNames={every}>
         Body
@@ -235,6 +275,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "errorsummary",
+    "title description list item link",
     () => (
       <ErrorSummary
         title="T"
@@ -246,6 +287,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "checkbox",
+    "control mark tick mixed label description error",
     () => (
       <Checkbox
         label="L"
@@ -259,6 +301,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "switch",
+    "field target control track thumb off on label description error",
     () => (
       <Switch
         label="L"
@@ -272,6 +315,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "select",
+    "label control state-indicator icon description error",
     () => (
       <Select
         label="L"
@@ -287,6 +331,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "collectionrow",
+    "layout leading content title description aside metadata actions",
     () => (
       <CollectionList>
         <CollectionRow
@@ -302,6 +347,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "table",
+    "columnheader sort-button sort-icon",
     () => (
       <table>
         <thead>
@@ -320,6 +366,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "combobox",
+    "label shell input actions clear trigger description error positioner popup list option option-indicator option-label empty",
     () => (
       <Combobox
         label="L"
@@ -335,6 +382,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "multiselect",
+    multiSelectSlots,
     () => (
       <Combobox
         multiple
@@ -351,6 +399,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "multiselect",
+    multiSelectSlots,
     () => (
       <MultiSelect
         label="L"
@@ -366,6 +415,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "radiogroup",
+    "label options item control indicator content description error",
     () => (
       <RadioGroup
         label="L"
@@ -383,6 +433,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "numberfield",
+    "label editor group decrement input state-indicator increment description error",
     () => (
       <NumberField
         label="L"
@@ -397,6 +448,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "fileinput",
+    "label native trigger description error list item content name metadata remove",
     () => (
       <FileInput
         label="L"
@@ -411,6 +463,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "callout",
+    "icon content title body actions",
     () => (
       <Callout
         title="T"
@@ -424,6 +477,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "emptystate",
+    "icon header eyebrow title description body actions footer",
     () => (
       <EmptyState
         icon={<svg />}
@@ -440,6 +494,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "pageheader",
+    "navigation main heading eyebrow headline title meta description actions body",
     () => (
       <PageHeader
         navigation={<a href="/">N</a>}
@@ -456,6 +511,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "statsrow",
+    "item trend change glyph context link",
     () => (
       <StatsRow>
         <StatsRow.Item
@@ -473,6 +529,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "spinner",
+    "icon track arc label core dot bar",
     () => (
       <div>
         <Spinner label="Loading" showLabel variant="ring" classNames={every} />
@@ -482,9 +539,10 @@ const cases: [string, () => ReactElement][] = [
       </div>
     ),
   ],
-  ["skeleton", () => <Skeleton lines={2} classNames={every} />],
+  ["skeleton", "line", () => <Skeleton lines={2} classNames={every} />],
   [
     "toast",
+    "content title description action close",
     () => (
       <Toast.Provider timeout={0}>
         <Toast
@@ -494,10 +552,15 @@ const cases: [string, () => ReactElement][] = [
       </Toast.Provider>
     ),
   ],
-  ["progress", () => <Progress label="L" value={50} classNames={every} />],
-  ["stat", () => <Stat label="L" value="1" classNames={every} />],
+  [
+    "progress",
+    "head label value track indicator",
+    () => <Progress label="L" value={50} classNames={every} />,
+  ],
+  ["stat", "label value", () => <Stat label="L" value="1" classNames={every} />],
   [
     "status",
+    "icon text",
     () => (
       <Status icon={<svg />} classNames={every}>
         Ok
@@ -506,6 +569,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "scrollarea",
+    "viewport",
     () => (
       <ScrollArea label="L" classNames={every}>
         Body
@@ -514,6 +578,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "split",
+    "track",
     () => (
       <Split classNames={every}>
         <div>A</div>
@@ -523,6 +588,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "code",
+    codeBlockSlots,
     () => (
       <Code
         block
@@ -540,6 +606,7 @@ const cases: [string, () => ReactElement][] = [
   ],
   [
     "code",
+    "header meta language actions copy action-label feedback viewport pre content line line-text line-sign",
     () => (
       <Code language="diff" classNames={every}>
         {"-a"}
@@ -549,16 +616,9 @@ const cases: [string, () => ReactElement][] = [
 ];
 
 describe("classNames", () => {
-  test.each(cases)("%s passes a class to every rendered part", (name, element) => {
+  test.each(cases)("%s forwards classes to the expected slots", (name, slots, element) => {
     const { container } = render(element());
-    const parts = [...container.querySelectorAll<HTMLElement>(`[class*="kb-${name}-"]`)];
-    expect(parts.length).toBeGreaterThan(0);
-    for (const el of parts) {
-      for (const cls of el.classList) {
-        if (!cls.startsWith(`kb-${name}-`)) continue;
-        expect(el.classList, cls).toContain(`slot-${camel(cls.slice(name.length + 4))}`);
-      }
-    }
+    expectSlots(container, name, slots);
   });
 
   test("dialog content passes classNames to its backdrop", () => {
@@ -596,14 +656,11 @@ describe("classNames", () => {
         classNames={every}
       />,
     );
-    const parts = [...host.querySelectorAll<HTMLElement>('[class*="kb-commandpalette-"]')];
-    expect(parts.length).toBeGreaterThan(7);
-    for (const el of parts) {
-      for (const cls of el.classList) {
-        if (!cls.startsWith("kb-commandpalette-")) continue;
-        expect(el.classList, cls).toContain(`slot-${cls.slice("kb-commandpalette-".length)}`);
-      }
-    }
+    expectSlots(
+      host,
+      "commandpalette",
+      "field input list group heading item icon label description hint empty footer",
+    );
     expect(host.querySelector(".kb-dialog-backdrop")).toHaveClass("slot-backdrop");
     view.unmount();
     host.remove();
@@ -629,16 +686,7 @@ describe("classNames", () => {
     await within(host).findByRole("alert");
     expect(host.querySelector(".kb-confirmaction")).toHaveClass("slot-popup");
     expect(host.querySelector(".kb-dialog-backdrop")).toHaveClass("slot-backdrop");
-    for (const el of host.querySelectorAll<HTMLElement>('[class*="kb-confirmaction-"]')) {
-      for (const cls of el.classList) {
-        if (cls.startsWith("kb-confirmaction-")) {
-          expect(el.classList, cls).toContain(
-            `slot-${camel(cls.slice("kb-confirmaction-".length))}`,
-          );
-        }
-      }
-    }
-    expect(host.querySelectorAll('[class*="kb-confirmaction-"]')).toHaveLength(2);
+    expectSlots(host, "confirmaction", "details error");
     view.unmount();
     host.remove();
   });

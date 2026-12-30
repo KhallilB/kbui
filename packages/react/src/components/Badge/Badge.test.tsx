@@ -9,18 +9,20 @@ describe("Badge", () => {
     const badge = screen.getByText("Reviewer");
     expect(badge).toHaveClass("kb-badge");
     expect(badge).toHaveAttribute("data-tone", "neutral");
+    expect(badge).toHaveAttribute("data-appearance", "chip");
     expect(badge).not.toHaveAttribute("data-mono");
   });
 
   test("applies tone, mono and className, and forwards ref", () => {
     const ref = createRef<HTMLSpanElement>();
     render(
-      <Badge ref={ref} tone="info" mono className="extra">
+      <Badge ref={ref} tone="info" appearance="plain" mono className="extra">
         writes
       </Badge>,
     );
     expect(ref.current).toHaveAttribute("data-tone", "info");
     expect(ref.current).toHaveAttribute("data-mono", "");
+    expect(ref.current).toHaveAttribute("data-appearance", "plain");
     expect(ref.current).toHaveClass("kb-badge", "extra");
   });
 
@@ -33,16 +35,5 @@ describe("Badge", () => {
       </Badge>,
     );
     expect(screen.getByText("feat/control-room")).toHaveAttribute("data-preserve-case", "");
-  });
-
-  test("appearance defaults to chip and plain drops the chip", () => {
-    const { rerender } = render(<Badge>meta</Badge>);
-    expect(screen.getByText("meta")).toHaveAttribute("data-appearance", "chip");
-    rerender(
-      <Badge appearance="plain" mono>
-        meta
-      </Badge>,
-    );
-    expect(screen.getByText("meta")).toHaveAttribute("data-appearance", "plain");
   });
 });

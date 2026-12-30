@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useId, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { settleTransitions } from "../../protocol/story-transitions";
 import { Button } from "../Button/Button";
 import { Heading } from "../Heading/Heading";
 import { Menu } from "../Menu/Menu";
@@ -230,6 +231,12 @@ export const SortingAndSelection: Story = {
     }
     await userEvent.keyboard("{Enter}");
     await expect(name).toHaveFocus();
+    expect(name.closest("th")).toHaveAttribute("aria-sort", "descending");
+    const rows = canvas.getAllByRole("rowheader");
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveTextContent("Sam Rivera");
+    expect(rows[1]).toHaveTextContent("Lin Patel");
+    expect(rows[2]).toHaveTextContent("Ada Chen");
     await userEvent.click(canvas.getByRole("checkbox", { name: "Select Ada Chen" }));
     await expect(
       canvas.getByRole("checkbox", { name: "Select all available people" }),
@@ -243,6 +250,7 @@ export const SortingAndSelection: Story = {
     const trigger = canvas.getByRole("button", { name: "More for Ada Chen" });
     trigger.focus();
     await userEvent.keyboard("{Enter}");
+    await settleTransitions(await page.findByRole("menu"));
     await waitFor(() => expect(page.getByRole("menuitem", { name: "View profile" })).toBeVisible());
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(trigger).toHaveFocus());

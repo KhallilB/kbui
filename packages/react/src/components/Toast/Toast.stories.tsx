@@ -190,6 +190,8 @@ export const Timed: Story = {
     await waitFor(() => expect(message).not.toBeInTheDocument());
     await expect(trigger).toHaveFocus();
     await userEvent.click(trigger);
+    const second = await canvas.findByRole("dialog", { name: "Changes saved" });
+    await waitFor(() => expect(second).toBeVisible());
     await userEvent.hover(trigger);
     await waitFor(() => expect(canvas.queryByRole("dialog")).not.toBeInTheDocument(), {
       timeout: 7000,
@@ -224,10 +226,10 @@ export const PromiseState: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Save project" }));
-    await waitFor(() =>
-      expect(canvas.getByRole("dialog", { name: "Saving project" })).toBeVisible(),
-    );
+    await Promise.all([
+      waitFor(() => expect(canvas.getByRole("dialog", { name: "Saving project" })).toBeVisible()),
+      userEvent.click(canvas.getByRole("button", { name: "Save project" })),
+    ]);
     await expect(await canvas.findByRole("dialog", { name: "Project saved" })).toHaveAttribute(
       "data-tone",
       "success",

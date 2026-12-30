@@ -11,13 +11,16 @@ describe("Toolbar", () => {
     const buttonRef = createRef<HTMLButtonElement>();
     const separatorRef = createRef<HTMLDivElement>();
     render(
-      <Toolbar ref={rootRef} aria-label="Worker actions">
-        <Toolbar.Button ref={buttonRef}>Copy</Toolbar.Button>
-        <Toolbar.Separator ref={separatorRef} className="custom-separator" />
-        <Toolbar.Group ref={groupRef}>
-          <Toolbar.Button>Stop</Toolbar.Button>
-        </Toolbar.Group>
-      </Toolbar>,
+      <>
+        <Toolbar ref={rootRef} aria-label="Worker actions">
+          <Toolbar.Button ref={buttonRef}>Copy</Toolbar.Button>
+          <Toolbar.Separator ref={separatorRef} className="custom-separator" />
+          <Toolbar.Group ref={groupRef}>
+            <Toolbar.Button>Stop</Toolbar.Button>
+          </Toolbar.Group>
+        </Toolbar>
+        <button type="button">Next</button>
+      </>,
     );
     const bar = screen.getByRole("toolbar", { name: "Worker actions" });
     expect(rootRef.current).toBe(bar);
@@ -31,6 +34,10 @@ describe("Toolbar", () => {
     expect(separator).toHaveClass("custom-separator");
     expect(copy).toHaveClass("kb-button");
     await userEvent.tab();
+    expect(copy).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Next" })).toHaveFocus();
+    await userEvent.tab({ shift: true });
     expect(copy).toHaveFocus();
     await userEvent.keyboard("{ArrowRight}");
     expect(stop).toHaveFocus();

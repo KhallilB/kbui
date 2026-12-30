@@ -62,17 +62,8 @@ jobs:
               if (release.draft) throw new Error('Release is a draft');
               releases = [matched];
             } else {
-              const outputs = JSON.parse(process.env.RELEASE_OUTPUTS || '{}');
-              const paths = outputs.paths_released ? JSON.parse(outputs.paths_released) : [];
-              for (const path of paths) {
-                const prefix = path === '.' ? '' : `${path}--`;
-                if (outputs[`${prefix}release_created`] !== 'true') continue;
-                const tag_name = outputs[`${prefix}tag_name`];
-                const version = outputs[`${prefix}version`];
-                if (tag_name && version) {
-                  releases.push({ path, tag_name, version, is_root: path === '.' });
-                }
-              }
+              const { collectReleasedTrains } = require('./scripts/released-trains.cjs');
+              releases = collectReleasedTrains(JSON.parse(process.env.RELEASE_OUTPUTS || '{}'));
             }
             if (process.env.EVENT_NAME === 'push') core.setOutput('created', JSON.stringify(releases));
             releases = releases.filter(({ path }) => {
@@ -166,7 +157,16 @@ jobs:
             for (const asset of assets) {
               const response = await fetch(asset.browser_download_url);
               if (!response.ok) throw new Error(`Download failed for ${asset.name}: ${response.status}`);
-              fs.writeFileSync(`release/${asset.name}`, new Uint8Array(await response.arrayBuffer()));
+              const bytes = Buffer.from(await response.arrayBuffer());
+              const manifest = require('node:child_process').execFileSync(
+                'tar', ['-xzOf', '-', 'package/package.json'], { input: bytes, encoding: 'utf8' }
+              );
+              const { name, version } = JSON.parse(manifest);
+              if (version !== process.env.VERSION || !name?.startsWith('@kb.ui/') ||
+                  `${name.slice(1).replace('/', '-')}-${version}.tgz` !== asset.name) {
+                throw new Error(`Unexpected package identity in ${asset.name}`);
+              }
+              fs.writeFileSync(`release/${asset.name}`, bytes);
             }
       - uses: actions/upload-artifact@v4
         with:
@@ -212,40 +212,18 @@ jobs:
         shell: bash
     env:
       TAG: ${{ matrix.release.tag_name }}
-      URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ matrix.release.tag_name }}
-      VERSION: ${{ matrix.release.version }}
+      SOURCE: ${{ github.event_name == 'workflow_dispatch' && 'release-source' || '.' }}
+      URL: ${{ github.server_url }}/${{ github.repository }}/releases/download
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ env.TAG }}" }
+      # Retried tags may predate the consumer checker.
+      - uses: actions/checkout@v4
+        if: github.event_name == 'workflow_dispatch'
+        with: { ref: "${{ env.TAG }}", path: release-source }
       - uses: oven-sh/setup-bun@v2
         with: { bun-version-file: package.json }
-      # Outside the checkout, so Bun cannot treat it as a kbui workspace.
-      - if: ${{ matrix.release.is_root }}
-        run: cp -r .github/consumer "$RUNNER_TEMP/consumer"
-      - name: Install the base release as a consumer would
-        if: ${{ matrix.release.is_root }}
-        working-directory: ${{ runner.temp }}/consumer
-        run: |
-          bun add "$URL/kb.ui-react-$VERSION.tgz" "$URL/kb.ui-tokens-$VERSION.tgz"
-          bun install --frozen-lockfile
-          bun node_modules/@kb.ui/react/dist/check-versions.js
-          bunx tsc -p .
-          bun smoke.ts
-      - name: Install the component release as a consumer would
-        if: ${{ !matrix.release.is_root }}
-        run: |
-          base="${{ github.server_url }}/${{ github.repository }}/releases/download"
-          assets=()
-          while IFS= read -r ref; do
-            [ -n "$ref" ] || continue
-            assets+=("$base/$ref")
-          done < <(bun scripts/release.ts --install-assets "$TAG")
-          pkg_name=$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).name)' "${{ matrix.release.path }}/package.json")
-          mkdir -p "$RUNNER_TEMP/consumer"
-          cd "$RUNNER_TEMP/consumer"
-          bun init -y
-          bun add "${assets[@]}"
-          bun -e "await import(process.argv[1])" "$pkg_name"
+      - name: Install the release in an isolated consumer
+        run: bun scripts/check-consumer.ts --release "$TAG" "$URL" "$SOURCE"
 
   # macOS runners can queue for many minutes, so this check never delays publishing.
   install-macos:
@@ -264,40 +242,18 @@ jobs:
         shell: bash
     env:
       TAG: ${{ matrix.release.tag_name }}
-      URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ matrix.release.tag_name }}
-      VERSION: ${{ matrix.release.version }}
+      SOURCE: ${{ github.event_name == 'workflow_dispatch' && 'release-source' || '.' }}
+      URL: ${{ github.server_url }}/${{ github.repository }}/releases/download
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "${{ env.TAG }}" }
+      # Retried tags may predate the consumer checker.
+      - uses: actions/checkout@v4
+        if: github.event_name == 'workflow_dispatch'
+        with: { ref: "${{ env.TAG }}", path: release-source }
       - uses: oven-sh/setup-bun@v2
         with: { bun-version-file: package.json }
-      # Outside the checkout, so Bun cannot treat it as a kbui workspace.
-      - if: ${{ matrix.release.is_root }}
-        run: cp -r .github/consumer "$RUNNER_TEMP/consumer"
-      - name: Install the base release as a consumer would
-        if: ${{ matrix.release.is_root }}
-        working-directory: ${{ runner.temp }}/consumer
-        run: |
-          bun add "$URL/kb.ui-react-$VERSION.tgz" "$URL/kb.ui-tokens-$VERSION.tgz"
-          bun install --frozen-lockfile
-          bun node_modules/@kb.ui/react/dist/check-versions.js
-          bunx tsc -p .
-          bun smoke.ts
-      - name: Install the component release as a consumer would
-        if: ${{ !matrix.release.is_root }}
-        run: |
-          base="${{ github.server_url }}/${{ github.repository }}/releases/download"
-          assets=()
-          while IFS= read -r ref; do
-            [ -n "$ref" ] || continue
-            assets+=("$base/$ref")
-          done < <(bun scripts/release.ts --install-assets "$TAG")
-          pkg_name=$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).name)' "${{ matrix.release.path }}/package.json")
-          mkdir -p "$RUNNER_TEMP/consumer"
-          cd "$RUNNER_TEMP/consumer"
-          bun init -y
-          bun add "${assets[@]}"
-          bun -e "await import(process.argv[1])" "$pkg_name"
+      - name: Install the release in an isolated consumer
+        run: bun scripts/check-consumer.ts --release "$TAG" "$URL" "$SOURCE"
 
   # Same tarballs as the GitHub release, published only after Linux and Windows installed them.
   publish:

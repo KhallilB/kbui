@@ -5,13 +5,16 @@ import { Grid } from "./Grid";
 
 describe("Grid", () => {
   test("renders a layout div without interactive grid semantics", () => {
+    const ref = createRef<HTMLDivElement>();
     const { container } = render(
-      <Grid>
+      <Grid ref={ref} className="skin">
         <p>One</p>
         <p>Two</p>
       </Grid>,
     );
-    expect(container.firstElementChild).toHaveClass("kb-grid");
+    expect(ref.current).toBe(container.firstElementChild);
+    expect(ref.current).toBeInstanceOf(HTMLDivElement);
+    expect(ref.current).toHaveClass("kb-grid", "skin");
     expect(container.firstElementChild).toHaveAttribute("data-layout", "auto");
     expect(screen.queryByRole("grid")).toBeNull();
   });
@@ -24,16 +27,6 @@ describe("Grid", () => {
     );
     expect(screen.getByRole("list", { name: "Work" })).toHaveAttribute("data-layout", "stack");
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
-  });
-  test("forwards div ref and custom classes", () => {
-    const ref = createRef<HTMLDivElement>();
-    render(
-      <Grid ref={ref} className="skin">
-        Body
-      </Grid>,
-    );
-    expect(ref.current).toBeInstanceOf(HTMLDivElement);
-    expect(ref.current).toHaveClass("kb-grid", "skin");
   });
   test("applies columns, minItemWidth, gap, and align data attributes", () => {
     const { container } = render(

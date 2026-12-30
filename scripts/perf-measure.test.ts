@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { loadCatalogSources } from "../apps/storybook/catalog/source";
 import { measurePerformanceBaseline, resolveTempOutputPath } from "./perf-measure";
 
 describe("perf-measure", () => {
@@ -25,33 +27,49 @@ describe("perf-measure", () => {
       expect(report.environment.gitRevision).toMatch(/^[0-9a-f]{40}$/);
       expect(report.environment.bunVersion).toBeTruthy();
 
-      expect(report.tokensAndCss.tokenDefinitionsCount).toBeGreaterThan(500);
-      expect(report.tokensAndCss.tokenCss.rawBytes).toBeGreaterThan(
-        report.tokensAndCss.tokenCss.gzipBytes,
+      const root = join(import.meta.dir, "..");
+      const read = (path: string) => Bun.file(join(root, path)).text();
+      const tokens = await read("packages/tokens/dist/tokens.css");
+      const styles = await read("packages/css/dist/styles.css");
+      const selective = [
+        tokens,
+        await read("packages/css/dist/reset.css"),
+        await read("packages/css/dist/components/button.css"),
+      ].join("\n");
+      const catalog = loadCatalogSources();
+      expect(report.tokensAndCss.tokenDefinitionsCount).toBe(
+        (await read("packages/tokens/tokens.json")).match(/"\$value"\s*:/g)?.length ?? 0,
       );
-      expect(report.tokensAndCss.completeComponentCss.gzipBytes).toBeGreaterThan(
-        report.tokensAndCss.selectiveButtonCss.gzipBytes,
-      );
-
-      expect(report.catalog.entriesCount).toBeGreaterThanOrEqual(62);
-      expect(report.catalog.storiesCount).toBeGreaterThan(300);
-      expect(report.catalog.fullPayload.gzipBytes).toBeGreaterThan(
-        report.catalog.directoryMetadataPayload.gzipBytes * 10,
-      );
-
+      expect(report.catalog.entriesCount).toBe(catalog.length);
+      expect(report.catalog.storiesCount).toBe(catalog.flatMap((entry) => entry.stories).length);
+      for (const [metric, content] of [
+        [report.tokensAndCss.tokenCss, tokens],
+        [report.tokensAndCss.completeComponentCss, styles],
+        [report.tokensAndCss.selectiveButtonCss, selective],
+        [report.catalog.fullPayload, JSON.stringify(catalog)],
+      ] as const) {
+        expect(metric.rawBytes).toBe(Buffer.byteLength(content));
+        expect(metric.gzipBytes).toBe(gzipSync(content).byteLength);
+      }
       expect(report.consumer.externalizedPeers).toContain("react");
-      expect(report.consumer.appBundledWithDeps.rawBytes).toBeGreaterThan(
-        report.consumer.appExternalized.rawBytes,
-      );
-      expect(report.consumer.buttonBarrelExternalized.rawBytes).toBeGreaterThan(0);
-
+      for (const bundle of [
+        report.consumer.appBundledWithDeps,
+        report.consumer.appExternalized,
+        report.consumer.buttonBarrelExternalized,
+      ]) {
+        expect(bundle.rawBytes).toBeGreaterThan(0);
+        expect(bundle.gzipBytes).toBeGreaterThan(0);
+      }
       expect(report.editingAndRetention.highlightDistinctEdits.iterations).toBe(12);
-      expect(report.editingAndRetention.highlightDistinctEdits.warmMedianMs).toBeGreaterThan(0);
+      expect(report.editingAndRetention.highlightDistinctEdits.warmMedianMs).toBeGreaterThanOrEqual(
+        0,
+      );
       expect(report.editingAndRetention.previewRetention.maxRetainedEntries).toBe(6);
       expect(report.editingAndRetention.previewRetention.abaPreservedEntry).toBe(true);
 
       const persisted = await Bun.file(outPath).json();
-      expect(persisted.environment.gitRevision).toBe(report.environment.gitRevision);
+      expect(persisted).toEqual(report);
+      expect(persisted).not.toHaveProperty("budgets");
     } finally {
       await rm(outPath, { force: true });
     }

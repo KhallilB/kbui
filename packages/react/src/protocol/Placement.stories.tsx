@@ -158,3 +158,17 @@ export const CatchesBrokenRules: StoryObj = {
     }
   },
 };
+
+export const CatchesMixedSizes: StoryObj = {
+  ...PlacementWide,
+  render: () => (
+    <>
+      <style>{css}</style>
+      <Fixture />
+      <Fixture pane />
+    </>
+  ),
+  play: async (context) => {
+    await expect(PlacementWide.play?.(context)).rejects.toThrow("size class");
+  },
+};

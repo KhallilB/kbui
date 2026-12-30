@@ -3,6 +3,10 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+// SwiftShader competes with animation frames when several WebGL surfaces mount.
+export const chromiumOptions =
+  process.platform === "darwin" ? { launchOptions: { args: ["--use-angle=metal"] } } : {};
+
 const browserHomes: string[] = [];
 process.once("exit", cleanupFirefoxHomes);
 

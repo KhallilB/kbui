@@ -159,31 +159,33 @@ export const Choreography: Story = {
   play: async ({ canvasElement }) => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const section = canvasElement.querySelector(".take-it");
-    const lines = canvasElement.querySelectorAll(".hero-line");
     if (!(section instanceof HTMLElement)) throw new Error("Missing final section");
-    expect(lines.length).toBe(2);
-    const secondLine = lines[1];
     const title = section.querySelector("h2");
-    if (!secondLine || !title) throw new Error("Missing choreographed copy");
-    if (!reduced) {
-      const firstLine = lines[0];
-      if (!firstLine) throw new Error("Missing first headline line");
-      const gap =
-        Number.parseFloat(getComputedStyle(secondLine).animationDelay) -
-        Number.parseFloat(getComputedStyle(firstLine).animationDelay);
-      expect(gap).toBeGreaterThan(0);
-      expect(gap).toBeLessThanOrEqual(0.06);
+    if (!title) throw new Error("Missing choreographed copy");
+    const entrance = () =>
+      title.getAnimations().find((animation) => animation instanceof CSSAnimation);
+    const initial = entrance();
+    if (reduced) expect(initial).toBeUndefined();
+    else {
       expect(section.dataset.motionPhase).toBe("waiting");
-      expect(getComputedStyle(title).animationPlayState).toBe("paused");
+      expect(initial?.playState).toBe("paused");
     }
     section.scrollIntoView({ block: "center", behavior: "instant" });
     await waitFor(() => expect(section.dataset.motionPhase).toBe("ready"));
-    expect(getComputedStyle(title).animationPlayState).toBe("running");
-    const entrance = title.getAnimations()[0];
-    canvasElement.querySelector(".poster-hero")?.scrollIntoView({ behavior: "instant" });
+    if (!reduced) {
+      expect(entrance()).toBe(initial);
+      await initial?.finished;
+    }
+    const hero = canvasElement.querySelector(".poster-hero");
+    if (!hero) throw new Error("Missing hero");
+    hero.scrollIntoView({ behavior: "instant" });
+    await waitFor(() => expect(section.getBoundingClientRect().top).toBeGreaterThan(innerHeight));
     section.scrollIntoView({ block: "center", behavior: "instant" });
-    expect(title.getAnimations()[0]).toBe(entrance);
-    if (reduced) expect(getComputedStyle(title).animationName).toBe("none");
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+    expect(section.dataset.motionPhase).toBe("ready");
+    expect(entrance()).toBe(initial);
   },
 };
 

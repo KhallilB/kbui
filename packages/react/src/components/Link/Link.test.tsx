@@ -55,7 +55,7 @@ describe("Link", () => {
     expect(activate).toHaveBeenCalledTimes(1);
   });
 
-  test("without a provider renders a native anchor", () => {
+  test("useLinkComponent defaults to an anchor without a provider", () => {
     let component: unknown;
     function Probe() {
       component = useLinkComponent();

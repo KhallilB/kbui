@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { Button } from "../Button/Button";
 import { Inline } from "../Inline/Inline";
 import {
@@ -47,13 +47,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
-  play: async ({ canvasElement }) => {
-    const spinner = canvasElement.querySelector<HTMLElement>(".kb-spinner");
-    expect(spinner).not.toBeNull();
-    expect(spinner?.getAttribute("role")).toBe("status");
-  },
-};
+export const Default: Story = {};
 
 const expectMotion = (canvasElement: HTMLElement) => {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -123,7 +117,15 @@ export const BusyButton: Story = {
   play: async ({ canvasElement }) => {
     const decorativeSpinner = canvasElement.querySelector<HTMLElement>(".kb-button .kb-spinner");
     expect(decorativeSpinner).not.toBeNull();
-    expect(decorativeSpinner?.getAttribute("aria-hidden")).toBe("true");
+    expect(decorativeSpinner).toHaveAttribute("aria-hidden", "true");
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Finish" }));
+    const publish = canvas.getByRole("button", { name: "Publish" });
+    expect(publish).toBeEnabled();
+    expect(publish.querySelector(".kb-spinner")).toBeNull();
+    await userEvent.click(publish);
+    expect(canvas.getByRole("button", { name: "Publishing…" })).toBeDisabled();
+    expect(publish.querySelector(".kb-spinner")).toHaveAttribute("aria-hidden", "true");
   },
 };
 

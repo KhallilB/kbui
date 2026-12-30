@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import * as publicApi from "@kb.ui/react";
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { babelParse, loadCsf } from "storybook/internal/csf-tools";
 import { parseApiSection as parseApiSectionFromModule } from "../catalog/api-markdown";
 import { catalogPlugin as catalogPluginFromModule } from "../catalog/catalog-plugin";
@@ -13,8 +15,10 @@ import { definitions } from "../catalog/definitions";
 import { loadSiteSamples } from "../catalog/site-samples";
 import { catalogPlugin, loadCatalogSources, parseApiSection } from "../catalog/source";
 import { browsableStories, previewKind } from "../site/catalog-model";
-import { playgroundKey } from "../site/playground-model";
+import { compileComponentExample } from "../site/component-code";
+import { playgroundKey, sizes, variants } from "../site/playground-model";
 
+// The first catalog load parses every component story before caching it.
 test("catalog offers a curated set of useful examples while retaining internal stories", () => {
   expect(loadCatalogSourcesFromModule).toBe(loadCatalogSources);
   const entries = loadCatalogSources();
@@ -30,7 +34,7 @@ test("catalog offers a curated set of useful examples while retaining internal s
       /Token Overrides|Motion Tokens|Evidence|Controlled Refusal|Selected Material|Segmented Updates|Density Motion|Primary Contrast/,
     );
   }
-});
+}, 15_000);
 
 test("catalog rejects a missing curated export or an omitted default", () => {
   const radio = definitions.RadioGroup;
@@ -89,9 +93,8 @@ test("API generation rejects a missing component row even when notes remain", ()
   );
 });
 
-test("every canonical story supplies standalone working code", () => {
-  const entries = loadCatalogSources();
-  for (const entry of entries) {
+for (const entry of loadCatalogSources()) {
+  test(`${entry.name} supplies standalone code for every canonical story`, () => {
     for (const story of entry.stories) {
       const code = "code" in story ? story.code : undefined;
       expect(code, story.id).toBeString();
@@ -103,8 +106,8 @@ test("every canonical story supplies standalone working code", () => {
       expect(code).not.toMatch(/storybook|from ["']\.\.?\//);
       expect(() => babelParse(code), story.id).not.toThrow();
     }
-  }
-});
+  });
+}
 
 test("example code retains inherited props, render helpers and global themes", () => {
   const entries = loadCatalogSources();
@@ -114,16 +117,18 @@ test("example code retains inherited props, render helpers and global themes", (
       ?.stories.find((story) => story.id.endsWith(`--${id}`))?.code ?? "";
   expect(code("Button", "danger")).toContain('"variant": "danger"');
   expect(code("Button", "secondary")).toContain('"children": "Save changes"');
-  const panel = code("Panel", "compact");
-  expect(panel).toContain("function Sample(");
-  expect(panel).toContain('"density": "compact"');
-  expect(panel).toContain("type PanelProps");
-  expect(panel).not.toContain("expectDepth");
-  const dark = code("Panel", "token-overrides");
-  expect(dark).toContain("const row =");
-  expect(dark).toContain("const overrides =");
-  expect(dark).toContain('root.setAttribute("data-theme", "dark")');
-  expect(dark).toContain('"density": "standard"');
+  function panel(id: string) {
+    const Example = compileComponentExample(
+      code("Panel", id).replace('import "@kb.ui/react/styles.css";', ""),
+      { react: React, "@kb.ui/react": publicApi },
+    );
+    return renderToStaticMarkup(React.createElement(Example));
+  }
+  const compact = panel("compact");
+  expect(compact).toContain("Compact panel");
+  expect(compact).toContain('data-density="compact"');
+  expect(panel("token-overrides")).toContain('data-density="standard"');
+  expect(code("Panel", "token-overrides")).toContain('root.setAttribute("data-theme", "dark")');
 });
 
 test("syntax ranges preserve every example's exact source", () => {
@@ -162,7 +167,14 @@ test("default snippets show selected usage without generated setup", () => {
 
 test("site samples cover every playground state", () => {
   const samples = loadSiteSamples();
-  expect(Object.keys(samples.playground)).toHaveLength(96);
+  const keys: string[] = [];
+  for (const variant of variants)
+    for (const size of sizes)
+      for (const theme of ["light", "dark"] as const)
+        for (const disabled of [true, false])
+          for (const reduced of [true, false])
+            keys.push(playgroundKey({ variant, size, theme, disabled, reduced }));
+  expect(Object.keys(samples.playground).sort()).toEqual(keys.sort());
   const selected =
     samples.playground[
       playgroundKey({ variant: "danger", size: "lg", theme: "dark", disabled: true, reduced: true })

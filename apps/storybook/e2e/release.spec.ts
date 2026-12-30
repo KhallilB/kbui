@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { type Page, test } from "playwright/test";
+import { type Locator, type Page, test } from "playwright/test";
 import release from "../../../package.json" with { type: "json" };
 import { chooseRadio, radioChoice } from "../catalog/native-controls.ts";
 import { loadCatalogSources } from "../catalog/source.ts";
@@ -17,9 +17,26 @@ const check = (
   if (process.env.RELEASE_CHECK && name !== process.env.RELEASE_CHECK) return;
   test(name, async ({ page }, testInfo) => {
     const profile = testInfo.project.metadata.profile as (typeof releaseProfiles)[number];
-    page.on("pageerror", (error) => console.error(`${profile.name} page error: ${error.message}`));
-    page.on("crash", () => console.error(`${profile.name}: page crashed`));
-    await run(page, profile);
+    const errors: string[] = [];
+    const requests: string[] = [];
+    page.on("requestfailed", (request) =>
+      requests.push(`${request.failure()?.errorText}: ${request.url()}`),
+    );
+    page.on("response", (response) => {
+      if (response.status() >= 400) requests.push(`${response.status()}: ${response.url()}`);
+    });
+    page.on("pageerror", (error) => errors.push(`${page.url()}: ${error.stack || error.message}`));
+    page.on("crash", () => errors.push(`${page.url()}: page crashed`));
+    try {
+      await run(page, profile);
+      assert.deepEqual(errors, [], `${profile.name}: unexpected page errors`);
+    } finally {
+      if (errors.length)
+        await testInfo.attach("Page errors", {
+          body: JSON.stringify({ name, profile, errors, requests }),
+          contentType: "application/json",
+        });
+    }
   });
 };
 check("compact playground", async (page) => {
@@ -373,6 +390,34 @@ check("setup", async (page, profile) => {
     );
   }
 });
+async function expectMotion(locator: Locator, reduced: boolean) {
+  const motion = await locator.evaluate((element) =>
+    element
+      .getAnimations()
+      .filter((animation) => animation instanceof CSSAnimation)
+      .map((animation) => {
+        const effect = animation.effect as KeyframeEffect;
+        const { duration, iterations } = effect.getComputedTiming();
+        const frames = effect.getKeyframes();
+        return {
+          duration,
+          iterations,
+          changes: ["opacity", "transform"].some(
+            (property) => new Set(frames.map((frame) => frame[property])).size > 1,
+          ),
+        };
+      }),
+  );
+  if (reduced) assert.deepEqual(motion, []);
+  else
+    assert.ok(
+      motion.some(
+        ({ duration, iterations, changes }) => Number(duration) > 0 && iterations === 1 && changes,
+      ),
+      `Expected visible one-shot motion on ${locator}: ${JSON.stringify(motion)}`,
+    );
+}
+
 check("motion", async (page, profile) => {
   for (const reduced of [false, true]) {
     await page.emulateMedia({ reducedMotion: reduced ? "reduce" : "no-preference" });
@@ -400,24 +445,13 @@ check("motion", async (page, profile) => {
       await page.emulateMedia({ reducedMotion: "no-preference" });
     }
     await page.evaluate(() => window.scrollTo(0, 0));
-    const styles = await page.locator(".hero-example").evaluate((element) => ({
-      animation: getComputedStyle(element).animationName,
-      iterations: getComputedStyle(element).animationIterationCount,
-    }));
-    assert.equal(styles.animation, reduced ? "none" : "kbui-poster-arrive");
-    assert.equal(styles.iterations, "1");
+    await expectMotion(page.locator(".hero-example"), reduced);
     for (const selector of [
       ".about-strip > p",
       ".day-choice .kb-checkbox-label",
       ".day-choice .kb-checkbox-description",
     ]) {
-      assert.equal(
-        await page
-          .locator(selector)
-          .first()
-          .evaluate((element) => getComputedStyle(element).animationName),
-        reduced ? "none" : "kbui-fragment-arrive",
-      );
+      await expectMotion(page.locator(selector).first(), reduced);
     }
     const copyDelays = await page
       .locator(".day-choice")
@@ -467,12 +501,7 @@ check("motion", async (page, profile) => {
       ),
       true,
     );
-    assert.equal(
-      await page
-        .locator(".plan-summary-words")
-        .evaluate((element) => getComputedStyle(element).animationName),
-      reduced ? "none" : "kbui-ink-update",
-    );
+    await expectMotion(page.locator(".plan-summary-words"), reduced);
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
@@ -667,6 +696,15 @@ check("updates", async (page) => {
     );
   }
 });
+async function waitForLiveExample(page: Page) {
+  await page.waitForFunction(() => {
+    const doc = document.querySelector<HTMLIFrameElement>(
+      'iframe[data-current="true"]',
+    )?.contentDocument;
+    return doc?.querySelector("#storybook-root > *, [role=dialog]");
+  });
+}
+
 check("surfaces", async (page) => {
   for (const reduced of [false, true]) {
     await page.emulateMedia({ reducedMotion: reduced ? "reduce" : "no-preference" });
@@ -678,24 +716,16 @@ check("surfaces", async (page) => {
       ["/components/?component=input&view=directory", ".catalog-live"],
     ] as const) {
       await page.goto(`${origin}${route}`);
+      const heading =
+        surface === ".catalog-live" ? ".catalog-detail:visible .page-heading" : ".page-heading";
+      await expectMotion(page.locator(heading).first(), reduced);
+      const content = page.locator(surface).first();
+      await expectMotion(content, reduced);
+      if (surface === ".catalog-live") await waitForLiveExample(page);
       assert.equal(
-        await page
-          .locator(
-            surface === ".catalog-live" ? ".catalog-detail:visible .page-heading" : ".page-heading",
-          )
-          .first()
-          .evaluate((element) => getComputedStyle(element).animationName),
-        reduced ? "none" : "kbui-poster-rise",
+        await content.evaluate((element) => getComputedStyle(element).transform),
+        "none",
       );
-      const styles = await page
-        .locator(surface)
-        .first()
-        .evaluate((element) => ({
-          animation: getComputedStyle(element).animationName,
-          transform: getComputedStyle(element).transform,
-        }));
-      assert.equal(styles.animation, reduced ? "none" : "kbui-poster-arrive");
-      assert.equal(styles.transform, "none");
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         true,
@@ -718,12 +748,7 @@ check("surfaces", async (page) => {
   );
   for (const entry of loadCatalogSources()) {
     await page.goto(`${origin}/components/?component=${entry.id}`);
-    await page.waitForFunction(() => {
-      const doc = document.querySelector<HTMLIFrameElement>(
-        'iframe[data-current="true"]',
-      )?.contentDocument;
-      return doc?.querySelector("#storybook-root > *, [role=dialog]");
-    });
+    await waitForLiveExample(page);
     assert.equal(
       await page.evaluate(() => {
         const iframe = document.querySelector<HTMLIFrameElement>('iframe[data-current="true"]');

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as React from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expectSectionLayout } from "../../protocol/story-layout";
 import { Button } from "../Button/Button";
 import { Input } from "../Input/Input";
 import { Spinner } from "../Spinner/Spinner";
@@ -124,16 +125,7 @@ export const SplitCollapse: Story = {
       expect(available).toBeGreaterThanOrEqual(768);
       expect(frame.getBoundingClientRect().width).toBeCloseTo(Math.min(width, available), 0);
       const section = within(canvasElement).getByTestId(`section-${width}`);
-      const header = section.querySelector(".kb-formsection-header")?.getBoundingClientRect();
-      const body = section.querySelector(".kb-formsection-body")?.getBoundingClientRect();
-      if (!header || !body) throw new Error("Expected header and body");
-      if (section.getBoundingClientRect().width < 640) {
-        expect(body.top).toBeGreaterThanOrEqual(header.bottom);
-        expect(body.width).toBeCloseTo(header.width, 0);
-      } else {
-        expect(body.top).toBeCloseTo(header.top, 0);
-        expect(body.width / header.width).toBeCloseTo(2, 1);
-      }
+      expectSectionLayout(section);
     }
   },
 };

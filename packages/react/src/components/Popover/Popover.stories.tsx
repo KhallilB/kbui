@@ -362,9 +362,15 @@ export const TokenOverrides: Story = {
   play: async ({ canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Custom width" }));
-    const popup = await page.findByRole("dialog");
-    await expect(getComputedStyle(popup).padding).toBe("12px");
-    await waitFor(() => expect(popup.getBoundingClientRect().width).toBe(256));
+    await waitFor(
+      () => {
+        const popup = page.getByRole("dialog");
+        expect(popup).toBeVisible();
+        expect(getComputedStyle(popup).padding).toBe("12px");
+        expect(popup.getBoundingClientRect().width).toBe(256);
+      },
+      { timeout: 5000 },
+    );
     await userEvent.click(page.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull(), { timeout: 5000 });
     const document = canvasElement.ownerDocument;

@@ -95,8 +95,39 @@ test("Node CLI checks installed versions through a symlink", async () => {
   expect(result.stderr.toString()).toContain("Mixed KBUI versions");
 });
 
-async function chatFixture(base: string, core: string, peer = ">=0.15.0 <1.0.0", host = "19.3.1") {
-  const root = await fixture({ react: base, chat: "0.1.0", "chat-core": core });
+test("reports React for five packages on compatible independent release lines", async () => {
+  expect(await checkVersions(await chatFixture("0.17.0", "0.2.1"))).toBe("0.17.0");
+});
+test("rejects an incompatible chat peer even when all versions match", async () => {
+  await expect(
+    checkVersions(await chatFixture("0.17.0", "0.17.0", ">=0.18.0", "19.3.1", "0.17.0")),
+  ).rejects.toThrow("@kb.ui/react >=0.18.0");
+});
+test("rejects an incompatible chat companion", async () => {
+  await expect(
+    checkVersions(await chatFixture("0.17.0", "0.2.0", "^0.17.0", "19.3.1", "0.1.0")),
+  ).rejects.toThrow("@kb.ui/chat-core 0.1.0");
+});
+
+test("requires the chat React peer declaration", async () => {
+  const root = await fixture({ react: "0.17.0", chat: "0.17.0" });
+  await expect(checkVersions(root)).rejects.toThrow("@kb.ui/react");
+});
+
+test("distinguishes builds on the coordinated release line", async () => {
+  const root = await fixture({ react: "0.17.0-rc.1+a", tokens: "0.17.0-rc.1+b" });
+  await expect(checkVersions(root)).rejects.toThrow("Mixed KBUI versions");
+});
+
+async function chatFixture(
+  base: string,
+  core: string,
+  peer = ">=0.15.0 <1.0.0",
+  host = "19.3.1",
+  exactChat?: string,
+) {
+  const chat = exactChat ?? "0.1.0";
+  const root = await fixture({ react: base, css: base, tokens: base, chat, "chat-core": core });
   const modules = join(root, "node_modules");
   await mkdir(join(modules, "react"));
   await writeFile(
@@ -107,8 +138,8 @@ async function chatFixture(base: string, core: string, peer = ">=0.15.0 <1.0.0",
     join(modules, "@kb.ui/chat/package.json"),
     JSON.stringify({
       name: "@kb.ui/chat",
-      version: "0.1.0",
-      dependencies: { "@kb.ui/chat-core": "^0.2.0" },
+      version: chat,
+      dependencies: { "@kb.ui/chat-core": exactChat ?? "^0.2.0" },
       peerDependencies: { "@kb.ui/react": peer, react: ">=19" },
     }),
   );

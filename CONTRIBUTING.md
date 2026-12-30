@@ -20,8 +20,9 @@ bun run storybook
 
 | Command | What it does |
 |---|---|
-| `bun run check` | Builds every package, then runs Biome, the typecheck, generated/documented React example compilation, unit tests, `test:pack` and `test:consumer`. CI runs these checks. |
-| `bun run check:changed` | Builds, lints, typechecks and runs the unit tests, then renders only the stories and themes of components changed since `origin/main` and of components built on them. Pass another ref to compare against it. |
+| `bun run check` | Builds every package, then runs Biome, the typecheck, generated/documented React example compilation, unit tests and `test:artifacts`. CI runs these checks. |
+| `bun run check:changed` | Runs [local checks](#before-you-push) for changes since `origin/main`. Pass another ref to compare against it. |
+| `bun run test:artifacts` | Packs each package once, checks its contents and installs those same archives in isolated consumers. Needs built packages. |
 | `bun run test:pack` | Packs each published package and checks the tarball's name and contents. Needs built packages. |
 | `bun run test:consumer` | Installs the packed React tarball outside the workspace, checks installed versions, typechecks the consumer and runs its smoke check. Needs built packages. |
 | `bun run test:stories` | Renders every story in headless Chromium and runs an accessibility scan on each. CI runs it. |
@@ -30,6 +31,7 @@ bun run storybook
 | `bun run new <Name>` | Generates a new component. See [Adding a component](docs/guides/adding-a-component.md). |
 | `bun run check:tokens` | Compares the current token inventory against `--base <ref>` and rejects unauthorized token removals, renames, or `$type` changes. |
 | `bun run lint:fix` | Applies Biome's fixes. |
+| `bash docker/docs/smoke.sh` | Builds a clean docs image and checks the story index, script MIME type, missing assets and page fallback on a temporary local port. |
 | `bun run docs:up` | Serves a static Storybook build from Docker at http://localhost:6007. `bun run docs:down` stops it. |
 
 `test:stories` needs Chromium and built packages. On a new machine, run `bunx playwright install chromium` and `bun run build` once before the first run.
@@ -66,8 +68,8 @@ While you work, run the test or story closest to the change. The pre-commit hook
 bun run check:changed
 ```
 
-- For Markdown and MDX alone, it checks public content, documentation sources, tracked links and release metadata. Editing the React README also checks the component index. If a changed page contains a complete React example we compile, it also builds packages and checks the examples.
-- Changes to generated component references, [the component and recipe guide](docs/guides/components-and-recipes.md) or code take the broader path. It builds packages, runs lint, types and unit tests, then checks stories and themes for affected components. The performance benchmark runs locally when you change its tooling and always runs in `bun run check` and CI.
+- For Markdown and MDX edits that don’t need browser checks, it checks public content, documentation sources, tracked links and release metadata. Editing the React README also checks the component index. If a changed page contains a complete React example we compile, it also builds packages and checks the examples.
+- Changes to component references, Markdown guides in `docs/guides` or code take the broader path. It builds packages, runs lint, types and unit tests, then checks stories and themes for affected components. The performance benchmark runs locally when you change its tooling and always runs in `bun run check` and CI.
 - Shared tokens, base styles and Storybook changes may select no local stories. CI runs the full browser suites for those changes. To check committed token changes locally, compare with the branch point using `bun run check:tokens --base "$(git merge-base origin/main HEAD)"`.
 
 Open your pull request when it’s ready for review. Use `bun run check` or the relevant browser stage to reproduce a CI failure. Only stages that validate deployment (`built-site`, `built` and the full `validate:site` run) install deployment tools.
@@ -221,7 +223,7 @@ Put npm scopes and package names inside backticks in commit subjects, breaking-c
 
 If npm publishing fails after the release tarballs were uploaded, retry the existing release with the current workflow: `gh workflow run release.yml --ref main -f tag=v0.10.1` (replace the tag with the release being recovered). This checks the tagged source, downloads the exact uploaded tarballs, repeats consumer installation on every OS, and skips package versions already on npm. It does not create a new release or replace its assets. Rerunning an old failed job uses its old workflow definition, so it cannot pick up a later publishing fix. Local tarball arguments must start with `./` or an absolute path; npm can interpret `release/package.tgz` as a GitHub repository shorthand.
 
-Changes to packages, the root build configuration or shared locked dependencies on `main` publish `@kb.ui/tokens`, `@kb.ui/css`, and `@kb.ui/react` together under `next`. Documentation, stories, tests and version-only package edits skip publication. To check a build without publishing, run `gh workflow run prerelease.yml --ref main -f dry_run=true`. Use `-f dry_run=false` to publish manually.
+Changes to packages, the root build configuration or shared locked dependencies on `main` publish `@kb.ui/tokens`, `@kb.ui/css`, and `@kb.ui/react` together under `next`. Documentation, stories, tests and version-only package edits skip publication. For a manual run, set `baseline` to the commit or tag you want to compare against. To check the last commit without publishing, run `gh workflow run prerelease.yml --ref main -f baseline=HEAD~1 -f dry_run=true`. Use `-f dry_run=false` to publish manually.
 
 The workflow selects the next minor and a free numeric suffix across all three npm histories. After a partial publish, check the source SHA, version and package integrity in the run summary. Start a fresh run on `main` to publish all three packages under a new version. The workflow verifies each archive and checks that `next` moved and `latest` stayed unchanged. Configure `prerelease.yml` as a trusted publisher on npm for all three packages with direct publication enabled. Release Please still owns stable releases.
 
