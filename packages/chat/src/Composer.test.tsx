@@ -691,4 +691,42 @@ describe("Composer", () => {
     });
     expect(view.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe("true");
   });
+
+  test("rebases surviving paste undo/redo history after clearing sent text on async send", async () => {
+    let finishSend!: () => void;
+    const view = render(
+      <Composer
+        defaultValue="Initial message"
+        onSend={() =>
+          new Promise<void>((resolve) => {
+            finishSend = resolve;
+          })
+        }
+      />,
+    );
+    const field = view.getByRole("textbox", { name: "Message" }) as HTMLTextAreaElement;
+    const longPaste = Array.from({ length: 15 }, (_, i) => `paste-line-${i + 1}`).join("\n");
+
+    // Start async send on nonempty text, then paste long text while send is in flight.
+    fireEvent.click(view.getByRole("button", { name: "Send" }));
+    const pasteEv = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(pasteEv, "clipboardData", { value: { getData: () => longPaste } });
+    act(() => {
+      field.dispatchEvent(pasteEv);
+    });
+    expect(view.getByText("15 lines")).not.toBeNull();
+
+    // Resolving send clears sent text to "" while keeping the new paste chip undoable/redoable.
+    await act(async () => {
+      finishSend();
+    });
+    expect(field.value).toBe("");
+    expect(view.getByText("15 lines")).not.toBeNull();
+
+    fireEvent.keyDown(field, { key: "z", metaKey: true });
+    expect(view.queryByText("15 lines") === null).toBe(true);
+
+    fireEvent.keyDown(field, { key: "z", metaKey: true, shiftKey: true });
+    expect(view.getByText("15 lines")).not.toBeNull();
+  });
 });

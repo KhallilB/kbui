@@ -268,14 +268,21 @@ export function Composer(p: ComposerProps) {
       const hasRemaining =
         r.current.files.some((f) => !sentFiles.has(f.id)) ||
         r.current.pastes.some((x) => !sentPastes.has(x.id));
+      const clearedText =
+        r.current.value !== undefined
+          ? r.current.value === draftText
+          : ctrl.getSnapshot().text === draftText;
       ctrl.setHasAttachments?.(hasRemaining);
       ctrl.completeSend(hasRemaining);
-      if (r.current.value !== undefined && r.current.value === draftText)
-        r.current.onValueChange?.("");
+      if (r.current.value !== undefined && clearedText) r.current.onValueChange?.("");
       if (p.files === undefined) setLocalFiles((prev) => prev.filter((f) => !sentFiles.has(f.id)));
       setPastes((prev) => prev.filter((x) => !sentPastes.has(x.id)));
-      r.current.undo = r.current.undo.filter((x) => !sentPastes.has(x.paste.id));
-      r.current.redo = r.current.redo.filter((x) => !sentPastes.has(x.paste.id));
+      const keep = (xs: { paste: ComposerPaste; text: string }[]) =>
+        xs
+          .filter((x) => !sentPastes.has(x.paste.id))
+          .map((x) => (clearedText && x.text === draftText ? { ...x, text: "" } : x));
+      r.current.undo = keep(r.current.undo);
+      r.current.redo = keep(r.current.redo);
       if (busy)
         say(
           offline ? "Queued. It sends when you’re back." : "Queued. It sends when this finishes.",
