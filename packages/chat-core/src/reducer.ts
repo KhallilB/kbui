@@ -261,10 +261,12 @@ export function reduceEvent<E extends ChatEvent = ChatEvent, I extends E = E>(
     const lc = s.liveCursor;
     const nextReq = lc !== null && seq <= lc ? r.requiredSequence : maxSeq(r.requiredSequence, hi);
     const baseExp = lc !== null ? lc + 1 : r.expectedSequence;
+    const prevTop = maxSeq(lc, r.requiredSequence);
+    const gap = r.pauseScope === "review" && prevTop !== null && seq > prevTop + 1;
     let rec = nextReq !== r.requiredSequence ? { ...r, requiredSequence: nextReq } : r;
     const esc = clash
       ? "sequence-conflict"
-      : baseExp !== null && seq - baseExp > opt.maxGapSize
+      : gap || (baseExp !== null && seq - baseExp > opt.maxGapSize)
         ? "persistent-gap"
         : rec.pauseScope === "review" && !hasText(rev) && isDecision(type)
           ? "unknown-decision-review"

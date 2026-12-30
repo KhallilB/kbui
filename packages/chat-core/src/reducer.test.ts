@@ -662,6 +662,84 @@ describe("event reducer", () => {
     ).toBe(true);
   });
 
+  test("escalates short sequence gaps during review-scoped reconciliation to stream-wide pause", () => {
+    let st = createEventReducerState({ maxGapSize: 4 });
+    st = reduceEvent(
+      st,
+      makeEvent({ sequence: 1, eventId: "sg1", type: "review.created", reviewId: "rev-a" }),
+    ).state;
+    st = reduceEvent(
+      st,
+      makeEvent({ sequence: 2, eventId: "sg2", type: "review.created", reviewId: "rev-b" }),
+    ).state;
+    st = reduceEvent(
+      st,
+      makeEvent({ sequence: 3, eventId: "sg3", type: "review.created", reviewId: "rev-c" }),
+    ).state;
+
+    const revPause = reduceEvent(
+      st,
+      makeEvent({ sequence: 4, eventId: "sg4", type: "decision.future_state", reviewId: "rev-a" }),
+    );
+    expect(revPause.stream.reconciliation.pauseScope).toBe("review");
+    expect(
+      isActionPaused(revPause.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        reviewId: "rev-c",
+        action: "approve",
+      }),
+    ).toBe(false);
+
+    // Skipping seq 5 within maxGapSize (seq 6 arrives for rev-b) must escalate to stream-wide pause.
+    const shortGap = reduceEvent(
+      revPause.state,
+      makeEvent({ sequence: 6, eventId: "sg6", type: "decision.approved", reviewId: "rev-b" }),
+    );
+    expect(shortGap.status).toBe("reconciliation-required");
+    expect(shortGap.stream.reconciliation.pauseScope).toBe("stream");
+    expect(shortGap.reconciliationReasons).toContain("persistent-gap");
+    expect(shortGap.stream.reconciliation.requiredSequence).toBe(6);
+    expect(
+      isActionPaused(shortGap.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        reviewId: "rev-c",
+        action: "approve",
+      }),
+    ).toBe(true);
+
+    // Contiguous seq 5 keeps review scope, then skipping seq 6 (seq 7) escalates to stream-wide.
+    const contiguous = reduceEvent(
+      revPause.state,
+      makeEvent({ sequence: 5, eventId: "sg5", type: "decision.approved", reviewId: "rev-b" }),
+    );
+    expect(contiguous.stream.reconciliation.pauseScope).toBe("review");
+    expect(
+      isActionPaused(contiguous.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        reviewId: "rev-c",
+        action: "approve",
+      }),
+    ).toBe(false);
+
+    const laterGap = reduceEvent(
+      contiguous.state,
+      makeEvent({ sequence: 7, eventId: "sg7", type: "message.appended" }),
+    );
+    expect(laterGap.stream.reconciliation.pauseScope).toBe("stream");
+    expect(laterGap.stream.reconciliation.requiredSequence).toBe(7);
+    expect(
+      isActionPaused(laterGap.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        reviewId: "rev-c",
+        action: "approve",
+      }),
+    ).toBe(true);
+  });
+
   test("resumes paused actions cleanly on fresh snapshot and rejects stale snapshots", () => {
     let state = createEventReducerState({ maxGapSize: 1 });
     state = reduceEvent(state, makeEvent({ sequence: 5, eventId: "e5" })).state;
