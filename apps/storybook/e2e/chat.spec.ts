@@ -552,3 +552,133 @@ test("AC-004: loading earlier messages above keeps the line being read within 1p
   expect(report.shifts).toEqual([]);
   await expect(chatJumpButton(page)).not.toHaveText(/Jump to new replies/);
 });
+
+test.describe("sent message folding", () => {
+  for (const mode of [
+    { name: "wide", width: 960, height: 720, story: "site-chat-script--sent-message-fold" },
+    { name: "narrow", width: 420, height: 720, story: "site-chat-script--sent-message-fold" },
+    { name: "touch", width: 390, height: 720, story: "site-chat-script--sent-message-fold-touch" },
+  ] as const) {
+    test(`${mode.name}: long sent message folds at 6 lines, opens and closes <= 1px on first line, caps at half chat, and scrolls by keyboard`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: mode.width, height: mode.height });
+      await openChatScript(page, "light", mode.story);
+
+      // Short sent message shows no fold button; long answer prose never folds.
+      await expect(page.getByTestId("sent-short").locator(".kb-chat-more")).toHaveCount(0);
+      await expect(page.getByTestId("answer-long").locator(".kb-chat-more")).toHaveCount(0);
+
+      const longAsk = page.getByTestId("sent-long");
+      const said = longAsk.locator(".kb-chat-said");
+      const more = longAsk.locator(".kb-chat-more");
+      await expect(more).toBeVisible();
+      await expect(more).toHaveAttribute("aria-expanded", "false");
+      await expect(more).toHaveText(/^Show all \d+ words$/);
+      await expect(said).toHaveAttribute("data-clamped", "true");
+
+      // Scroll the long message into view and let WebKit settle before sampling frames.
+      await longAsk.scrollIntoViewIfNeeded();
+      await waitForFrames(page, 6);
+
+      const foldedHeight = await said.evaluate((el) => el.getBoundingClientRect().height);
+      const chatHeight = await chatRoot(page).evaluate((el) => el.getBoundingClientRect().height);
+      const firstLineTop = () =>
+        said.evaluate((el) => {
+          const range = document.createRange();
+          const node = el.firstChild;
+          if (!node) return el.getBoundingClientRect().top;
+          range.setStart(node, 0);
+          range.setEnd(node, 1);
+          return range.getBoundingClientRect().top;
+        });
+
+      const beforeOpenTop = await firstLineTop();
+      const openReport = await sampleFrames(
+        page,
+        '[data-testid="sent-long"] .kb-chat-said',
+        async () => {
+          await more.click();
+          await expect(said).toHaveAttribute("data-clamped", "false");
+          await expect(more).toHaveAttribute("aria-expanded", "true");
+          await expect(more).toHaveText("Show less");
+          await waitForFrames(page, 22);
+        },
+      );
+      // Height grows downward, so check top movement on every frame (width/height change is expected).
+      const maxOpenTopShift = openReport.shifts.reduce((m, s) => Math.max(m, s.deltaTop), 0);
+      expect(maxOpenTopShift).toBeLessThanOrEqual(1);
+      expect(Math.abs((await firstLineTop()) - beforeOpenTop)).toBeLessThanOrEqual(1);
+
+      // Opened height caps at --kb-chat-most (50cqh = half chat) and is keyboard-scrollable.
+      const openMetrics = await said.evaluate((el) => ({
+        height: el.getBoundingClientRect().height,
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+        tabIndex: el.getAttribute("tabindex"),
+        role: el.getAttribute("role"),
+        ariaLabel: el.getAttribute("aria-label"),
+      }));
+      expect(openMetrics.height).toBeGreaterThan(foldedHeight);
+      expect(openMetrics.height).toBeLessThanOrEqual(chatHeight * 0.5 + 2);
+      expect(openMetrics.scrollHeight).toBeGreaterThan(openMetrics.clientHeight);
+      expect(openMetrics.tabIndex).toBe("0");
+      expect(openMetrics.role).toBe("region");
+      expect(openMetrics.ariaLabel).toBe("Your message");
+
+      await said.focus();
+      await expect(said).toBeFocused();
+      const scrollBefore = await said.evaluate((el) => el.scrollTop);
+      await page.keyboard.press("PageDown");
+      await expect.poll(() => said.evaluate((el) => el.scrollTop)).toBeGreaterThan(scrollBefore);
+
+      // Closing moves the message's top edge / first line by <= 1px across every frame.
+      const beforeCloseTop = await said.evaluate((el) => el.getBoundingClientRect().top);
+      const closeReport = await sampleFrames(
+        page,
+        '[data-testid="sent-long"] .kb-chat-said',
+        async () => {
+          await more.click();
+          await expect(said).toHaveAttribute("data-clamped", "true");
+          await expect(more).toHaveAttribute("aria-expanded", "false");
+          await waitForFrames(page, 22);
+        },
+      );
+      const maxCloseTopShift = closeReport.shifts.reduce((m, s) => Math.max(m, s.deltaTop), 0);
+      expect(maxCloseTopShift).toBeLessThanOrEqual(1);
+      const afterClose = await said.evaluate((el) => ({
+        top: el.getBoundingClientRect().top,
+        scrollTop: el.scrollTop,
+      }));
+      expect(afterClose.scrollTop).toBe(0);
+      expect(Math.abs(afterClose.top - beforeCloseTop)).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test("prefers-reduced-motion and forced-colors fold instantaneously with intact controls", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    for (const media of [
+      { reducedMotion: "reduce" as const, forcedColors: "none" as const },
+      { reducedMotion: "no-preference" as const, forcedColors: "active" as const },
+    ]) {
+      await page.emulateMedia(media);
+      await openChatScript(page, "light", "site-chat-script--sent-message-fold");
+      const said = page.getByTestId("sent-long").locator(".kb-chat-said");
+      const more = page.getByTestId("sent-long").locator(".kb-chat-more");
+      await expect(more).toBeVisible();
+
+      const foldDuration = await said.evaluate((el) =>
+        getComputedStyle(el).getPropertyValue("--kb-chat-fold-duration").trim(),
+      );
+      expect(Number.parseFloat(foldDuration)).toBe(0);
+
+      await more.click();
+      await expect(said).toHaveAttribute("data-clamped", "false");
+      await expect(more).toHaveText("Show less");
+      await more.click();
+      await expect(said).toHaveAttribute("data-clamped", "true");
+    }
+  });
+});

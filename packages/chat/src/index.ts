@@ -6,4 +6,5 @@ export * from "./EvidenceStrip";
 export * from "./ReturnHeader";
 export * from "./ReviewCard";
 export * from "./Root";
+export * from "./SentMessage";
 export * from "./Thread";

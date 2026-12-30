@@ -5,6 +5,7 @@ import { EvidenceStrip } from "./EvidenceStrip";
 import { ReturnHeader } from "./ReturnHeader";
 import { ReviewCard } from "./ReviewCard";
 import { Root, type RootProps } from "./Root";
+import { SentMessage } from "./SentMessage";
 import { Thread, type ThreadProps } from "./Thread";
 
 export interface ChatProps<T>
@@ -40,4 +41,5 @@ export const Chat = Object.assign(ChatBase, {
   ReturnHeader,
   ReviewCard,
   EvidenceStrip,
+  SentMessage,
 });
