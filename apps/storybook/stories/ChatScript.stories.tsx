@@ -119,11 +119,11 @@ const SHELL_STYLES = [
   ".kb-chat-script article p+p{margin-top:var(--kb-space-3)}",
 ].join("\n");
 
-function ChatScriptFixture() {
+function useScriptClock(onReset: () => void) {
   const [clockMs, setClockMs] = useState(0);
-  const [detailOpen, setDetailOpen] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
   const clockRef = useRef(0);
+  const resetRef = useRef(onReset);
+  resetRef.current = onReset;
   const clock = useMemo<ChatScriptClock>(() => {
     const set = (next: number) => {
       clockRef.current = next;
@@ -136,8 +136,7 @@ function ChatScriptFixture() {
       step: () => set(MILESTONES.find((mark) => mark > clockRef.current) ?? clockRef.current),
       reset: () => {
         set(0);
-        setDetailOpen(false);
-        setDismissed(false);
+        resetRef.current();
       },
       now: () => clockRef.current,
     };
@@ -149,6 +148,17 @@ function ChatScriptFixture() {
       delete window.__kbChatClock;
     };
   }, [clock]);
+
+  return { clockMs, clock };
+}
+
+function ChatScriptFixture() {
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const { clockMs, clock } = useScriptClock(() => {
+    setDetailOpen(false);
+    setDismissed(false);
+  });
 
   const items = useMemo(() => turnsForClock(clockMs), [clockMs]);
   const moved = clockMs >= 1000;
@@ -223,3 +233,156 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
+
+type HoldTurn =
+  | ScriptTurn
+  | {
+      readonly id: string;
+      readonly role: "other";
+      readonly phase: "running" | "done";
+      readonly summary: string;
+      readonly steps: readonly { readonly label: string; readonly outcome: "passed" | "running" }[];
+      readonly open?: boolean | undefined;
+    };
+
+const pairTurns = (prefix: string, rows: readonly (readonly [string, string, string])[]) =>
+  rows.flatMap<ScriptTurn>(([q, p1, p2], i) => [
+    { id: `${prefix}-q${i + 1}`, role: "question", paragraphs: [q] },
+    { id: `${prefix}-a${i + 1}`, role: "answer", paragraphs: [p1, p2] },
+  ]);
+const EARLIER_TURNS = pairTurns("earlier", [
+  [
+    "How were worker leases tracked before revision r11?",
+    "Earlier revisions stored lease timestamps in a single table without per-host heartbeat partitioning.",
+    "Migrating to per-host heartbeats cut lock contention during rolling restarts.",
+  ],
+]);
+const EXTRA_TURNS = pairTurns("extra", [
+  [
+    "How do queue priorities interact with dead-letter replays during peak traffic?",
+    "Replayed items enter at normal priority with a per-minute cap so live customer writes keep their latency budget.",
+    "Operators can raise the cap temporarily once worker saturation drops below seventy percent.",
+  ],
+  [
+    "What telemetry confirms that lease handoffs finished cleanly after a deploy?",
+    "Each draining worker emits a handoff summary counter alongside zero expired-lease alerts across the rollout window.",
+    "Dashboards compare checkpoint commit timestamps against shutdown start to confirm no job stalled.",
+  ],
+]);
+const ABOVE_STEPS = [
+  "Read worker pool config",
+  "Inspect backoff schedule",
+  "Verify dead-letter replay",
+  "Check lease heartbeat interval",
+].map((label) => ({ label, outcome: "passed" as const }));
+
+function ScrollHoldFixture({ touch = false }: { readonly touch?: boolean | undefined }) {
+  const [earlierLoaded, setEarlierLoaded] = useState(false);
+  const [sentTurns, setSentTurns] = useState<readonly HoldTurn[]>([]);
+  const { clockMs } = useScriptClock(() => {
+    setEarlierLoaded(false);
+    setSentTurns([]);
+  });
+
+  const items = useMemo<readonly HoldTurn[]>(() => {
+    const base: HoldTurn[] = [
+      ...(earlierLoaded ? EARLIER_TURNS : []),
+      ...(INITIAL_TURNS[0] ? [INITIAL_TURNS[0]] : []),
+      {
+        id: "seed-act-above",
+        role: "other",
+        phase: "done",
+        summary: "Checked 4 pool files",
+        open: clockMs < 750,
+        steps: ABOVE_STEPS,
+      },
+      ...INITIAL_TURNS.slice(1),
+      ...EXTRA_TURNS,
+      {
+        id: "live-q",
+        role: "question",
+        paragraphs: ["What changes if we tighten the timeout budget on the worker pool?"],
+      },
+      {
+        id: "live-act-below",
+        role: "other",
+        phase: clockMs < 500 ? "running" : "done",
+        summary: "Scanned 4 timeout paths",
+        steps: [
+          { label: "Read timeout defaults", outcome: "passed" },
+          { label: "Check batch export queue", outcome: "passed" },
+          { label: "Trace lease expiry", outcome: clockMs < 250 ? "running" : "passed" },
+          ...(clockMs >= 250
+            ? [
+                {
+                  label: "Compare revision r13",
+                  outcome: (clockMs < 500 ? "running" : "passed") as "passed" | "running",
+                },
+              ]
+            : []),
+        ],
+      },
+    ];
+    if (clockMs >= 250) {
+      base.push({
+        id: "live-a",
+        role: "answer",
+        paragraphs: STREAM_PARAGRAPHS.slice(0, clockMs >= 750 ? 3 : clockMs >= 500 ? 2 : 1).map(
+          ([, text]) => text,
+        ),
+        busy: clockMs < 750,
+      });
+    }
+    return [...base, ...sentTurns];
+  }, [clockMs, earlierLoaded, sentTurns]);
+
+  return (
+    <main className="kb-chat-script" data-clock-ms={clockMs}>
+      <style>{SHELL_STYLES}</style>
+      <Chat
+        touch={touch}
+        items={items}
+        getKey={(item) => item.id}
+        getRole={(item) => item.role}
+        earlierStatus={earlierLoaded ? "none" : "idle"}
+        onLoadEarlier={() => setEarlierLoaded(true)}
+        footer={
+          <Chat.Composer
+            onSend={(payload) => {
+              const id = `sent-${sentTurns.length + 1}`;
+              setSentTurns((prev) => [
+                ...prev,
+                { id, role: "question", paragraphs: [payload.text] },
+                {
+                  id: `${id}-reply`,
+                  role: "answer",
+                  paragraphs: [`Confirmed follow-up: ${payload.text}`],
+                },
+              ]);
+              return { status: "ok" as const };
+            }}
+          />
+        }
+        renderItem={(item) =>
+          item.role === "other" ? (
+            <Chat.ActivityGroup {...item} />
+          ) : (
+            <article
+              data-role={item.role}
+              aria-label={item.role === "question" ? "You" : "Assistant"}
+              aria-busy={item.busy ? "true" : undefined}
+            >
+              {item.paragraphs.map((text) => (
+                <p key={text}>{text}</p>
+              ))}
+            </article>
+          )
+        }
+      />
+    </main>
+  );
+}
+
+export const ScrollHold: StoryObj<typeof ScrollHoldFixture> = {
+  render: (args) => <ScrollHoldFixture {...args} />,
+};

@@ -1,16 +1,14 @@
 import { Button } from "@kb.ui/react";
 import * as React from "react";
 import { useChatContext } from "./Root";
+import { useReader } from "./useReader";
 
-const UP_KEYS = new Set(["ArrowUp", "PageUp", "Home"]);
-const CONTROLS = new Set(["BUTTON", "INPUT", "SELECT", "TEXTAREA"]);
 const normalizeRole = (role: unknown): ChatItemRole =>
   role === "question" || role === "answer" ? role : "other";
 const roleOf = (node: React.ReactNode): ChatItemRole =>
   normalizeRole(
     React.isValidElement<{ "data-role"?: string }>(node) ? node.props["data-role"] : "",
   );
-const INTENT_EVENTS = ["wheel", "keydown", "touchstart", "touchmove", "pointerdown"] as const;
 const EARLIER_TEXT = {
   idle: "Show earlier messages",
   loading: "Loading",
@@ -58,165 +56,8 @@ export function Thread<T>(p: ThreadProps<T>) {
   const historyStatus = p.historyStatus ?? "idle";
   const earlierStatus = p.earlierStatus ?? "none";
   const chat = useChatContext();
-  const scrollerRef = React.useRef<HTMLElement>(null);
-  const contentRef = React.useRef<HTMLDivElement>(null);
-  const stRef = React.useRef({
-    following: true,
-    unseen: false,
-    place: null as { el: Element; top: number } | null,
-    waited: null as Element | null,
-    last: 0,
-  });
-  const readerRef = React.useRef<Record<"hold" | "reconcile" | "sync", () => void> | null>(null);
-  const [jump, setJump] = React.useState<"hidden" | "latest" | "new">("hidden");
+  const reader = useReader();
   const [showLoading, setShowLoading] = React.useState(false);
-
-  React.useLayoutEffect(() => {
-    const [box, body] = [scrollerRef.current, contentRef.current];
-    if (!box || !body) return;
-    const s = stRef.current;
-    let [height, room] = [body.offsetHeight, box.clientHeight];
-    let [held, squeezedAt, touchY] = [0, -1e9, 0];
-    const end = () => Math.max(0, box.scrollHeight - box.clientHeight);
-    const top = (el: Element) => el.getBoundingClientRect().top;
-    const setScroll = (y: number) => {
-      box.scrollTop = y;
-      s.last = y;
-    };
-    const reserve = (px: number) => {
-      held = px;
-      box.style.setProperty("--kb-chat-held", `${px}px`);
-    };
-    const refreshJump = () => {
-      const away =
-        !s.following && (s.unseen || end() - box.scrollTop > 80 || held > body.offsetHeight + 1);
-      setJump(away ? (s.unseen ? "new" : "latest") : "hidden");
-    };
-    const mark = () => {
-      height = body.offsetHeight;
-      const turns = [...body.children].filter((c) => (c as HTMLElement).dataset.kind !== "earlier");
-      const el = turns.find((c) => c.getBoundingClientRect().bottom > top(box) + 1) ?? turns[0];
-      s.place = el ? { el, top: top(el) - top(body) } : null;
-      if (!s.following) reserve(box.scrollTop + box.clientHeight);
-    };
-    const keep = (): number => {
-      if (!s.place?.el.isConnected) {
-        mark();
-        return 0;
-      }
-      const shift = top(s.place.el) - top(body) - s.place.top;
-      if (Math.abs(shift) <= 0.5) return 0;
-      const from = box.scrollTop;
-      setScroll(Math.max(0, from + shift));
-      s.place.top += box.scrollTop - from;
-      if (!s.following) reserve(box.scrollTop + box.clientHeight);
-      return shift;
-    };
-    const sync = () => {
-      if (held) reserve(0);
-      const endPos = end();
-      const last = body.lastElementChild;
-      const root = last?.matches(".kb-chat-turn") ? last.firstElementChild : null;
-      const reply =
-        root?.getAttribute("aria-busy") === "true" && !CONTROLS.has(root.tagName) ? last : null;
-      if (reply && reply !== s.waited && reply.getBoundingClientRect().height > box.clientHeight) {
-        const prev = reply.previousElementSibling;
-        const prevQ =
-          prev?.matches('[data-role="question"]') || prev?.querySelector('[data-role="question"]');
-        const lead =
-          prev && prevQ && top(reply) - top(prev) < box.clientHeight * 0.4 ? prev : reply;
-        const waitAt = Math.max(
-          0,
-          box.scrollTop + top(lead) - top(box) - (lead === reply ? 12 : 0),
-        );
-        if (endPos - waitAt > 0.5) {
-          setScroll(waitAt);
-          [s.waited, s.following, s.unseen] = [reply, false, true];
-          mark();
-          return refreshJump();
-        }
-      }
-      setScroll(endPos);
-      s.unseen = false;
-      refreshJump();
-    };
-    const letGo = () => {
-      if (end() <= 0 || box.scrollTop <= 0) return;
-      s.following = false;
-      mark();
-      refreshJump();
-    };
-    const onIntent = (e: Event) => {
-      const t = e.type;
-      if (
-        (t === "wheel" && (e as WheelEvent).deltaY < 0) ||
-        (t === "keydown" && e.target === box && UP_KEYS.has((e as KeyboardEvent).key)) ||
-        (t === "pointerdown" && e.target === box && (e as PointerEvent).offsetX > box.clientWidth)
-      ) {
-        letGo();
-      } else if (t === "touchstart" || t === "touchmove") {
-        const y = (e as TouchEvent).touches[0]?.clientY ?? 0;
-        if (t === "touchmove" && y > touchY + 2) letGo();
-        touchY = y;
-      }
-    };
-    const restoreGrow = () => {
-      if (s.following || room <= 0 || box.clientHeight <= room) return false;
-      room = box.clientHeight;
-      reserve(s.last + room);
-      setScroll(s.last);
-      return true;
-    };
-    const onScroll = () => {
-      if (restoreGrow()) return refreshJump();
-      const [reading, dy] = [!s.following, box.scrollTop - s.last];
-      s.last = box.scrollTop;
-      if (end() - box.scrollTop <= (dy < -1 ? 2 : 32)) {
-        if (dy > 0 && !s.following) {
-          [s.following, s.unseen] = [true, false];
-          reserve(0);
-        }
-      } else if (
-        dy < -1 &&
-        s.following &&
-        box.clientHeight === room &&
-        performance.now() - squeezedAt > 200
-      )
-        s.following = false;
-      if (reading) keep();
-      if (Math.abs(dy) > 0.5 || !reading) mark();
-      refreshJump();
-    };
-    const reconcile = () => {
-      if (box.clientHeight === 0 && body.offsetHeight === 0) return;
-      const deltaHeight = body.offsetHeight - height;
-      if (room > 0 && box.clientHeight < room) squeezedAt = performance.now();
-      restoreGrow();
-      [room, height] = [box.clientHeight, body.offsetHeight];
-      if (s.following) return sync();
-      const shift = keep();
-      if (deltaHeight - Math.max(0, shift) > 1) s.unseen = true;
-      refreshJump();
-    };
-    const hold = () => {
-      if (!s.following) return;
-      s.following = false;
-      mark();
-      refreshJump();
-    };
-    readerRef.current = { hold, reconcile, sync };
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(reconcile) : null;
-    setScroll(end());
-    ro?.observe(body);
-    ro?.observe(box);
-    box.addEventListener("scroll", onScroll, { passive: true });
-    for (const ev of INTENT_EVENTS) box.addEventListener(ev, onIntent, { passive: true });
-    return () => {
-      ro?.disconnect();
-      box.removeEventListener("scroll", onScroll);
-      for (const ev of INTENT_EVENTS) box.removeEventListener(ev, onIntent);
-    };
-  }, []);
 
   const lastKey =
     items.length > 0 ? p.getKey(items[items.length - 1] as T, items.length - 1) : null;
@@ -225,13 +66,10 @@ export function Thread<T>(p: ThreadProps<T>) {
     const appended =
       prevLastKey.current !== null && lastKey !== null && lastKey !== prevLastKey.current;
     prevLastKey.current = lastKey;
-    if (!items.length) return;
-    if (stRef.current.following) readerRef.current?.sync();
-    else {
-      if (appended) stRef.current.unseen = true;
-      readerRef.current?.reconcile();
-    }
-  }, [items, lastKey]);
+    reader.notifyItems(items.length > 0, appended);
+  }, [items, lastKey, reader.notifyItems]);
+
+  React.useEffect(() => chat?.subscribeSent?.(reader.follow), [chat, reader.follow]);
 
   React.useEffect(() => {
     if (historyStatus !== "loading") return setShowLoading(false);
@@ -250,17 +88,12 @@ export function Thread<T>(p: ThreadProps<T>) {
       chat?.announce("Couldn’t load earlier messages.", `earlier:${++earlierRef.current.seq}`);
   }, [earlierStatus, chat]);
 
-  const hold = () => readerRef.current?.hold();
-  const follow = () => {
-    [stRef.current.following, stRef.current.unseen] = [true, false];
-    readerRef.current?.sync();
-  };
   const starters = p.starters?.slice(0, 3) ?? [];
   const showEmpty =
     historyStatus === "idle" && !items.length && (p.welcome !== undefined || starters.length > 0);
-  const showJump = jump !== "hidden" && !p.hideJump && !chat?.sheet;
+  const showJump = reader.jump !== "hidden" && !p.hideJump && !chat?.sheet;
   const jumpText =
-    jump === "latest"
+    reader.jump === "latest"
       ? "Jump to latest"
       : p.latestNeedsReview
         ? "Jump to review"
@@ -269,7 +102,7 @@ export function Thread<T>(p: ThreadProps<T>) {
   return (
     <div className={p.className ? `kb-chat-view ${p.className}` : "kb-chat-view"}>
       <section
-        ref={scrollerRef}
+        ref={reader.scrollerRef}
         className="kb-chat-scroll"
         aria-label={p.label ?? "Conversation"}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard reachable.
@@ -277,10 +110,10 @@ export function Thread<T>(p: ThreadProps<T>) {
       >
         <div className="kb-chat-extent">
           <div
-            ref={contentRef}
+            ref={reader.contentRef}
             className="kb-chat-thread"
             onClickCapture={(e) =>
-              (e.target as HTMLElement | null)?.closest("[aria-expanded]") && hold()
+              (e.target as HTMLElement | null)?.closest("[aria-expanded]") && reader.hold()
             }
           >
             {earlierStatus !== "none" && (
@@ -291,7 +124,7 @@ export function Thread<T>(p: ThreadProps<T>) {
                   disabled={earlierStatus === "loading"}
                   focusableWhenDisabled
                   onClick={() => {
-                    hold();
+                    reader.hold();
                     p.onLoadEarlier?.();
                   }}
                 >
@@ -343,7 +176,7 @@ export function Thread<T>(p: ThreadProps<T>) {
         </div>
       </section>
       <div className="kb-chat-jump" data-shown={showJump} inert={!showJump}>
-        <Button variant="secondary" onClick={follow}>
+        <Button variant="secondary" onClick={reader.follow}>
           <svg
             className="kb-chat-icon"
             viewBox="0 0 16 16"

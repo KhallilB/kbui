@@ -114,3 +114,180 @@ test("frame sampler catches a deliberate 2px jump lasting one frame and reports 
   expect(jumped.shifts).toHaveLength(1);
   expect(jumped.shifts[0]?.deltaTop).toBeGreaterThanOrEqual(2);
 });
+
+for (const distance of [12, 140] as const) {
+  test(`AC-001/AC-002: scrolling up ${distance}px mid-run holds anchor <= 1px through streaming and folds above/below, and finishing never pulls reader away`, async ({
+    page,
+  }) => {
+    await openChatScript(page, "light", "site-chat-script--scroll-hold");
+    const scroller = chatScroller(page);
+    await expect
+      .poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight))
+      .toBeGreaterThan(200);
+    await expect
+      .poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+      .toBeLessThan(3);
+
+    await scroller.hover();
+    await page.mouse.wheel(0, -distance);
+    await expect
+      .poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+      .toBeGreaterThanOrEqual(distance - 2);
+    await waitForFrames(page, 4);
+
+    const anchorSelector = await scroller.evaluate((box) => {
+      const boxTop = box.getBoundingClientRect().top;
+      const turns = [...box.querySelectorAll<HTMLElement>(".kb-chat-turn")].filter(
+        (t) => t.dataset.kind !== "earlier",
+      );
+      const match = turns.find((t) => t.getBoundingClientRect().bottom > boxTop + 1) ?? turns[0];
+      const all = [...box.querySelectorAll<HTMLElement>(".kb-chat-turn")];
+      return `.kb-chat-turn:nth-of-type(${Math.max(1, all.indexOf(match as HTMLElement) + 1)})`;
+    });
+
+    // Confirm the folding activity above is genuinely above the viewport before sampling.
+    const aboveBottom = await page
+      .locator(".kb-chat-activity")
+      .first()
+      .evaluate((el) => {
+        const box = el.closest(".kb-chat-scroll") as HTMLElement;
+        return el.getBoundingClientRect().bottom - box.getBoundingClientRect().top;
+      });
+    expect(aboveBottom).toBeLessThan(0);
+
+    // Streaming + activity folding below: every rAF frame holds <= 1px.
+    const holdBelow = await sampleFrames(page, anchorSelector, async () => {
+      await advanceChatClock(page, 250);
+      await waitForFrames(page, 4);
+      await advanceChatClock(page, 250);
+      await waitForFrames(page, 18);
+    });
+
+    expect(holdBelow.frames).toBeGreaterThan(15);
+    expect(holdBelow.maxDelta).toBeLessThanOrEqual(1);
+    expect(holdBelow.shifts).toEqual([]);
+
+    // Activity folding above: measure every painted frame (after ResizeObserver compensates before paint).
+    const holdAbove = await page.evaluate(async (selector) => {
+      const target = document.querySelector(selector);
+      const body = document.querySelector(".kb-chat-thread");
+      if (!target || !body) throw new Error(`Missing target or thread for ${selector}`);
+      const baseTop = target.getBoundingClientRect().top;
+      let [frames, maxDelta] = [0, 0];
+      const shifts: number[] = [];
+      const record = () => {
+        const dt = Math.abs(target.getBoundingClientRect().top - baseTop);
+        frames += 1;
+        if (dt > maxDelta) maxDelta = dt;
+        if (dt > 1) shifts.push(dt);
+      };
+      const ro = new ResizeObserver(record);
+      ro.observe(body);
+      window.__kbChatClock?.advance(250);
+      for (let i = 0; i < 24; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      record();
+      ro.disconnect();
+      return { frames, maxDelta, shifts };
+    }, anchorSelector);
+
+    expect(holdAbove.frames).toBeGreaterThan(5);
+    expect(holdAbove.maxDelta).toBeLessThanOrEqual(1);
+    expect(holdAbove.shifts).toEqual([]);
+
+    // AC-002: finishing answer never pulls reader away; Jump button stays shown.
+    await expect(chatJumpButton(page)).toBeVisible();
+    const gapAfterFinish = await scroller.evaluate(
+      (el) => el.scrollHeight - el.clientHeight - el.scrollTop,
+    );
+    expect(gapAfterFinish).toBeGreaterThan(10);
+
+    // Resuming via Jump returns to end and hides Jump.
+    await chatJumpButton(page).click();
+    await expect
+      .poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+      .toBeLessThan(3);
+    await expect(chatRoot(page).locator(".kb-chat-jump")).toHaveAttribute("data-shown", "false");
+  });
+}
+
+test("AC-002: scrolling back down to the end resumes following without pressing Jump", async ({
+  page,
+}) => {
+  await openChatScript(page, "light", "site-chat-script--scroll-hold");
+  const scroller = chatScroller(page);
+  await scroller.hover();
+  await page.mouse.wheel(0, -180);
+  await expect(chatJumpButton(page)).toBeVisible();
+
+  // Scroll back down to the end.
+  await page.mouse.wheel(0, 400);
+  await expect
+    .poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+    .toBeLessThan(3);
+  await expect(chatRoot(page).locator(".kb-chat-jump")).toHaveAttribute("data-shown", "false");
+
+  // Following is active again: new streamed content stays pinned at the end.
+  await advanceChatClock(page, 250);
+  await waitForFrames(page, 6);
+  await expect
+    .poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+    .toBeLessThan(3);
+});
+
+test("AC-003: sending from further up brings the sent message into view and follows its answer", async ({
+  page,
+}) => {
+  await openChatScript(page, "light", "site-chat-script--scroll-hold");
+  const scroller = chatScroller(page);
+  await scroller.hover();
+  await page.mouse.wheel(0, -320);
+  await expect(chatJumpButton(page)).toBeVisible();
+
+  const field = page.getByRole("textbox", { name: "Message" });
+  await field.fill("Verify lease timeout follow-up");
+  await field.press("Enter");
+
+  const sentTurn = page.locator('.kb-chat-turn[data-role="question"]', {
+    hasText: "Verify lease timeout follow-up",
+  });
+  const replyTurn = page.locator('.kb-chat-turn[data-role="answer"]', {
+    hasText: "Confirmed follow-up: Verify lease timeout follow-up",
+  });
+  await expect(sentTurn).toBeInViewport();
+  await expect(replyTurn).toBeInViewport();
+  await expect(chatRoot(page).locator(".kb-chat-jump")).toHaveAttribute("data-shown", "false");
+  await expect
+    .poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+    .toBeLessThan(3);
+});
+
+test("AC-004: loading earlier messages above keeps the line being read within 1px", async ({
+  page,
+}) => {
+  await openChatScript(page, "light", "site-chat-script--scroll-hold");
+  const earlierBtn = page.getByRole("button", { name: "Show earlier messages" });
+  await earlierBtn.scrollIntoViewIfNeeded();
+  await waitForFrames(page, 4);
+
+  const readingLine = page
+    .locator(".kb-chat-turn")
+    .filter({ hasText: "Summarize the retry limits" })
+    .first();
+  await expect(readingLine).toBeVisible();
+  await readingLine.evaluate((el) => el.setAttribute("data-test-anchor", "true"));
+
+  const report = await sampleFrames(page, '[data-test-anchor="true"]', async () => {
+    await earlierBtn.click();
+    await expect(
+      page.locator(".kb-chat-turn", { hasText: "How were worker leases tracked" }),
+    ).toBeAttached();
+    await waitForFrames(page, 8);
+  });
+
+  expect(report.frames).toBeGreaterThan(4);
+  expect(report.maxDelta).toBeLessThanOrEqual(1);
+  expect(report.shifts).toEqual([]);
+  await expect(chatJumpButton(page)).not.toHaveText(/Jump to new replies/);
+});
