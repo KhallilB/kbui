@@ -337,7 +337,12 @@ describe("Composer", () => {
 
     // Controlled uploading and failed files gate Send and show exact hints + retry.
     cleanup();
-    const goingFiles: readonly ComposerFile[] = [{ id: "f1", name: "trace.log", upload: 45 }];
+    const goingFiles: readonly ComposerFile[] = [
+      { id: "f1", name: "trace.log", upload: 45 },
+      { id: "f2", name: "over.bin", upload: 140 },
+      { id: "f3", name: "neg.bin", upload: -10 },
+      { id: "f4", name: "nan.bin", upload: Number.NaN },
+    ];
     const uploadView = render(<Composer value="Check this" files={goingFiles} onSend={() => {}} />);
     expect(uploadView.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe(
       "true",
@@ -345,6 +350,10 @@ describe("Composer", () => {
     expect(uploadView.container.querySelector(".kb-chat-hint")?.textContent).toBe(
       "Send is on once it uploads.",
     );
+    expect(uploadView.getByText("45%")).not.toBeNull();
+    expect(uploadView.getByText("100%")).not.toBeNull();
+    expect(uploadView.getByText("0%")).not.toBeNull();
+    expect(uploadView.queryByText(/NaN/)).toBeNull();
 
     const failedFiles: readonly ComposerFile[] = [
       { id: "f1", name: "trace.log", upload: "failed" },
