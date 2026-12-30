@@ -146,7 +146,9 @@ function cloudflare({ fetch, env }) {
       signal: AbortSignal.timeout(30_000),
     });
     const body = await response.json();
-    if (!response.ok || body.success !== true || body.errors?.length) {
+    if (body?.errors !== undefined && !Array.isArray(body.errors))
+      throw new Error("Invalid Cloudflare error list");
+    if (!response.ok || response.status === 206 || body?.success !== true || body.errors?.length) {
       const error = new Error(
         `Cloudflare ${method} ${path} failed (${response.status}): ${JSON.stringify(body.errors ?? [])}`,
       );
@@ -159,11 +161,17 @@ function cloudflare({ fetch, env }) {
   async function listVersions() {
     const versions = [];
     const perPage = 100;
+    const ids = new Set();
+    let expectedCount;
+    let expectedPages;
     for (let page = 1; ; page++) {
       const body = await request(`${versionsPath}?page=${page}&per_page=${perPage}`);
       if (!Array.isArray(body.result)) throw new Error("Invalid Cloudflare version listing");
       for (const version of body.result) {
         if (!validVersionId(version?.id)) throw new Error("Invalid Cloudflare version ID");
+        const id = version.id.toLowerCase();
+        if (ids.has(id)) throw new Error("Invalid Cloudflare listing: repeated version ID");
+        ids.add(id);
         const message = version.annotations?.["workers/message"];
         if (message !== undefined && typeof message !== "string")
           throw new Error("Invalid Cloudflare version message");
@@ -172,16 +180,27 @@ function cloudflare({ fetch, env }) {
       // Cloudflare may omit total_pages; a short page is then the last.
       const info = body.result_info;
       const total = info?.total_pages;
+      const count = info?.total_count;
       const empty = page === 1 && total === 0 && versions.length === 0;
       if (
         (info !== undefined && (!info || typeof info !== "object" || Array.isArray(info))) ||
         (info?.page !== undefined && info.page !== page) ||
+        (info?.per_page !== undefined && info.per_page !== perPage) ||
+        (expectedPages !== undefined && total !== expectedPages) ||
         (info?.count !== undefined && info.count !== body.result.length) ||
+        (count !== undefined &&
+          (!Number.isSafeInteger(count) ||
+            count < versions.length ||
+            (expectedCount !== undefined && count !== expectedCount))) ||
         (total !== undefined && !empty && (!Number.isSafeInteger(total) || total < page))
       ) {
         throw new Error("Invalid Cloudflare version pagination");
       }
+      expectedCount ??= count;
+      expectedPages ??= total;
       if (total !== undefined ? page >= total : body.result.length < perPage) {
+        if (expectedCount !== undefined && versions.length !== expectedCount)
+          throw new Error("Incomplete Cloudflare version listing. Retry cleanup.");
         return versions;
       }
     }

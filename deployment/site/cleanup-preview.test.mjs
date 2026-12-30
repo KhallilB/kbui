@@ -207,6 +207,7 @@ test("malformed later pages cannot authorize partial cleanup", async () => {
   for (const item of [
     {},
     version("invalid", 60),
+    version(ids[0].toUpperCase()),
     version([ids[1]]),
     { id: ids[1], annotations: { "workers/message": [`PR 59 ${sha}`] } },
   ]) {
@@ -217,13 +218,30 @@ test("malformed later pages cannot authorize partial cleanup", async () => {
 });
 
 test("partial Cloudflare successes and inconsistent page metadata block deletion", async () => {
+  for (const total_pages of [2, undefined]) {
+    const f = fixture({ pages: ids.map((id) => [version(id)]) });
+    const original = f.options.fetch;
+    f.options.fetch = (url, options) =>
+      url.includes("?page=2")
+        ? Response.json({
+            success: true,
+            result: [version(ids[1])],
+            result_info: { page: 2, total_pages },
+          })
+        : original(url, options);
+    await assert.rejects(cleanupPreview(f.options), /Cloudflare/);
+    assert.deepEqual(f.deleted, []);
+  }
   for (const patch of [
     { errors: [{ code: 10000 }] },
+    { result_info: { page: 1, total_pages: 1, total_count: 2 } },
+    { errors: { code: 10000 } },
     { result_info: { page: 2, total_pages: 2 } },
     { result_info: { page: 1, total_pages: "2" } },
     { result_info: "invalid" },
     { result_info: { page: 1, total_pages: 0 } },
     { result_info: { page: 1, count: 2 } },
+    { result_info: { page: 1, per_page: 1, count: 1 } },
   ]) {
     const f = fixture();
     const original = f.options.fetch;
@@ -243,6 +261,7 @@ test("API rejection and malformed listings fail instead of reporting cleanup suc
       { status: 403 },
     ),
     Response.json({ success: true, result: {} }),
+    Response.json({ success: true, result: [] }, { status: 206 }),
   ]) {
     const f = fixture();
     f.options.fetch = async () => response;

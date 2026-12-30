@@ -799,7 +799,7 @@ test("PR previews reuse either existing CI Storybook build", () => {
   const compile = job("ci", "check").steps.find((step) => step.run?.includes("build-storybook"));
   expect(compile?.run).toContain("--output-dir dist/storybook");
   const deploy = job("ci", "preview");
-  expect(deploy.needs).toEqual(["check", "browser"]);
+  expect(deploy.needs).toEqual(["scope", "check", "browser"]);
   const download = deploy.steps.find((step) => step.uses === "actions/download-artifact@v4");
   expect(download?.with?.name).toBe(`storybook-\${{ github.sha }}`);
   expect(download?.with?.path).toBe("deployment/site/public");
@@ -810,9 +810,22 @@ test("preview credentials stay behind successful same-repository PR validation",
   const preview = job("ci", "preview");
   // These predicates use only JS-compatible comparisons and the Actions status function.
   const allows = new Function("github", "needs", "always", `return (${preview.if})`);
-  for (const [event_name, full_name, check, browser, expected] of [
+  for (const [
+    event_name,
+    full_name,
+    check,
+    browser,
+    expected,
+    scope = "true",
+    status = "success",
+  ] of [
     ["pull_request", "example/ui", "success", "success", true],
-    ["pull_request", "example/ui", "success", "skipped", true],
+    ["pull_request", "example/ui", "success", "skipped", true, "false"],
+    ["pull_request", "example/ui", "success", "skipped", false],
+    ["pull_request", "example/ui", "success", "skipped", false, ""],
+    ["pull_request", "example/ui", "success", "skipped", false, "false", "failure"],
+    ["pull_request", "example/ui", "success", "success", false, "false"],
+    ["pull_request", "example/ui", "success", "success", false, ""],
     ["push", "example/ui", "success", "success", false],
     ["pull_request", "fork/ui", "success", "success", false],
     ["pull_request", "fork/ui", "success", "skipped", false],
@@ -827,13 +840,17 @@ test("preview credentials stay behind successful same-repository PR validation",
       repository: "example/ui",
       event: { pull_request: { head: { repo: { full_name } } } },
     };
-    const needs = { check: { result: check }, browser: { result: browser } };
+    const needs = {
+      scope: { result: status, outputs: { browser: scope } },
+      check: { result: check },
+      browser: { result: browser },
+    };
     // Actions implicitly requires success() unless a status function overrides it.
     const eligible =
       preview.if?.includes("always()") || (check === "success" && browser === "success");
     expect(
       eligible && allows(github, needs, () => true),
-      [event_name, full_name, check, browser].join(" "),
+      [event_name, full_name, check, browser, scope, status].join(" "),
     ).toBe(expected);
   }
   expect(preview.environment?.name).toBe("kbui-preview");
