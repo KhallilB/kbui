@@ -19,6 +19,8 @@ export interface ChatContextValue {
   readonly paneOpen: boolean;
   readonly sheet: boolean;
   readonly announce: (message: string, key?: string | number) => void;
+  readonly notifySent?: (() => void) | undefined;
+  readonly subscribeSent?: ((listener: () => void) => () => void) | undefined;
 }
 export interface RootProps {
   readonly className?: string | undefined;
@@ -70,6 +72,17 @@ export function Root(p: RootProps) {
   const init = noteOf(p.announcement);
   const [live, setLive] = React.useState(() => ({ msg: init?.msg ?? "", seq: init ? 1 : 0 }));
   const liveRef = React.useRef({ last: init?.key ?? null, prop: init?.key ?? null });
+  const sentListenersRef = React.useRef(new Set<() => void>());
+
+  const notifySent = React.useCallback(() => {
+    for (const listener of sentListenersRef.current) listener();
+  }, []);
+  const subscribeSent = React.useCallback((listener: () => void) => {
+    sentListenersRef.current.add(listener);
+    return () => {
+      sentListenersRef.current.delete(listener);
+    };
+  }, []);
 
   const announce = React.useCallback((message: string, key?: string | number) => {
     const msg = message.trim();
@@ -167,8 +180,8 @@ export function Root(p: RootProps) {
     p.onCloseDetail?.();
   };
   const ctx = React.useMemo(
-    () => ({ layout, touch, paneOpen, sheet, announce }),
-    [layout, touch, paneOpen, sheet, announce],
+    () => ({ layout, touch, paneOpen, sheet, announce, notifySent, subscribeSent }),
+    [layout, touch, paneOpen, sheet, announce, notifySent, subscribeSent],
   );
 
   const ChatContext = getChatContext();

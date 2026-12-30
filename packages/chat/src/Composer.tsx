@@ -289,6 +289,7 @@ export function Composer(p: ComposerProps) {
           offline ? "Queued. It sends when you’re back." : "Queued. It sends when this finishes.",
           "queued",
         );
+      else chat?.notifySent?.();
     };
     try {
       const out = handler(payload);
