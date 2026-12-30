@@ -119,17 +119,11 @@ jobs:
       - run: bun install --frozen-lockfile
       # Publishing checks the tagged source itself rather than trusting another run.
       - run: bun run check
+        env:
+          KBUI_RELEASE_DIR: ${{ github.event_name != 'workflow_dispatch' && 'release' || '' }}
+          KBUI_RELEASE_TAG: ${{ matrix.release.tag_name }}
       - if: ${{ matrix.release.is_root }}
         run: bun run test:stories
-      - name: Pack packages for this release train
-        if: github.event_name != 'workflow_dispatch'
-        run: |
-          mkdir release
-          while IFS= read -r dir; do
-            [ -n "$dir" ] || continue
-            (cd "$dir" && bun pm pack --quiet --destination "$GITHUB_WORKSPACE/release")
-          done < <(bun scripts/release.ts --pack-dirs "$TAG")
-          ls release
       - name: Reuse uploaded release tarballs
         if: github.event_name == 'workflow_dispatch'
         uses: actions/github-script@v7
@@ -192,7 +186,21 @@ jobs:
           name: release-${{ env.TAG }}
           path: release
       - if: github.event_name != 'workflow_dispatch'
-        run: gh release upload "$TAG" release/*.tgz --repo "$GITHUB_REPOSITORY" --clobber
+        shell: bash
+        run: |
+          existing=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          missing=()
+          for file in release/*.tgz; do
+            name=${file##*/}
+            if grep -Fxq "$name" <<< "$existing"; then
+              gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$name" --output - | cmp "$file" -
+            else
+              missing+=("$file")
+            fi
+          done
+          if (( ${#missing[@]} )); then
+            gh release upload "$TAG" "${missing[@]}" --repo "$GITHUB_REPOSITORY"
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -280,20 +288,11 @@ jobs:
       - run: npm install --global npm@11.6.2
       - name: Publish each tarball to npm
         run: |
-          for tgz in ./release/*.tgz; do
-            spec=$(tar -xOzf "$tgz" package/package.json | node -p 'const p = JSON.parse(require("fs").readFileSync(0)); `${p.name}@${p.version}`')
-            # Legacy scope unavailable; keep those releases on GitHub tarballs.
-            if [[ "$spec" == @kbui/* ]]; then
-              echo "$spec is distributed through GitHub Releases only"
-              continue
-            fi
-            # npm refuses a version twice, so a rerun skips what already landed.
-            if npm view "$spec" version >/dev/null 2>&1; then
-              echo "$spec is already on npm"
-            else
-              npm publish "$tgz" --access public
-            fi
-          done
+          pending=$(node scripts/release-readmes.ts release --pending)
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            npm publish "./release/$file" --access public
+          done <<< "$pending"
       - name: Verify published READMEs and integrity
         run: node scripts/release-readmes.ts release
         env:

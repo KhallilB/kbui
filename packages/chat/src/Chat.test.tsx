@@ -351,4 +351,24 @@ describe("Chat and Root", () => {
 
     mo.disconnect();
   });
+
+  test("forwards getRole from Chat to Thread turn wrappers", () => {
+    const items = [
+      { id: "1", kind: "question" as const, text: "What changed?" },
+      { id: "2", kind: "answer" as const, text: "Only one file." },
+      { id: "3", kind: "other" as const, text: "Review card" },
+    ];
+    const view = render(
+      <Chat
+        items={items}
+        getKey={(m) => m.id}
+        getRole={(m) => m.kind}
+        renderItem={(m) => <p>{m.text}</p>}
+      />,
+    );
+    const roles = [...view.container.querySelectorAll<HTMLElement>(".kb-chat-turn")].map((el) =>
+      el.getAttribute("data-role"),
+    );
+    expect(roles).toEqual(["question", "answer", "other"]);
+  });
 });

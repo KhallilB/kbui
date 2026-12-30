@@ -131,6 +131,7 @@ const builtCommands = [
   "bun run --cwd apps/storybook verify:resin",
   "bun run --cwd apps/storybook verify:focus",
   "bun run --cwd apps/storybook verify:previews",
+  "bun run --cwd apps/storybook verify:chat",
   "npm run build --prefix deployment/site",
   "npm run check --prefix deployment/site",
 ];
@@ -219,6 +220,15 @@ test("recipe verification failure stops later built-site checks", () => {
   const validation = validate("built", "bun run --cwd apps/storybook verify:recipes");
   expect(validation.result.exitCode).toBe(23);
   expect(validation.commands).not.toContain("bun run --cwd apps/storybook verify:component-docs");
+  expect(validation.commands).not.toContain("npm run check --prefix deployment/site");
+  expect(validation.temporary).toEqual([]);
+});
+
+test("chat verification failure fails built-site validation and cleans temporary files", () => {
+  const validation = validate("built-site", "bun run --cwd apps/storybook verify:chat");
+  expect(validation.result.exitCode).toBe(23);
+  expect(validation.commands).toContain("bun run --cwd apps/storybook verify:chat");
+  expect(validation.commands).not.toContain("npm run build --prefix deployment/site");
   expect(validation.commands).not.toContain("npm run check --prefix deployment/site");
   expect(validation.temporary).toEqual([]);
 });

@@ -178,3 +178,12 @@ test("a destination parent cannot alias the source", () => {
   expect(() => stageSite(source, join(alias, "setup"))).toThrow("overlaps");
   expect(existsSync(join(source, "setup/index.html"))).toBe(true);
 });
+
+test("bad revision evidence preserves the previous site", () => {
+  const { source, destination } = fixture();
+  mkdirSync(destination);
+  writeFileSync(join(destination, "previous"), "keep");
+  expect(() => stageSite(source, destination, "")).toThrow("Invalid revision");
+  expect(() => stageSite(source, destination, "a".repeat(40))).toThrow("Missing setup page head");
+  expect(readFileSync(join(destination, "previous"), "utf8")).toBe("keep");
+});

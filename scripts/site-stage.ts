@@ -150,7 +150,8 @@ export function stageSite(source: string, destination: string, revision?: string
   if (!outside(relative(a, b)) || !outside(relative(b, a)))
     throw new Error("Staging destination overlaps source");
   validate(from);
-  if (revision && !/^[a-f0-9]{40}$/.test(revision)) throw new Error("Invalid revision");
+  if (revision !== undefined && !/^[a-f0-9]{40}$/.test(revision))
+    throw new Error("Invalid revision");
   const setup = "setup/index.html";
   const html = revision ? readFileSync(join(from, setup), "utf8") : "";
   if (revision && !html.includes("</head>")) throw new Error("Missing setup page head");

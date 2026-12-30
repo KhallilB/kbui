@@ -4,24 +4,29 @@ export async function verifyDeployment(
   url: string,
   revision: string,
   get: (url: string) => Promise<Response> = (path) =>
-    fetch(path, { signal: AbortSignal.timeout(15000) }),
+    fetch(path, { redirect: "error", signal: AbortSignal.timeout(15000) }),
 ) {
   const page = await get(url);
   const html = await page.text();
-  if (!page.ok || !html.includes("<title>Get started — kbui</title>"))
+  if (page.status !== 200 || !html.includes("<title>Get started — kbui</title>"))
     throw new Error("Expected setup page");
   if (!revision || !html.includes(`<meta name="kbui-revision" content="${revision}">`))
     throw new Error("Deployment revision mismatch");
-  const src = html.match(/<script\b[^>]*\bsrc=["']([^"']+\.js)["']/i)?.[1];
-  if (!src || new URL(src, url).origin !== new URL(url).origin)
-    throw new Error("Missing local script asset");
-  const asset = await get(new URL(src, url).href);
-  if (
-    !asset.ok ||
-    !/(application|text)\/javascript/i.test(asset.headers.get("content-type") ?? "") ||
-    !(await asset.text()).trim()
-  )
-    throw new Error(`Invalid script asset ${src}`);
+  const scripts = [...html.matchAll(/<script\b[^>]*\ssrc=["']([^"']+)["']/gi)];
+  if (!scripts.length) throw new Error("Missing local script asset");
+  const pageUrl = new URL(url);
+  for (const [, src] of scripts) {
+    const script = src && new URL(src, pageUrl);
+    if (!script || script.origin !== pageUrl.origin)
+      throw new Error(`Expected a local script asset: ${src}`);
+    const asset = await get(script.href);
+    if (
+      asset.status !== 200 ||
+      !/^(application|text)\/javascript(?:;|$)/i.test(asset.headers.get("content-type") ?? "") ||
+      !(await asset.text()).trim()
+    )
+      throw new Error(`Invalid script asset ${src}`);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

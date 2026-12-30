@@ -496,6 +496,18 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(css).toMatch(
       /\.kb-chat-pane > header > h3:last-child\s*\{[^}]*font-weight:\s*var\(--kb-font-weight-regular\)/,
     );
+
+    // Composer and ActivityGroup DOM contract selectors exist.
+    expect(css).toContain(".kb-chat-dock");
+    expect(css).toContain('.kb-chat-dock[data-tall="true"]');
+    expect(css).toContain(".kb-chat-well");
+    expect(css).toContain(".kb-chat-bar");
+    expect(css).toContain(".kb-chat-hint");
+    expect(css).toContain(".kb-chat-tray");
+    expect(css).toMatch(/\.kb-chat-tray\s*\{[^}]*max-height:\s*min\([^}]*overflow:\s*hidden auto/);
+    expect(css).toContain(".kb-chat-activity");
+    expect(css).toContain(".kb-chat-now");
+    expect(css).toContain("var(--kb-chat-sent");
   });
 
   test("provides forced-colors and prefers-reduced-motion parity", async () => {
@@ -507,6 +519,10 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(forcedBlock).toContain(".kb-chat-ruler[data-tone] .kb-chat-ruler-bar");
     expect(forcedBlock).toContain(".kb-chat-review[data-receipt] .kb-chat-ruler-bar");
     expect(forcedBlock).toContain(".kb-chat-review[data-overdue] .kb-chat-ruler-bar");
+    expect(forcedBlock).toContain(".kb-chat-now");
+    expect(forcedBlock).toMatch(
+      /\.kb-chat-mark\[data-freshness="fresh"\]:not\(\[data-outcome="running"\]\)\s*\{[^}]*background:\s*CanvasText[^}]*forced-color-adjust:\s*none/,
+    );
     expect(forcedBlock).toContain("Highlight");
     expect(forcedBlock).toContain("Mark");
     expect(forcedBlock).toContain("forced-color-adjust: none");
@@ -514,6 +530,7 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
 
     const reducedMotionBlock = extractMediaBlock(css, "@media (prefers-reduced-motion: reduce)");
     expect(reducedMotionBlock.length).toBeGreaterThan(0);
+    expect(reducedMotionBlock).toContain(".kb-chat-now");
     expect(reducedMotionBlock).toMatch(/animation:\s*none|animation-duration:\s*0/);
     expect(reducedMotionBlock).toMatch(/transition:\s*none|transition-duration:\s*0/);
   });

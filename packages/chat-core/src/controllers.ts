@@ -69,6 +69,7 @@ export function createDraftController(
     sendStatus: "idle",
   });
   let sendingText: string | null = null;
+  let hasAttachments = false;
   const endWithError = (sendStatus: "failed" | "conflict", error?: string) => {
     sendingText = null;
     return patch({ sendStatus, error });
@@ -77,12 +78,16 @@ export function createDraftController(
     subscribe,
     getSnapshot,
     setText: (text: string) => (getSnapshot().text === text ? getSnapshot() : patch({ text })),
+    setHasAttachments(has: boolean) {
+      hasAttachments = has;
+      return getSnapshot();
+    },
     setHostSelection(target: NavTarget | null) {
       const cur = getSnapshot();
       if (sameTarget(cur.selection, target))
         return cur.selectionPrompt ? patch({ selectionPrompt: null }) : cur;
       // Mid-draft host selection changes prompt Keep/Switch instead of losing draft target.
-      if (cur.text.length > 0 && cur.selection && target)
+      if ((cur.text.length > 0 || hasAttachments) && cur.selection && target)
         return patch({ selectionPrompt: { current: cur.selection, incoming: target } });
       return patch({ selection: target, selectionPrompt: null });
     },
@@ -101,16 +106,18 @@ export function createDraftController(
     },
     failSend: (error?: string) => endWithError("failed", error),
     conflictSend: (error?: string) => endWithError("conflict", error),
-    completeSend() {
+    completeSend(keepDraft?: boolean) {
       const cur = getSnapshot();
-      const keepNext = sendingText !== null && cur.text !== sendingText;
+      const keepText = sendingText !== null && cur.text !== sendingText;
+      const keepSelection = keepText || Boolean(keepDraft);
       sendingText = null;
       return patch({
-        text: keepNext ? cur.text : "",
-        selection: !keepNext && cur.selectionPrompt ? cur.selectionPrompt.incoming : cur.selection,
+        text: keepText ? cur.text : "",
+        selection:
+          !keepSelection && cur.selectionPrompt ? cur.selectionPrompt.incoming : cur.selection,
         sendStatus: "idle",
         frozenSelection: null,
-        selectionPrompt: keepNext ? cur.selectionPrompt : null,
+        selectionPrompt: keepSelection ? cur.selectionPrompt : null,
         error: undefined,
       });
     },

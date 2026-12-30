@@ -27,6 +27,11 @@ export default defineConfig({
       testMatch: "resin.spec.ts",
       use: { browserName },
     })),
+    ...(["chromium", "webkit"] as const).map((browserName) => ({
+      name: `chat-${browserName}`,
+      testMatch: "chat.spec.ts",
+      use: { browserName },
+    })),
   ],
   use: { ...config.use, baseURL: internalURL },
   webServer: externalInternalURL

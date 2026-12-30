@@ -128,6 +128,7 @@ PY
     run_check "Resin visibility" env CONTROL_EDGES_URL=http://127.0.0.1:$qa_port/storybook bun run --cwd apps/storybook verify:resin
     run_check "Keyboard focus" env CONTROL_EDGES_URL=http://127.0.0.1:$qa_port/storybook bun run --cwd apps/storybook verify:focus
     run_check "Preview layouts" env CATALOG_PREVIEW_URL=http://127.0.0.1:$site_port PREVIEW_SCOPE=sample bun run --cwd apps/storybook verify:previews
+    run_check "Chat browser checks" env CONTROL_EDGES_URL=http://127.0.0.1:$qa_port/storybook bun run --cwd apps/storybook verify:chat
   fi
 
   if wants site; then
