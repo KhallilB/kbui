@@ -105,10 +105,14 @@ export function ReviewCard<R extends Revision = Revision>({
 }: ReviewCardProps<R>) {
   const [titleId, reasonId] = [React.useId(), React.useId()];
   const [localReceipt, setLocalReceipt] = React.useState<ReceiptUpdate<R> | null>(null);
+  React.useEffect(() => {
+    if (receiptProp !== undefined) setLocalReceipt(null);
+  }, [receiptProp]);
   const receiptObj = typeof receiptProp === "object" && receiptProp !== null ? receiptProp : null;
   const receipt: ReceiptStatus | null =
-    receiptObj?.status ??
-    (typeof receiptProp === "string" ? receiptProp : (localReceipt?.status ?? null));
+    receiptProp !== undefined
+      ? (receiptObj?.status ?? (typeof receiptProp === "string" ? receiptProp : null))
+      : (localReceipt?.status ?? null);
   const cmp = React.useMemo(
     () => compareReviews(baseRevision, currentRevision, checks),
     [baseRevision, currentRevision, checks],

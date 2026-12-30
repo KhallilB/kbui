@@ -185,6 +185,20 @@ describe("ReviewCard", () => {
     expect(card?.getAttribute("data-receipt")).toBe("applied");
     expect(card?.textContent).toContain("Applied as revision r13.");
     expect(card?.textContent).toContain("The checks behind it covered revision r12.");
+
+    // Controlled reset to null clears any prior local unconfirmed receipt.
+    view.rerender(
+      <ReviewCard
+        title="Tighten worker timeout"
+        baseRevision="r13"
+        currentRevision="r13"
+        appName="Workspace"
+        checks={[{ ...freshChecks[0]!, coveredRevision: "r13" }]}
+        receipt={null}
+        onApprove={onApprove}
+      />,
+    );
+    expect(card?.getAttribute("data-receipt")).toBeNull();
   });
 
   test("covers parts.md wording for no-checks, empty checks, unknown revisions, conflict, failed, and superseded", () => {
