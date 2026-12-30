@@ -257,4 +257,58 @@ describe("Composer", () => {
     expect(view.getByText("You’re offline.")).not.toBeNull();
     expect(view.queryByRole("button", { name: "Queue" })).toBeNull();
   });
+
+  test("preserves newer controlled text when an asynchronous send completes", async () => {
+    let finishFirst!: () => void;
+    let finishSecond!: () => void;
+    let sends = 0;
+    let value = "First draft";
+    const changes: string[] = [];
+
+    const renderControlled = (view?: ReturnType<typeof render>) => {
+      const ui = (
+        <Composer
+          value={value}
+          onValueChange={(next) => {
+            changes.push(next);
+            value = next;
+          }}
+          onSend={() => {
+            sends += 1;
+            return new Promise<void>((resolve) => {
+              if (sends === 1) finishFirst = resolve;
+              else finishSecond = resolve;
+            });
+          }}
+        />
+      );
+      return view ? (view.rerender(ui), view) : render(ui);
+    };
+
+    const view = renderControlled();
+    const field = view.getByRole("textbox", { name: "Message" }) as HTMLTextAreaElement;
+
+    // Submit "First draft", then edit to "Second draft" while the first send is still in flight.
+    fireEvent.click(view.getByRole("button", { name: "Send" }));
+    fireEvent.input(field, { target: { value: "Second draft" } });
+    renderControlled(view);
+    expect(field.value).toBe("Second draft");
+
+    await act(async () => {
+      finishFirst();
+    });
+    renderControlled(view);
+    expect(value).toBe("Second draft");
+    expect(field.value).toBe("Second draft");
+    expect(changes).toEqual(["Second draft"]);
+
+    // When the controlled value is NOT edited during send, completing send clears it to "".
+    fireEvent.click(view.getByRole("button", { name: "Send" }));
+    await act(async () => {
+      finishSecond();
+    });
+    renderControlled(view);
+    expect(value).toBe("");
+    expect(field.value).toBe("");
+  });
 });

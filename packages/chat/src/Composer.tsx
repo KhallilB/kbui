@@ -89,7 +89,15 @@ export function Composer(p: ComposerProps) {
   const hintId = React.useId();
   const [tall, setTall] = React.useState(false);
   const [over, setOver] = React.useState(false);
-  const r = React.useRef({ seq: 0, send: snap.sendStatus, offline: p.offline ?? false });
+  const r = React.useRef({
+    seq: 0,
+    send: snap.sendStatus,
+    offline: p.offline ?? false,
+    value: p.value,
+    onValueChange: p.onValueChange,
+  });
+  r.current.value = p.value;
+  r.current.onValueChange = p.onValueChange;
   const say = React.useCallback(
     (m: string, tag: string) => chat?.announce(m, `${tag}:${++r.current.seq}`),
     [chat],
@@ -138,6 +146,7 @@ export function Composer(p: ComposerProps) {
     const next = e.currentTarget.value;
     if (next === draftText) return;
     if (p.value === undefined) ctrl.setText(next);
+    else r.current.value = next;
     p.onValueChange?.(next);
   };
   const submit = () => {
@@ -156,9 +165,9 @@ export function Composer(p: ComposerProps) {
       if (obj && (obj.status === "failed" || obj.status === "conflict"))
         return fail(obj.status, obj.error);
       if (ctrl.getSnapshot().sendStatus !== "sending") return;
-      const sentText = ctrl.getSnapshot().text;
       ctrl.completeSend();
-      if (p.value !== undefined && sentText === draftText) p.onValueChange?.("");
+      if (r.current.value !== undefined && r.current.value === draftText)
+        r.current.onValueChange?.("");
       if (busy)
         say(
           offline ? "Queued. It sends when you’re back." : "Queued. It sends when this finishes.",
