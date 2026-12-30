@@ -1021,4 +1021,59 @@ describe("Thread", () => {
     });
     expect(scroller.scrollTop).toBe(200);
   });
+
+  test("applies .kb-chat-prose only to items whose resolved role is answer", () => {
+    const items: { id: string; text: string; role: ChatItemRole }[] = [
+      { id: "q1", text: "Question text", role: "question" },
+      { id: "a1", text: "Answer text", role: "answer" },
+      { id: "r1", text: "Review card", role: "other" },
+    ];
+
+    const view = render(
+      <Thread
+        items={items}
+        getKey={(m) => m.id}
+        getRole={(m) => m.role}
+        renderItem={(m) => <article data-id={m.id}>{m.text}</article>}
+      />,
+    );
+
+    const turns = [...view.container.querySelectorAll<HTMLElement>(".kb-chat-turn")];
+    expect(
+      turns.map((el) => [
+        el.getAttribute("data-role"),
+        el.classList.contains("kb-chat-prose"),
+        el.firstElementChild?.getAttribute("data-id"),
+      ]),
+    ).toEqual([
+      ["question", false, "q1"],
+      ["answer", true, "a1"],
+      ["other", false, "r1"],
+    ]);
+
+    // Also applies when role is resolved from element data-role without getRole.
+    view.rerender(
+      <Thread
+        items={items}
+        getKey={(m) => m.id}
+        renderItem={(m) => (
+          <article data-id={m.id} data-role={m.role}>
+            {m.text}
+          </article>
+        )}
+      />,
+    );
+
+    const fallbackTurns = [...view.container.querySelectorAll<HTMLElement>(".kb-chat-turn")];
+    expect(
+      fallbackTurns.map((el) => [
+        el.getAttribute("data-role"),
+        el.classList.contains("kb-chat-prose"),
+      ]),
+    ).toEqual([
+      ["question", false],
+      ["answer", true],
+      ["other", false],
+    ]);
+  });
 });

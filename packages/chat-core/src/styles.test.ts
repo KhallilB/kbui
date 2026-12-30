@@ -251,7 +251,7 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
       ) {
         continue;
       }
-      expect(selector).toMatch(/^\.kb-chat(?:$|[-\s.:[\]>+~])/);
+      expect(selector).toMatch(/^(?:\.kb-chat|:where\(\.kb-chat)(?:$|[-\s.:[\]>+~()])/);
       const kbClasses = [...selector.matchAll(/\.kb-[a-z0-9-]+/g)].map((m) => m[0]);
       for (const cls of kbClasses) {
         expect(cls).toMatch(/^\.kb-chat(?:$|-)/);
@@ -508,6 +508,23 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(css).toContain(".kb-chat-activity");
     expect(css).toContain(".kb-chat-now");
     expect(css).toContain("var(--kb-chat-sent");
+
+    // Host-rendered answer prose uses zero-specificity :where(.kb-chat-prose ...) rules.
+    const proseSelectors = extractSelectors(css).filter(({ selector }) =>
+      selector.includes(".kb-chat-prose"),
+    );
+    expect(proseSelectors.length).toBeGreaterThan(0);
+    for (const { selector } of proseSelectors) {
+      expect(selector).toMatch(/^:where\(\.kb-chat-prose\b/);
+    }
+    expect(css).toMatch(/:where\(\.kb-chat-prose[^)]*h1[^)]*h2[^)]*h3[^)]*h4/);
+    expect(css).toMatch(/:where\(\.kb-chat-prose\s+li\)::marker/);
+    expect(css).toMatch(
+      /:where\(\.kb-chat-prose\s+pre\)\s*\{[^}]*max-height:\s*var\(--kb-chat-most\);[^}]*overflow:\s*auto;/,
+    );
+    expect(css).toMatch(
+      /:where\(\.kb-chat-prose\s+code\)\s*\{[^}]*font-size:\s*var\(--kb-text-caption-size\);/,
+    );
   });
 
   test("provides forced-colors and prefers-reduced-motion parity", async () => {

@@ -170,7 +170,11 @@ export function Thread<T>(p: ThreadProps<T>) {
                 role === "question" &&
                 (!React.isValidElement(node) || node.type === React.Fragment);
               return (
-                <div key={p.getKey(item, i)} className="kb-chat-turn" data-role={role}>
+                <div
+                  key={p.getKey(item, i)}
+                  className={role === "answer" ? "kb-chat-turn kb-chat-prose" : "kb-chat-turn"}
+                  data-role={role}
+                >
                   {wrapQuestion ? <div className="kb-chat-question-sticky">{node}</div> : node}
                 </div>
               );

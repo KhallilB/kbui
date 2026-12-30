@@ -552,3 +552,165 @@ test("AC-004: loading earlier messages above keeps the line being read within 1p
   expect(report.shifts).toEqual([]);
   await expect(chatJumpButton(page)).not.toHaveText(/Jump to new replies/);
 });
+
+async function openAnswerProseStory(page: Page, theme: "light" | "dark" = "light") {
+  await page.goto(
+    `${storybookOrigin}/iframe.html?id=site-chat-answer-prose--default&viewMode=story&globals=theme:${theme}`,
+  );
+  await expect(chatRoot(page)).toBeVisible();
+  await page.waitForFunction((mode) => document.documentElement.dataset.theme === mode, theme);
+}
+
+test.describe("host-rendered answer prose", () => {
+  test("AC-001: wide and tall code scrolls inside its own block within --kb-chat-most and thread never scrolls sideways at 320px", async ({
+    page,
+  }) => {
+    for (const viewport of [
+      { width: 927, height: 802 },
+      { width: 320, height: 640 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await openAnswerProseStory(page);
+      const m = await page.evaluate(() => {
+        const chat = document.querySelector<HTMLElement>(".kb-chat");
+        const scroller = document.querySelector<HTMLElement>(".kb-chat-scroll");
+        const pre = document.querySelector<HTMLElement>('[data-testid="prose-pre"]');
+        if (!chat || !scroller || !pre) throw new Error("Missing chat, scroller, or pre");
+        pre.scrollLeft = 80;
+        pre.scrollTop = 80;
+        return {
+          chatH: chat.getBoundingClientRect().height,
+          threadOverflowX: scroller.scrollWidth - scroller.clientWidth,
+          preH: pre.getBoundingClientRect().height,
+          overflowX: pre.scrollWidth - pre.clientWidth,
+          overflowY: pre.scrollHeight - pre.clientHeight,
+          scrollLeft: pre.scrollLeft,
+          scrollTop: pre.scrollTop,
+        };
+      });
+      expect(m.threadOverflowX).toBeLessThanOrEqual(1);
+      expect(m.overflowX).toBeGreaterThan(0);
+      expect(m.overflowY).toBeGreaterThan(0);
+      expect(m.scrollLeft).toBeGreaterThan(0);
+      expect(m.scrollTop).toBeGreaterThan(0);
+      expect(m.preH).toBeLessThanOrEqual(m.chatH * 0.5 + 1);
+    }
+  });
+
+  test("AC-002: plain answer elements get prose tokens and spacing, non-answers do not, and a single host class overrides", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 927, height: 802 });
+    await openAnswerProseStory(page);
+    const report = await page.evaluate(() => {
+      const pick = (id: string, keys: readonly (keyof CSSStyleDeclaration)[]) => {
+        const el = document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+        if (!el) throw new Error(`Missing ${id}`);
+        const cs = getComputedStyle(el);
+        return Object.fromEntries(keys.map((k) => [k, cs[k]]));
+      };
+      const turns = [...document.querySelectorAll<HTMLElement>(".kb-chat-turn")].map((t) => [
+        t.dataset.role,
+        t.classList.contains("kb-chat-prose"),
+      ]);
+      // Prepend a single-class host rule ahead of all stylesheets to prove zero-specificity :where().
+      const early = document.createElement("style");
+      early.textContent =
+        ".early-host-override { margin-top: 3px; font-size: 19px; font-weight: 400; }";
+      document.head.prepend(early);
+      const h2 = document.querySelector<HTMLElement>('[data-testid="prose-h2"]');
+      if (!h2) throw new Error("Missing prose-h2");
+      const h2Base = pick("prose-h2", ["fontSize", "fontWeight", "marginTop"]);
+      h2.classList.add("early-host-override");
+      const h2Overridden = pick("prose-h2", ["fontSize", "fontWeight", "marginTop"]);
+      h2.classList.remove("early-host-override");
+      early.remove();
+      return {
+        turns,
+        pFirst: pick("prose-p-first", ["fontSize", "marginTop"]),
+        pSecond: pick("prose-p-second", ["marginTop"]),
+        headings: [
+          pick("prose-h1", ["fontSize", "fontWeight", "marginTop"]),
+          h2Base,
+          pick("prose-h3", ["fontSize", "fontWeight", "marginTop"]),
+          pick("prose-h4", ["fontSize", "fontWeight", "marginTop"]),
+        ],
+        pAfterH1: pick("prose-p-after-h1", ["marginTop"]),
+        ul: pick("prose-ul", ["paddingLeft", "gap", "listStyleType"]),
+        ol: pick("prose-ol", ["paddingLeft", "gap", "listStyleType"]),
+        pre: pick("prose-pre", [
+          "fontSize",
+          "lineHeight",
+          "paddingTop",
+          "paddingLeft",
+          "paddingBottom",
+          "borderTopWidth",
+          "borderRadius",
+          "overflowX",
+          "overflowY",
+        ]),
+        inlineCode: pick("prose-inline-code", ["fontSize"]),
+        h2Overridden,
+        overrideH3: pick("prose-override-h3", ["marginTop", "fontSize"]),
+        overrideP: pick("prose-override-p", ["marginTop", "fontSize"]),
+      };
+    });
+
+    expect(report.turns).toEqual([
+      ["question", false],
+      ["answer", true],
+      ["other", false],
+    ]);
+    expect(report.pFirst).toEqual({ fontSize: "15px", marginTop: "0px" });
+    expect(report.pSecond).toEqual({ marginTop: "12px" });
+    for (const h of report.headings)
+      expect(h).toEqual({ fontSize: "15px", fontWeight: "600", marginTop: "24px" });
+    expect(report.pAfterH1).toEqual({ marginTop: "4px" });
+    expect(report.ul).toEqual({ paddingLeft: "24px", gap: "8px", listStyleType: "disc" });
+    expect(report.ol).toEqual({ paddingLeft: "24px", gap: "8px", listStyleType: "decimal" });
+    expect(report.pre).toEqual({
+      fontSize: "12px",
+      lineHeight: "21px",
+      paddingTop: "4px",
+      paddingLeft: "12px",
+      paddingBottom: "12px",
+      borderTopWidth: "1px",
+      borderRadius: "8px",
+      overflowX: "auto",
+      overflowY: "auto",
+    });
+    expect(report.inlineCode).toEqual({ fontSize: "12px" });
+    expect(report.h2Overridden).toEqual({ fontSize: "19px", fontWeight: "400", marginTop: "3px" });
+    expect(report.overrideH3).toEqual({ marginTop: "2px", fontSize: "20px" });
+    expect(report.overrideP).toEqual({ marginTop: "2px", fontSize: "18px" });
+  });
+
+  test("answer prose stays readable and bounded under forced-colors and prefers-reduced-motion", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+    await openAnswerProseStory(page);
+    const state = await page.evaluate(() => {
+      const scroller = document.querySelector<HTMLElement>(".kb-chat-scroll");
+      const pre = document.querySelector<HTMLElement>('[data-testid="prose-pre"]');
+      const h3 = document.querySelector<HTMLElement>('[data-testid="prose-h3"]');
+      if (!scroller || !pre || !h3) throw new Error("Missing elements");
+      const ps = getComputedStyle(pre);
+      return {
+        threadOverflowX: scroller.scrollWidth - scroller.clientWidth,
+        border: ps.borderTopWidth,
+        overflow: ps.overflow,
+        transition: ps.transitionDuration,
+        h3Weight: getComputedStyle(h3).fontWeight,
+      };
+    });
+    expect(state.threadOverflowX).toBeLessThanOrEqual(1);
+    expect(state).toMatchObject({
+      border: "1px",
+      overflow: "auto",
+      transition: "0s",
+      h3Weight: "600",
+    });
+  });
+});
