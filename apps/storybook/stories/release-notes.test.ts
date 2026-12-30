@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { parseChangelog } from "../catalog/changelog";
 import { definitions } from "../catalog/definitions";
-import { parseChangelog, releaseCopy, releaseHeadline } from "../site/changelog-model";
+import { releaseCopy, releaseHeadline } from "../site/changelog-model";
 import { releaseNotes } from "../site/release-notes";
 
 const releases = parseChangelog(

@@ -60,3 +60,10 @@ test("only the pending release uses the candidate when its tag is absent", () =>
   expect(releaseTree("v1.2.3", "1.2.3", true)).toBe("refs/tags/v1.2.3");
   expect(releaseTree("v1.2.2", "1.2.3", false)).toBe("refs/tags/v1.2.2");
 });
+
+test.each(["~~~\n[demo](missing.md)\n~~~", "[guide](guide(v2).md)", "`[demo](missing.md)`"])(
+  "checks rendered links in %s",
+  (text) => {
+    checkLinks("README.md", text, new Set(["guide(v2).md"]), () => false);
+  },
+);

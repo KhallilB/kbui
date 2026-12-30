@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import type { Token, TokenTree } from "../packages/tokens/src/build";
+import { flatten, type TokenTree, varName } from "../packages/tokens/src/tree";
 
 export type TokenInventoryEntry = {
   id: string;
@@ -26,28 +26,18 @@ export type TokenApiDiff = {
   compatible: boolean;
 };
 
-export function parseTokenInventory(
-  tree: TokenTree,
-  prefix: string[] = [],
-  out = new Map<string, TokenInventoryEntry>(),
-): Map<string, TokenInventoryEntry> {
-  for (const [key, node] of Object.entries(tree)) {
-    if (key.startsWith("$")) continue;
-    const path = [...prefix, key];
-    if ("$value" in node && typeof node.$value === "string") {
-      const token = node as Token;
-      const varName = `--kb-${path.join("-")}`;
-      out.set(varName, {
-        id: path.join("."),
-        varName,
-        type: token.$type,
-        light: token.$value,
-        dark: token.$extensions?.["kb.dark"] ?? null,
-        forced: token.$extensions?.["kb.forced"] ?? null,
-      });
-    } else {
-      parseTokenInventory(node as TokenTree, path, out);
-    }
+export function parseTokenInventory(tree: TokenTree): Map<string, TokenInventoryEntry> {
+  const out = new Map<string, TokenInventoryEntry>();
+  for (const { id, path, token } of flatten(tree)) {
+    const name = varName(path);
+    out.set(name, {
+      id,
+      varName: name,
+      type: token.$type,
+      light: token.$value,
+      dark: token.$extensions?.["kb.dark"] ?? null,
+      forced: token.$extensions?.["kb.forced"] ?? null,
+    });
   }
   return out;
 }

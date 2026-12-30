@@ -17,19 +17,25 @@ function makeCheck<R extends string | number = string>(
 }
 
 describe("compareReviews", () => {
-  test("works in drift-only mode with zero checks", () => {
-    const current = compareReviews("rev-1", "rev-1");
-    expect(current.drift.status).toBe("current");
-    expect(current.checks).toEqual([]);
-    expect(current.hasChecks).toBe(false);
-    expect(current.hasStaleChecks).toBe(false);
-    expect(current.hasFailedChecks).toBe(false);
-    expect(current.hasRunningChecks).toBe(false);
-    expect(current.hasUnknownFreshness).toBe(false);
+  test("distinguishes omitted checks (drift-only) from explicit empty checks", () => {
+    const omitted = compareReviews("rev-1", "rev-1");
+    expect(omitted.drift.status).toBe("current");
+    expect(omitted.checks).toEqual([]);
+    expect(omitted.checksProvided).toBe(false);
+    expect(omitted.hasChecks).toBe(false);
+    expect(omitted.hasStaleChecks).toBe(false);
+    expect(omitted.hasFailedChecks).toBe(false);
+    expect(omitted.hasRunningChecks).toBe(false);
+    expect(omitted.hasUnknownFreshness).toBe(false);
 
-    const drifted = compareReviews("rev-1", "rev-2", []);
-    expect(drifted.drift.status).toBe("drifted");
-    expect(drifted.hasChecks).toBe(false);
+    const explicitUndefined = compareReviews("rev-1", "rev-1", undefined);
+    expect(explicitUndefined.checksProvided).toBe(false);
+    expect(explicitUndefined.hasChecks).toBe(false);
+
+    const explicitEmpty = compareReviews("rev-1", "rev-2", []);
+    expect(explicitEmpty.drift.status).toBe("drifted");
+    expect(explicitEmpty.checksProvided).toBe(true);
+    expect(explicitEmpty.hasChecks).toBe(false);
   });
 
   test("reports unknown drift when either or both revisions are null", () => {

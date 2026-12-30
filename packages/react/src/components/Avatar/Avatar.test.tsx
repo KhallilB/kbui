@@ -77,3 +77,8 @@ function requiredImage(container: HTMLElement): HTMLImageElement {
   if (!image) throw new Error("Expected a native image request");
   return image;
 }
+
+test("initials preserve combining marks and joined emoji", () => {
+  render(<Avatar name={"e\u0301mile 👩🏽‍💻"} />);
+  expect(screen.getByText("E\u0301👩🏽‍💻")).toBeInTheDocument();
+});

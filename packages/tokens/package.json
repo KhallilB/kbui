@@ -31,5 +31,9 @@
     "build": "bun scripts/build.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/css-tree": "3.2.0",
+    "css-tree": "3.2.1"
   }
 }

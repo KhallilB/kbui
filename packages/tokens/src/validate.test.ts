@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import rawTokens from "../tokens.json";
 import { buildTokens, type TokenTree } from "./build";
+import { flatten } from "./tree";
 import { validateTokenCycles } from "./validate";
 
 describe("validateTokenCycles", () => {
@@ -10,7 +11,7 @@ describe("validateTokenCycles", () => {
         self: { $type: "color", $value: "{color.self}" },
       },
     };
-    expect(() => validateTokenCycles(tree)).toThrow(
+    expect(() => validateTokenCycles(flatten(tree))).toThrow(
       "Token alias cycle in light mode: color.self -> color.self",
     );
     expect(() => buildTokens(tree)).toThrow(
@@ -115,14 +116,14 @@ describe("validateTokenCycles", () => {
         },
       },
     };
-    expect(() => validateTokenCycles(tree)).not.toThrow();
+    expect(() => validateTokenCycles(flatten(tree))).not.toThrow();
     const out = buildTokens(tree);
     expect(out.css).toContain("--kb-color-primary: var(--kb-color-secondary);");
     expect(out.css).toContain("--kb-color-secondary: var(--kb-color-primary);");
   });
 
   test("accepts shipped tokens.json across light, dark, and forced graphs", () => {
-    expect(() => validateTokenCycles(rawTokens as TokenTree)).not.toThrow();
+    expect(() => validateTokenCycles(flatten(rawTokens as TokenTree))).not.toThrow();
   });
 });
 
@@ -274,4 +275,20 @@ describe("validateTokenValuesAndTypes", () => {
     };
     expect(() => buildTokens(validComposite)).not.toThrow();
   });
+});
+
+test.each(["hsl(bogus)", "rgb(1 2 3 garbage)"])("rejects malformed color %s", ($value) => {
+  expect(() => buildTokens({ sample: { $type: "color", $value } })).toThrow(/Invalid color value/);
+});
+
+test("accepts fractional cubic-bezier coordinates without leading zeros", () => {
+  const $value = "cubic-bezier(.2, 0, .8, 1)";
+  expect(buildTokens({ easing: { $type: "cubicBezier", $value } }).css).toContain($value);
+});
+
+test("color grammar respects numeric alpha aliases and color positions", () => {
+  const opacity = { $type: "number", $value: "0.5" };
+  const example = ($value: string) => buildTokens({ opacity, tint: { $type: "color", $value } });
+  expect(example("rgb(0 0 0 / {opacity})").css).toContain("rgb(0 0 0 / var(--kb-opacity))");
+  expect(() => example("color-mix(in srgb, {opacity}, red)")).toThrow(/Invalid color value/);
 });
