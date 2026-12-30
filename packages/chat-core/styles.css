@@ -358,6 +358,36 @@
 .kb-chat-review[data-overdue="true"] {
   border-color: var(--kb-color-muted);
 }
+.kb-chat-checks {
+  margin: var(--kb-space-2) calc(-1 * var(--kb-space-2));
+  padding: 0;
+  list-style: none;
+}
+.kb-chat-check {
+  display: flex;
+  align-items: center;
+  gap: var(--kb-space-2);
+  width: 100%;
+  min-height: 2rem;
+  padding: 0 var(--kb-space-2);
+  border: 0;
+  border-radius: var(--kb-radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.kb-chat-check:is(button) {
+  cursor: pointer;
+}
+.kb-chat-check:is(button):hover {
+  background: var(--kb-surface-ghost-bg-hover);
+}
+.kb-chat-check-result {
+  margin-inline-start: auto;
+  color: var(--kb-color-muted);
+  text-align: end;
+}
 .kb-chat-receipt {
   display: inline-flex;
   align-items: center;
