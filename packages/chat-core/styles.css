@@ -174,76 +174,78 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 6;
 }
-:where(.kb-chat-prose) {
-  --kb-code-block-max-height: var(--kb-chat-most);
-  font-size: var(--kb-text-body-size);
-  font-weight: var(--kb-font-weight-regular);
-  line-height: var(--kb-text-leading-body);
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-}
-:where(.kb-chat-prose :is(p, h1, h2, h3, h4, ul, ol, pre)) {
-  margin: 0;
-}
-:where(.kb-chat-prose :is(h1, h2, h3, h4)) {
-  font-family: inherit;
-  font-size: var(--kb-text-body-size);
-  font-weight: var(--kb-font-weight-strong);
-  line-height: var(--kb-text-leading-body);
-}
-:where(.kb-chat-prose strong) {
-  font-weight: var(--kb-font-weight-strong);
-}
-:where(.kb-chat-prose * + :is(p, ul, ol, pre, [data-block])) {
-  margin-top: var(--kb-space-3);
-}
-:where(.kb-chat-prose * + :is(h1, h2, h3, h4)) {
-  margin-top: var(--kb-space-6);
-}
-:where(.kb-chat-prose :is(h1, h2, h3, h4) + :is(p, ul, ol, pre, [data-block])) {
-  margin-top: var(--kb-space-1);
-}
-:where(.kb-chat-prose :is(ul, ol)) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--kb-space-2);
-  padding: 0;
-  padding-inline-start: 1.5rem;
-}
-:where(.kb-chat-prose ul) {
-  list-style: disc;
-}
-:where(.kb-chat-prose ol) {
-  list-style: decimal;
-}
-:where(.kb-chat-prose li)::marker {
-  color: var(--kb-color-muted);
-  font-variant-numeric: tabular-nums;
-}
-:where(.kb-chat-prose pre) {
-  box-sizing: border-box;
-  max-width: 100%;
-  min-width: 0;
-  max-height: var(--kb-chat-most);
-  padding: var(--kb-space-1) var(--kb-space-3) var(--kb-space-3);
-  overflow: auto;
-  border: 1px solid var(--kb-color-border);
-  border-radius: var(--kb-radius-md);
-  background: var(--kb-surface-recessed-bg);
-  box-shadow: var(--kb-surface-recessed-shadow);
-  font-family: var(--kb-font-mono);
-  font-size: var(--kb-text-caption-size);
-  line-height: 1.75;
-  overflow-wrap: normal;
-  white-space: pre;
-}
-:where(.kb-chat-prose code) {
-  font-family: var(--kb-font-mono);
-  font-size: var(--kb-text-caption-size);
-  font-variant-numeric: tabular-nums;
-}
-:where(.kb-chat-prose pre code) {
-  font: inherit;
+@layer kbui.components {
+  :where(.kb-chat-prose) {
+    --kb-code-block-max-height: var(--kb-chat-most);
+    font-size: var(--kb-text-body-size);
+    font-weight: var(--kb-font-weight-regular);
+    line-height: var(--kb-text-leading-body);
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+  :where(.kb-chat-prose :is(p, h1, h2, h3, h4, ul, ol, li, pre)) {
+    margin: 0;
+  }
+  :where(.kb-chat-prose :is(h1, h2, h3, h4)) {
+    font-family: inherit;
+    font-size: var(--kb-text-body-size);
+    font-weight: var(--kb-font-weight-strong);
+    line-height: var(--kb-text-leading-body);
+  }
+  :where(.kb-chat-prose strong) {
+    font-weight: var(--kb-font-weight-strong);
+  }
+  :where(.kb-chat-prose * + :is(p, ul, ol, pre, [data-block])) {
+    margin-top: var(--kb-space-3);
+  }
+  :where(.kb-chat-prose * + :is(h1, h2, h3, h4)) {
+    margin-top: var(--kb-space-6);
+  }
+  :where(.kb-chat-prose :is(h1, h2, h3, h4) + :is(p, ul, ol, pre, [data-block])) {
+    margin-top: var(--kb-space-1);
+  }
+  :where(.kb-chat-prose :is(ul, ol)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--kb-space-2);
+    padding: 0;
+    padding-inline-start: 1.5rem;
+  }
+  :where(.kb-chat-prose ul) {
+    list-style: disc;
+  }
+  :where(.kb-chat-prose ol) {
+    list-style: decimal;
+  }
+  :where(.kb-chat-prose li)::marker {
+    color: var(--kb-color-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  :where(.kb-chat-prose pre:not([data-kb-surface] pre, [data-block] pre)) {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
+    max-height: var(--kb-chat-most);
+    padding: var(--kb-space-1) var(--kb-space-3) var(--kb-space-3);
+    overflow: auto;
+    border: 1px solid var(--kb-color-border);
+    border-radius: var(--kb-radius-md);
+    background: var(--kb-surface-recessed-bg);
+    box-shadow: var(--kb-surface-recessed-shadow);
+    font-family: var(--kb-font-mono);
+    font-size: var(--kb-text-caption-size);
+    line-height: 1.75;
+    overflow-wrap: normal;
+    white-space: pre;
+  }
+  :where(.kb-chat-prose code:not([data-kb-surface], [data-kb-surface] code, [data-block] code)) {
+    font-family: var(--kb-font-mono);
+    font-size: var(--kb-text-caption-size);
+    font-variant-numeric: tabular-nums;
+  }
+  :where(.kb-chat-prose pre:not([data-kb-surface] pre, [data-block] pre) code) {
+    font: inherit;
+  }
 }
 .kb-chat[data-layout="wide"] {
   flex-direction: row;

@@ -509,21 +509,23 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(css).toContain(".kb-chat-now");
     expect(css).toContain("var(--kb-chat-sent");
 
-    // Host-rendered answer prose uses zero-specificity :where(.kb-chat-prose ...) rules.
+    // Host-rendered answer prose uses layered zero-specificity :where(.kb-chat-prose ...) rules
+    // and excludes component-owned code frames ([data-kb-surface], [data-block]).
     const proseSelectors = extractSelectors(css).filter(({ selector }) =>
       selector.includes(".kb-chat-prose"),
     );
     expect(proseSelectors.length).toBeGreaterThan(0);
-    for (const { selector } of proseSelectors) {
+    for (const { selector, atRules } of proseSelectors) {
       expect(selector).toMatch(/^:where\(\.kb-chat-prose\b/);
+      expect(atRules).toContain("@layer kbui.components");
     }
     expect(css).toMatch(/:where\(\.kb-chat-prose[^)]*h1[^)]*h2[^)]*h3[^)]*h4/);
     expect(css).toMatch(/:where\(\.kb-chat-prose\s+li\)::marker/);
     expect(css).toMatch(
-      /:where\(\.kb-chat-prose\s+pre\)\s*\{[^}]*max-height:\s*var\(--kb-chat-most\);[^}]*overflow:\s*auto;/,
+      /:where\(\.kb-chat-prose\s+pre:not\([^)]*\[data-kb-surface\]\s+pre[^)]*\[data-block\]\s+pre[^)]*\)\)\s*\{[^}]*max-height:\s*var\(--kb-chat-most\);[^}]*overflow:\s*auto;/,
     );
     expect(css).toMatch(
-      /:where\(\.kb-chat-prose\s+code\)\s*\{[^}]*font-size:\s*var\(--kb-text-caption-size\);/,
+      /:where\(\.kb-chat-prose\s+code:not\([^)]*\[data-kb-surface\][^)]*\)\)\s*\{[^}]*font-size:\s*var\(--kb-text-caption-size\);/,
     );
   });
 

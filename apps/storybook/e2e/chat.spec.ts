@@ -653,6 +653,18 @@ test.describe("host-rendered answer prose", () => {
         h2Overridden,
         overrideH3: pick("prose-override-h3", ["marginTop", "fontSize"]),
         overrideP: pick("prose-override-p", ["marginTop", "fontSize"]),
+        codeBlockPre: (() => {
+          const el = document.querySelector<HTMLElement>(".kb-chat-prose .kb-code-pre");
+          if (!el) throw new Error("Missing .kb-code-pre inside .kb-chat-prose");
+          const cs = getComputedStyle(el);
+          return {
+            overflowX: cs.overflowX,
+            overflowY: cs.overflowY,
+            maxHeight: cs.maxHeight,
+            borderTopWidth: cs.borderTopWidth,
+            paddingLeft: cs.paddingLeft,
+          };
+        })(),
       };
     });
 
@@ -683,6 +695,13 @@ test.describe("host-rendered answer prose", () => {
     expect(report.h2Overridden).toEqual({ fontSize: "19px", fontWeight: "400", marginTop: "3px" });
     expect(report.overrideH3).toEqual({ marginTop: "2px", fontSize: "20px" });
     expect(report.overrideP).toEqual({ marginTop: "2px", fontSize: "18px" });
+    expect(report.codeBlockPre).toEqual({
+      overflowX: "visible",
+      overflowY: "visible",
+      maxHeight: "none",
+      borderTopWidth: "0px",
+      paddingLeft: "0px",
+    });
   });
 
   test("answer prose stays readable and bounded under forced-colors and prefers-reduced-motion", async ({
