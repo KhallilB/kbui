@@ -458,6 +458,97 @@ describe("event reducer", () => {
     ).toBe(true);
   });
 
+  test("requires snapshots to cover discarded and withheld event sequences before resuming", () => {
+    // 1. Persistent-gap unbuffered event (seq 10) is not covered by snapshot at seq 2.
+    let st = createEventReducerState({ maxGapSize: 1 });
+    st = reduceEvent(st, makeEvent({ sequence: 1, eventId: "p1" })).state;
+    const gapped = reduceEvent(
+      st,
+      makeEvent({ sequence: 10, eventId: "p10", type: "decision.applied", reviewId: "rev-1" }),
+    );
+    expect(gapped.status).toBe("reconciliation-required");
+    expect(gapped.stream.reconciliation.requiredSequence).toBe(10);
+
+    const tooEarly = reconcileSnapshot(gapped.state, {
+      scope: "ws-1",
+      streamId: "stream-1",
+      sequence: 2,
+    });
+    expect(tooEarly.applied).toBe(true);
+    expect(tooEarly.resumed).toBe(false);
+    expect(tooEarly.stream.liveCursor).toBe(2);
+    expect(tooEarly.stream.reconciliation.status).toBe("required");
+    expect(tooEarly.stream.reconciliation.requiredSequence).toBe(10);
+    expect(
+      isActionPaused(tooEarly.state, { scope: "ws-1", streamId: "stream-1", action: "approve" }),
+    ).toBe(true);
+
+    const covered = reconcileSnapshot(tooEarly.state, {
+      scope: "ws-1",
+      streamId: "stream-1",
+      sequence: 10,
+    });
+    expect(covered.applied).toBe(true);
+    expect(covered.resumed).toBe(true);
+    expect(covered.stream.reconciliation.status).toBe("idle");
+    expect(
+      isActionPaused(covered.state, { scope: "ws-1", streamId: "stream-1", action: "approve" }),
+    ).toBe(false);
+
+    // 2. Withheld event arriving while reconciliation is active raises requiredSequence.
+    let held = createEventReducerState({ maxGapSize: 3 });
+    held = reduceEvent(held, makeEvent({ sequence: 1, eventId: "w1" })).state;
+    held = reduceEvent(held, makeEvent({ sequence: 4, eventId: "w4" })).state;
+    held = signalGapTimeout(held, { scope: "ws-1", streamId: "stream-1" }).state;
+    const w7 = reduceEvent(held, makeEvent({ sequence: 7, eventId: "w7" }));
+    expect(w7.status).toBe("reconciliation-required");
+    expect(w7.stream.reconciliation.requiredSequence).toBe(7);
+
+    const snap4 = reconcileSnapshot(w7.state, {
+      scope: "ws-1",
+      streamId: "stream-1",
+      sequence: 4,
+    });
+    expect(snap4.resumed).toBe(false);
+    expect(snap4.stream.reconciliation.status).toBe("required");
+    expect(snap4.stream.reconciliation.requiredSequence).toBe(7);
+    expect(
+      isActionPaused(snap4.state, { scope: "ws-1", streamId: "stream-1", action: "approve" }),
+    ).toBe(true);
+
+    const snap7 = reconcileSnapshot(snap4.state, {
+      scope: "ws-1",
+      streamId: "stream-1",
+      sequence: 7,
+    });
+    expect(snap7.resumed).toBe(true);
+    expect(snap7.stream.reconciliation.status).toBe("idle");
+
+    // 3. Discarded buffered tail during unknown-decision quarantine requires snapshot >= tail max.
+    let tail = createEventReducerState({ maxGapSize: 3 });
+    tail = reduceEvent(tail, makeEvent({ sequence: 1, eventId: "dt1" })).state;
+    tail = reduceEvent(
+      tail,
+      makeEvent({ sequence: 3, eventId: "dt3", type: "decision.future_state", reviewId: "rev-a" }),
+    ).state;
+    tail = reduceEvent(tail, makeEvent({ sequence: 4, eventId: "dt4" })).state;
+    const drained = reduceEvent(tail, makeEvent({ sequence: 2, eventId: "dt2" }));
+    expect(drained.stream.reconciliation.requiredSequence).toBe(4);
+    const snap3 = reconcileSnapshot(drained.state, {
+      scope: "ws-1",
+      streamId: "stream-1",
+      sequence: 3,
+    });
+    expect(snap3.resumed).toBe(false);
+    expect(snap3.stream.reconciliation.status).toBe("required");
+    const snap4Tail = reconcileSnapshot(snap3.state, {
+      scope: "ws-1",
+      streamId: "stream-1",
+      sequence: 4,
+    });
+    expect(snap4Tail.resumed).toBe(true);
+  });
+
   test("resumes paused actions cleanly on fresh snapshot and rejects stale snapshots", () => {
     let state = createEventReducerState({ maxGapSize: 1 });
     state = reduceEvent(state, makeEvent({ sequence: 5, eventId: "e5" })).state;
