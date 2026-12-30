@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
-import { checkLicense, checkLinks, checkMap, releaseTree } from "./package-content";
+import {
+  checkChatCorePackage,
+  checkLicense,
+  checkLinks,
+  checkMap,
+  checkNoChatInReactPackage,
+  releaseTree,
+} from "./package-content";
 
 test("the archive must include the complete canonical notice", () => {
   const notice = Buffer.from("MIT\n");
@@ -67,3 +74,64 @@ test.each(["~~~\n[demo](missing.md)\n~~~", "[guide](guide(v2).md)", "`[demo](mis
     checkLinks("README.md", text, new Set(["guide(v2).md"]), () => false);
   },
 );
+
+test("chat-core ships with zero runtime dependencies and zero React or DOM imports", () => {
+  const clean = new Map([
+    ["dist/index.js", "export function assessEvidence() { return []; }"],
+    ["dist/index.d.ts", "export declare function assessEvidence(): unknown[];"],
+  ]);
+  checkChatCorePackage({}, [], clean);
+  for (const manifest of [
+    { dependencies: { clsx: "^2.1.1" } },
+    { peerDependencies: { react: ">=19" } },
+    { optionalDependencies: { react: ">=19" } },
+  ])
+    expect(() => checkChatCorePackage(manifest, [], clean)).toThrow("runtime");
+  for (const spec of ["react", "react-dom", "@kb.ui/react", "jsdom"])
+    expect(() => checkChatCorePackage({}, [spec], clean)).toThrow("import");
+  for (const [file, content] of [
+    ["dist/index.d.ts", 'import type { ReactNode } from "react";'],
+    ["dist/index.d.ts", '/// <reference lib="dom" />'],
+    ["dist/index.js", "export const el = document.createElement('div');"],
+    ["dist/index.js", "export const w = window.innerWidth;"],
+    ["dist/index.d.ts", "export declare function mount(el: HTMLElement): void;"],
+  ] as const)
+    expect(() => checkChatCorePackage({}, [], new Map([[file, content]]))).toThrow("React/DOM");
+});
+
+test("react tarball ships with zero chat JS, types, dependencies, or CSS", () => {
+  const entries = [
+    "package.json",
+    "dist/index.js",
+    "dist/index.d.ts",
+    "dist/motion.js",
+    "dist/check-versions.js",
+    "dist/styles.css",
+  ];
+  const files = new Map([
+    ["dist/index.js", 'import "react"; export const Button = () => null;'],
+    ["dist/index.d.ts", "export declare const Button: () => null;"],
+    ["dist/check-versions.js", 'const name = "@kb.ui/chat-core";'],
+    ["dist/styles.css", ".kb-button { color: var(--kb-color-text); }"],
+  ]);
+  const manifest = { dependencies: { clsx: "^2.1.1" }, peerDependencies: { react: ">=19" } };
+  checkNoChatInReactPackage(manifest, entries, ["react", "clsx"], files);
+  const cases: [
+    Parameters<typeof checkNoChatInReactPackage>[0],
+    string[],
+    string[],
+    [string, string][],
+  ][] = [
+    [{ dependencies: { "@kb.ui/chat-core": "^1.0.0" } }, entries, ["react"], []],
+    [manifest, [...entries, "dist/components/Chat.js"], ["react"], []],
+    [manifest, entries, ["react", "@kb.ui/chat"], []],
+    [manifest, entries, ["react"], [["dist/styles.css", ".kb-chat-thread { display: grid; }"]]],
+    [manifest, entries, ["react"], [["dist/styles.css", ":root { --kb-chat-gutter: 1rem; }"]]],
+    [manifest, entries, ["react"], [["dist/index.js", 'export const cls = "kb-chat-shell";']]],
+  ];
+  for (const [m, e, imp, extra] of cases) {
+    expect(() => checkNoChatInReactPackage(m, e, imp, new Map([...files, ...extra]))).toThrow(
+      "chat",
+    );
+  }
+});

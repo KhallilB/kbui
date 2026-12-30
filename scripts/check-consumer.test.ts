@@ -12,7 +12,12 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { checkChatLock } from "./check-consumer";
+import {
+  checkChatLock,
+  checkNoChatInstalled,
+  checkNoReactInstalled,
+  peerReactTargets,
+} from "./check-consumer";
 
 const script = resolve(import.meta.dir, "check-consumer.ts");
 const fixtures: string[] = [];
@@ -59,7 +64,14 @@ if (phase === "pack") {
   fs.writeFileSync(tarball, "fixture");
   console.log(tarball);
 }
-if (phase === "install" && (!fs.existsSync(args[1]) || !fs.existsSync(args[2]))) process.exit(24);
+if (phase === "install") {
+  if (!fs.existsSync(args[1]) || !fs.existsSync(args[2])) process.exit(24);
+  fs.mkdirSync(path.join(process.cwd(), "node_modules/@kb.ui/react/dist"), { recursive: true });
+  fs.writeFileSync(
+    path.join(process.cwd(), "node_modules/@kb.ui/react/dist/styles.css"),
+    ".kb-button { color: inherit; }\\n",
+  );
+}
 `,
     );
     chmodSync(path, 0o755);
@@ -133,4 +145,51 @@ test("chat must resolve the exact companion from its release tarball", () => {
   ).toThrow("release");
   packages["node_modules/@kb.ui/chat"].dependencies["@kb.ui/chat-core"] = "workspace:*";
   expect(() => checkChatLock(packages, [core, chat])).toThrow("release");
+});
+
+test("react-only consumer rejects any installed chat packages, files, or CSS", async () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "kbui-no-chat-")));
+  fixtures.push(dir);
+  await expect(checkNoChatInstalled(dir)).rejects.toThrow("Missing @kb.ui/react");
+
+  const reactDist = join(dir, "node_modules/@kb.ui/react/dist");
+  mkdirSync(reactDist, { recursive: true });
+  writeFileSync(join(reactDist, "styles.css"), ".kb-button { display: inline-flex; }\n");
+  await expect(checkNoChatInstalled(dir)).resolves.toBeUndefined();
+
+  writeFileSync(join(reactDist, "styles.css"), ".kb-chat-thread { display: grid; }\n");
+  await expect(checkNoChatInstalled(dir)).rejects.toThrow("chat");
+
+  writeFileSync(join(reactDist, "styles.css"), ".kb-button { display: inline-flex; }\n");
+  writeFileSync(join(reactDist, "chat.js"), "export {};\n");
+  await expect(checkNoChatInstalled(dir)).rejects.toThrow("chat");
+  rmSync(join(reactDist, "chat.js"));
+
+  mkdirSync(join(dir, "node_modules/@kb.ui/chat-core"), { recursive: true });
+  await expect(checkNoChatInstalled(dir)).rejects.toThrow("chat");
+});
+
+test("standalone chat-core consumer rejects any installed React or chat adapter packages", async () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "kbui-no-react-")));
+  fixtures.push(dir);
+  mkdirSync(join(dir, "node_modules/@kb.ui/chat-core"), { recursive: true });
+  await expect(checkNoReactInstalled(dir)).resolves.toBeUndefined();
+
+  for (const pkg of ["react", "react-dom", "@kb.ui/react", "@kb.ui/chat"]) {
+    const target = join(dir, "node_modules", pkg);
+    mkdirSync(target, { recursive: true });
+    await expect(checkNoReactInstalled(dir)).rejects.toThrow(pkg);
+    rmSync(target, { recursive: true, force: true });
+  }
+});
+
+test("chat peer matrix covers both 0.15.x and 0.17.x @kb.ui/react peers", () => {
+  expect(peerReactTargets("0.17.0", "/tmp/react.tgz")).toEqual([
+    { label: "0.15.x", prefix: "0.15.", spec: "@kb.ui/react@0.15.0" },
+    { label: "0.17.x", prefix: "0.17.", spec: "/tmp/react.tgz" },
+  ]);
+  expect(peerReactTargets("0.18.0", "/tmp/react.tgz")).toEqual([
+    { label: "0.15.x", prefix: "0.15.", spec: "@kb.ui/react@0.15.0" },
+    { label: "0.17.x", prefix: "0.17.", spec: "@kb.ui/react@0.17.0" },
+  ]);
 });

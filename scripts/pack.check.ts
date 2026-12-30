@@ -4,7 +4,15 @@ import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, posix, resolve } from "node:path";
 import { checkConsumer } from "./check-consumer";
-import { checkLicense, checkLinks, checkMap, releaseTree } from "./package-content";
+import {
+  checkChatCorePackage,
+  checkLicense,
+  checkLinks,
+  checkMap,
+  checkNoChatInReactPackage,
+  type DependencyManifest,
+  releaseTree,
+} from "./package-content";
 import { publishedPackages, releaseTargetsForTag } from "./release";
 
 const root = join(import.meta.dir, "..");
@@ -23,7 +31,7 @@ const packages = await Promise.all(
       if (!file) throw new Error(`Cannot read ${entry}`);
       return Buffer.from(await file.arrayBuffer());
     }
-    const manifest = JSON.parse((await read("package.json")).toString()) as {
+    const manifest = JSON.parse((await read("package.json")).toString()) as DependencyManifest & {
       exports?: Record<string, unknown>;
       sideEffects?: unknown;
     };
@@ -89,6 +97,43 @@ test("@kb.ui/tokens/theme ships as a zero-dependency, CSS-free subpath", async (
   expect(manifest.sideEffects).toEqual(["*.css"]);
   expect(entries).toContain("dist/theme.d.ts");
   expect(await dependencies(read, "dist/theme.js")).toEqual([]);
+});
+
+async function readEntries(
+  entries: string[],
+  read: (entry: string) => Promise<Buffer>,
+  pattern: RegExp,
+) {
+  const files = new Map<string, string>();
+  for (const entry of entries) {
+    if (pattern.test(entry)) files.set(entry, (await read(entry)).toString());
+  }
+  return files;
+}
+
+test("@kb.ui/chat-core ships with 0 runtime dependencies and 0 React/DOM imports", async () => {
+  const { entries, manifest, read } = packed("@kb.ui/chat-core");
+  checkChatCorePackage(
+    manifest,
+    await dependencies(read, "dist/index.js"),
+    await readEntries(entries, read, /\.(?:js|d\.ts)$/),
+  );
+});
+
+test("@kb.ui/react tarball contains 0 chat JS, types, or CSS", async () => {
+  const { entries, manifest, read } = packed("@kb.ui/react");
+  const imports = [
+    ...new Set([
+      ...(await dependencies(read, "dist/index.js")),
+      ...(await dependencies(read, "dist/motion.js")),
+    ]),
+  ];
+  checkNoChatInReactPackage(
+    manifest,
+    entries,
+    imports,
+    await readEntries(entries, read, /\.(?:js|d\.ts|css)$/),
+  );
 });
 
 const { version } = await Bun.file(join(root, "package.json")).json();
