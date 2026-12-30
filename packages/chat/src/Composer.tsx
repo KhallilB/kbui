@@ -134,7 +134,8 @@ export function Composer(p: ComposerProps) {
   const r = React.useRef({
     drag: 0,
     plain: false,
-    lastPaste: null as { paste: ComposerPaste; undone: boolean } | null,
+    undo: [] as { paste: ComposerPaste; text: string }[],
+    redo: [] as { paste: ComposerPaste; text: string }[],
     seq: 0,
     send: snap.sendStatus,
     offline: p.offline ?? false,
@@ -158,7 +159,8 @@ export function Composer(p: ComposerProps) {
   const busy = running || offline;
   const failedUploads = files.filter((f) => f.upload === "failed").length;
   const goingUploads = files.filter((f) => typeof f.upload === "number").length;
-  const hasContent = draftText.trim().length > 0 || files.length > 0 || pastes.length > 0;
+  const hasAttachments = files.length > 0 || pastes.length > 0;
+  const hasContent = draftText.trim().length > 0 || hasAttachments;
   const handler = busy ? p.onQueue : p.onSend;
   const canSubmit =
     Boolean(handler) &&
@@ -167,6 +169,13 @@ export function Composer(p: ComposerProps) {
     !goingUploads &&
     !failedUploads &&
     snap.sendStatus !== "sending";
+
+  React.useLayoutEffect(() => {
+    ctrl.setHasAttachments?.(hasAttachments);
+    return () => {
+      ctrl.setHasAttachments?.(false);
+    };
+  }, [ctrl, hasAttachments]);
 
   React.useLayoutEffect(() => {
     const el = fieldRef.current;
@@ -224,7 +233,7 @@ export function Composer(p: ComposerProps) {
   const onText = (e: React.SyntheticEvent<HTMLTextAreaElement>) => {
     const next = e.currentTarget.value;
     if (next === draftText) return;
-    r.current.lastPaste = null;
+    r.current.redo = [];
     if (p.value === undefined) ctrl.setText(next);
     else r.current.value = next;
     p.onValueChange?.(next);
@@ -242,7 +251,6 @@ export function Composer(p: ComposerProps) {
     };
     const sentFiles = new Set(payload.files.map((f) => f.id));
     const sentPastes = new Set(payload.pastes.map((x) => x.id));
-    r.current.lastPaste = null;
     const fail = (status: "failed" | "conflict", msg?: string) => {
       const cur = ctrl.getSnapshot().sendStatus;
       if (cur !== "failed" && cur !== "conflict")
@@ -258,6 +266,8 @@ export function Composer(p: ComposerProps) {
         r.current.onValueChange?.("");
       if (p.files === undefined) setLocalFiles((prev) => prev.filter((f) => !sentFiles.has(f.id)));
       setPastes((prev) => prev.filter((x) => !sentPastes.has(x.id)));
+      r.current.undo = r.current.undo.filter((x) => !sentPastes.has(x.paste.id));
+      r.current.redo = r.current.redo.filter((x) => !sentPastes.has(x.paste.id));
       if (busy)
         say(
           offline ? "Queued. It sends when you’re back." : "Queued. It sends when this finishes.",
@@ -280,15 +290,17 @@ export function Composer(p: ComposerProps) {
     if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     const [cmd, key] = [e.metaKey || e.ctrlKey, e.key.toLowerCase()];
     r.current.plain = cmd && e.shiftKey && key === "v";
-    const last = r.current.lastPaste;
-    if (last && cmd && (key === "z" || key === "y")) {
+    if (cmd && (key === "z" || key === "y")) {
       const redo = key === "y" || e.shiftKey;
-      if (redo === last.undone) {
+      const src = redo ? r.current.redo : r.current.undo;
+      const top = src[src.length - 1];
+      if (top && top.text === draftText) {
         e.preventDefault();
+        src.pop();
+        (redo ? r.current.undo : r.current.redo).push(top);
         setPastes((prev) =>
-          redo ? [...prev, last.paste] : prev.filter((x) => x.id !== last.paste.id),
+          redo ? [...prev, top.paste] : prev.filter((x) => x.id !== top.paste.id),
         );
-        r.current.lastPaste = { ...last, undone: !redo };
         return;
       }
     }
@@ -312,7 +324,8 @@ export function Composer(p: ComposerProps) {
       summary: pasteSummary(text),
     };
     setPastes((prev) => [...prev, paste]);
-    r.current.lastPaste = { paste, undone: false };
+    r.current.undo.push({ paste, text: draftText });
+    r.current.redo = [];
     say(`Pasted text added, ${paste.summary}.`, "paste-added");
   };
   const removeFile = (id: string) => {
@@ -321,7 +334,8 @@ export function Composer(p: ComposerProps) {
     fieldRef.current?.focus();
   };
   const removePaste = (id: string) => {
-    r.current.lastPaste = null;
+    r.current.undo = r.current.undo.filter((x) => x.paste.id !== id);
+    r.current.redo = r.current.redo.filter((x) => x.paste.id !== id);
     setPastes((prev) => prev.filter((x) => x.id !== id));
     fieldRef.current?.focus();
   };

@@ -576,4 +576,79 @@ describe("Composer", () => {
     expect(view.queryByText("second.txt")).toBeNull();
     expect(document.activeElement).toBe(field);
   });
+
+  test("supports multi-paste undo/redo stack and preserves paste undo after typing returns to prior text", () => {
+    const view = render(<Composer onSend={() => {}} />);
+    const field = view.getByRole("textbox", { name: "Message" }) as HTMLTextAreaElement;
+    const pasteA = Array.from({ length: 14 }, (_, i) => `a-line-${i + 1}`).join("\n");
+    const pasteB = Array.from({ length: 16 }, (_, i) => `b-line-${i + 1}`).join("\n");
+
+    const doPaste = (text: string) => {
+      const ev = new Event("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(ev, "clipboardData", { value: { getData: () => text } });
+      act(() => {
+        field.dispatchEvent(ev);
+      });
+    };
+
+    fireEvent.input(field, { target: { value: "Base" } });
+    doPaste(pasteA);
+    doPaste(pasteB);
+    expect(view.getByText("14 lines")).not.toBeNull();
+    expect(view.getByText("16 lines")).not.toBeNull();
+
+    // Typing after paste lets browser undo handle text while text differs, then restores paste undo once text returns.
+    fireEvent.input(field, { target: { value: "Base + extra" } });
+    const textUndo = new KeyboardEvent("keydown", {
+      key: "z",
+      metaKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      field.dispatchEvent(textUndo);
+    });
+    expect(textUndo.defaultPrevented).toBe(false);
+    expect(view.getByText("16 lines")).not.toBeNull();
+
+    // Simulate browser undo reverting text back to "Base", then Cmd+Z undoes pasteB then pasteA.
+    fireEvent.input(field, { target: { value: "Base" } });
+    fireEvent.keyDown(field, { key: "z", metaKey: true });
+    expect(view.queryByText("16 lines")).toBeNull();
+    expect(view.getByText("14 lines")).not.toBeNull();
+
+    fireEvent.keyDown(field, { key: "z", metaKey: true });
+    expect(view.queryByText("14 lines")).toBeNull();
+
+    // Shift+Cmd+Z redoes pasteA then pasteB in order.
+    fireEvent.keyDown(field, { key: "z", metaKey: true, shiftKey: true });
+    expect(view.getByText("14 lines")).not.toBeNull();
+    expect(view.queryByText("16 lines")).toBeNull();
+
+    fireEvent.keyDown(field, { key: "z", metaKey: true, shiftKey: true });
+    expect(view.getByText("16 lines")).not.toBeNull();
+  });
+
+  test("protects attachment-only drafts when host selection changes", () => {
+    const controller = createDraftController({ selection: targetA });
+    const view = render(<Composer controller={controller} onSend={() => {}} />);
+
+    const picker = view.container.querySelector<HTMLInputElement>('input[type="file"]');
+    const sampleFile = new File(["diff"], "only-file.diff", { type: "text/plain" });
+    if (picker) {
+      Object.defineProperty(picker, "files", { value: [sampleFile], configurable: true });
+      fireEvent.change(picker);
+    }
+    expect(view.getByText("only-file.diff")).not.toBeNull();
+
+    // Host selection change with empty text + attached file must raise selectionPrompt and gate Send.
+    act(() => {
+      controller.setHostSelection(targetB);
+    });
+    expect(controller.getSnapshot().selectionPrompt).toEqual({
+      current: targetA,
+      incoming: targetB,
+    });
+    expect(view.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe("true");
+  });
 });

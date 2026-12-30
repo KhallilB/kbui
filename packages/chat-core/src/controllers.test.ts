@@ -133,6 +133,24 @@ describe("controllers", () => {
     expect(controller.getSnapshot().frozenSelection).toEqual(targetB);
   });
 
+  test("prompts on host selection change for attachment-only drafts when setHasAttachments is true", () => {
+    const controller = createDraftController({ selection: targetA });
+    controller.setHasAttachments(true);
+    controller.setHostSelection(targetB);
+    expect(controller.getSnapshot().selection).toEqual(targetA);
+    expect(controller.getSnapshot().selectionPrompt).toEqual({
+      current: targetA,
+      incoming: targetB,
+    });
+
+    // Clearing attachments allows an empty draft to follow host selection immediately.
+    controller.keepSelection();
+    controller.setHasAttachments(false);
+    controller.setHostSelection(targetB);
+    expect(controller.getSnapshot().selection).toEqual(targetB);
+    expect(controller.getSnapshot().selectionPrompt).toBeNull();
+  });
+
   test("manages decision receipts via subscribe/getSnapshot without synthesizing applied", () => {
     const controller = createReceiptController<string>();
     let notifications = 0;
