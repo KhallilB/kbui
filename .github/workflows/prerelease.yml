@@ -105,15 +105,12 @@ jobs:
           '
       - name: Rebuild and verify prerelease tarballs
         if: steps.scope.outputs.changed == 'true'
-        run: bun run build && bun run test:pack && bun run test:consumer --root-only
-      - name: Pack prerelease tarballs
+        env:
+          KBUI_RELEASE_DIR: ${{ github.workspace }}/release
+        run: bun run build && bun run test:artifacts
+      - name: Verify prerelease package identity and integrity
         if: steps.scope.outputs.changed == 'true'
         run: |
-          mkdir -p release
-          for pkg in tokens css react; do
-            (cd "packages/$pkg" && bun pm pack --quiet --destination "$GITHUB_WORKSPACE/release")
-            test -f "./release/kb.ui-${pkg}-${VERSION}.tgz"
-          done
           {
             echo "Source $GITHUB_SHA version $VERSION"
             for pkg in tokens css react; do

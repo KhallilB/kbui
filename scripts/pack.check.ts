@@ -1,11 +1,11 @@
 // Needs built dist/. Run through `bun run test:pack`, not `bun run test`.
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, posix, resolve } from "node:path";
 import { checkConsumer } from "./check-consumer";
 import { checkLicense, checkLinks, checkMap, releaseTree } from "./package-content";
-import { publishedPackages } from "./release";
+import { publishedPackages, releaseTargetsForTag } from "./release";
 
 const root = join(import.meta.dir, "..");
 const out = await mkdtemp(join(tmpdir(), "kbui-pack-"));
@@ -145,7 +145,19 @@ describe.each(packages)("$pkg.name tarball", ({ dir, pkg, tarball, entries, read
 
 if (process.env.KBUI_CHECK_CONSUMER === "1") {
   test("consumers install the inspected archives", async () => {
-    await checkConsumer([], new Map(packages.map(({ dir, tarball }) => [basename(dir), tarball])));
+    const destination = process.env.KBUI_RELEASE_DIR;
+    const tag = process.env.KBUI_RELEASE_TAG;
+    const archives = new Map(
+      packages.map(({ dir, tarball }) => [basename(dir), resolve(dir, tarball)]),
+    );
+    await checkConsumer(destination && !tag ? ["--root-only"] : [], archives);
+    if (!destination) return;
+    const files = tag
+      ? (await releaseTargetsForTag(root, tag)).assetNames
+      : ["tokens", "css", "react"].map((name) => basename(packed(`@kb.ui/${name}`).tarball));
+    if (!files.length) throw new Error("No packages selected for release");
+    await mkdir(destination);
+    for (const file of files) await copyFile(join(out, file), join(destination, file));
   }, 180000);
 }
 test("packed Chat manifests accept supported base versions and reject older peers", async () => {
