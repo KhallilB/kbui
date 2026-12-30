@@ -206,3 +206,22 @@ test("a destination parent cannot alias the source", () => {
   expect(() => stageSite(source, join(alias, "setup"))).toThrow("overlaps");
   expect(existsSync(join(source, "setup/index.html"))).toBe(true);
 });
+
+test("the setup page carries the revision of the staged build", () => {
+  const { source, destination } = fixture();
+  const sha = "a".repeat(40);
+  writeFileSync(join(source, "setup/index.html"), "<html><head></head></html>");
+  stageSite(source, destination, sha);
+  expect(readFileSync(join(destination, "setup/index.html"), "utf8")).toContain(
+    `<meta name="kbui-revision" content="${sha}">`,
+  );
+});
+
+test("bad revision evidence preserves the previous site", () => {
+  const { source, destination } = fixture();
+  mkdirSync(destination);
+  writeFileSync(join(destination, "previous"), "keep");
+  expect(() => stageSite(source, destination, "")).toThrow("Invalid revision");
+  expect(() => stageSite(source, destination, "a".repeat(40))).toThrow("Missing setup page head");
+  expect(readFileSync(join(destination, "previous"), "utf8")).toBe("keep");
+});

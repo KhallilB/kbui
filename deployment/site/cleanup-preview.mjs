@@ -1,6 +1,10 @@
 const worker = "kbui-site-preview";
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
+function validVersionId(id) {
+  return typeof id === "string" && uuid.test(id);
+}
+
 export async function cleanupPreview({
   github,
   context,
@@ -20,13 +24,9 @@ export async function cleanupPreview({
   const message = new RegExp(`^PR ${number} [a-f0-9]{40}$`);
 
   async function listMatchingVersions() {
-    const matches = [];
-    for (const version of await listVersions()) {
-      if (!message.test(version.annotations?.["workers/message"] ?? "")) continue;
-      if (!uuid.test(version.id)) throw new Error("Invalid Cloudflare version ID");
-      matches.push(version.id);
-    }
-    return matches;
+    return (await listVersions())
+      .filter((version) => message.test(version.annotations?.["workers/message"] ?? ""))
+      .map((version) => version.id);
   }
 
   // Snapshot all pages before deletion shifts pagination.
@@ -34,8 +34,19 @@ export async function cleanupPreview({
   if (versions.length === 0) return true;
   const { result } = await request(`${base}/scripts/${worker}/deployments`);
   if (!Array.isArray(result?.deployments)) throw new Error("Invalid Cloudflare deployment listing");
-  const active = result.deployments[0]?.versions ?? [];
-  if (versions.some((id) => active.some((version) => version.version_id === id))) {
+  for (const deployment of result.deployments) {
+    if (
+      !Array.isArray(deployment?.versions) ||
+      deployment.versions.length === 0 ||
+      deployment.versions.some((version) => !validVersionId(version?.version_id))
+    ) {
+      throw new Error("Invalid Cloudflare deployment versions");
+    }
+  }
+  const active = new Set(
+    result.deployments[0]?.versions.map(({ version_id }) => version_id.toLowerCase()),
+  );
+  if (versions.some((id) => active.has(id.toLowerCase()))) {
     throw new Error("Refusing to delete a preview version serving live traffic");
   }
   const kept = [];
@@ -132,7 +143,9 @@ function cloudflare({ fetch, env }) {
       signal: AbortSignal.timeout(30_000),
     });
     const body = await response.json();
-    if (!response.ok || body.success !== true) {
+    if (body?.errors !== undefined && !Array.isArray(body.errors))
+      throw new Error("Invalid Cloudflare error list");
+    if (!response.ok || response.status === 206 || body?.success !== true || body.errors?.length) {
       const error = new Error(
         `Cloudflare ${method} ${path} failed (${response.status}): ${JSON.stringify(body.errors ?? [])}`,
       );
@@ -145,13 +158,45 @@ function cloudflare({ fetch, env }) {
   async function listVersions() {
     const versions = [];
     const perPage = 100;
+    const ids = new Set();
+    let expectedCount;
+    let expectedPages;
     for (let page = 1; ; page++) {
       const body = await request(`${versionsPath}?page=${page}&per_page=${perPage}`);
       if (!Array.isArray(body.result)) throw new Error("Invalid Cloudflare version listing");
-      versions.push(...body.result);
+      for (const version of body.result) {
+        if (!validVersionId(version?.id)) throw new Error("Invalid Cloudflare version ID");
+        const id = version.id.toLowerCase();
+        if (ids.has(id)) throw new Error("Invalid Cloudflare listing: repeated version ID");
+        ids.add(id);
+        const message = version.annotations?.["workers/message"];
+        if (message !== undefined && typeof message !== "string")
+          throw new Error("Invalid Cloudflare version message");
+        versions.push(version);
+      }
       // Cloudflare may omit total_pages; a short page is then the last.
-      const total = body.result_info?.total_pages;
-      if (Number.isSafeInteger(total) ? page >= total : body.result.length < perPage) {
+      const info = body.result_info;
+      const total = info?.total_pages;
+      const count = info?.total_count;
+      const empty = page === 1 && total === 0 && versions.length === 0;
+      if (
+        (info !== undefined && (!info || typeof info !== "object" || Array.isArray(info))) ||
+        (info?.page !== undefined && info.page !== page) ||
+        (expectedPages !== undefined && total !== expectedPages) ||
+        (info?.count !== undefined && info.count !== body.result.length) ||
+        (count !== undefined &&
+          (!Number.isSafeInteger(count) ||
+            count < versions.length ||
+            (expectedCount !== undefined && count !== expectedCount))) ||
+        (total !== undefined && !empty && (!Number.isSafeInteger(total) || total < page))
+      ) {
+        throw new Error("Invalid Cloudflare version pagination");
+      }
+      expectedCount ??= count;
+      expectedPages ??= total;
+      if (total !== undefined ? page >= total : body.result.length < perPage) {
+        if (expectedCount !== undefined && versions.length !== expectedCount)
+          throw new Error("Incomplete Cloudflare version listing. Retry cleanup.");
         return versions;
       }
     }

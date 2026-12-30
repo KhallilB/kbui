@@ -321,9 +321,10 @@ test("production rejects untrusted events and every unsuccessful prerequisite", 
   );
   expect(production.steps.filter((step) => step.env?.CLOUDFLARE_API_TOKEN)).toEqual([publish]);
   expect(production.steps.some((step) => step.run?.includes("bun run"))).toBe(false);
-  expect(production.steps.some((step) => step.run?.includes("https://kbui.kcb.pro/setup/"))).toBe(
-    true,
+  const verification = production.steps.findIndex((step) =>
+    step.run?.includes("node scripts/verify-production.mts https://kbui.kcb.pro/setup/"),
   );
+  expect(verification).toBeGreaterThan(production.steps.indexOf(publish));
 });
 
 test("production consumes only the same-run validated immutable artifact", () => {
@@ -661,7 +662,7 @@ test("PR previews reuse either existing CI Storybook build", () => {
   const compile = job("ci", "check").steps.find((step) => step.run?.includes("build-storybook"));
   expect(compile?.run).toContain("--output-dir dist/storybook");
   const deploy = job("ci", "preview");
-  expect(deploy.needs).toEqual(["check", "browser"]);
+  expect(deploy.needs).toEqual(["scope", "check", "browser"]);
   const download = deploy.steps.find((step) => step.uses === "actions/download-artifact@v4");
   expect(download?.with?.name).toBe(`storybook-\${{ github.sha }}`);
   expect(download?.with?.path).toBe("deployment/site/public");
@@ -670,15 +671,51 @@ test("PR previews reuse either existing CI Storybook build", () => {
 
 test("preview credentials stay behind successful same-repository PR validation", () => {
   const preview = job("ci", "preview");
-  for (const guard of [
-    "always()",
-    "github.event_name == 'pull_request'",
-    "github.event.pull_request.head.repo.full_name == github.repository",
-    "needs.check.result == 'success'",
-    "needs.browser.result == 'success'",
-    "needs.browser.result == 'skipped'",
-  ])
-    expect(preview.if).toContain(guard);
+  // These predicates use only JS-compatible comparisons and the Actions status function.
+  const allows = new Function("github", "needs", "always", `return (${preview.if})`);
+  for (const [
+    event_name,
+    full_name,
+    check,
+    browser,
+    expected,
+    scope = "true",
+    status = "success",
+  ] of [
+    ["pull_request", "example/ui", "success", "success", true],
+    ["pull_request", "example/ui", "success", "skipped", true, "false"],
+    ["pull_request", "example/ui", "success", "skipped", false],
+    ["pull_request", "example/ui", "success", "skipped", false, ""],
+    ["pull_request", "example/ui", "success", "skipped", false, "false", "failure"],
+    ["pull_request", "example/ui", "success", "success", false, "false"],
+    ["pull_request", "example/ui", "success", "success", false, ""],
+    ["push", "example/ui", "success", "success", false],
+    ["pull_request", "fork/ui", "success", "success", false],
+    ["pull_request", "fork/ui", "success", "skipped", false],
+    ["pull_request", "example/ui", "failure", "success", false],
+    ["pull_request", "example/ui", "skipped", "skipped", false],
+    ["pull_request", "example/ui", "cancelled", "success", false],
+    ["pull_request", "example/ui", "success", "failure", false],
+    ["pull_request", "example/ui", "success", "cancelled", false],
+  ] as const) {
+    const github = {
+      event_name,
+      repository: "example/ui",
+      event: { pull_request: { head: { repo: { full_name } } } },
+    };
+    const needs = {
+      scope: { result: status, outputs: { browser: scope } },
+      check: { result: check },
+      browser: { result: browser },
+    };
+    // Actions implicitly requires success() unless a status function overrides it.
+    const eligible =
+      preview.if?.includes("always()") || (check === "success" && browser === "success");
+    expect(
+      eligible && allows(github, needs, () => true),
+      [event_name, full_name, check, browser, scope, status].join(" "),
+    ).toBe(expected);
+  }
   expect(preview.environment?.name).toBe("kbui-preview");
   expect(preview.permissions).toEqual({
     contents: "read",
@@ -723,6 +760,7 @@ async function runPreviewComment(
   comments: unknown[],
   files: { filename: string }[] = [],
   entries: Record<string, unknown>[] = [],
+  current = { state: "open", head: commentContext.payload.pull_request.head },
 ) {
   const steps = job("ci", "preview").steps;
   const step = steps.find((step) => step.name === "Post preview link");
@@ -746,7 +784,7 @@ async function runPreviewComment(
       return comments;
     },
     rest: {
-      pulls: { listFiles },
+      pulls: { listFiles, get: async () => ({ data: current }) },
       issues: {
         listComments,
         createComment: async (parameters: Record<string, unknown>) => {
@@ -780,6 +818,15 @@ async function runPreviewComment(
   );
   return writes;
 }
+
+test("a closed or superseded PR receives no preview comment after upload", async () => {
+  for (const current of [
+    { state: "closed", head: { sha: "abc123" } },
+    { state: "open", head: { sha: "newer" } },
+  ]) {
+    expect(await runPreviewComment([], [], [], current)).toEqual([]);
+  }
+});
 
 test("successful preview posts its URL to the PR conversation", async () => {
   const writes = await runPreviewComment([]);
