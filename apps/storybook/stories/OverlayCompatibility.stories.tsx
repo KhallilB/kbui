@@ -59,6 +59,8 @@ export const CompactPopoverOnMobile: Story = {
         { timeout: 5000 },
       );
       await waitFor(() => expect(input).toHaveFocus());
+      // WebKit can report finished motion before it delivers the popover's next frame.
+      await new Promise(requestAnimationFrame);
       await browserUserEvent.keyboard("Design notes");
       await browserUserEvent.tab();
       await expect(done).toHaveFocus();
