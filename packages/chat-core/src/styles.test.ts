@@ -496,13 +496,18 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(css).toMatch(
       /\.kb-chat-pane > header > h3:last-child\s*\{[^}]*font-weight:\s*var\(--kb-font-weight-regular\)/,
     );
-    expect(css).toContain(".kb-chat-activity");
-    expect(css).toContain(".kb-chat-now");
+
+    // Composer and ActivityGroup DOM contract selectors exist.
     expect(css).toContain(".kb-chat-dock");
     expect(css).toContain('.kb-chat-dock[data-tall="true"]');
     expect(css).toContain(".kb-chat-well");
     expect(css).toContain(".kb-chat-bar");
     expect(css).toContain(".kb-chat-hint");
+    expect(css).toContain(".kb-chat-tray");
+    expect(css).toMatch(/\.kb-chat-tray\s*\{[^}]*max-height:\s*min\([^}]*overflow:\s*hidden auto/);
+    expect(css).toContain(".kb-chat-activity");
+    expect(css).toContain(".kb-chat-now");
+    expect(css).toContain("var(--kb-chat-sent");
   });
 
   test("provides forced-colors and prefers-reduced-motion parity", async () => {
