@@ -34,9 +34,10 @@ try {
     })),
     ...loadDocumentationExamples(fileURLToPath(new URL("../../../", import.meta.url))),
   ];
-  for (const story of examples) {
-    writeFileSync(join(directory, `${story.id}.tsx`), story.code);
-    writeFileSync(join(directory, `${story.id}.snippet.tsx`), story.snippet);
+  for (const [index, story] of examples.entries()) {
+    const file = join(directory, `${index}-${story.id}`);
+    writeFileSync(`${file}.tsx`, story.code);
+    writeFileSync(`${file}.snippet.tsx`, story.snippet);
   }
   symlinkSync(
     fileURLToPath(new URL("../node_modules", import.meta.url)),

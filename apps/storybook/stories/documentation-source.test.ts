@@ -37,12 +37,16 @@ test("rejects broken syntax in a complete documented module", () => {
 
 test("includes complete API and specialized-guide examples in compilation", () => {
   const examples = loadDocumentationExamples(resolve(import.meta.dir, "../../.."));
+  expect(examples.some(({ code }) => code.includes("__pkg__"))).toBe(false);
   const paper = readFileSync(new URL("../themes/PaperReview.tsx", import.meta.url), "utf8");
   expect(examples.some(({ code }) => code === paper)).toBe(true);
   for (const path of [
     "packages/react/README.md",
     "packages/react/docs/components/Input.md",
     "packages/react/docs/components/Button.md",
+    "docs/guides/layout.md",
+    "docs/guides/motion.md",
+    "docs/guides/typography.md",
     "docs/guides/number-fields.md",
     "docs/guides/file-inputs.md",
     "docs/guides/forms-and-overlays.md",
