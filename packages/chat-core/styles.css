@@ -98,6 +98,11 @@
   flex: none;
   width: 1em;
   height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .kb-chat-main,
 .kb-chat-view,
@@ -385,6 +390,18 @@
   border-radius: var(--kb-radius-full);
   flex: none;
 }
+.kb-chat-mark > svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kb-chat-mark[data-freshness="fresh"]:not([data-outcome="running"]) > svg {
+  stroke: var(--kb-color-bg);
+}
 .kb-chat-mark[data-outcome="passed"] {
   color: var(--kb-color-success);
 }
@@ -498,6 +515,92 @@
   border-color: var(--kb-color-danger);
   color: var(--kb-color-danger);
 }
+.kb-chat-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--kb-chat-fold-duration) var(--kb-chat-fold-easing);
+}
+.kb-chat-fold[data-open="false"] {
+  grid-template-rows: 0fr;
+}
+.kb-chat-fold-clip {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.kb-chat-activity {
+  color: var(--kb-color-muted);
+  font-size: var(--kb-text-small-size);
+}
+.kb-chat-activity > button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kb-space-2);
+  max-width: 100%;
+  min-height: 1.75rem;
+  margin-inline-start: -0.25rem;
+  padding: 0 var(--kb-space-2) 0 0.25rem;
+  border: 0;
+  border-radius: var(--kb-radius-md);
+  background: none;
+  color: var(--kb-color-muted);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.kb-chat-activity > button:disabled {
+  cursor: default;
+}
+.kb-chat-activity > button:enabled:hover {
+  background: var(--kb-surface-ghost-bg-hover);
+  color: var(--kb-color-fg);
+}
+.kb-chat-activity > button > .kb-chat-icon {
+  transition: rotate var(--kb-chat-fold-duration) var(--kb-chat-fold-easing);
+}
+.kb-chat-activity > button[aria-expanded="true"] > .kb-chat-icon {
+  rotate: 90deg;
+}
+.kb-chat-now {
+  background:
+    linear-gradient(
+      100deg,
+      var(--kb-color-muted) 40%,
+      var(--kb-color-fg) 50%,
+      var(--kb-color-muted) 60%
+    )
+    100% 0 / 300% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: kb-chat-shimmer var(--kb-chat-shimmer-duration) linear infinite;
+}
+@keyframes kb-chat-shimmer {
+  to {
+    background-position: 0 0;
+  }
+}
+.kb-chat-activity ol {
+  margin: 0;
+  padding: var(--kb-space-1) 0 var(--kb-space-1) 1.375rem;
+  list-style: none;
+}
+.kb-chat-activity li {
+  display: flex;
+  align-items: center;
+  gap: var(--kb-space-2);
+  min-height: 1.625rem;
+}
+.kb-chat-activity .kb-chat-mark {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.kb-chat-activity .kb-chat-mark[data-outcome="passed"] {
+  color: var(--kb-color-muted);
+}
+.kb-chat-step-status {
+  color: var(--kb-color-danger);
+  font-weight: var(--kb-font-weight-medium);
+}
 .kb-chat-review[data-receipt="applied"] .kb-chat-ruler-gap,
 .kb-chat-fold[data-open="false"] .kb-chat-fold-body {
   display: none;
@@ -552,11 +655,18 @@
   }
   .kb-chat-turn,
   .kb-chat-review,
-  .kb-chat-jump {
+  .kb-chat-jump,
+  .kb-chat-fold,
+  .kb-chat-activity > button > .kb-chat-icon {
     transition: none;
   }
   .kb-chat [data-returned=""],
   .kb-chat-review:is([data-receipt="unconfirmed"], [data-receipt="received"]) .kb-chat-ruler-bar {
+    animation: none;
+  }
+  .kb-chat-now {
+    background: none;
+    color: var(--kb-color-muted);
     animation: none;
   }
 }
@@ -592,11 +702,26 @@
   }
   .kb-chat-turn,
   .kb-chat-review,
-  .kb-chat-jump {
+  .kb-chat-jump,
+  .kb-chat-fold,
+  .kb-chat-activity > button > .kb-chat-icon {
     transition: none;
   }
   .kb-chat [data-returned=""] {
     animation: none;
+  }
+  .kb-chat-now {
+    background: none;
+    color: CanvasText;
+    animation: none;
+  }
+  .kb-chat-mark[data-freshness="fresh"]:not([data-outcome="running"]) {
+    background: CanvasText;
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
+  .kb-chat-mark[data-freshness="fresh"]:not([data-outcome="running"]) > svg {
+    stroke: Canvas;
   }
   .kb-chat-ruler-bar,
   .kb-chat-ruler[data-tone] .kb-chat-ruler-bar,
