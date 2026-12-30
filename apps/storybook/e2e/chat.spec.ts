@@ -162,10 +162,14 @@ async function paneMotion(page: Page) {
     const cs = getComputedStyle(el);
     const tx =
       cs.translate && cs.translate !== "none" ? Math.abs(Number.parseFloat(cs.translate)) : 0;
+    const rawDuration = cs.animationDuration.trim();
+    const durationMs = rawDuration.endsWith("ms")
+      ? Number.parseFloat(rawDuration)
+      : Number.parseFloat(rawDuration) * 1000;
     return {
-      count: el.getAnimations().length,
+      animationName: cs.animationName,
+      durationMs,
       travel: Number.parseFloat(cs.getPropertyValue("--kb-chat-axis-travel")),
-      duration: Number.parseFloat(cs.getPropertyValue("--kb-chat-axis-duration")),
       tx,
     };
   });
@@ -340,7 +344,8 @@ test.describe("wide two-column layout", () => {
     await inspectBtn.click();
     await expect(pane).toBeVisible();
     const normal = await paneMotion(page);
-    expect(normal.count).toBeGreaterThan(0);
+    expect(normal.animationName).toBe("kb-chat-pane-in");
+    expect(normal.durationMs).toBeGreaterThan(0);
     expect(normal.travel).toBeGreaterThan(0);
     expect(normal.travel).toBeLessThanOrEqual(32);
     expect(normal.tx).toBeLessThanOrEqual(32);
@@ -361,9 +366,10 @@ test.describe("wide two-column layout", () => {
     await inspectBtn.click();
     await expect(pane).toBeVisible();
     const reduced = await paneMotion(page);
-    expect(reduced.count).toBeGreaterThan(0);
+    expect(reduced.animationName).toBe("kb-chat-pane-in");
+    expect(reduced.durationMs).toBeGreaterThan(0);
+    expect(reduced.durationMs).toBeLessThanOrEqual(120);
     expect(reduced.travel).toBe(0);
     expect(reduced.tx).toBe(0);
-    expect(reduced.duration).toBeLessThanOrEqual(120);
   });
 });
