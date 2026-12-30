@@ -172,7 +172,7 @@ test("independent browser suites and built-site checks run on separate standard 
   expect(suites.steps.some((step) => step.uses?.includes("upload-artifact"))).toBe(false);
   expect(jobs.browser?.name).toBe("Gate: validation");
   expect(jobs.browser?.needs).toEqual(["scope", "check", "browser-tests", "browser-built"]);
-  expect(jobs.browser?.if).toBe("always() && needs.scope.outputs.browser == 'true'");
+  expect(jobs.browser?.if).toBe("always()");
 });
 
 for (const [spec, project, shard] of [
@@ -196,27 +196,46 @@ for (const [spec, project, shard] of [
   }, 30000);
 }
 
-test("final validation gate rejects failed, skipped and cancelled prerequisites", () => {
+test("final validation accepts only complete results for the selected scope", () => {
   const gate = job("ci", "browser").steps.find((step) => step.run);
   if (!gate?.run) throw new Error("Missing validation gate command");
+  const command = gate.run;
+  const run = (overrides: Record<string, string>) =>
+    Bun.spawnSync(["bash", "-e", "-c", command], {
+      env: {
+        SCOPE_RESULT: "success",
+        CHECK_RESULT: "success",
+        BROWSER: "true",
+        SUITES_RESULT: "success",
+        BUILT_RESULT: "success",
+        ...overrides,
+      },
+    }).exitCode;
+  const docs = { BROWSER: "false", SUITES_RESULT: "skipped", BUILT_RESULT: "skipped" };
+  expect(run({})).toBe(0);
+  expect(run(docs)).toBe(0);
+  for (const field of ["SCOPE_RESULT", "CHECK_RESULT", "SUITES_RESULT", "BUILT_RESULT"]) {
+    for (const state of ["failure", "skipped", "cancelled", ""]) {
+      expect(run({ [field]: state }), `${field}=${state}`).not.toBe(0);
+    }
+  }
+  for (const invalid of [
+    { BROWSER: "" },
+    { BROWSER: "false" },
+    { ...docs, BROWSER: "unknown" },
+    { ...docs, SCOPE_RESULT: "failure" },
+    { ...docs, CHECK_RESULT: "skipped" },
+    { ...docs, SUITES_RESULT: "failure" },
+    { ...docs, BUILT_RESULT: "cancelled" },
+  ])
+    expect(run(invalid)).not.toBe(0);
   expect(gate.env).toEqual({
+    SCOPE_RESULT: `\${{ needs.scope.result }}`,
+    BROWSER: `\${{ needs.scope.outputs.browser }}`,
     CHECK_RESULT: `\${{ needs.check.result }}`,
     SUITES_RESULT: `\${{ needs.browser-tests.result }}`,
     BUILT_RESULT: `\${{ needs.browser-built.result }}`,
   });
-  const states = ["success", "failure", "skipped", "cancelled"];
-  for (const check of states) {
-    for (const suites of states) {
-      for (const built of states) {
-        const result = Bun.spawnSync(["bash", "-e", "-c", gate.run], {
-          env: { ...process.env, CHECK_RESULT: check, SUITES_RESULT: suites, BUILT_RESULT: built },
-        });
-        expect(result.exitCode === 0, `${check}/${suites}/${built}`).toBe(
-          [check, suites, built].every((state) => state === "success"),
-        );
-      }
-    }
-  }
 });
 
 test("ordinary gate exposes named build and validation steps without losing checks", () => {
@@ -343,6 +362,30 @@ test("production rejects untrusted events and every unsuccessful prerequisite", 
     step.run?.includes("node scripts/verify-production.ts https://kbui.kcb.pro/setup/"),
   );
   expect(verification).toBeGreaterThan(production.steps.indexOf(publish));
+});
+
+test("production stops before publishing if the live main revision is stale or unavailable", async () => {
+  const steps = job("ci", "production").steps;
+  const publish = steps.findIndex((step) => step.name === "Deploy the tested artifact");
+  const guard = steps[publish - 1];
+  const context = { repo: { owner: "example", repo: "ui" }, sha: "a".repeat(40) };
+  const check = new Function(
+    "github",
+    "context",
+    `return (async () => {${guard?.with?.script ?? ""}})()`,
+  );
+  const run = (sha?: string) => {
+    const getRef = async (args: unknown) => {
+      expect(args).toEqual({ ...context.repo, ref: "heads/main" });
+      if (sha === undefined) throw new Error("unavailable");
+      return { data: { object: { sha } } };
+    };
+    return check({ rest: { git: { getRef } } }, context);
+  };
+  await run(context.sha);
+  for (const sha of ["b".repeat(40), "", undefined]) await expect(run(sha)).rejects.toThrow();
+  expect(guard?.uses).toBe("actions/github-script@v7");
+  expect(guard?.if).toBeUndefined();
 });
 
 test("production consumes only the same-run validated immutable artifact", () => {
@@ -799,7 +842,7 @@ test("PR previews reuse either existing CI Storybook build", () => {
   const compile = job("ci", "check").steps.find((step) => step.run?.includes("build-storybook"));
   expect(compile?.run).toContain("--output-dir dist/storybook");
   const deploy = job("ci", "preview");
-  expect(deploy.needs).toEqual(["scope", "check", "browser"]);
+  expect(deploy.needs).toEqual(["browser"]);
   const download = deploy.steps.find((step) => step.uses === "actions/download-artifact@v4");
   expect(download?.with?.name).toBe(`storybook-\${{ github.sha }}`);
   expect(download?.with?.path).toBe("deployment/site/public");
@@ -808,50 +851,22 @@ test("PR previews reuse either existing CI Storybook build", () => {
 
 test("preview credentials stay behind successful same-repository PR validation", () => {
   const preview = job("ci", "preview");
-  // These predicates use only JS-compatible comparisons and the Actions status function.
-  const allows = new Function("github", "needs", "always", `return (${preview.if})`);
-  for (const [
-    event_name,
-    full_name,
-    check,
-    browser,
-    expected,
-    scope = "true",
-    status = "success",
-  ] of [
-    ["pull_request", "example/ui", "success", "success", true],
-    ["pull_request", "example/ui", "success", "skipped", true, "false"],
-    ["pull_request", "example/ui", "success", "skipped", false],
-    ["pull_request", "example/ui", "success", "skipped", false, ""],
-    ["pull_request", "example/ui", "success", "skipped", false, "false", "failure"],
-    ["pull_request", "example/ui", "success", "success", false, "false"],
-    ["pull_request", "example/ui", "success", "success", false, ""],
-    ["push", "example/ui", "success", "success", false],
-    ["pull_request", "fork/ui", "success", "success", false],
-    ["pull_request", "fork/ui", "success", "skipped", false],
-    ["pull_request", "example/ui", "failure", "success", false],
-    ["pull_request", "example/ui", "skipped", "skipped", false],
-    ["pull_request", "example/ui", "cancelled", "success", false],
-    ["pull_request", "example/ui", "success", "failure", false],
-    ["pull_request", "example/ui", "success", "cancelled", false],
+  const allows = new Function("github", "needs", "cancelled", `return (${preview.if})`);
+  for (const [event_name, full_name, result, cancelled, expected] of [
+    ["pull_request", "example/ui", "success", false, true],
+    ["pull_request", "example/ui", "success", true, false],
+    ["pull_request", "example/ui", "skipped", false, false],
+    ["pull_request", "example/ui", "failure", false, false],
+    ["pull_request", "example/ui", "cancelled", false, false],
+    ["push", "example/ui", "success", false, false],
+    ["pull_request", "fork/ui", "success", false, false],
   ] as const) {
     const github = {
       event_name,
       repository: "example/ui",
       event: { pull_request: { head: { repo: { full_name } } } },
     };
-    const needs = {
-      scope: { result: status, outputs: { browser: scope } },
-      check: { result: check },
-      browser: { result: browser },
-    };
-    // Actions implicitly requires success() unless a status function overrides it.
-    const eligible =
-      preview.if?.includes("always()") || (check === "success" && browser === "success");
-    expect(
-      eligible && allows(github, needs, () => true),
-      [event_name, full_name, check, browser, scope, status].join(" "),
-    ).toBe(expected);
+    expect(allows(github, { browser: { result } }, () => cancelled)).toBe(expected);
   }
   expect(preview.environment?.name).toBe("kbui-preview");
   expect(preview.permissions).toEqual({

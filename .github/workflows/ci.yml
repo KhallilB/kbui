@@ -205,18 +205,25 @@ jobs:
   browser:
     name: "Gate: validation"
     needs: [scope, check, browser-tests, browser-built]
-    if: always() && needs.scope.outputs.browser == 'true'
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Check results
         env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          BROWSER: ${{ needs.scope.outputs.browser }}
           CHECK_RESULT: ${{ needs.check.result }}
           SUITES_RESULT: ${{ needs.browser-tests.result }}
           BUILT_RESULT: ${{ needs.browser-built.result }}
         run: |
-          test "$CHECK_RESULT" = success
-          test "$SUITES_RESULT" = success
-          test "$BUILT_RESULT" = success
+          results="$SCOPE_RESULT:$CHECK_RESULT:$BROWSER:$SUITES_RESULT:$BUILT_RESULT"
+          case "$results" in
+            success:success:true:success:success|success:success:false:skipped:skipped) ;;
+            *)
+              echo "::error::Unexpected validation results (scope:code:browsers requested:suites:site) $results"
+              exit 1
+              ;;
+          esac
 
   production:
     name: "Deploy: production"
@@ -252,6 +259,14 @@ jobs:
           artifact-ids: ${{ needs.browser-built.outputs.production_artifact_id }}
           merge-multiple: true
           path: deployment/site/.cloudflare/output/
+      - name: Require current main
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data } = await github.rest.git.getRef({ ...context.repo, ref: 'heads/main' });
+            if (data.object.sha !== context.sha) {
+              throw new Error(`Deployment stopped. Expected main at ${context.sha}, found ${data.object.sha}. Use the latest main run.`);
+            }
       - name: Deploy the tested artifact
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_TOKEN in the kbui-production environment}"
@@ -273,13 +288,11 @@ jobs:
     concurrency:
       group: kbui-preview-${{ github.event.number }}
       cancel-in-progress: false
-    needs: [scope, check, browser]
+    needs: [browser]
     if: >-
-      always() && github.event_name == 'pull_request' &&
+      github.event_name == 'pull_request' && !cancelled() &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      needs.scope.result == 'success' && needs.check.result == 'success' &&
-      ((needs.scope.outputs.browser == 'true' && needs.browser.result == 'success') ||
-       (needs.scope.outputs.browser == 'false' && needs.browser.result == 'skipped'))
+      needs.browser.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
