@@ -651,4 +651,44 @@ describe("Composer", () => {
     });
     expect(view.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe("true");
   });
+
+  test("preserves selection and selectionPrompt when an attachment is added while async send is in flight", async () => {
+    let finishSend!: () => void;
+    const controller = createDraftController({ text: "Ship it", selection: targetA });
+    const view = render(
+      <Composer
+        controller={controller}
+        onSend={() =>
+          new Promise<void>((resolve) => {
+            finishSend = resolve;
+          })
+        }
+      />,
+    );
+
+    // Start async send, then attach a file without changing text and switch host selection to targetB.
+    fireEvent.click(view.getByRole("button", { name: "Send" }));
+    const picker = view.container.querySelector<HTMLInputElement>('input[type="file"]');
+    const extraFile = new File(["extra"], "extra.log", { type: "text/plain" });
+    if (picker) {
+      Object.defineProperty(picker, "files", { value: [extraFile], configurable: true });
+      fireEvent.change(picker);
+    }
+    act(() => {
+      controller.setHostSelection(targetB);
+    });
+    await act(async () => {
+      finishSend();
+    });
+
+    // Sent text clears, but targetA and selectionPrompt survive to protect extra.log.
+    expect(controller.getSnapshot().text).toBe("");
+    expect(view.getByText("extra.log")).not.toBeNull();
+    expect(controller.getSnapshot().selection).toEqual(targetA);
+    expect(controller.getSnapshot().selectionPrompt).toEqual({
+      current: targetA,
+      incoming: targetB,
+    });
+    expect(view.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe("true");
+  });
 });

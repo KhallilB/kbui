@@ -149,6 +149,19 @@ describe("controllers", () => {
     controller.setHostSelection(targetB);
     expect(controller.getSnapshot().selection).toEqual(targetB);
     expect(controller.getSnapshot().selectionPrompt).toBeNull();
+
+    // completeSend(true) clears sent text while preserving selection and selectionPrompt for remaining attachments.
+    controller.setText("Initial");
+    controller.beginSend();
+    controller.setHasAttachments(true);
+    controller.setHostSelection(targetA);
+    controller.completeSend(true);
+    expect(controller.getSnapshot().text).toBe("");
+    expect(controller.getSnapshot().selection).toEqual(targetB);
+    expect(controller.getSnapshot().selectionPrompt).toEqual({
+      current: targetB,
+      incoming: targetA,
+    });
   });
 
   test("manages decision receipts via subscribe/getSnapshot without synthesizing applied", () => {

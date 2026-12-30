@@ -141,16 +141,19 @@ export function Composer(p: ComposerProps) {
     offline: p.offline ?? false,
     value: p.value,
     onValueChange: p.onValueChange,
+    files: [] as readonly ComposerFile[],
+    pastes: [] as readonly ComposerPaste[],
     failedIds: new Set<string>(),
   });
+  const [draftText, files] = [p.value ?? snap.text, p.files ?? localFiles];
   r.current.value = p.value;
   r.current.onValueChange = p.onValueChange;
+  r.current.files = files;
+  r.current.pastes = pastes;
   const say = React.useCallback(
     (m: string, tag: string) => chat?.announce(m, `${tag}:${++r.current.seq}`),
     [chat],
   );
-
-  const [draftText, files] = [p.value ?? snap.text, p.files ?? localFiles];
   const [running, stopping, offline] = [
     p.running ?? false,
     p.stopping ?? false,
@@ -227,6 +230,7 @@ export function Composer(p: ComposerProps) {
         name: file.name,
         file,
       }));
+      r.current.files = [...r.current.files, ...next];
       setLocalFiles((prev) => [...prev, ...next]);
     }
   };
@@ -261,7 +265,11 @@ export function Composer(p: ComposerProps) {
       if (obj && (obj.status === "failed" || obj.status === "conflict"))
         return fail(obj.status, obj.error);
       if (ctrl.getSnapshot().sendStatus !== "sending") return;
-      ctrl.completeSend();
+      const hasRemaining =
+        r.current.files.some((f) => !sentFiles.has(f.id)) ||
+        r.current.pastes.some((x) => !sentPastes.has(x.id));
+      ctrl.setHasAttachments?.(hasRemaining);
+      ctrl.completeSend(hasRemaining);
       if (r.current.value !== undefined && r.current.value === draftText)
         r.current.onValueChange?.("");
       if (p.files === undefined) setLocalFiles((prev) => prev.filter((f) => !sentFiles.has(f.id)));
@@ -323,6 +331,7 @@ export function Composer(p: ComposerProps) {
       text,
       summary: pasteSummary(text),
     };
+    r.current.pastes = [...r.current.pastes, paste];
     setPastes((prev) => [...prev, paste]);
     r.current.undo.push({ paste, text: draftText });
     r.current.redo = [];

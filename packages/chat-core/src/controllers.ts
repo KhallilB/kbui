@@ -106,16 +106,18 @@ export function createDraftController(
     },
     failSend: (error?: string) => endWithError("failed", error),
     conflictSend: (error?: string) => endWithError("conflict", error),
-    completeSend() {
+    completeSend(keepDraft?: boolean) {
       const cur = getSnapshot();
-      const keepNext = sendingText !== null && cur.text !== sendingText;
+      const keepText = sendingText !== null && cur.text !== sendingText;
+      const keepSelection = keepText || Boolean(keepDraft);
       sendingText = null;
       return patch({
-        text: keepNext ? cur.text : "",
-        selection: !keepNext && cur.selectionPrompt ? cur.selectionPrompt.incoming : cur.selection,
+        text: keepText ? cur.text : "",
+        selection:
+          !keepSelection && cur.selectionPrompt ? cur.selectionPrompt.incoming : cur.selection,
         sendStatus: "idle",
         frozenSelection: null,
-        selectionPrompt: keepNext ? cur.selectionPrompt : null,
+        selectionPrompt: keepSelection ? cur.selectionPrompt : null,
         error: undefined,
       });
     },
