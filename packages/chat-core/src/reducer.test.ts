@@ -549,6 +549,119 @@ describe("event reducer", () => {
     expect(snap4Tail.resumed).toBe(true);
   });
 
+  test("quarantines conflicted buffered sequences and escalates persistent gaps during review reconciliation", () => {
+    // 1. Conflicting buffered sequence drops ambiguous buffer so snapshot at seq 3 cannot drain it.
+    let cf = createEventReducerState({ maxGapSize: 3 });
+    cf = reduceEvent(
+      cf,
+      makeEvent({ sequence: 1, eventId: "c1", type: "review.created", reviewId: "rev-1" }),
+    ).state;
+    cf = reduceEvent(
+      cf,
+      makeEvent({
+        sequence: 4,
+        eventId: "c4-approve",
+        type: "decision.approved",
+        reviewId: "rev-1",
+      }),
+    ).state;
+    const conflict = reduceEvent(
+      cf,
+      makeEvent({
+        sequence: 4,
+        eventId: "c4-reject",
+        type: "decision.rejected",
+        reviewId: "rev-1",
+      }),
+    );
+    expect(conflict.status).toBe("reconciliation-required");
+    expect(conflict.reconciliationReasons).toContain("sequence-conflict");
+    expect(conflict.stream.bufferedEvents).toEqual([]);
+    expect(conflict.stream.reconciliation.requiredSequence).toBe(4);
+
+    const snap3 = reconcileSnapshot(conflict.state, {
+      scope: "ws-1",
+      streamId: "stream-1",
+      sequence: 3,
+      knownReviewIds: ["rev-1"],
+    });
+    expect(snap3.resumed).toBe(false);
+    expect(snap3.stream.liveCursor).toBe(3);
+    expect(snap3.stream.appliedEvents.map((e) => e.eventId)).not.toContain("c4-approve");
+    expect(
+      isActionPaused(snap3.state, { scope: "ws-1", streamId: "stream-1", action: "approve" }),
+    ).toBe(true);
+
+    const snap4 = reconcileSnapshot(snap3.state, {
+      scope: "ws-1",
+      streamId: "stream-1",
+      sequence: 4,
+      knownReviewIds: ["rev-1"],
+    });
+    expect(snap4.resumed).toBe(true);
+    expect(
+      isActionPaused(snap4.state, { scope: "ws-1", streamId: "stream-1", action: "approve" }),
+    ).toBe(false);
+
+    // 1b. Sequence conflict arriving while already reconciling also drops ambiguous buffer.
+    let activeCf = createEventReducerState({ maxGapSize: 3 });
+    activeCf = reduceEvent(activeCf, makeEvent({ sequence: 1, eventId: "ac1" })).state;
+    activeCf = reduceEvent(activeCf, makeEvent({ sequence: 4, eventId: "ac4-a" })).state;
+    activeCf = signalGapTimeout(activeCf, { scope: "ws-1", streamId: "stream-1" }).state;
+    const activeClash = reduceEvent(activeCf, makeEvent({ sequence: 4, eventId: "ac4-b" }));
+    expect(activeClash.stream.bufferedEvents).toEqual([]);
+    expect(activeClash.reconciliationReasons).toContain("sequence-conflict");
+    expect(
+      reconcileSnapshot(activeClash.state, { scope: "ws-1", streamId: "stream-1", sequence: 3 })
+        .resumed,
+    ).toBe(false);
+
+    // 2. Persistent gap arriving during review-scoped reconciliation escalates to stream-wide pause.
+    let pg = createEventReducerState({ maxGapSize: 1 });
+    pg = reduceEvent(
+      pg,
+      makeEvent({ sequence: 1, eventId: "pg1", type: "review.created", reviewId: "rev-a" }),
+    ).state;
+    pg = reduceEvent(
+      pg,
+      makeEvent({ sequence: 2, eventId: "pg2", type: "review.created", reviewId: "rev-b" }),
+    ).state;
+    pg = reduceEvent(
+      pg,
+      makeEvent({ sequence: 3, eventId: "pg3", type: "review.created", reviewId: "rev-c" }),
+    ).state;
+    const revPause = reduceEvent(
+      pg,
+      makeEvent({ sequence: 4, eventId: "pg4", type: "decision.future_state", reviewId: "rev-a" }),
+    );
+    expect(revPause.stream.reconciliation.pauseScope).toBe("review");
+    expect(
+      isActionPaused(revPause.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        reviewId: "rev-c",
+        action: "approve",
+      }),
+    ).toBe(false);
+
+    const jumped = reduceEvent(
+      revPause.state,
+      makeEvent({ sequence: 10, eventId: "pg10", type: "decision.approved", reviewId: "rev-b" }),
+    );
+    expect(jumped.status).toBe("reconciliation-required");
+    expect(jumped.stream.reconciliation.pauseScope).toBe("stream");
+    expect(jumped.reconciliationReasons).toContain("persistent-gap");
+    expect(jumped.stream.reconciliation.requiredSequence).toBe(10);
+    expect(
+      isActionPaused(jumped.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        reviewId: "rev-c",
+        action: "approve",
+      }),
+    ).toBe(true);
+  });
+
   test("resumes paused actions cleanly on fresh snapshot and rejects stale snapshots", () => {
     let state = createEventReducerState({ maxGapSize: 1 });
     state = reduceEvent(state, makeEvent({ sequence: 5, eventId: "e5" })).state;

@@ -87,9 +87,9 @@ const DEF_REGISTER = ["review.created", "review.opened", "decision.requested"] a
 const DEC_NAMES =
   "requested received approved rejected applied conflict failed superseded updated receipt";
 const DEF_DECISION = DEC_NAMES.split(" ").map((s) => `decision.${s}`);
+const NO_BUF = { bufferedEvents: [] as readonly never[], gapStartSequence: null as N };
 const CLEAR = {
-  bufferedEvents: [] as readonly never[],
-  gapStartSequence: null as number | null,
+  ...NO_BUF,
   reconciliation: {
     status: "idle",
     snapshotRefreshRequested: false,
@@ -104,8 +104,7 @@ const CLEAR = {
 };
 
 const uniq = <T extends string>(xs: readonly T[]): readonly T[] => [...new Set(xs)];
-const maxSeq = (a: number | null, b: number | null) =>
-  a === null ? b : b === null ? a : Math.max(a, b);
+const maxSeq = (a: N, b: N) => (a === null ? b : b === null ? a : Math.max(a, b));
 const hasText = (v: string | undefined): v is string => typeof v === "string" && v.trim() !== "";
 // JSON array key prevents delimiter collisions across arbitrary scope/streamId values.
 const sKey = (scope: string, streamId: string) => JSON.stringify([scope, streamId]);
@@ -122,6 +121,7 @@ const reqSchema = (v: WireSchemaVersion) => {
   fail(typeof v === "number" ? Number.isFinite(v) && v >= 0 : hasText(v), "Invalid schemaVersion");
   return v;
 };
+type N = number | null;
 type S<E extends ChatEvent = ChatEvent> = StreamReducerState<E>;
 type St<E extends ChatEvent = ChatEvent> = EventReducerState<E>;
 const put = <E extends ChatEvent>(st: St<E>, s: S<E>) => ({
@@ -183,15 +183,13 @@ function drainQueue<E extends ChatEvent>(base: S<E>, queue: readonly E[], opt: O
   }
   return { stream: cur, applied };
 }
-type N = number | null;
 type RArgs = readonly [string, N, string | null, N?, (string | undefined)?];
 function markRec<E extends ChatEvent>(s: S<E>, o: Opt, rsn: ReconciliationReason, a: RArgs): S<E> {
   const [detail, exp, trig, req = null, rev] = a;
   const p = s.reconciliation;
-  const r = hasText(rev) ? rev : undefined;
-  const pauseScope = p.pauseScope === "stream" || !r ? "stream" : "review";
-  const pausedReviewIds =
-    pauseScope === "stream" || !r ? p.pausedReviewIds : uniq([...p.pausedReviewIds, r]);
+  const stream = p.pauseScope === "stream" || !hasText(rev);
+  const pauseScope = stream ? "stream" : "review";
+  const pausedReviewIds = stream ? p.pausedReviewIds : uniq([...p.pausedReviewIds, rev]);
   return {
     ...s,
     reconciliation: {
@@ -256,33 +254,40 @@ export function reduceEvent<E extends ChatEvent = ChatEvent, I extends E = E>(
     return pack({ ...s, historicalEvents, historicalSeenEventIds }, "historical");
   }
   if (inLive || s.reconciliation.triggerEventId === id) return pack(s, "duplicate");
+  const clash = s.bufferedEvents.some((e) => e.sequence === seq);
+  const hi = clash ? Math.max(seq, s.bufferedEvents.at(-1)?.sequence ?? seq) : seq;
   if (s.reconciliation.status === "required") {
     const r = s.reconciliation;
     const lc = s.liveCursor;
-    const nextReq = lc !== null && seq <= lc ? r.requiredSequence : maxSeq(r.requiredSequence, seq);
+    const nextReq = lc !== null && seq <= lc ? r.requiredSequence : maxSeq(r.requiredSequence, hi);
+    const baseExp = lc !== null ? lc + 1 : r.expectedSequence;
     let rec = nextReq !== r.requiredSequence ? { ...r, requiredSequence: nextReq } : r;
-    if (rec.pauseScope === "review" && hasText(rev) && !rec.pausedReviewIds.includes(rev))
+    const esc = clash
+      ? "sequence-conflict"
+      : baseExp !== null && seq - baseExp > opt.maxGapSize
+        ? "persistent-gap"
+        : rec.pauseScope === "review" && !hasText(rev) && isDecision(type)
+          ? "unknown-decision-review"
+          : null;
+    if (esc) rec = { ...rec, pauseScope: "stream", reasons: uniq([...rec.reasons, esc]) };
+    else if (rec.pauseScope === "review" && hasText(rev) && !rec.pausedReviewIds.includes(rev))
       rec = { ...rec, pausedReviewIds: [...rec.pausedReviewIds, rev] };
-    else if (rec.pauseScope === "review" && !hasText(rev) && isDecision(type)) {
-      const reasons = uniq([...rec.reasons, "unknown-decision-review"]);
-      rec = { ...rec, pauseScope: "stream", reasons };
-    }
-    return pack(rec === r ? s : { ...s, reconciliation: rec }, "reconciliation-required");
+    const next = rec === r && !clash ? s : { ...s, ...(clash ? NO_BUF : {}), reconciliation: rec };
+    return pack(next, "reconciliation-required");
   }
   const exp0 = s.liveCursor === null ? seq : s.liveCursor + 1;
   if (seq < exp0) return pack(s, "stale");
   if (seq > exp0) {
-    const clash = s.bufferedEvents.some((e) => e.sequence === seq);
     if (clash || seq - exp0 > opt.maxGapSize) {
       const d = clash ? `Conflicting sequence ${seq}` : `Gap ${exp0}..${seq}`;
       const rsn = clash ? "sequence-conflict" : "persistent-gap";
-      return pack(markRec(s, opt, rsn, [d, exp0, id, seq]), "reconciliation-required");
+      const base = clash ? { ...s, ...NO_BUF } : s;
+      return pack(markRec(base, opt, rsn, [d, exp0, id, hi]), "reconciliation-required");
     }
     const bufferedEvents = sortAdd(s.bufferedEvents, event);
     return pack({ ...s, bufferedEvents, gapStartSequence: exp0 }, "buffered");
   }
-  const base: S<E> = { ...s, bufferedEvents: [], gapStartSequence: null };
-  const { stream, applied } = drainQueue(base, [event, ...s.bufferedEvents], opt);
+  const { stream, applied } = drainQueue({ ...s, ...NO_BUF }, [event, ...s.bufferedEvents], opt);
   const st = stream.reconciliation.status === "required" ? "reconciliation-required" : "applied";
   return pack(stream, st, applied);
 }
@@ -371,15 +376,9 @@ export function getActionPause<E extends ChatEvent>(state: St<E>, q: ActionPause
   if (r.pauseScope === "review" && (!q.reviewId || !r.pausedReviewIds.includes(q.reviewId)))
     return null;
   const { pauseScope, reasons, detail } = r;
-  return {
-    scope: q.scope,
-    streamId: q.streamId,
-    action: q.action,
-    reviewId: q.reviewId ?? null,
-    pauseScope,
-    reasons,
-    ...(detail !== undefined ? { detail } : {}),
-  };
+  const { scope, streamId, action, reviewId = null } = q;
+  const d = detail !== undefined ? { detail } : {};
+  return { scope, streamId, action, reviewId, pauseScope, reasons, ...d };
 }
 export type ActionPause = NonNullable<ReturnType<typeof getActionPause>>;
 export const isActionPaused = <E extends ChatEvent>(st: St<E>, q: ActionPauseQuery) =>
