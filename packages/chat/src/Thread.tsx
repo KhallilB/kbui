@@ -4,10 +4,12 @@ import { useChatContext } from "./Root";
 
 const UP_KEYS = new Set(["ArrowUp", "PageUp", "Home"]);
 const CONTROLS = new Set(["BUTTON", "INPUT", "SELECT", "TEXTAREA"]);
-const roleOf = (node: React.ReactNode) => {
-  const r = React.isValidElement<{ "data-role"?: string }>(node) ? node.props["data-role"] : "";
-  return r === "question" || r === "answer" ? r : "other";
-};
+const normalizeRole = (role: unknown): ChatItemRole =>
+  role === "question" || role === "answer" ? role : "other";
+const roleOf = (node: React.ReactNode): ChatItemRole =>
+  normalizeRole(
+    React.isValidElement<{ "data-role"?: string }>(node) ? node.props["data-role"] : "",
+  );
 const INTENT_EVENTS = ["wheel", "keydown", "touchstart", "touchmove", "pointerdown"] as const;
 const EARLIER_TEXT = {
   idle: "Show earlier messages",
@@ -15,6 +17,7 @@ const EARLIER_TEXT = {
   error: "Couldn’t load. Try again",
 } as const;
 
+export type ChatItemRole = "question" | "answer" | "other";
 export type HistoryStatus = "idle" | "loading" | "error";
 export type EarlierStatus = "none" | "idle" | "loading" | "error";
 export interface ThreadProps<T> {
@@ -24,6 +27,7 @@ export interface ThreadProps<T> {
   readonly className?: string | undefined;
   readonly items: readonly T[];
   readonly getKey: (item: T, index: number) => React.Key;
+  readonly getRole?: ((item: T, index: number) => ChatItemRole) | undefined;
   readonly renderItem: (item: T, index: number) => React.ReactNode;
   readonly label?: string | undefined;
   readonly historyStatus?: HistoryStatus | undefined;
@@ -328,8 +332,9 @@ export function Thread<T>(p: ThreadProps<T>) {
             )}
             {items.map((item, i) => {
               const node = p.renderItem(item, i);
+              const role = p.getRole ? normalizeRole(p.getRole(item, i)) : roleOf(node);
               return (
-                <div key={p.getKey(item, i)} className="kb-chat-turn" data-role={roleOf(node)}>
+                <div key={p.getKey(item, i)} className="kb-chat-turn" data-role={role}>
                   {node}
                 </div>
               );
