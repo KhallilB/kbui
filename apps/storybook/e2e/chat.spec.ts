@@ -38,6 +38,8 @@ test("scripted conversation runs on the controllable clock in wide layout and ho
     .poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
     .toBeGreaterThan(80);
   await expect(chatJumpButton(page)).toBeVisible();
+  // Wait for WebKit wheel momentum to settle before sampling hold frames.
+  await waitForFrames(page, 6);
 
   const anchorSelector = await scroller.evaluate((box) => {
     const boxTop = box.getBoundingClientRect().top;
