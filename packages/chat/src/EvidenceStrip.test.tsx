@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import type { Check } from "@kb.ui/chat-core";
+import { type Check, compareReviews } from "@kb.ui/chat-core";
 import { cleanup, fireEvent, render } from "@testing-library/react/pure";
 // @ts-expect-error jsdom does not ship bundled TypeScript declarations
 import { JSDOM } from "jsdom";
 import { EvidenceStrip } from "./EvidenceStrip";
+import { buildReviewCopy, resolveReviewRuler } from "./reviewCopy";
 
 if (typeof globalThis.document === "undefined") {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/" });
@@ -78,5 +79,105 @@ describe("EvidenceStrip", () => {
 
     fireEvent.click(buttons[1] as HTMLButtonElement);
     expect(onInspect).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("reviewCopy safety", () => {
+  test("resolveReviewRuler returns null when any check has uncertifiable freshness (assistant/prose source)", () => {
+    const proseCheck: Check<string> = {
+      id: "build",
+      name: "Build",
+      source: "assistant",
+      outcome: "passed",
+      coveredRevision: "r2",
+      checkedAt: "2026-01-01T00:00:00Z",
+    };
+    const cmp = compareReviews("r2", "r2", [proseCheck]);
+    expect(cmp.checks[0]?.freshness).toBe("unknown");
+    expect(resolveReviewRuler(["r1", "r2"], cmp, "r2")).toBeNull();
+  });
+
+  test("buildReviewCopy requires checks to cover base revision with certifiable freshness before claiming base coverage", () => {
+    const passedOnR1: Check<string> = {
+      id: "build",
+      name: "Build",
+      source: "ci",
+      outcome: "passed",
+      coveredRevision: "r1",
+      checkedAt: "2026-01-01T00:00:00Z",
+    };
+    const cmpPassed = compareReviews("r2", "r3", [passedOnR1]);
+    const copyPassed = buildReviewCopy({
+      cmp: cmpPassed,
+      blocked: "drifted",
+      receipt: null,
+      overdue: false,
+      noun: "revision",
+      app: "Workspace",
+      next: undefined,
+      applied: undefined,
+      failureReason: undefined,
+    });
+    expect(copyPassed.first).toBe("Made from revision r2.");
+
+    const runningOnR1: Check<string> = {
+      ...passedOnR1,
+      outcome: "running",
+    };
+    const cmpRunning = compareReviews("r2", "r3", [runningOnR1]);
+    const copyRunning = buildReviewCopy({
+      cmp: cmpRunning,
+      blocked: "drifted",
+      receipt: null,
+      overdue: false,
+      noun: "revision",
+      app: "Workspace",
+      next: undefined,
+      applied: undefined,
+      failureReason: undefined,
+    });
+    expect(copyRunning.first).toBe("Made from revision r2.");
+
+    const proseOnR2: Check<string> = {
+      ...passedOnR1,
+      source: "assistant",
+      coveredRevision: "r2",
+    };
+    const cmpProse = compareReviews("r2", "r3", [proseOnR2]);
+    const copyProse = buildReviewCopy({
+      cmp: cmpProse,
+      blocked: "drifted",
+      receipt: null,
+      overdue: false,
+      noun: "revision",
+      app: "Workspace",
+      next: undefined,
+      applied: undefined,
+      failureReason: undefined,
+    });
+    expect(copyProse.first).toBe("Made from revision r2.");
+
+    // Mixed: one check covers r2 (failed) and another covers r1 (passed) -> "Checked on revision r2."
+    const failedOnR2: Check<string> = {
+      id: "tests",
+      name: "Tests",
+      source: "ci",
+      outcome: "failed",
+      coveredRevision: "r2",
+      checkedAt: "2026-01-01T00:00:00Z",
+    };
+    const cmpMixed = compareReviews("r2", "r3", [passedOnR1, failedOnR2]);
+    const copyMixed = buildReviewCopy({
+      cmp: cmpMixed,
+      blocked: "drifted",
+      receipt: null,
+      overdue: false,
+      noun: "revision",
+      app: "Workspace",
+      next: undefined,
+      applied: undefined,
+      failureReason: undefined,
+    });
+    expect(copyMixed.first).toBe("Checked on revision r2.");
   });
 });

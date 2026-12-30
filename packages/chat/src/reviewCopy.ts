@@ -17,8 +17,8 @@ export function resolveReviewRuler<R extends Revision>(
   const curIdx = revisions.indexOf(current);
   if (curIdx < 0) return null;
   let minIdx = Number.POSITIVE_INFINITY;
-  for (const { check } of cmp.checks) {
-    if (!isKnown(check.coveredRevision)) return null;
+  for (const { check, freshness } of cmp.checks) {
+    if (freshness === "unknown" || !isKnown(check.coveredRevision)) return null;
     const idx = revisions.indexOf(check.coveredRevision);
     if (idx < 0) return null;
     if (idx < minIdx) minIdx = idx;
@@ -51,13 +51,18 @@ export function buildReviewCopy<R extends Revision>(
   const failing = cmp.checks.find(
     (c) => c.freshness === "fresh" && c.check.outcome === "failed",
   )?.check;
+  const coversBase = (c: (typeof cmp.checks)[number]) =>
+    isKnown(base) && c.freshness !== "unknown" && c.check.coveredRevision === base;
   const baseFirst = noChecks
     ? `Made from ${rev(base)}.`
-    : cmp.checks.some((c) => c.check.outcome === "running")
+    : cmp.checks.some((c) => coversBase(c) && c.check.outcome === "running")
       ? `Checking ${rev(base)}.`
-      : cmp.checks.length > 0 && cmp.checks.every((c) => c.check.outcome === "passed")
+      : cmp.checks.length > 0 &&
+          cmp.checks.every((c) => coversBase(c) && c.check.outcome === "passed")
         ? `${cmp.checks.length === 1 ? `${cmp.checks[0]?.check.name} passed` : "Checks passed"} on ${rev(base)}.`
-        : `Checked on ${rev(base)}.`;
+        : cmp.checks.some(coversBase)
+          ? `Checked on ${rev(base)}.`
+          : `Made from ${rev(base)}.`;
   const reason: string | null =
     blocked === "drifted"
       ? noChecks
