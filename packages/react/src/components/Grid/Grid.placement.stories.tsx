@@ -26,6 +26,9 @@ const render = () => (
   </>
 );
 
-export const PlacementCompact = placementStory(placement, "compact", render);
-export const PlacementMedium = placementStory(placement, "medium", render);
-export const PlacementWide = placementStory(placement, "wide", render);
+export const PlacementCompact = placementStory(placement, "compact", render, [
+  "compact",
+  "compact",
+]);
+export const PlacementMedium = placementStory(placement, "medium", render, ["medium", "compact"]);
+export const PlacementWide = placementStory(placement, "wide", render, ["wide", "compact"]);

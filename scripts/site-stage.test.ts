@@ -17,26 +17,26 @@ const temps: string[] = [];
 afterEach(() => {
   for (const path of temps.splice(0)) rmSync(path, { recursive: true, force: true });
 });
+const requiredFiles = [
+  "index.html",
+  "setup/index.html",
+  "setup/themes/index.html",
+  "compare/index.html",
+  "components/index.html",
+  "components/qa/index.html",
+  "examples/index.html",
+  "recipes/index.html",
+  "changelog/index.html",
+  "playground/index.html",
+  "storybook/index.html",
+  "storybook/iframe.html",
+  "storybook/index.json",
+];
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), "kbui-stage-test-"));
   temps.push(root);
   const source = join(root, "dist");
-  for (const file of [
-    "index.html",
-    "setup/index.html",
-    "setup/themes/index.html",
-    "compare/index.html",
-    "components/index.html",
-    "components/qa/index.html",
-    "examples/index.html",
-    "recipes/index.html",
-    "changelog/index.html",
-    "playground/index.html",
-    "storybook/index.html",
-    "storybook/iframe.html",
-    "storybook/index.json",
-    "assets/main-12345678.js",
-  ]) {
+  for (const file of [...requiredFiles, "assets/main-12345678.js"]) {
     mkdirSync(dirname(join(source, file)), { recursive: true });
     writeFileSync(
       join(source, file),
@@ -66,12 +66,12 @@ test("deploy artifact serves the subdomain root and drops stale assets", () => {
     "setup/themes/index.html",
   );
 });
-test("incomplete build fails before replacing previous artifact", () => {
+test.each(requiredFiles)("missing %s preserves the previous deployment", (file) => {
   const { source, destination } = fixture();
   mkdirSync(destination);
   writeFileSync(join(destination, "previous"), "keep");
-  rmSync(join(source, "storybook/iframe.html"));
-  expect(() => stageSite(source, destination)).toThrow("Missing site entry: storybook/iframe.html");
+  rmSync(join(source, file));
+  expect(() => stageSite(source, destination)).toThrow(`Missing site entry: ${file}`);
   expect(readFileSync(join(destination, "previous"), "utf8")).toBe("keep");
 });
 test("staging cannot overwrite its own source", () => {
@@ -82,42 +82,14 @@ test("staging cannot overwrite its own source", () => {
   );
 });
 
-test("missing workspace fails before replacing previous artifact", () => {
+test("the setup page carries the revision of the staged build", () => {
   const { source, destination } = fixture();
-  mkdirSync(destination);
-  writeFileSync(join(destination, "previous"), "keep");
-  rmSync(join(source, "compare/index.html"));
-  expect(() => stageSite(source, destination)).toThrow("Missing site entry: compare/index.html");
-  expect(readFileSync(join(destination, "previous"), "utf8")).toBe("keep");
-});
-
-test("missing changelog fails before replacing previous artifact", () => {
-  const { source, destination } = fixture();
-  mkdirSync(destination);
-  writeFileSync(join(destination, "previous"), "keep");
-  rmSync(join(source, "changelog/index.html"));
-  expect(() => stageSite(source, destination)).toThrow("Missing site entry: changelog/index.html");
-  expect(readFileSync(join(destination, "previous"), "utf8")).toBe("keep");
-});
-
-test("missing QA entry fails before replacing previous artifact", () => {
-  const { source, destination } = fixture();
-  mkdirSync(destination);
-  writeFileSync(join(destination, "previous"), "keep");
-  rmSync(join(source, "components/qa/index.html"));
-  expect(() => stageSite(source, destination)).toThrow(
-    "Missing site entry: components/qa/index.html",
+  const sha = "a".repeat(40);
+  writeFileSync(join(source, "setup/index.html"), "<html><head></head></html>");
+  stageSite(source, destination, sha);
+  expect(readFileSync(join(destination, "setup/index.html"), "utf8")).toContain(
+    `<meta name="kbui-revision" content="${sha}">`,
   );
-  expect(readFileSync(join(destination, "previous"), "utf8")).toBe("keep");
-});
-
-test("missing recipe route preserves the previous deployment artifact", () => {
-  const { source, destination } = fixture();
-  mkdirSync(destination);
-  writeFileSync(join(destination, "previous"), "keep");
-  rmSync(join(source, "recipes/index.html"));
-  expect(() => stageSite(source, destination)).toThrow("Missing site entry: recipes/index.html");
-  expect(readFileSync(join(destination, "previous"), "utf8")).toBe("keep");
 });
 
 test.each([
@@ -205,16 +177,6 @@ test("a destination parent cannot alias the source", () => {
   symlinkSync(source, alias);
   expect(() => stageSite(source, join(alias, "setup"))).toThrow("overlaps");
   expect(existsSync(join(source, "setup/index.html"))).toBe(true);
-});
-
-test("the setup page carries the revision of the staged build", () => {
-  const { source, destination } = fixture();
-  const sha = "a".repeat(40);
-  writeFileSync(join(source, "setup/index.html"), "<html><head></head></html>");
-  stageSite(source, destination, sha);
-  expect(readFileSync(join(destination, "setup/index.html"), "utf8")).toContain(
-    `<meta name="kbui-revision" content="${sha}">`,
-  );
 });
 
 test("bad revision evidence preserves the previous site", () => {

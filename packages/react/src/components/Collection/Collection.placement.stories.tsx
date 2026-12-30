@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import { placementStory } from "../../protocol/placement-story";
-import { brokenWords } from "../../protocol/text-check";
+import { expectWholeWords } from "../../protocol/story-layout";
 import { Button } from "../Button/Button";
 import type { CollectionColumn } from "./Collection";
 import { Collection } from "./Collection";
@@ -60,7 +60,14 @@ export const KeepsWordsCompact: StoryObj = {
     />
   ),
   play: async ({ canvasElement }) => {
-    const cells = canvasElement.querySelectorAll(".kb-collection-head, .kb-collection-cell");
-    expect(brokenWords(cells)).toEqual([]);
+    expectWholeWords(canvasElement);
+    const viewport = canvasElement.querySelector<HTMLElement>(".kb-collection-viewport");
+    if (!viewport) throw new Error("Missing collection viewport");
+    expect(viewport.scrollWidth).toBeGreaterThan(viewport.clientWidth);
+    viewport.scrollLeft = 100;
+    expect(viewport.scrollLeft).toBeGreaterThan(0);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      document.documentElement.clientWidth,
+    );
   },
 };

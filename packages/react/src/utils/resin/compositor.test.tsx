@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useResinSurface } from "./useResinSurface";
 
+const scaleOf = (label: HTMLElement) => Number(/scale\(([^)]+)\)/.exec(label.style.transform)?.[1]);
 const frames = new Map<number, FrameRequestCallback>();
 let serial = 0;
 const clear = vi.fn();
@@ -355,13 +356,13 @@ test("press re-engages on re-entry and the release wave keeps the frame loop awa
   expect(label.style.transform).toMatch(/^translate3d\(0, .+px, 0\) scale\(0\.992/);
   fireEvent.pointerMove(window, { ...pointer, clientX: 180 });
   frame(1000);
-  expect(label.style.transform).toContain("scale(1.0000)");
+  expect(scaleOf(label)).toBeCloseTo(1, 3);
   fireEvent.pointerMove(window, pointer);
   frame(1500);
-  expect(label.style.transform).toContain("scale(0.9920)");
+  expect(scaleOf(label)).toBeCloseTo(0.992, 3);
   fireEvent.pointerUp(window, pointer);
   frame(2400);
-  expect(label.style.transform).toContain("scale(1.0000)");
+  expect(scaleOf(label)).toBeCloseTo(1, 3);
   expect(frames.size).toBe(1);
   frame(6000);
   expect(frames.size).toBe(0);
@@ -407,14 +408,14 @@ test.each(["disabled", "aria-disabled", "data-disabled", "fieldset"])(
     });
     frame(32);
     frame(500);
-    expect(label.style.transform).toContain("scale(0.9920)");
+    expect(scaleOf(label)).toBeCloseTo(0.992, 3);
     await act(async () => {
       if (attribute === "fieldset")
         screen.getByTestId("control-group").setAttribute("disabled", "");
       else button.setAttribute(attribute, "true");
     });
     frame(1500);
-    expect(label.style.transform).toContain("scale(1.0000)");
+    expect(scaleOf(label)).toBeCloseTo(1, 3);
   },
 );
 

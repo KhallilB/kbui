@@ -54,10 +54,8 @@ jobs:
         run: bun run --filter @kb.ui/storybook verify:code
       - name: Run tests
         run: bun run test
-      - name: Check packages
-        run: bun run test:pack
-      - name: Test consumer
-        run: bun run test:consumer
+      - name: Check packages and consumers
+        run: bun run test:artifacts
       - name: Check docs image
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -260,7 +258,7 @@ jobs:
       - name: Check production setup page
         run: |
           for attempt in {1..6}; do
-            node scripts/verify-production.mts https://kbui.kcb.pro/setup/ && exit 0
+            node scripts/verify-production.ts https://kbui.kcb.pro/setup/ && exit 0
             sleep 5
           done
           exit 1

@@ -23,7 +23,7 @@ export function Save() {
 }
 ```
 
-The React adapter provides the components, styles and CSS variables together. Install the optional `@kb.ui/tokens` package only for typed variable names or token-only assets. Keep all installed kbui packages on one version. [Get Started](https://kbui.kcb.pro/setup/) generates versioned commands for npm, Bun, pnpm and Yarn; the [usage guide](https://github.com/KhallilB/kbui/blob/main/docs/guides/using-kbui.md) covers prerequisites, upgrading, local development and troubleshooting.
+The React adapter provides the components, styles and CSS variables together. Install the optional `@kb.ui/tokens` package only for typed variable names or token-only assets. Keep React, CSS and tokens on the same version. [Get Started](https://kbui.kcb.pro/setup/) generates versioned commands for npm, Bun, pnpm and Yarn; the [usage guide](https://github.com/KhallilB/kbui/blob/main/docs/guides/using-kbui.md) covers prerequisites, upgrading, local development and troubleshooting.
 
 ## Start here
 

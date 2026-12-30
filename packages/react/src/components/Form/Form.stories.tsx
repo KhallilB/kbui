@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, within } from "storybook/test";
+import { expectUsable } from "../../protocol/story-layout";
 import { Button } from "../Button/Button";
 import { Checkbox } from "../Checkbox/Checkbox";
 import { FormSection } from "../FormSection/FormSection";
@@ -104,37 +105,6 @@ export const HotelBooking: Story = { render: () => <Booking /> };
 export const SignUp: Story = { render: () => <SignUpForm /> };
 
 const widths = [390, 768, 1440] as const;
-const targetSelector =
-  "a[href], button, input:not([type='hidden']), select, textarea, [tabindex]:not([tabindex='-1'])";
-
-// Fails on sideways overflow, pointer targets under 24px (WCAG 2.5.8) or overlapping targets.
-function expectUsable(frame: HTMLElement) {
-  expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
-  const box = frame.getBoundingClientRect();
-  const targets = [...frame.querySelectorAll<HTMLElement>(targetSelector)]
-    .filter((el) => !el.closest("[aria-hidden='true'], [hidden]"))
-    .map((el) => ({ el, rect: el.getBoundingClientRect() }));
-  expect(targets.length).toBeGreaterThan(0);
-  for (const { el, rect } of targets) {
-    const name =
-      el.getAttribute("aria-label") ?? el.closest("label")?.textContent ?? el.textContent;
-    expect(rect.width, `${name} width`).toBeGreaterThanOrEqual(24);
-    expect(rect.height, `${name} height`).toBeGreaterThanOrEqual(24);
-    expect(rect.left, `${name} left`).toBeGreaterThanOrEqual(box.left - 0.5);
-    expect(rect.right, `${name} right`).toBeLessThanOrEqual(box.right + 0.5);
-  }
-  for (const [i, a] of targets.entries()) {
-    for (const b of targets.slice(i + 1)) {
-      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
-      const overlapX = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
-      const overlapY = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
-      expect(
-        overlapX > 0.5 && overlapY > 0.5,
-        `${a.el.textContent} overlaps ${b.el.textContent}`,
-      ).toBe(false);
-    }
-  }
-}
 
 export const ResponsiveGeometry: Story = {
   tags: ["!dev", "!autodocs"],

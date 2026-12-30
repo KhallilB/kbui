@@ -1,8 +1,8 @@
 import { Tooltip as Base } from "@base-ui/react/tooltip";
 import { clsx } from "clsx";
-import type { ReactElement, ReactNode, Ref } from "react";
+import { cloneElement, type ReactElement, type ReactNode, type Ref, useId, useState } from "react";
 
-/** A visual hint only; the trigger still needs its own accessible name. */
+/** An optional description; the trigger still needs its own accessible name. */
 export type TooltipProps = {
   /** Text shown in the popup. */
   content: ReactNode;
@@ -29,13 +29,22 @@ export function Tooltip({
   className,
   ref,
 }: TooltipProps) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const trigger = children as ReactElement<{ "aria-describedby"?: string }>;
+  const description = [trigger.props["aria-describedby"], id].filter(Boolean).join(" ");
   return (
-    <Base.Root>
-      <Base.Trigger delay={delay} render={children} />
+    <Base.Root onOpenChange={setOpen}>
+      <Base.Trigger
+        delay={delay}
+        render={open ? cloneElement(trigger, { "aria-describedby": description }) : trigger}
+      />
       <Base.Portal container={container}>
         <Base.Positioner side={side} sideOffset={6}>
           <Base.Popup
             ref={ref}
+            id={id}
+            role="tooltip"
             data-kb-surface="floating"
             className={clsx("kb-tooltip", className)}
           >

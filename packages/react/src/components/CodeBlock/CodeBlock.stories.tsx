@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withClipboard } from "../../protocol/story-clipboard";
 import { CodeBlock } from "./CodeBlock";
 
 const meta = {
@@ -120,7 +121,9 @@ export const Diff: Story = {
     });
     const resting = paint(added);
     await userEvent.hover(added);
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await Promise.all(
+      added.getAnimations({ subtree: true }).map((animation) => animation.finished),
+    );
     expect(paint(added)).toBe(resting);
     await userEvent.unhover(added);
   },
@@ -152,19 +155,18 @@ export const Collapsible: Story = {
     for (const size of [160, 288]) {
       root.style.inlineSize = `${size}px`;
       const bounds = root.getBoundingClientRect();
-      for (const action of root.querySelectorAll("button")) {
+      const actions = within(root).getAllByRole("button");
+      expect(actions).toHaveLength(2);
+      for (const action of actions) {
         const actionBounds = action.getBoundingClientRect();
         expect(actionBounds.right).toBeLessThanOrEqual(bounds.right + 1);
         expect(actionBounds.left).toBeGreaterThanOrEqual(bounds.left - 1);
       }
-      const [toggleAction, copyAction] = root.querySelectorAll("button");
-      if (toggleAction && copyAction) {
-        expect(
-          Math.abs(
-            toggleAction.getBoundingClientRect().top - copyAction.getBoundingClientRect().top,
-          ),
-        ).toBeLessThanOrEqual(1);
-      }
+      const [toggleAction, copyAction] = actions;
+      if (!toggleAction || !copyAction) throw new Error("Missing code action");
+      expect(
+        Math.abs(toggleAction.getBoundingClientRect().top - copyAction.getBoundingClientRect().top),
+      ).toBeLessThanOrEqual(1);
     }
     root.style.inlineSize = width;
   },
@@ -198,57 +200,43 @@ export const CopyFeedback: Story = {
   args: { feedbackDuration: 0 },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
     let copied = "";
-    try {
-      Object.defineProperty(navigator, "clipboard", {
-        configurable: true,
-        value: {
-          writeText: async (value: string) => {
-            copied = value;
-          },
-        },
-      });
-      const button = canvas.getByRole("button", { name: "Copy code" });
-      button.focus();
-      await userEvent.keyboard(" ");
-      await expect(button).toHaveTextContent("Copied");
-      expect(copied).toBe(args.children);
-      await expect(canvas.getByRole("status")).toHaveTextContent("Code copied to clipboard");
-      await expect(button).toHaveFocus();
-    } finally {
-      if (original) Object.defineProperty(navigator, "clipboard", original);
-      else Reflect.deleteProperty(navigator, "clipboard");
-    }
+    await withClipboard(
+      async (value: string) => {
+        copied = value;
+      },
+      async () => {
+        const button = canvas.getByRole("button", { name: "Copy code" });
+        button.focus();
+        await userEvent.keyboard(" ");
+        await expect(button).toHaveTextContent("Copied");
+        expect(copied).toBe(args.children);
+        await expect(canvas.getByRole("status")).toHaveTextContent("Code copied to clipboard");
+        await expect(button).toHaveFocus();
+      },
+    );
   },
 };
 
 export const CopyFailure: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
-    try {
-      Object.defineProperty(navigator, "clipboard", {
-        configurable: true,
-        value: {
-          writeText: async () => {
-            throw new Error("Permission denied");
-          },
-        },
-      });
-      await userEvent.click(canvas.getByRole("button", { name: "Copy code" }));
-      await expect(canvas.getByRole("button", { name: "Copy failed" })).toBeEnabled();
-      await expect(canvas.getByRole("status")).toBeVisible();
-      await expect(canvas.getByRole("status")).toHaveTextContent(
-        "Select and copy the text manually.",
-      );
-      await expect(canvas.getByRole("region", { name: "Terminal" })).toHaveTextContent(
-        "bun add @kb.ui/react",
-      );
-    } finally {
-      if (original) Object.defineProperty(navigator, "clipboard", original);
-      else Reflect.deleteProperty(navigator, "clipboard");
-    }
+    await withClipboard(
+      async () => {
+        throw new Error("Permission denied");
+      },
+      async () => {
+        await userEvent.click(canvas.getByRole("button", { name: "Copy code" }));
+        await expect(canvas.getByRole("button", { name: "Copy failed" })).toBeEnabled();
+        await expect(canvas.getByRole("status")).toBeVisible();
+        await expect(canvas.getByRole("status")).toHaveTextContent(
+          "Select and copy the text manually.",
+        );
+        await expect(canvas.getByRole("region", { name: "Terminal" })).toHaveTextContent(
+          "bun add @kb.ui/react",
+        );
+      },
+    );
   },
 };
 

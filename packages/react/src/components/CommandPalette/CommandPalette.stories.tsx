@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useLayoutEffect, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { settleTransitions } from "../../protocol/story-transitions";
 import { Button } from "../Button/Button";
 import { Stack } from "../Stack/Stack";
 import { Text } from "../Text/Text";
@@ -121,6 +122,7 @@ async function openPalette(canvasElement: HTMLElement) {
   await userEvent.click(opener);
   const body = within(canvasElement.ownerDocument.body);
   const input = await body.findByRole("combobox");
+  await settleTransitions(body.getByRole("dialog"));
   await waitFor(() => expect(input).toHaveFocus());
   return { body, input, opener };
 }
@@ -249,9 +251,15 @@ export const LoadingMore: Story = {
     more.click();
     await waitFor(() => expect(body.getAllByRole("option")).toHaveLength(40));
     await expectActive(input, "Open task 12");
-    // Base UI scrolls a frame later.
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    await expect(list.scrollTop).toBeGreaterThanOrEqual(700);
+    // Base UI may scroll one frame after the options change.
+    const nextFrame = () => new Promise(requestAnimationFrame);
+    await nextFrame();
+    await waitFor(async () => {
+      const top = list.scrollTop;
+      await nextFrame();
+      expect(list.scrollTop).toBe(top);
+      expect(top).toBeGreaterThanOrEqual(700);
+    });
   },
 };
 
@@ -280,11 +288,20 @@ export const KeyboardInteraction: Story = {
     const { body, input, opener } = await openPalette(canvasElement);
     await userEvent.keyboard("{End}");
     await expectActive(input, "Export project data");
+    const selectToStart = new KeyboardEvent("keydown", {
+      key: "Home",
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    await expect(input.dispatchEvent(selectToStart)).toBe(true);
+    await expectActive(input, "Export project data");
     await userEvent.keyboard("{Home}{ArrowDown}");
     await expectActive(input, "Go to tasks");
     await expect(input).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await expect(within(canvasElement).getByRole("status")).toHaveTextContent("Chose: Go to tasks");
+    await settleTransitions(body.queryByRole("dialog"));
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(opener).toHaveFocus());
   },
@@ -294,6 +311,7 @@ export const EscapeReturnsFocus: Story = {
   play: async ({ canvasElement }) => {
     const { body, opener } = await openPalette(canvasElement);
     await userEvent.keyboard("task{Escape}");
+    await settleTransitions(body.queryByRole("dialog"));
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(opener).toHaveFocus());
   },
@@ -338,6 +356,7 @@ export const ControlledWithShortcut: Story = {
     await waitFor(() => expect(body.getByRole("combobox")).toHaveFocus());
     await expectActive(body.getByRole("combobox"), "Go to overview");
     await userEvent.keyboard("{Escape}");
+    await settleTransitions(body.queryByRole("dialog"));
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(focused).toHaveFocus());
   },

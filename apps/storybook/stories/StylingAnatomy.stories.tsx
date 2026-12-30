@@ -200,7 +200,23 @@ async function applyCss(canvasElement: HTMLElement) {
   fireEvent.change(editor, {
     target: { value: ".brand { border-radius: 3px; outline: 3px solid; }" },
   });
-  await waitFor(() => expect(canvas.getByRole("button", { name: "Copy styling" })).toBeEnabled());
+  await waitFor(
+    () => {
+      const notice = canvas.getByRole("status", { name: "Editor notification" });
+      const reason =
+        canvas.queryByRole("alert")?.textContent ?? editor.getAttribute("aria-describedby");
+      expect(notice, reason ?? "Styling status").toHaveTextContent("Preview updated");
+      expect(
+        canvas.getByRole("button", { name: "Copy styling" }),
+        editor
+          .getAttribute("aria-describedby")
+          ?.split(" ")
+          .map((id) => document.getElementById(id)?.textContent)
+          .join(" "),
+      ).toBeEnabled();
+    },
+    { timeout: 5000 },
+  );
   return {
     canvas,
     editor,
@@ -267,14 +283,15 @@ async function portal(
   canvasElement: HTMLElement,
   selector: string,
   triggerName: string,
-  hover = false,
+  mode: "hover" | "editable" | "click" = "click",
 ) {
   const { canvas } = await applyCss(canvasElement);
   const trigger = canvas.getByRole("button", { name: triggerName });
+  const hover = mode === "hover";
   const open = async () => {
     if (hover) await userEvent.hover(trigger);
     else await userEvent.click(trigger);
-    await waitFor(() => expect(document.querySelector(selector)).toBeVisible());
+    await waitFor(() => expect(document.querySelector(selector)).toBeVisible(), { timeout: 5000 });
     const popup = document.querySelector<HTMLElement>(selector);
     if (!popup) throw new Error(`Missing real portal: ${selector}`);
     await waitFor(() => expect(getComputedStyle(popup).borderRadius).toBe("3px"));
@@ -283,8 +300,13 @@ async function portal(
     return popup;
   };
   const first = await open();
-  const draft = first.querySelector<HTMLTextAreaElement>("textarea");
-  if (draft) {
+  const liveDraft = () => {
+    const field = within(first).getByRole("textbox", { name: "Portal draft" });
+    expect(field).toBeInstanceOf(HTMLTextAreaElement);
+    return field;
+  };
+  if (mode === "editable") {
+    const draft = liveDraft();
     await userEvent.clear(draft);
     await userEvent.type(draft, "Retained portal draft");
   }
@@ -293,23 +315,39 @@ async function portal(
   await waitFor(() => expect(document.documentElement).toHaveAttribute("data-theme", "dark"));
   expect(document.querySelector(selector)).toBe(first);
   expect(getComputedStyle(first).borderRadius).toBe("3px");
-  if (draft) expect(draft.value).toBe("Retained portal draft");
-  if (hover) await userEvent.unhover(trigger);
-  await userEvent.keyboard("{Escape}");
-  await waitFor(() => expect(document.querySelector(selector)).toBeNull());
+  if (mode === "editable") {
+    expect(liveDraft()).toHaveValue("Retained portal draft");
+  }
+  const dismiss = async () => {
+    if (hover) await userEvent.unhover(trigger);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(
+      () => {
+        const active = document.activeElement;
+        const popup = document.querySelector(selector);
+        expect(
+          popup,
+          `Focus: ${active?.outerHTML.slice(0, 160)}, animations: ${popup?.getAnimations().map((animation) => animation.playState)}`,
+        ).toBeNull();
+      },
+      { timeout: 5000 },
+    );
+    if (selector === ".kb-confirmaction") await waitFor(() => expect(trigger).toHaveFocus());
+  };
+  await dismiss();
   const second = await open();
   expect(second).not.toBe(first);
   window.dispatchEvent(new Event("styling-fixture-reset"));
   await waitFor(() => expect(second).not.toHaveClass("brand"));
   expect(second).toHaveClass("caller-part");
   expect(second).toBeVisible();
-  if (hover) await userEvent.unhover(trigger);
-  await userEvent.keyboard("{Escape}");
+  await dismiss();
 }
 
 export const DialogPortal: Story = {
   args: { kind: "Dialog" },
-  play: async ({ canvasElement }) => portal(canvasElement, ".kb-dialog-popup", "Open dialog"),
+  play: async ({ canvasElement }) =>
+    portal(canvasElement, ".kb-dialog-popup", "Open dialog", "editable"),
 };
 export const MenuPortal: Story = {
   args: { kind: "Menu" },
@@ -317,7 +355,8 @@ export const MenuPortal: Story = {
 };
 export const PopoverPortal: Story = {
   args: { kind: "Popover" },
-  play: async ({ canvasElement }) => portal(canvasElement, ".kb-popover", "Open popover"),
+  play: async ({ canvasElement }) =>
+    portal(canvasElement, ".kb-popover", "Open popover", "editable"),
 };
 export const ConfirmActionPortal: Story = {
   args: { kind: "ConfirmAction" },
@@ -325,7 +364,7 @@ export const ConfirmActionPortal: Story = {
 };
 export const TooltipPortal: Story = {
   args: { kind: "Tooltip" },
-  play: async ({ canvasElement }) => portal(canvasElement, ".kb-tooltip", "Show hint", true),
+  play: async ({ canvasElement }) => portal(canvasElement, ".kb-tooltip", "Show hint", "hover"),
 };
 
 export const ManagedClasses: Story = {

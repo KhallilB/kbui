@@ -1,10 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, test } from "vitest";
-import { PageHeader, type PageHeaderHeadingLevel, type PageHeaderSize } from "./PageHeader";
-
-const sizes: PageHeaderSize[] = ["sm", "md", "lg"];
-const levels: PageHeaderHeadingLevel[] = [1, 2, 3];
+import { PageHeader } from "./PageHeader";
 
 describe("PageHeader", () => {
   test("renders title as h1 by default inside a non-landmark root and forwards ref", () => {
@@ -76,19 +73,18 @@ describe("PageHeader", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName("Checkout");
   });
 
-  test.each(levels)("headingLevel %i renders the matching heading rank", (level) => {
-    render(<PageHeader headingLevel={level} title="Billing" />);
+  test.each([
+    [1, "sm"],
+    [2, "md"],
+    [3, "lg"],
+  ] as const)("renders heading level %i at size %s with a divider", (level, size) => {
+    const { container } = render(
+      <PageHeader headingLevel={level} size={size} divider title="Billing" />,
+    );
     expect(screen.getByRole("heading", { level, name: "Billing" })).toBeVisible();
-  });
-
-  test.each(sizes)("size %s sets data-size", (size) => {
-    const { container } = render(<PageHeader size={size} title="Billing" />);
-    expect(container.querySelector(".kb-pageheader")).toHaveAttribute("data-size", size);
-  });
-
-  test("divider sets data-divider", () => {
-    const { container } = render(<PageHeader divider title="Billing" />);
-    expect(container.querySelector(".kb-pageheader")).toHaveAttribute("data-divider", "");
+    const root = container.querySelector(".kb-pageheader");
+    expect(root).toHaveAttribute("data-size", size);
+    expect(root).toHaveAttribute("data-divider", "");
   });
 
   test("passes native props through while keeping its own class and data attributes", () => {

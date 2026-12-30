@@ -23,7 +23,7 @@ describe("FormActions", () => {
     expect(root.getAttribute("role")).toBeNull();
   });
 
-  test("supports start and between alignment and optional top divider", () => {
+  test("supports between alignment with a top divider", () => {
     render(
       <FormActions align="between" divider className="custom-footer" data-testid="actions">
         <Button type="reset" variant="ghost">

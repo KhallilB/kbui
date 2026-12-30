@@ -7,8 +7,12 @@ import { Dashboard } from "./Dashboard";
 
 afterEach(cleanup);
 
-const regionClasses = (root: Element | null) =>
-  [...(root?.children ?? [])].map((node) => node.className);
+function expectRegions(root: Element | null, regions: string[]) {
+  expect(root?.children).toHaveLength(regions.length);
+  regions.forEach((name, index) => {
+    expect(root?.children[index]).toHaveClass(name);
+  });
+}
 
 describe("Dashboard", () => {
   test("renders header, metrics and panels regions in reading order", () => {
@@ -24,26 +28,26 @@ describe("Dashboard", () => {
     );
     const root = container.querySelector(".kb-dashboard");
     expect(ref.current).toBe(root);
-    expect(regionClasses(root)).toEqual([
-      "kb-dashboard-header",
-      "kb-dashboard-metrics",
-      "kb-dashboard-panels",
-    ]);
-    expect(regionClasses(root?.querySelector(".kb-dashboard-panels") ?? null)).toEqual([
+    expectRegions(root, ["kb-dashboard-header", "kb-dashboard-metrics", "kb-dashboard-panels"]);
+    expectRegions(root?.querySelector(".kb-dashboard-panels") ?? null, [
       "kb-dashboard-primary",
       "kb-dashboard-secondary",
     ]);
-    expect(screen.getByRole("heading", { level: 1, name: "Sales" })).toBeDefined();
-    expect(root?.textContent).toBe("SalesRevenue$128,450ChannelsGoals");
+    expect(root?.querySelector(".kb-dashboard-header")).toContainElement(
+      screen.getByRole("heading", { level: 1, name: "Sales" }),
+    );
+    const metrics = root?.querySelector(".kb-dashboard-metrics");
+    expect(metrics).toContainElement(screen.getByText("Revenue"));
+    expect(metrics).toContainElement(screen.getByText("$128,450"));
+    expect(root?.querySelector(".kb-dashboard-primary")).toHaveTextContent("Channels");
+    expect(root?.querySelector(".kb-dashboard-secondary")).toHaveTextContent("Goals");
   });
 
   test("omits regions that are unset", () => {
     const { container } = render(<Dashboard primary={<p>Only panel</p>} />);
     const root = container.querySelector(".kb-dashboard");
-    expect(regionClasses(root)).toEqual(["kb-dashboard-panels"]);
-    expect(regionClasses(root?.querySelector(".kb-dashboard-panels") ?? null)).toEqual([
-      "kb-dashboard-primary",
-    ]);
+    expectRegions(root, ["kb-dashboard-panels"]);
+    expectRegions(root?.querySelector(".kb-dashboard-panels") ?? null, ["kb-dashboard-primary"]);
   });
 
   test("leaves out the panels region without primary or secondary content", () => {

@@ -1,18 +1,16 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { StorybookConfig } from "@storybook/react-vite";
+import { runtimeImports } from "../catalog/runtime-imports.ts";
 import { catalogPlugin } from "../catalog/source.ts";
 
 // Read from source: a part missing here makes Vite reload the page mid-test.
 function baseUiParts(): string[] {
   const root = join(import.meta.dirname, "../../../packages/react/src");
   const parts = readdirSync(root, { recursive: true, encoding: "utf8" })
-    .filter((file) => /\.tsx?$/.test(file))
-    .flatMap((file) =>
-      [...readFileSync(join(root, file), "utf8").matchAll(/from "(@base-ui\/react\/[^"]+)"/g)].map(
-        (match) => match[1] ?? "",
-      ),
-    );
+    .filter((file) => /\.tsx?$/.test(file) && !/\.(?:test|spec|d)\.tsx?$/.test(file))
+    .flatMap((file) => runtimeImports(readFileSync(join(root, file), "utf8")))
+    .filter((id) => id.startsWith("@base-ui/react/"));
   return [...new Set(parts)].sort();
 }
 

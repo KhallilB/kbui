@@ -18,6 +18,7 @@ describe("ToggleButton", () => {
     );
 
     const toggle = screen.getByRole("button", { name: "Show grid", pressed: false });
+    expect(toggle).toHaveAttribute("data-size", "md");
     expect(toggle).toHaveClass("kb-togglebutton", "custom-toggle");
     expect(ref.current).toBe(toggle);
 
@@ -34,29 +35,17 @@ describe("ToggleButton", () => {
     expect(submit).not.toHaveBeenCalled();
   });
 
-  test("exposes its control size, defaulting to md", () => {
-    render(
-      <>
-        <ToggleButton>Default</ToggleButton>
-        <ToggleButton size="sm">Small</ToggleButton>
-        <ToggleButton size="lg">Large</ToggleButton>
-      </>,
-    );
-    expect(screen.getByRole("button", { name: "Default" })).toHaveAttribute("data-size", "md");
-    expect(screen.getByRole("button", { name: "Small" })).toHaveAttribute("data-size", "sm");
-    expect(screen.getByRole("button", { name: "Large" })).toHaveAttribute("data-size", "lg");
-  });
-
   test("leaves controlled pressed state to the parent", async () => {
     const pressedChange = vi.fn();
     const { rerender } = render(
-      <ToggleButton pressed={false} onPressedChange={pressedChange}>
+      <ToggleButton size="sm" pressed={false} onPressedChange={pressedChange}>
         Pin activity
       </ToggleButton>,
     );
     const toggle = screen.getByRole("button", { name: "Pin activity", pressed: false });
     await userEvent.click(toggle);
 
+    expect(toggle).toHaveAttribute("data-size", "sm");
     expect(pressedChange).toHaveBeenCalledWith(true, expect.anything());
     expect(toggle).toHaveAttribute("aria-pressed", "false");
 
@@ -71,12 +60,13 @@ describe("ToggleButton", () => {
   test("keeps a disabled toggle pressed and ignores activation", async () => {
     const pressedChange = vi.fn();
     render(
-      <ToggleButton defaultPressed disabled onPressedChange={pressedChange}>
+      <ToggleButton size="lg" defaultPressed disabled onPressedChange={pressedChange}>
         Snap to grid
       </ToggleButton>,
     );
 
     const toggle = screen.getByRole("button", { name: "Snap to grid", pressed: true });
+    expect(toggle).toHaveAttribute("data-size", "lg");
     expect(toggle).toBeDisabled();
     await userEvent.click(toggle);
     expect(pressedChange).not.toHaveBeenCalled();

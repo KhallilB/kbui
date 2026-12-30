@@ -27,10 +27,11 @@ test.each([false, true])(
     }
     inner.style.overflowX = "auto";
     let innerLeft = 36;
+    let outerTop = 50;
     Object.defineProperty(outer, "clientHeight", { value: 56 });
     Object.defineProperty(inner, "clientWidth", { value: 48 });
-    vi.spyOn(outer, "getBoundingClientRect").mockReturnValue(
-      DOMRect.fromRect({ x: 0, y: 50, width: 200, height: 56 }),
+    vi.spyOn(outer, "getBoundingClientRect").mockImplementation(() =>
+      DOMRect.fromRect({ x: 0, y: outerTop, width: 200, height: 56 }),
     );
     vi.spyOn(inner, "getBoundingClientRect").mockImplementation(() =>
       DOMRect.fromRect({ x: innerLeft, y: 20, width: 48, height: 100 }),
@@ -50,6 +51,7 @@ test.each([false, true])(
     );
 
     try {
+      draw.mockClear();
       frames.mock.lastCall?.[0](16);
       expect(draw).toHaveBeenLastCalledWith(
         expect.objectContaining({ rect: expect.objectContaining({ left: 40, right: 120 }) }),
@@ -58,14 +60,18 @@ test.each([false, true])(
         expect.any(Number),
         { left: absolute ? 0 : 36, top: 50, right: absolute ? window.innerWidth : 84, bottom: 106 },
       );
+      draw.mockClear();
+      frames.mockClear();
       innerLeft = 30;
-      inner.dispatchEvent(new Event("scroll"));
+      if (absolute) outerTop = 46;
+      (absolute ? window : inner).dispatchEvent(new Event("scroll"));
+      expect(frames).toHaveBeenCalled();
       frames.mock.lastCall?.[0](32);
       expect(draw.mock.lastCall?.[4]).toEqual({
         left: absolute ? 0 : 30,
-        top: 50,
+        top: outerTop,
         right: absolute ? window.innerWidth : 78,
-        bottom: 106,
+        bottom: outerTop + 56,
       });
     } finally {
       registration?.dispose();

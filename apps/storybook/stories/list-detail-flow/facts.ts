@@ -3,7 +3,7 @@ import type { RuleId } from "./rules";
 export type FlowFacts = {
   /** Commits settle asynchronously; enables `requires: "async"` rules. */
   async: boolean;
-  /** Rules the recipe does not meet yet, with the reason. */
+  /** Exact expected failure messages for known gaps. */
   gaps: Partial<Record<RuleId, string>>;
 };
 

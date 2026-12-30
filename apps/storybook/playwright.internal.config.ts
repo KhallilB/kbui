@@ -1,27 +1,22 @@
 import { defineConfig } from "playwright/test";
-import { controlProfiles } from "./e2e/profiles.ts";
+import { controlProfiles, selectProfiles } from "./e2e/profiles.ts";
 import { externalInternalURL, internalURL } from "./e2e/urls.ts";
 import config from "./playwright.config.ts";
 
 export default defineConfig({
   ...config,
   projects: [
-    ...controlProfiles
-      .filter(
-        (profile) =>
-          !process.env.CONTROL_EDGES_PROFILE || profile.name === process.env.CONTROL_EDGES_PROFILE,
-      )
-      .map((profile) => ({
-        name: `controls-${profile.name}`,
-        testMatch: "controls.spec.ts",
-        metadata: { profile },
-        use: {
-          browserName: profile.browserName,
-          viewport: { width: profile.width, height: profile.height },
-          actionTimeout: 8000,
-          navigationTimeout: 8000,
-        },
-      })),
+    ...selectProfiles(controlProfiles, process.env.CONTROL_EDGES_PROFILE).map((profile) => ({
+      name: `controls-${profile.name}`,
+      testMatch: "controls.spec.ts",
+      metadata: { profile },
+      use: {
+        browserName: profile.browserName,
+        viewport: { width: profile.width, height: profile.height },
+        actionTimeout: 8000,
+        navigationTimeout: 8000,
+      },
+    })),
     ...(["chromium", "webkit"] as const).map((browserName) => ({
       name: `focus-${browserName}`,
       testMatch: "focus.spec.ts",

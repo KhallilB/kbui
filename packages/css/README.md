@@ -14,7 +14,7 @@ For plain HTML or another renderer, add the standalone CSS package:
 npm install @kb.ui/css
 ```
 
-Keep it on the same version as any other kbui package your app installs. React apps receive this stylesheet through `@kb.ui/react`; see [Get Started](https://kbui.kcb.pro/setup/). The CSS package supplies styling and markup contracts. Your renderer supplies interactive behavior, state and accessibility.
+Match the version of `@kb.ui/react` or `@kb.ui/tokens` if you install either package. React apps receive this stylesheet through `@kb.ui/react`; see [Get Started](https://kbui.kcb.pro/setup/). The CSS package supplies styling and markup contracts. Your renderer supplies interactive behavior, state and accessibility.
 
 ## Importing
 

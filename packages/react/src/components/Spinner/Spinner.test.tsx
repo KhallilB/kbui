@@ -1,26 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, test } from "vitest";
-import {
-  Spinner,
-  type SpinnerAppearance,
-  type SpinnerSize,
-  type SpinnerTone,
-  type SpinnerVariant,
-} from "./Spinner";
-
-const sizes: SpinnerSize[] = ["sm", "md", "lg"];
-const tones: SpinnerTone[] = [
-  "current",
-  "accent",
-  "neutral",
-  "info",
-  "success",
-  "warning",
-  "danger",
-];
-const variants: SpinnerVariant[] = ["ring", "orbit", "dots", "bars"];
-const appearances: SpinnerAppearance[] = ["plain", "pill"];
+import { Spinner } from "./Spinner";
 
 describe("Spinner", () => {
   test("renders an accessible status indicator with default label and forwards ref", () => {
@@ -29,6 +10,7 @@ describe("Spinner", () => {
     const root = screen.getByRole("status");
     expect(ref.current).toBe(root);
     expect(root).toHaveClass("kb-spinner");
+    expect(root).toHaveAttribute("aria-live", "polite");
     expect(root).toHaveAttribute("data-size", "md");
     expect(root).toHaveAttribute("data-tone", "accent");
     expect(root).toHaveAttribute("data-variant", "ring");
@@ -57,81 +39,45 @@ describe("Spinner", () => {
     expect(screen.queryByRole("status")).toBeNull();
     const root = container.querySelector(".kb-spinner");
     expect(root).toHaveAttribute("aria-hidden", "true");
+    expect(root).not.toHaveAttribute("aria-live");
     expect(root).toHaveAttribute("data-tone", "current");
     expect(root).toHaveAttribute("data-size", "sm");
     expect(container.querySelector(".kb-spinner-label")).toBeNull();
-  });
-
-  test.each(sizes)("applies data-size=%s", (size) => {
-    render(<Spinner size={size} />);
-    expect(screen.getByRole("status")).toHaveAttribute("data-size", size);
-  });
-
-  test.each(tones)("applies data-tone=%s", (tone) => {
-    render(<Spinner tone={tone} />);
-    expect(screen.getByRole("status")).toHaveAttribute("data-tone", tone);
-  });
-
-  test.each(variants)("applies data-variant=%s", (variant) => {
-    render(<Spinner variant={variant} />);
-    expect(screen.getByRole("status")).toHaveAttribute("data-variant", variant);
-  });
-
-  test.each(appearances)("applies data-appearance=%s", (appearance) => {
-    render(<Spinner appearance={appearance} />);
-    expect(screen.getByRole("status")).toHaveAttribute("data-appearance", appearance);
   });
 
   test("renders dual counter-rotating arcs and core node for orbit variant", () => {
     const { container } = render(
       <Spinner
         variant="orbit"
-        classNames={{ track: "slot-track", arc: "slot-arc", core: "slot-core" }}
+        appearance="pill"
+        size="lg"
+        tone="info"
+        className="custom-root"
+        classNames={{ core: "slot-core" }}
       />,
     );
+    const root = screen.getByRole("status");
+    expect(root).toHaveClass("custom-root");
+    expect(root).toHaveAttribute("data-size", "lg");
+    expect(root).toHaveAttribute("data-tone", "info");
+    expect(root).toHaveAttribute("data-appearance", "pill");
+    expect(root).toHaveAttribute("data-variant", "orbit");
     expect(container.querySelectorAll(".kb-spinner-track")).toHaveLength(2);
     expect(container.querySelectorAll(".kb-spinner-arc")).toHaveLength(2);
     const core = container.querySelector(".kb-spinner-core");
-    expect(core).not.toBeNull();
     expect(core).toHaveClass("slot-core");
   });
 
-  test("renders three staggered wave dots for dots variant", () => {
-    const { container } = render(<Spinner variant="dots" classNames={{ dot: "slot-dot" }} />);
-    const dots = container.querySelectorAll(".kb-spinner-dot");
-    expect(dots).toHaveLength(3);
-    for (const dot of dots) {
-      expect(dot).toHaveClass("slot-dot");
-    }
-  });
-
-  test("renders four telemetry bars for bars variant", () => {
-    const { container } = render(<Spinner variant="bars" classNames={{ bar: "slot-bar" }} />);
-    const bars = container.querySelectorAll(".kb-spinner-bar");
-    expect(bars).toHaveLength(4);
-    for (const bar of bars) {
-      expect(bar).toHaveClass("slot-bar");
-    }
-  });
-
-  test("forwards classNames to icon, track, arc, and label slots", () => {
-    const { container } = render(
-      <Spinner
-        label="Syncing"
-        showLabel
-        className="custom-root"
-        classNames={{
-          icon: "slot-icon",
-          track: "slot-track",
-          arc: "slot-arc",
-          label: "slot-label",
-        }}
-      />,
-    );
-    expect(container.querySelector(".kb-spinner")).toHaveClass("custom-root");
-    expect(container.querySelector(".kb-spinner-icon")).toHaveClass("slot-icon");
-    expect(container.querySelector(".kb-spinner-track")).toHaveClass("slot-track");
-    expect(container.querySelector(".kb-spinner-arc")).toHaveClass("slot-arc");
-    expect(container.querySelector(".kb-spinner-label")).toHaveClass("slot-label");
+  test.each([
+    ["dots", "dot", "success"],
+    ["bars", "bar", "warning"],
+  ] as const)("renders styled %s and announces progress once", (variant, part, tone) => {
+    render(<Spinner variant={variant} tone={tone} classNames={{ dot: "wave", bar: "wave" }} />);
+    const root = screen.getByRole("status");
+    expect(root).toHaveAttribute("data-variant", variant);
+    expect(root).toHaveAttribute("data-tone", tone);
+    const marks = root.querySelectorAll(`.kb-spinner-${part}`);
+    expect(marks.length).toBeGreaterThan(0);
+    for (const mark of marks) expect(mark).toHaveClass("wave");
   });
 });

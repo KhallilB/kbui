@@ -15,6 +15,7 @@ export function placementStory(
   contract: PlacementContract,
   size: SizeClass,
   render: () => ReactElement,
+  expectedSizes?: readonly SizeClass[],
 ): StoryObj {
   return {
     name: `Placement ${sizeClasses[size]}px`,
@@ -27,18 +28,15 @@ export function placementStory(
       // Guards a silent fallback to the default viewport, which would test the wrong size.
       expect(window.innerWidth, "viewport width").toBe(sizeClasses[size]);
       // Portalled roots render outside the canvas; some appear after an effect or transition.
-      const roots = await waitFor(() => {
-        const found = [...canvasElement.ownerDocument.querySelectorAll<HTMLElement>(contract.root)];
-        expect(found.length, `${contract.root} rendered`).toBeGreaterThan(0);
-        return found;
-      });
-      const html = document.documentElement;
-      expect(html.scrollWidth, "page overflows sideways").toBeLessThanOrEqual(html.clientWidth);
-      expect(
-        roots.map((root) => sizeClassOfRoot(root, contract.from)),
-        "size class of each root",
-      ).toContain(size);
       await waitFor(() => {
+        const roots = canvasElement.ownerDocument.querySelectorAll<HTMLElement>(contract.root);
+        expect(roots.length, `${contract.root} rendered`).toBeGreaterThan(0);
+        const html = canvasElement.ownerDocument.documentElement;
+        expect(html.scrollWidth, "page overflows sideways").toBeLessThanOrEqual(html.clientWidth);
+        const classes = [...roots].map((root) => sizeClassOfRoot(root, contract.from));
+        expect(classes, "size class of each root").toEqual(
+          expectedSizes ?? Array(roots.length).fill(size),
+        );
         for (const root of roots) expect(checkPlacement(root, contract)).toEqual([]);
       });
     },

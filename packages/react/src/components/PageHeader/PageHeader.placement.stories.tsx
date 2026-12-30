@@ -1,5 +1,5 @@
 import type { Meta } from "@storybook/react-vite";
-import { placementBreaksStory } from "../../protocol/placement-breaks";
+import { placementBreaksStory, rowBreakpointStory } from "../../protocol/placement-breaks";
 import { placementStory } from "../../protocol/placement-story";
 import { Button } from "../Button/Button";
 import { PageHeader } from "./PageHeader";
@@ -24,6 +24,13 @@ const render = () => (
 export const PlacementCompact = placementStory(placement, "compact", render);
 export const PlacementMedium = placementStory(placement, "medium", render);
 export const PlacementWide = placementStory(placement, "wide", render);
+
+export const MediumBoundary = rowBreakpointStory(
+  placement.from.medium,
+  render,
+  ".kb-pageheader-heading",
+  ".kb-pageheader-actions",
+);
 
 export const CatchesBrokenRules = placementBreaksStory(placement, render, {
   below: {

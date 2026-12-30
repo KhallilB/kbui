@@ -4,6 +4,7 @@ import { expect, waitFor, within } from "storybook/test";
 import { page } from "vitest/browser";
 import { type RecipePolicy, recipeDefinitions } from "../../catalog/content";
 import type { CommitResult } from "../../recipes/flow-router";
+import { verifyRule } from "../verify-rule";
 import { controls, Harness } from "./harness";
 import { type RuleId, type RuleMeta, ruleMeta } from "./rules";
 
@@ -862,19 +863,6 @@ function applies(id: RuleId, fixture: FlowFixture) {
   return meta.requires !== "async" || fixture.async !== undefined;
 }
 
-/** Runs a rule; a listed gap must still fail, so closing it forces its removal. */
-export async function verify(id: RuleId, run: () => Promise<void>, fixture: FlowFixture) {
-  if (fixture.gaps[id] === undefined) return run();
-  try {
-    await run();
-  } catch {
-    return;
-  }
-  throw new Error(
-    `${fixture.recipe} now meets "${ruleMeta[id].summary}"; remove "${id}" from gaps`,
-  );
-}
-
 /** Builds one story per rule; `complete()` throws if an applicable rule has none. */
 export function flow(fixture: FlowFixture) {
   const ids = Object.keys(rules) as RuleId[];
@@ -918,22 +906,20 @@ export function flow(fixture: FlowFixture) {
         window.history.replaceState(null, "", url);
         return () => window.history.replaceState(null, "", original);
       },
-      play: async ({ canvasElement, userEvent }) => {
+      play: async ({ canvasElement, userEvent, id: storyId }) => {
+        await expect(storyId.split("--")[1]).toBe(id);
         const original = { width: innerWidth, height: innerHeight };
         try {
           if (rule.width) await page.viewport(rule.width, 900);
-          await verify(
-            id,
-            () =>
-              rule.check({
-                fixture,
-                root: canvasElement,
-                canvas: within(canvasElement),
-                user: userEvent,
-                commit,
-                router,
-              }),
-            fixture,
+          await verifyRule(`${fixture.recipe} ${id}`, fixture.gaps[id], () =>
+            rule.check({
+              fixture,
+              root: canvasElement,
+              canvas: within(canvasElement),
+              user: userEvent,
+              commit,
+              router,
+            }),
           );
         } finally {
           await page.viewport(original.width, original.height);

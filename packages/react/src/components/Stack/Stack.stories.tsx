@@ -19,6 +19,9 @@ type Story = StoryObj<typeof meta>;
 
 const gapPixels = { none: 0, sm: 8, md: 16, lg: 24 } as const;
 
+function expectGap(first: DOMRect, second: DOMRect, gap: keyof typeof gapPixels) {
+  expect(second.top - first.bottom, gap).toBeCloseTo(gapPixels[gap], 0);
+}
 export const Default: Story = {
   render: () => (
     <Stack as="section" aria-labelledby="billing-title" data-testid="billing">
@@ -38,8 +41,8 @@ export const Default: Story = {
     const children = [...section.children].map((node) => node.getBoundingClientRect());
     const [heading, text, actions] = children;
     if (!heading || !text || !actions) throw new Error("Expected three stacked children");
-    expect(text.top - heading.bottom).toBeCloseTo(gapPixels.md, 0);
-    expect(actions.top - text.bottom).toBeCloseTo(gapPixels.md, 0);
+    expectGap(heading, text, "md");
+    expectGap(text, actions, "md");
     expect(text.left).toBeCloseTo(heading.left, 0);
     expect(actions.left).toBeCloseTo(heading.left, 0);
     const buttons = canvas.getAllByRole("button");
@@ -109,7 +112,7 @@ export const Gaps: Story = {
         node.getBoundingClientRect(),
       );
       if (!first || !second) throw new Error(`Expected items in ${gap}`);
-      expect(second.top - first.bottom, gap).toBeCloseTo(gapPixels[gap], 0);
+      expectGap(first, second, gap);
     }
   },
 };
@@ -158,7 +161,7 @@ export const Sections: Story = {
       .getAllByRole("region")
       .map((node) => node.getBoundingClientRect());
     if (!general || !members) throw new Error("Expected sections");
-    expect(members.top - general.bottom).toBeCloseTo(gapPixels.lg, 0);
+    expectGap(general, members, "lg");
   },
 };
 

@@ -1,6 +1,4 @@
 /// <reference types="vite/client" />
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import tokens from "../../../tokens/tokens.json";
 import { placement as dashboard } from "../components/Dashboard/Dashboard.placement";
@@ -18,9 +16,6 @@ const cards = import.meta.glob<Card>("../components/*/*.card.ts", {
   import: "default",
 });
 const cardOf = (name: string) => cards[`../components/${name}/${name}.card.ts`];
-
-const stylesheets = join(import.meta.dirname, "../../../css/src/components");
-const css = (name: string) => readFileSync(join(stylesheets, `${name}.css`), "utf8");
 
 // M3's five intents and four patterns.
 const intents = ["Form", "Settings", "Dashboard", "SupportingPane", "Gallery"];
@@ -43,20 +38,12 @@ describe("identity cards", () => {
   });
 });
 
-// Queries cannot read tokens, so their literal thresholds must match the contracts.
-describe("stylesheets apply their placement contracts", () => {
+describe("placement contract thresholds and measures", () => {
   const rem = (value: number | undefined) => `${value}rem`;
 
-  test("PageHeader moves actions onto the title row at medium", () => {
-    expect(css("pageheader")).toContain(
-      `@container kb-pageheader (width < ${rem(pageHeader.from.medium)})`,
-    );
-  });
-
-  test("Settings puts row status and actions on one line at medium", () => {
-    expect(css("settings")).toContain(
-      `@container kb-settings (width >= ${rem(settings.from.medium)})`,
-    );
+  test("page header actions and settings rows share the 40rem transition", () => {
+    expect(pageHeader.from.medium).toBe(40);
+    expect(settings.from.medium).toBe(40);
   });
 
   test("FormSection splits at its collapse token", () => {

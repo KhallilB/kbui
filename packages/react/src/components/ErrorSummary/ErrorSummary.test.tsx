@@ -121,6 +121,12 @@ describe("ErrorSummary", () => {
     expect(consoleError).not.toHaveBeenCalled();
     consoleError.mockRestore();
 
+    for (const name of [
+      "Password must be at least 12 characters",
+      "Password must include a symbol",
+    ]) {
+      expect(screen.getByRole("link", { name })).toHaveAttribute("href", "#password");
+    }
     const lockedLink = screen.getByRole("link", { name: "Locked group requires review" });
     const clickSucceeded = fireEvent.click(lockedLink);
     expect(clickSucceeded).toBe(true);

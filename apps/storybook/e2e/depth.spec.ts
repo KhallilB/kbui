@@ -1,4 +1,5 @@
 import { expect, test } from "playwright/test";
+import { selectStories } from "./profiles.ts";
 import { siteURL as origin } from "./urls.ts";
 
 const cases = [
@@ -22,12 +23,15 @@ const cases = [
   ["components-toolbar--default", ".kb-toolbar", "tray"],
   ["components-tooltip--on-hover", ".kb-tooltip", "surface"],
 ] as const;
+const selected = selectStories(
+  cases.map(([id, selector, role]) => ({ id, selector, role })),
+  process.env.DEPTH_STORY,
+);
 test.use({ viewport: { width: 640, height: 800 }, reducedMotion: "reduce" });
 for (const theme of ["light", "dark"]) {
   test(`material depth in ${theme}`, async ({ page }) => {
     let checked = 0;
-    for (const [id, selector, role] of cases) {
-      if (process.env.DEPTH_STORY && process.env.DEPTH_STORY !== id) continue;
+    for (const { id, selector, role } of selected) {
       await page.goto(
         `${origin}/storybook/iframe.html?id=${id}&viewMode=story&globals=previewTheme:${theme}&embed=true`,
       );
@@ -81,7 +85,7 @@ test.describe("confirmation overlay", () => {
 
   test("uses floating glass and keeps the title and focused actions in view", async ({ page }) => {
     await page.goto(
-      `${origin}/storybook/iframe.html?id=components-confirmaction--default&viewMode=story`,
+      `${origin}/storybook/iframe.html?id=components-confirmaction--default&viewMode=story&embed=true`,
     );
     const trigger = page.getByRole("button", { name: "Delete project" });
     await expect(trigger).toHaveAttribute("data-kb-surface", "raised");

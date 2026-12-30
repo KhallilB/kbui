@@ -24,9 +24,12 @@ export async function cleanupPreview({
   const message = new RegExp(`^PR ${number} [a-f0-9]{40}$`);
 
   async function listMatchingVersions() {
-    return (await listVersions())
-      .filter((version) => message.test(version.annotations?.["workers/message"] ?? ""))
-      .map((version) => version.id);
+    const matches = [];
+    for (const version of await listVersions()) {
+      if (!message.test(version.annotations?.["workers/message"] ?? "")) continue;
+      matches.push(version.id);
+    }
+    return matches;
   }
 
   // Snapshot all pages before deletion shifts pagination.

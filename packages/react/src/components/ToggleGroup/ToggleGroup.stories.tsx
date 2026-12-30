@@ -38,6 +38,7 @@ export const Default: Story = {
     expect(underline).toHaveAttribute("aria-pressed", "true");
     expect(bold).toHaveAttribute("aria-pressed", "true");
     await userEvent.keyboard(" ");
+    expect(underline).toHaveAttribute("aria-pressed", "false");
   },
 };
 
@@ -66,6 +67,7 @@ export const Vertical: Story = {
     expect(water).toHaveAttribute("aria-pressed", "true");
     expect(roads).toHaveAttribute("aria-pressed", "false");
     await userEvent.keyboard("{Enter}");
+    expect(water).toHaveAttribute("aria-pressed", "false");
   },
 };
 

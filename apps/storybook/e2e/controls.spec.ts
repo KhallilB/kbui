@@ -131,11 +131,13 @@ for (const theme of ["light", "dark"]) {
     const overflow = await page.evaluate(() => {
       const bounds = document.querySelector("main")?.getBoundingClientRect();
       if (!bounds) throw new Error("Missing composed fixture");
-      return [
-        ...document.querySelectorAll(
-          ".kb-input, .kb-checkbox, .kb-radiogroup, .kb-switch, .kb-select",
-        ),
-      ]
+      return ["input", "checkbox", "radiogroup", "switch", "select"]
+        .map((component) => {
+          const node = document.querySelector(`main .kb-${component}`);
+          if (!node?.clientWidth)
+            throw new Error(`Missing visible long-label control: ${component}`);
+          return node;
+        })
         .filter((node) => node.scrollWidth > node.clientWidth + 1)
         .map((node) => ({
           component: node.className,

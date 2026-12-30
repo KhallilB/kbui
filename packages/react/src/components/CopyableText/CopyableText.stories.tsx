@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { withClipboard } from "../../protocol/story-clipboard";
 import { CopyableText } from "./CopyableText";
 
 const meta = {
@@ -102,64 +103,50 @@ export const CopyFeedback: Story = {
   args: { feedbackDuration: 0, copyingLabel: "Writing to the clipboard…" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
     let resolve!: () => void;
     let writes = 0;
-    try {
-      Object.defineProperty(navigator, "clipboard", {
-        configurable: true,
-        value: {
-          writeText: () => {
-            writes++;
-            return new Promise<void>((done) => {
-              resolve = done;
-            });
-          },
-        },
-      });
-      const button = canvas.getByRole("button", { name: "Copy ID" });
-      const width = button.getBoundingClientRect().width;
-      button.focus();
-      await userEvent.keyboard("{Enter}");
-      await expect(button).toHaveAccessibleName("Writing to the clipboard…");
-      expect(button.getBoundingClientRect().width).toBe(width);
-      await expect(button).toHaveFocus();
-      await userEvent.click(button);
-      expect(writes).toBe(1);
-      resolve();
-      await waitFor(() => expect(button).toHaveAccessibleName("Copied"));
-      expect(button.getBoundingClientRect().width).toBe(width);
-      await expect(canvas.getByRole("status")).toHaveTextContent("Copied to clipboard");
-      await expect(button).toHaveFocus();
-    } finally {
-      if (original) Object.defineProperty(navigator, "clipboard", original);
-      else Reflect.deleteProperty(navigator, "clipboard");
-    }
+    await withClipboard(
+      () => {
+        writes++;
+        return new Promise<void>((done) => {
+          resolve = done;
+        });
+      },
+      async () => {
+        const button = canvas.getByRole("button", { name: "Copy ID" });
+        const width = button.getBoundingClientRect().width;
+        button.focus();
+        await userEvent.keyboard("{Enter}");
+        await expect(button).toHaveAccessibleName("Writing to the clipboard…");
+        expect(button.getBoundingClientRect().width).toBe(width);
+        await expect(button).toHaveFocus();
+        await userEvent.click(button);
+        expect(writes).toBe(1);
+        resolve();
+        await waitFor(() => expect(button).toHaveAccessibleName("Copied"));
+        expect(button.getBoundingClientRect().width).toBe(width);
+        await expect(canvas.getByRole("status")).toHaveTextContent("Copied to clipboard");
+        await expect(button).toHaveFocus();
+      },
+    );
   },
 };
 export const CopyFailure: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
-    try {
-      Object.defineProperty(navigator, "clipboard", {
-        configurable: true,
-        value: {
-          writeText: async () => {
-            throw new Error("Permission denied");
-          },
-        },
-      });
-      await userEvent.click(canvas.getByRole("button", { name: "Copy ID" }));
-      await expect(canvas.getByRole("button", { name: "Retry copy" })).toBeEnabled();
-      await expect(canvas.getByRole("status")).toHaveTextContent(
-        "Select and copy the text manually.",
-      );
-      await expect(canvas.getByText("req_01JCP6NF8B4M2WQ9K7X3")).toBeVisible();
-    } finally {
-      if (original) Object.defineProperty(navigator, "clipboard", original);
-      else Reflect.deleteProperty(navigator, "clipboard");
-    }
+    await withClipboard(
+      async () => {
+        throw new Error("Permission denied");
+      },
+      async () => {
+        await userEvent.click(canvas.getByRole("button", { name: "Copy ID" }));
+        await expect(canvas.getByRole("button", { name: "Retry copy" })).toBeEnabled();
+        await expect(canvas.getByRole("status")).toHaveTextContent(
+          "Select and copy the text manually.",
+        );
+        await expect(canvas.getByText("req_01JCP6NF8B4M2WQ9K7X3")).toBeVisible();
+      },
+    );
   },
 };
 

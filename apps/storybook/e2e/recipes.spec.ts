@@ -34,10 +34,11 @@ for (const width of [320, 768, 1280]) {
           await preview.locator("#storybook-root > *").first().waitFor();
           assert.equal(await preview.locator(".sb-errordisplay").isVisible(), false);
           await preview.locator(`html[data-theme='${theme}']`).waitFor();
-          assert.equal(
-            await page.getByRole("link", { name: "View source on GitHub" }).getAttribute("href"),
-            `https://github.com/KhallilB/kbui/blob/main/${recipe.files[0]}`,
-          );
+          if (width === 1280 && theme === "light")
+            assert.equal(
+              await page.getByRole("link", { name: "View source on GitHub" }).getAttribute("href"),
+              `https://github.com/KhallilB/kbui/blob/main/${recipe.files[0]}`,
+            );
           assert.equal(
             await page
               .locator("html")

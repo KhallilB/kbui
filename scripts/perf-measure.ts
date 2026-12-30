@@ -61,13 +61,6 @@ export type PerfBaselineReport = {
       abaPreservedEntry: boolean;
     };
   };
-  budgets: {
-    tokenCssGzipMaxBytes: number;
-    completeCssGzipMaxBytes: number;
-    directoryMetadataGzipMaxBytes: number;
-    warmHighlightMedianMaxMs: number;
-    maxPreviewCacheEntries: number;
-  };
 };
 
 function sizeOf(content: string | Uint8Array): SizeMetric {
@@ -324,13 +317,6 @@ export async function measurePerformanceBaseline(options?: {
         maxRetainedEntries,
         abaPreservedEntry,
       },
-    },
-    budgets: {
-      tokenCssGzipMaxBytes: Math.ceil(tokenCssMetric.gzipBytes * 1.15),
-      completeCssGzipMaxBytes: Math.ceil(completeComponentCss.gzipBytes * 1.15),
-      directoryMetadataGzipMaxBytes: Math.ceil(directoryMetadataMetric.gzipBytes * 1.2),
-      warmHighlightMedianMaxMs: Math.max(5, Math.ceil(warmMedianMs * 2)),
-      maxPreviewCacheEntries: 6,
     },
   };
 

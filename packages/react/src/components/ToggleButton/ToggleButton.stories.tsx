@@ -75,7 +75,7 @@ export const Disabled: Story = {
 };
 
 export const ForcedColors: Story = {
-  tags: ["!dev", "!autodocs"],
+  tags: ["forced-colors", "!dev", "!autodocs"],
   play: async ({ canvasElement }) => {
     if (!matchMedia("(forced-colors: active)").matches) return;
     const button = within(canvasElement).getByRole("button", {

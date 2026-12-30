@@ -1100,7 +1100,7 @@ export const accessibilityGuides = {
   },
   Tooltip: {
     provides: [
-      "Base UI supplies tooltip semantics and the trigger description relationship.",
+      "Tooltip gives the popup its role and links it to the trigger as an accessible description.",
       "The child trigger receives the primitive’s props/`ref` behavior while the popup is rendered in a configurable portal.",
     ],
     authoring: [

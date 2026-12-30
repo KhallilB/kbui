@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Workbench } from "../site/Workbench";
+import { expectRing } from "./story-assertions";
 
 const meta = {
   title: "Site/Workbench",
@@ -93,7 +94,7 @@ export const Playground: Story = {
     expect(light).toHaveFocus();
     const selected = light.closest("label");
     if (!selected) throw new Error("Missing selected theme label");
-    expect(getComputedStyle(selected).outlineOffset).toBe("-2px");
+    expectRing(selected);
     if (reduced) expect(getComputedStyle(selected).transitionDuration).toBe("0s");
     expect(canvas.getByTestId("playground-preview")).toHaveAttribute("data-theme", "light");
     expect(canvas.getByTestId("working-code")).not.toHaveTextContent("data-theme");
@@ -222,7 +223,8 @@ export const DropdownAndFocus: Story = {
     const canvas = within(canvasElement);
     const variant = canvas.getByRole("combobox", { name: "Variant" });
     await userEvent.click(variant);
-    const popup = await within(document.body).findByRole("listbox");
+    const body = within(document.body);
+    const popup = await body.findByRole("listbox", { name: "Variant" });
     const surface = popup.closest(".control-select-popup");
     if (!(surface instanceof HTMLElement)) throw new Error("Missing select surface");
     await waitFor(() => {
@@ -239,20 +241,19 @@ export const DropdownAndFocus: Story = {
     expect(variant).toHaveTextContent("Danger");
     expect(canvas.getByTestId("working-code")).toHaveTextContent('variant="danger"');
     await waitFor(() => expect(variant).toHaveFocus());
+    await waitFor(() => expect(body.queryByRole("listbox", { name: "Variant" })).toBeNull());
     expect(getComputedStyle(variant).outlineStyle).toBe("none");
     await userEvent.keyboard("{Tab}{Shift>}{Tab}{/Shift}");
     expect(variant).toHaveFocus();
-    expect(getComputedStyle(variant).outlineWidth).toBe("2px");
-    expect(getComputedStyle(variant).outlineOffset).toBe("-2px");
+    expectRing(variant);
     await userEvent.keyboard("{ArrowDown}");
-    const menu = await within(document.body).findByRole("listbox");
-    await waitFor(() => expect(menu).toBeVisible());
+    await waitFor(() => expect(body.getByRole("listbox", { name: "Variant" })).toBeVisible());
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(variant).toHaveFocus());
-    await waitFor(() => expect(within(document.body).queryByRole("listbox")).toBeNull());
+    await waitFor(() => expect(body.queryByRole("listbox")).toBeNull());
     const size = canvas.getByRole("combobox", { name: "Size" });
     await userEvent.click(size);
-    const sizes = await within(document.body).findByRole("listbox");
+    const sizes = await body.findByRole("listbox", { name: "Size" });
     await userEvent.click(within(sizes).getByRole("option", { name: "Large" }));
     expect(canvas.getByTestId("working-code")).toHaveTextContent('size="lg"');
     await userEvent.click(canvas.getByRole("button", { name: "Reset controls" }));
@@ -260,23 +261,19 @@ export const DropdownAndFocus: Story = {
     expect(size).toHaveTextContent("Medium");
     await userEvent.click(variant);
     // Size's list may still be closing, so wait until Variant's own list is open and focused.
-    await waitFor(() =>
-      expect(within(document.body).getByRole("option", { name: "Primary" })).toHaveFocus(),
-    );
+    await waitFor(() => expect(body.getByRole("option", { name: "Primary" })).toHaveFocus());
     await userEvent.click(canvas.getByRole("button", { name: "Reset controls" }));
-    await waitFor(() => expect(within(document.body).queryByRole("listbox")).toBeNull());
+    await waitFor(() => expect(body.queryByRole("listbox")).toBeNull());
     await userEvent.keyboard("{Tab}{Tab}");
     expect(variant).toHaveFocus();
-    expect(getComputedStyle(variant).outlineWidth).toBe("2px");
+    expectRing(variant);
     await userEvent.keyboard("{Tab}");
     const navigation = canvas.getByRole("link", { name: "Playground" });
     navigation.focus();
-    expect(getComputedStyle(navigation).outlineWidth).toBe("2px");
-    expect(getComputedStyle(navigation).outlineOffset).toBe("2px");
+    expectRing(navigation, "2px");
     const search = canvas.getByRole("searchbox", { name: "Find a component" });
     search.focus();
-    expect(getComputedStyle(search).outlineWidth).toBe("2px");
-    expect(getComputedStyle(search).outlineOffset).toBe("-2px");
+    expectRing(search);
     if (!(search.parentElement instanceof HTMLElement)) throw new Error("Missing search field");
     expect(getComputedStyle(search.parentElement).outlineStyle).toBe("none");
   },

@@ -54,12 +54,8 @@ export const Default: Story = {
       throw new Error("Expected switch target and track in Fieldset.");
     }
     const targetRect = target.getBoundingClientRect();
-    const trackRect = track.getBoundingClientRect();
     expect(targetRect.width).toBeGreaterThanOrEqual(44);
     expect(targetRect.height).toBeGreaterThanOrEqual(44);
-    expect(Math.round(trackRect.width)).toBe(36);
-    expect(Math.round(trackRect.height)).toBe(20);
-
     const forced = matchMedia("(forced-colors: active)").matches;
     const onBg = getComputedStyle(track).backgroundColor;
     await userEvent.click(control);

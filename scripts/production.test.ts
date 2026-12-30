@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { verifyDeployment } from "./verify-production.mts";
+import { verifyDeployment } from "./verify-production";
 
 const url = "https://kbui.kcb.pro/setup/";
 const sha = "a".repeat(40);

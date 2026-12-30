@@ -5,7 +5,9 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -20,6 +22,8 @@ afterEach(() => {
 function validate(stage?: string, failure = "", extra: Record<string, string> = {}) {
   const directory = mkdtempSync(join(tmpdir(), "kbui-validation-"));
   fixtures.push(directory);
+  const checkout = join(directory, "checkout");
+  symlinkSync(root, checkout, "dir");
   const bin = join(directory, "bin");
   const temporary = join(directory, "tmp");
   const log = join(directory, "commands.log");
@@ -46,10 +50,11 @@ if [[ "$command" == "\${FAIL_COMMAND:-}" ]]; then exit 23; fi
   );
   chmodSync(mktemp, 0o755);
   const result = Bun.spawnSync(["bash", "scripts/validate-site.sh", ...(stage ? [stage] : [])], {
-    cwd: root,
+    cwd: checkout,
     env: {
       ...process.env,
       PATH: `${bin}:${process.env.PATH}`,
+      PWD: checkout,
       COMMAND_LOG: log,
       FAIL_COMMAND: failure,
       SITE_VALIDATION_PORT: "4175",
@@ -71,7 +76,7 @@ const suites: Record<string, string[]> = {
   "stories-default": ["bun run --cwd apps/storybook test --project chromium"],
   "stories-reduced-motion": ["bun run --cwd apps/storybook test --project chromium-reduced-motion"],
   overlays: ["bun run test:overlays"],
-  themes: ["bun run --cwd apps/storybook test:themes --maxWorkers=2"],
+  themes: ["bun run --cwd apps/storybook test:themes --maxWorkers=1"],
   responsive: ["bun run --cwd apps/storybook test:site", "bun run --cwd apps/storybook test:a11y"],
   "responsive-desktop": [
     "bun run --cwd apps/storybook test:site --project small-laptop --project small-desktop --project desktop --project forced-colors",
@@ -124,12 +129,14 @@ const builtCommands = [
   "bun run --cwd apps/storybook verify:release",
   "bun run --cwd apps/storybook verify:controls",
   "bun run --cwd apps/storybook verify:resin",
+  "bun run --cwd apps/storybook verify:focus",
+  "bun run --cwd apps/storybook verify:previews",
   "npm run build --prefix deployment/site",
   "npm run check --prefix deployment/site",
 ];
 
 const siteOnly = /verify:(component-docs|release)/;
-const builtParts: Record<string, { commands: string[]; ports: string }> = {
+const builtParts = {
   built: { commands: builtCommands, ports: "python3 - 4175 4176" },
   "built-site": {
     commands: builtCommands.filter((command) => !siteOnly.test(command)),
@@ -145,39 +152,38 @@ const builtParts: Record<string, { commands: string[]; ports: string }> = {
   },
 };
 
-for (const [stage, { commands: expected, ports }] of Object.entries(builtParts)) {
-  test(`${stage} stage runs its staged-site checks in order`, () => {
+test("split built stages run their assigned checks in order and cover the full stage once", () => {
+  const capture = (stage: keyof typeof builtParts) => {
+    const part = builtParts[stage];
     const validation = validate(stage);
-    expect(validation.result.exitCode).toBe(0);
-    expect(validation.commands[0]).toBe(ports);
-    const commands = validation.commands.filter((command) => /^(bun|npm) /.test(command));
-    expect(commands).toHaveLength(expected.length);
-    for (const [index, command] of expected.entries()) expect(commands[index]).toStartWith(command);
-    expect(validation.temporary).toEqual([]);
-  });
-}
-
-test("built parts together cover the full built stage exactly once", () => {
-  const parts = ["built-site", "built-docs", "built-journeys"].map(
-    (stage) => builtParts[stage]?.commands ?? [],
-  );
+    expect(validation.result.exitCode, stage).toBe(0);
+    expect(validation.commands[0], stage).toBe(part.ports);
+    expect(validation.temporary, stage).toEqual([]);
+    const commands = validation.commands
+      .filter((command) => /^(bun|npm) /.test(command))
+      .map((command) => command.replace(validation.temporaryRoot, "<tmp>"));
+    expect(commands, stage).toHaveLength(part.commands.length);
+    for (const [index, command] of part.commands.entries())
+      expect(commands[index], stage).toStartWith(command);
+    return commands;
+  };
+  const full = capture("built");
+  const parts = (["built-site", "built-docs", "built-journeys"] as const).map(capture);
   const shared = [
     "npm ci --prefix deployment/site",
     "bun run --cwd apps/storybook build:site",
     "bun scripts/site-stage.ts",
   ];
-  for (const part of parts)
+  for (const part of [full, ...parts])
     expect(part.filter((command) => shared.includes(command))).toEqual(shared);
   const own = parts.flat().filter((command) => !shared.includes(command));
-  expect([...own].sort()).toEqual(
-    builtCommands.filter((command) => !shared.includes(command)).sort(),
-  );
+  expect([...own].sort()).toEqual(full.filter((command) => !shared.includes(command)).sort());
 });
 
 test("a shard limits only the suites CI splits", () => {
   for (const [stage, spec] of [
     ["stories-default", "test --project chromium"],
-    ["themes", "test:themes --maxWorkers=2"],
+    ["themes", "test:themes --maxWorkers=1"],
     ["built-docs", "verify:component-docs"],
     ["built-journeys", "verify:release"],
   ] as const) {
@@ -192,7 +198,7 @@ test("a shard limits only the suites CI splits", () => {
 });
 
 test("malformed shards fail before running tools", () => {
-  for (const shard of ["2", "a/b", "1/2 --grep x"]) {
+  for (const shard of ["2", "a/b", "1/2 --grep x", "3/2", "10/9"]) {
     const validation = validate("built-docs", "", { SITE_SHARD: shard });
     expect(validation.result.exitCode).not.toBe(0);
     expect(validation.commands).toEqual([]);
@@ -234,12 +240,20 @@ test("built artifacts use the maintained preview server for staged and QA output
     command.includes("vite/bin/vite.js preview"),
   );
   expect(servers).toHaveLength(2);
-  expect(
-    servers.some((command) => command.includes(`--outDir ${root}/deployment/site/public`)),
-  ).toBe(true);
-  expect(
-    servers.some((command) => command.includes(`--outDir ${validation.temporaryRoot}/qa`)),
-  ).toBe(true);
+  // The QA folder has already been removed. Resolve the existing parents.
+  const outputs = servers.map((command) => {
+    const path = command.split("--outDir ")[1];
+    if (!path) throw new Error(command);
+    const suffix = path.endsWith("/qa") ? "qa" : "deployment/site/public";
+    expect(path).toEndWith(`/${suffix}`);
+    return join(realpathSync(path.slice(0, -suffix.length)), suffix);
+  });
+  expect(outputs.sort()).toEqual(
+    [
+      join(realpathSync(root), "deployment/site/public"),
+      join(realpathSync(validation.temporaryRoot), "qa"),
+    ].sort(),
+  );
   expect(validation.commands.some((command) => command.startsWith("python3 -m http.server"))).toBe(
     false,
   );

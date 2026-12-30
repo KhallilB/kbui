@@ -13,6 +13,15 @@ const meta = { title: "Layout/Split", component: Split, tags: ["autodocs"] } sat
 >;
 export default meta;
 type Story = StoryObj<typeof meta>;
+function expectSplit(split: HTMLElement, threshold: number) {
+  const [first, second] = [...split.children].map((node) => node.getBoundingClientRect());
+  if (!first || !second) throw new Error("Expected two columns");
+  const stacked = split.getBoundingClientRect().width < threshold;
+  if (stacked) expect(second.top).toBeGreaterThan(first.bottom);
+  else expect(second.top).toBeCloseTo(first.top, 0);
+  expect(split.scrollWidth).toBeLessThanOrEqual(split.clientWidth);
+  return { first, second, stacked };
+}
 export const Default: Story = {
   render: () => (
     <Split>
@@ -66,13 +75,10 @@ export const Responsive: Story = {
   play: async ({ canvasElement }) => {
     for (const width of [280, 767, 767.875, 768, 1040]) {
       const split = within(canvasElement).getByTestId(`split-${width}`);
-      const [first, second] = [...split.children].map((node) => node.getBoundingClientRect());
-      if (!first || !second) throw new Error("Expected two columns");
-      if (split.getBoundingClientRect().width < 768) {
-        expect(second.top).toBeGreaterThan(first.bottom);
+      const { first, second, stacked } = expectSplit(split, 768);
+      if (stacked) {
         expect(first.width).toBeCloseTo(second.width, 0);
       } else {
-        expect(second.top).toBeCloseTo(first.top, 0);
         expect(first.width / second.width).toBeCloseTo(2, 1);
         const [firstCard, secondCard] = within(split).getAllByRole("article");
         if (!firstCard || !secondCard) throw new Error("Expected stretched cards");
@@ -81,7 +87,6 @@ export const Responsive: Story = {
           0,
         );
       }
-      expect(split.scrollWidth).toBeLessThanOrEqual(split.clientWidth);
     }
   },
 };
@@ -105,10 +110,7 @@ export const CollapseSizes: Story = {
       ["lg", 1024],
     ] as const) {
       const split = within(canvasElement).getByTestId(`collapse-${size}`);
-      const [first, second] = [...split.children].map((node) => node.getBoundingClientRect());
-      if (!first || !second) throw new Error("Expected two columns");
-      if (split.clientWidth < threshold) expect(second.top).toBeGreaterThan(first.bottom);
-      else expect(second.top).toBeCloseTo(first.top, 0);
+      expectSplit(split, threshold);
     }
   },
 };
@@ -144,16 +146,8 @@ export const IndependentNestedThresholds: Story = {
     const canvas = within(canvasElement);
     const outer = canvas.getByTestId("outer-split");
     const inner = canvas.getByTestId("inner-split");
-    const [first, second] = [...outer.children].map((node) => node.getBoundingClientRect());
-    const [innerFirst, innerSecond] = [...inner.children].map((node) =>
-      node.getBoundingClientRect(),
-    );
-    if (!first || !second || !innerFirst || !innerSecond)
-      throw new Error("Expected nested columns");
-    if (outer.clientWidth >= 512) expect(second.top).toBeCloseTo(first.top, 0);
-    else expect(second.top).toBeGreaterThan(first.bottom);
-    expect(innerSecond.top).toBeGreaterThan(innerFirst.bottom);
-    expect(outer.scrollWidth).toBeLessThanOrEqual(outer.clientWidth);
+    expectSplit(outer, 512);
+    expect(expectSplit(inner, 1024).stacked).toBe(true);
   },
 };
 

@@ -78,10 +78,14 @@ test("installed package and site palette parity", async ({ browser }) => {
         throw new Error("Plain Card acquired depth");
       await palettePage.goto(`${origin}/components/?theme=${theme}`);
       await palettePage.mouse.move(0, 0);
-      for (const tile of await palettePage.locator(".catalog-component-item").all())
+      const catalogTiles = palettePage.locator(".catalog-component-item");
+      await expect(catalogTiles.first()).toBeVisible();
+      for (const tile of await catalogTiles.all())
         await sameMaterial(`Catalog grid Card ${theme}`, tile, card);
       await palettePage.goto(`${origin}/playground/?theme=${theme}`);
-      for (const tile of await palettePage.locator(".component-card").all())
+      const playgroundTiles = palettePage.locator(".component-card");
+      await expect(playgroundTiles.first()).toBeVisible();
+      for (const tile of await playgroundTiles.all())
         await sameMaterial(`Playground grid Card ${theme}`, tile, card);
       await palettePage.goto(`${origin}/components/?component=input&theme=${theme}`);
       const field = await material(frame.locator(".kb-input-control").first());

@@ -58,3 +58,34 @@ export function placementBreaksStory(
     },
   };
 }
+
+/** At medium, the second part must join the first on one line. */
+export function rowBreakpointStory(
+  medium: number,
+  render: () => ReactElement,
+  first: string,
+  second: string,
+): StoryObj {
+  return {
+    tags: ["!dev", "!autodocs"],
+    globals: { viewport: { value: "desktop", isRotated: false } },
+    render: () => <div data-row-boundary="">{render()}</div>,
+    play: async ({ canvasElement }) => {
+      const container = canvasElement.querySelector<HTMLElement>("[data-row-boundary]");
+      if (!container) throw new Error("Missing row container");
+      await container.ownerDocument.fonts.ready;
+      for (const [width, sameRow] of [
+        [`calc(${medium}rem - 1px)`, false],
+        [`${medium}rem`, true],
+      ] as const) {
+        container.style.width = width;
+        const a = container.querySelector(first)?.getBoundingClientRect();
+        const b = container.querySelector(second)?.getBoundingClientRect();
+        if (!a || !b) throw new Error(`Missing ${first} or ${second}`);
+        if (sameRow)
+          expect(Math.min(a.bottom, b.bottom), width).toBeGreaterThan(Math.max(a.top, b.top));
+        else expect(b.top, width).toBeGreaterThanOrEqual(a.bottom);
+      }
+    },
+  };
+}

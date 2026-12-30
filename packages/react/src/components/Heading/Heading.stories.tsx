@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
+import { tokenLength } from "../../protocol/story-layout";
 import { Code } from "../Code/Code";
 import { Grid } from "../Grid/Grid";
 import { Link } from "../Link/Link";
@@ -82,7 +83,7 @@ export const Article: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const heading = canvas.getByRole("heading", { level: 2 });
-    expect(getComputedStyle(heading).fontSize).toBe("22px");
+    expect(getComputedStyle(heading).fontSize).toBe(tokenLength(heading, "--kb-heading-size-lg"));
     expect(canvas.getByRole("region", { name: "Start with the foundations" })).toBeVisible();
     expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth);
   },

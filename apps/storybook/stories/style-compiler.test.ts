@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { componentStyleTarget, defaultCatalogSkin, presetComponentCss } from "../site/catalog-skin";
+import { defaultCatalogSkin, presetComponentCss } from "../site/catalog-skin";
 import { compileComponentStyle } from "../site/style-compiler";
 
 test("Tailwind compiles real utilities, variants and arbitrary values without Preflight", async () => {
@@ -22,15 +22,6 @@ test("CSS validates before application and preserves component selectors", async
     ".brand:hover",
   );
   await expect(compileComponentStyle("css", ".brand { color: red;")).rejects.toThrow();
-});
-
-test("component targets and copied props use the actual styled parts", () => {
-  expect(componentStyleTarget("Badge")).toBe(".kb-badge");
-  expect(componentStyleTarget("Input")).toBe(".kb-input-control");
-  expect(componentStyleTarget("Dialog")).toBe(".kb-dialog-popup");
-  expect(componentStyleTarget("Menu")).toBe(".kb-menu");
-  expect(componentStyleTarget("Tooltip")).toBe(".kb-tooltip");
-  expect(componentStyleTarget("Progress")).toBe(".kb-progress-indicator");
 });
 
 test("commented Tailwind examples never generate active utilities", async () => {
