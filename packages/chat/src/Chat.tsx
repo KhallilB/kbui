@@ -3,6 +3,7 @@ import { ActivityGroup } from "./ActivityGroup";
 import { Composer } from "./Composer";
 import { EvidenceStrip } from "./EvidenceStrip";
 import { ReturnHeader } from "./ReturnHeader";
+import { ReviewCard } from "./ReviewCard";
 import { Root, type RootProps } from "./Root";
 import { Thread, type ThreadProps } from "./Thread";
 
@@ -37,5 +38,6 @@ export const Chat = Object.assign(ChatBase, {
   Composer,
   ActivityGroup,
   ReturnHeader,
+  ReviewCard,
   EvidenceStrip,
 });

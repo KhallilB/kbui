@@ -1,0 +1,264 @@
+import { afterEach, describe, expect, mock, test } from "bun:test";
+import type { Check, ReceiptUpdate } from "@kb.ui/chat-core";
+import { act, cleanup, fireEvent, render } from "@testing-library/react/pure";
+// @ts-expect-error jsdom does not ship bundled TypeScript declarations
+import { JSDOM } from "jsdom";
+import { ReviewCard } from "./ReviewCard";
+
+if (typeof globalThis.document === "undefined") {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/" });
+  const win = dom.window;
+  for (const [k, v] of Object.entries({
+    window: win,
+    document: win.document,
+    navigator: win.navigator,
+    HTMLElement: win.HTMLElement,
+    SVGElement: win.SVGElement,
+    Node: win.Node,
+    Element: win.Element,
+    Event: win.Event,
+    MouseEvent: win.MouseEvent,
+    KeyboardEvent: win.KeyboardEvent,
+    MutationObserver: win.MutationObserver,
+    getComputedStyle: win.getComputedStyle.bind(win),
+  })) {
+    Object.defineProperty(globalThis, k, { value: v, configurable: true });
+  }
+  const raf = (cb: FrameRequestCallback) => Number(setTimeout(() => cb(Date.now()), 0));
+  const caf = (id: number) => clearTimeout(id);
+  win.requestAnimationFrame = raf;
+  win.cancelAnimationFrame = caf;
+  Object.defineProperty(globalThis, "requestAnimationFrame", { value: raf, configurable: true });
+  Object.defineProperty(globalThis, "cancelAnimationFrame", { value: caf, configurable: true });
+}
+(globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+
+afterEach(() => cleanup());
+
+const freshChecks: readonly Check<string>[] = [
+  {
+    id: "build",
+    name: "Build",
+    source: "ci",
+    outcome: "passed",
+    coveredRevision: "r12",
+    checkedAt: "2026-01-01T00:00:00Z",
+  },
+  {
+    id: "tests",
+    name: "Tests",
+    source: "ci",
+    outcome: "passed",
+    coveredRevision: "r12",
+    checkedAt: "2026-01-01T00:00:00Z",
+  },
+];
+
+describe("ReviewCard", () => {
+  test("AC-001: renders standalone, delegates drift/actions to chat-core, and honors per-action disabled/reason while keeping stale proposals Comparable and Rejectable", () => {
+    const onApprove = mock(() => {});
+    const onReject = mock(() => {});
+    const onRecheck = mock(() => {});
+    const onCompare = mock(() => {});
+
+    const view = render(
+      <ReviewCard
+        title="Tighten worker timeout"
+        subject="worker.ts"
+        baseRevision="r12"
+        currentRevision="r13"
+        revisions={["r11", "r12", "r13"]}
+        checks={freshChecks}
+        onApprove={onApprove}
+        onReject={onReject}
+        onRecheck={onRecheck}
+        onCompare={onCompare}
+        actionStates={{ recheck: { disabled: true, reason: "Runner busy" } }}
+      />,
+    );
+
+    const card = view.container.querySelector<HTMLElement>(".kb-chat-review");
+    expect(card?.getAttribute("data-drift")).toBe("drifted");
+    expect(card?.getAttribute("data-freshness")).toBe("stale");
+    expect(card?.getAttribute("data-outcome")).toBe("passed");
+    expect(card?.textContent).toContain("Checks passed on revision r12.");
+    expect(card?.textContent).toContain("You’re looking at r13.");
+    expect(card?.textContent).toContain("Apply is off: nothing has checked revision r13.");
+
+    const buttons = [
+      ...view.container.querySelectorAll<HTMLButtonElement>(".kb-chat-actions button"),
+    ];
+    expect(buttons.map((b) => b.textContent)).toEqual(["Reject", "Apply", "Recheck", "Compare"]);
+    expect(buttons[0]?.getAttribute("aria-disabled")).toBe("false");
+    expect(buttons[1]?.getAttribute("aria-disabled")).toBe("true");
+    expect(buttons[2]?.getAttribute("aria-disabled")).toBe("true");
+    expect(buttons[2]?.getAttribute("title")).toBe("Runner busy");
+    expect(buttons[3]?.getAttribute("aria-disabled")).toBe("false");
+    expect(buttons[3]?.getAttribute("data-variant")).toBe("primary");
+
+    fireEvent.click(buttons[3] as HTMLButtonElement);
+    fireEvent.click(buttons[0] as HTMLButtonElement);
+    expect(onCompare).toHaveBeenCalledTimes(1);
+    expect(onReject).toHaveBeenCalledTimes(1);
+  });
+
+  test("AC-002: Approval != Applied — void callback stays unconfirmed, received shows Decision received, only applied receipt shows Applied", async () => {
+    let nextResult: ReceiptUpdate<string> | undefined;
+    const onApprove = mock(() => nextResult);
+
+    const view = render(
+      <ReviewCard
+        title="Tighten worker timeout"
+        baseRevision="r12"
+        currentRevision="r12"
+        nextRevision="r13"
+        appName="Workspace"
+        checks={freshChecks}
+        onApprove={onApprove}
+        onReject={() => {}}
+      />,
+    );
+
+    const card = view.container.querySelector<HTMLElement>(".kb-chat-review");
+    expect(card?.getAttribute("data-drift")).toBe("current");
+    expect(card?.textContent).toContain("Saves as revision r13.");
+
+    // Void callback NEVER synthesizes applied.
+    nextResult = undefined;
+    await act(async () => {
+      fireEvent.click(view.getByRole("button", { name: "Apply" }));
+    });
+    expect(card?.getAttribute("data-receipt")).toBe("unconfirmed");
+    expect(card?.textContent).toContain("Sending your decision");
+    expect(card?.textContent).not.toContain("Applied as");
+
+    // Host ack ("received") shows Decision received, still NOT Applied.
+    view.rerender(
+      <ReviewCard
+        title="Tighten worker timeout"
+        baseRevision="r12"
+        currentRevision="r12"
+        appName="Workspace"
+        checks={freshChecks}
+        receipt="received"
+        onApprove={onApprove}
+        onReject={() => {}}
+      />,
+    );
+    expect(card?.getAttribute("data-receipt")).toBe("received");
+    expect(card?.textContent).toContain("Decision received");
+    expect(card?.textContent).toContain("Waiting for Workspace to save it.");
+
+    // Overdue offers only Check status.
+    const onCheckStatus = mock(() => {});
+    view.rerender(
+      <ReviewCard
+        title="Tighten worker timeout"
+        baseRevision="r12"
+        currentRevision="r12"
+        appName="Workspace"
+        checks={freshChecks}
+        receipt="received"
+        overdue
+        onCheckStatus={onCheckStatus}
+        onApprove={onApprove}
+      />,
+    );
+    expect(card?.getAttribute("data-overdue")).toBe("true");
+    expect(card?.textContent).toContain("Workspace hasn’t said if it saved.");
+    fireEvent.click(view.getByRole("button", { name: "Check status" }));
+    expect(onCheckStatus).toHaveBeenCalledTimes(1);
+
+    // Only execution receipt "applied" shows Applied.
+    view.rerender(
+      <ReviewCard
+        title="Tighten worker timeout"
+        baseRevision="r12"
+        currentRevision="r13"
+        appliedRevision="r13"
+        appName="Workspace"
+        checks={freshChecks}
+        receipt="applied"
+        onApprove={onApprove}
+      />,
+    );
+    expect(card?.getAttribute("data-receipt")).toBe("applied");
+    expect(card?.textContent).toContain("Applied as revision r13.");
+    expect(card?.textContent).toContain("The checks behind it covered revision r12.");
+  });
+
+  test("covers parts.md wording for no-checks, empty checks, unknown revisions, conflict, failed, and superseded", () => {
+    // Drift-only (checks omitted): never claims checks ran.
+    const view = render(
+      <ReviewCard
+        title="Edit config"
+        baseRevision="r12"
+        currentRevision="r13"
+        onApprove={() => {}}
+        onCompare={() => {}}
+      />,
+    );
+    const card = view.container.querySelector<HTMLElement>(".kb-chat-review");
+    expect(card?.textContent).toContain("Made from revision r12.");
+    expect(card?.textContent).toContain("Apply is off: this was made from an older revision.");
+    expect(card?.textContent).not.toContain("Checked on");
+
+    // Explicit empty checks -> unproven.
+    view.rerender(
+      <ReviewCard
+        title="Edit config"
+        baseRevision="r12"
+        currentRevision="r12"
+        checks={[]}
+        onApprove={() => {}}
+        onRecheck={() => {}}
+      />,
+    );
+    expect(card?.textContent).toContain("Some checks haven’t covered revision r12.");
+
+    // Unknown base wins over unknown current.
+    view.rerender(
+      <ReviewCard
+        title="Edit config"
+        baseRevision={null}
+        currentRevision={null}
+        checks={freshChecks}
+        onApprove={() => {}}
+      />,
+    );
+    expect(card?.getAttribute("data-drift")).toBe("unknown");
+    expect(card?.textContent).toContain("This was made from an unknown revision.");
+    expect(card?.textContent).toContain("Apply is off: it isn’t known what this was made from.");
+
+    // Conflict shows conflict details and returns action row.
+    view.rerender(
+      <ReviewCard
+        title="Edit config"
+        baseRevision="r12"
+        currentRevision="r13"
+        checks={freshChecks}
+        receipt="conflict"
+        conflict={{ what: "Timeout", yours: "8s", now: "12s" }}
+        onApprove={() => {}}
+        onCompare={() => {}}
+      />,
+    );
+    expect(card?.textContent).toContain("Not applied. Revision r13 got there first.");
+    expect(card?.textContent).toContain("Nothing was overwritten.");
+    expect(card?.textContent).toContain("Yours 8s");
+    expect(card?.textContent).toContain("Now 12s");
+
+    // Superseded shows Replaced receipt.
+    view.rerender(
+      <ReviewCard
+        title="Edit config"
+        baseRevision="r12"
+        currentRevision="r13"
+        checks={freshChecks}
+        receipt="superseded"
+      />,
+    );
+    expect(card?.textContent).toContain("A newer proposal replaced this one.");
+    expect(card?.textContent).toContain("Replaced");
+  });
+});

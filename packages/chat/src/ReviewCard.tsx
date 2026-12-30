@@ -1,0 +1,273 @@
+import {
+  type AssessedCheck,
+  type Check,
+  compareReviews,
+  type ExecutionReceipt,
+  type Outcome,
+  type ReceiptStatus,
+  type ReceiptUpdate,
+  type ReviewActionId,
+  type Revision,
+  reviewActions,
+} from "@kb.ui/chat-core";
+import { Button } from "@kb.ui/react";
+import * as React from "react";
+import { EvidenceMark, EvidenceStrip, summarizeChecks } from "./EvidenceStrip";
+import { buildReviewCopy, resolveReviewRuler } from "./reviewCopy";
+
+export interface ReviewConflictDetail {
+  readonly what: string;
+  readonly yours: string;
+  readonly now: string;
+}
+export interface ReviewCardActionState {
+  readonly disabled?: boolean | undefined;
+  readonly reason?: string | undefined;
+}
+type DecisionHandler<R extends Revision> =
+  | (() => void)
+  | (() => ReceiptUpdate<R> | undefined)
+  | (() => Promise<ReceiptUpdate<R> | undefined>)
+  | (() => Promise<void>);
+
+export interface ReviewCardProps<R extends Revision = Revision>
+  extends Omit<React.ComponentPropsWithoutRef<"section">, "title" | "children"> {
+  readonly title: string;
+  readonly subject?: React.ReactNode | undefined;
+  readonly baseRevision: R | null;
+  readonly currentRevision: R | null;
+  readonly nextRevision?: R | null | undefined;
+  readonly appliedRevision?: R | null | undefined;
+  readonly revisions?: readonly R[] | undefined;
+  readonly checks?: readonly Check<R>[] | undefined;
+  readonly receipt?: ReceiptStatus | ExecutionReceipt<R> | null | undefined;
+  readonly overdue?: boolean | undefined;
+  readonly failureReason?: string | undefined;
+  readonly conflict?: ReviewConflictDetail | undefined;
+  readonly appName?: string | undefined;
+  readonly revisionNoun?: string | undefined;
+  readonly actionStates?:
+    | Partial<Record<ReviewActionId, ReviewCardActionState | undefined>>
+    | undefined;
+  readonly onApprove?: DecisionHandler<R> | undefined;
+  readonly onReject?: DecisionHandler<R> | undefined;
+  readonly onRecheck?: (() => void) | undefined;
+  readonly onCompare?: (() => void) | undefined;
+  readonly onInspect?: ((check?: AssessedCheck<R>) => void) | undefined;
+  readonly onCheckStatus?: (() => void) | undefined;
+  readonly children?: React.ReactNode | undefined;
+}
+
+const LABELS: Record<ReviewActionId, string> = {
+  reject: "Reject",
+  approve: "Apply",
+  recheck: "Recheck",
+  compare: "Compare",
+  inspect: "Inspect",
+};
+const RECEIPT_WORDS: Record<ReceiptStatus, string> = {
+  unconfirmed: "Sending your decision",
+  received: "Decision received",
+  applied: "Applied",
+  rejected: "Rejected",
+  superseded: "Replaced",
+  conflict: "Not applied",
+  failed: "Not applied",
+};
+const isSettled = (r: ReceiptStatus | null) =>
+  r === "applied" || r === "rejected" || r === "superseded";
+
+export function ReviewCard<R extends Revision = Revision>({
+  title,
+  subject,
+  baseRevision,
+  currentRevision,
+  nextRevision,
+  appliedRevision,
+  revisions,
+  checks,
+  receipt: receiptProp,
+  overdue = false,
+  failureReason,
+  conflict,
+  appName = "the app",
+  revisionNoun = "revision",
+  actionStates,
+  onApprove,
+  onReject,
+  onRecheck,
+  onCompare,
+  onInspect,
+  onCheckStatus,
+  children,
+  className,
+  ...props
+}: ReviewCardProps<R>) {
+  const [titleId, reasonId] = [React.useId(), React.useId()];
+  const [localReceipt, setLocalReceipt] = React.useState<ReceiptUpdate<R> | null>(null);
+  const receiptObj = typeof receiptProp === "object" && receiptProp !== null ? receiptProp : null;
+  const receipt: ReceiptStatus | null =
+    receiptObj?.status ??
+    (typeof receiptProp === "string" ? receiptProp : (localReceipt?.status ?? null));
+  const cmp = React.useMemo(
+    () => compareReviews(baseRevision, currentRevision, checks),
+    [baseRevision, currentRevision, checks],
+  );
+  const actions = reviewActions(cmp, {
+    reject: Boolean(onReject),
+    approve: Boolean(onApprove),
+    recheck: Boolean(onRecheck),
+    compare: Boolean(onCompare),
+    inspect: Boolean(onInspect),
+  });
+  const blocked = actions.find((a) => a.id === "approve")?.disabledReason;
+  const summary = summarizeChecks(cmp.checks);
+  const deciding = isSettled(receipt) || receipt === "unconfirmed" || receipt === "received";
+  const ruler = resolveReviewRuler(revisions, cmp, currentRevision);
+  const copy = buildReviewCopy({
+    cmp,
+    blocked,
+    receipt,
+    overdue,
+    noun: revisionNoun,
+    app: appName,
+    next: nextRevision,
+    applied: appliedRevision ?? receiptObj?.actualRevision ?? localReceipt?.actualRevision,
+    failureReason: failureReason ?? receiptObj?.reason ?? localReceipt?.reason,
+  });
+  const runDecision = (fn: DecisionHandler<R> | undefined) => {
+    if (!fn) return;
+    // Approval != Applied: void callbacks stay unconfirmed until host sends an execution receipt.
+    setLocalReceipt({ status: "unconfirmed" });
+    const apply = (res: unknown) => {
+      if (res && typeof res === "object" && "status" in res)
+        setLocalReceipt(res as ReceiptUpdate<R>);
+    };
+    const out: unknown = fn();
+    if (out && typeof (out as PromiseLike<unknown>).then === "function")
+      void Promise.resolve(out).then(apply, (e: unknown) =>
+        setLocalReceipt({ status: "failed", reason: e instanceof Error ? e.message : undefined }),
+      );
+    else apply(out);
+  };
+  const failing = cmp.checks.find((c) => c.freshness === "fresh" && c.check.outcome === "failed");
+  const handlers: Record<ReviewActionId, () => void> = {
+    reject: () => runDecision(onReject),
+    approve: () => runDecision(onApprove),
+    recheck: () => onRecheck?.(),
+    compare: () => onCompare?.(),
+    inspect: () => onInspect?.(failing),
+  };
+  const receiptOutcome: Outcome =
+    receipt === "applied"
+      ? "passed"
+      : receipt === "rejected" || receipt === "superseded"
+        ? "failed"
+        : "running";
+  const rulerStyle = ruler
+    ? ({
+        "--kb-chat-covered": ruler.covered,
+        "--kb-chat-current": ruler.current,
+      } as React.CSSProperties)
+    : undefined;
+
+  return (
+    <section
+      {...props}
+      className={className ? `kb-chat-review ${className}` : "kb-chat-review"}
+      data-drift={cmp.drift.status}
+      data-freshness={summary.freshness}
+      data-outcome={summary.outcome}
+      data-receipt={receipt ?? undefined}
+      data-overdue={overdue ? "true" : undefined}
+      aria-labelledby={titleId}
+    >
+      {ruler && (
+        <div className="kb-chat-ruler" data-tone={ruler.tone} aria-hidden="true" style={rulerStyle}>
+          <span className="kb-chat-ruler-gap" />
+          <span className="kb-chat-ruler-bar" />
+          <span className="kb-chat-ruler-index" />
+        </div>
+      )}
+      <header className="kb-chat-review-head">
+        <h3 id={titleId}>{title}</h3>
+        {subject !== undefined && <span>{subject}</span>}
+      </header>
+      <p className="kb-chat-callout">
+        <span>{copy.first}</span>
+        {copy.second !== null && <strong>{copy.second}</strong>}
+      </p>
+      {receipt === "conflict" && conflict && (
+        <div className="kb-chat-delta">
+          <strong>{conflict.what}</strong>
+          <p>
+            <span>
+              Yours <span className="kb-chat-id">{conflict.yours}</span>
+            </span>{" "}
+            <span>
+              Now <span className="kb-chat-id">{conflict.now}</span>
+            </span>
+          </p>
+        </div>
+      )}
+      {children}
+      {cmp.hasChecks && (
+        <EvidenceStrip
+          checks={checks ?? []}
+          currentRevision={currentRevision}
+          assessed={cmp.checks}
+          onInspect={onInspect}
+        />
+      )}
+      {copy.reason !== null && (
+        <p className="kb-chat-reason" id={reasonId}>
+          {copy.reason}
+        </p>
+      )}
+      <div className="kb-chat-decide" data-deciding={deciding} data-overdue={overdue}>
+        {overdue ? (
+          <div className="kb-chat-actions">
+            <Button variant="primary" onClick={onCheckStatus}>
+              Check status
+            </Button>
+          </div>
+        ) : deciding && receipt ? (
+          <p className="kb-chat-receipt" data-receipt={receipt}>
+            <EvidenceMark
+              outcome={receiptOutcome}
+              freshness={isSettled(receipt) ? "fresh" : "unknown"}
+            />
+            <span>{RECEIPT_WORDS[receipt]}</span>
+          </p>
+        ) : (
+          <div className="kb-chat-actions">
+            {actions.map((a) => {
+              const ov = actionStates?.[a.id];
+              const off = a.disabled || Boolean(ov?.disabled);
+              const variant = a.primary
+                ? "primary"
+                : a.id === "reject" || off
+                  ? "ghost"
+                  : "secondary";
+              return (
+                <Button
+                  key={a.id}
+                  variant={variant}
+                  disabled={off}
+                  focusableWhenDisabled
+                  title={ov?.reason}
+                  aria-describedby={
+                    a.id === "approve" && copy.reason !== null ? reasonId : undefined
+                  }
+                  onClick={handlers[a.id]}
+                >
+                  {LABELS[a.id]}
+                </Button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
