@@ -102,7 +102,16 @@ export const MultipleFormValidation: Story = {
     await expect(form.checkValidity()).toBe(false);
     await expect(new FormData(form).getAll("regions")).toEqual([]);
 
-    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => {
+      const option = within(canvasElement.ownerDocument.body).getByRole("option", {
+        name: "EU Central (Frankfurt)",
+      });
+      expect(option.id).not.toBe("");
+      expect(input).toHaveAttribute("aria-activedescendant", option.id);
+      expect(input).toHaveFocus();
+    });
+    await userEvent.keyboard("{Enter}");
     await expect(form.checkValidity()).toBe(true);
     await expect(new FormData(form).getAll("regions")).toEqual(["eu-central-1"]);
 

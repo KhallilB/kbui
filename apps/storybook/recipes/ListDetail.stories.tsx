@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, waitFor, within } from "storybook/test";
+import {
+  expectRejection,
+  expectSilentRecovery,
+  expectValidation,
+  held,
+  settleAway,
+} from "../stories/list-detail-flow/commit-scenarios";
 import { controls, Harness } from "../stories/list-detail-flow/harness";
 import { type CommitResult, ListDetail, type RequestDraft, type RequestRecord } from "./ListDetail";
 
@@ -63,16 +70,14 @@ export const EditAndValidate: Story = {
     await userEvent.clear(title);
     await userEvent.type(title, "   ");
     await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
-    await expect(title).toHaveFocus();
-    await expect(title).toHaveAccessibleDescription("Enter a request title.");
+    await expectValidation(title, "Enter a request title.");
     await expect(canvas.getByRole("textbox", { name: "Owner" })).toHaveValue("Maya Chen");
     await userEvent.clear(title);
     await userEvent.type(title, "Warehouse access approved");
     const owner = canvas.getByRole("textbox", { name: "Owner" });
     await userEvent.clear(owner);
     await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
-    await expect(owner).toHaveFocus();
-    await expect(owner).toHaveAccessibleDescription("Enter an owner.");
+    await expectValidation(owner, "Enter an owner.");
     await userEvent.type(owner, "Sam Rivera");
     await userEvent.click(canvas.getByRole("combobox", { name: "Status" }));
     await userEvent.click(await canvas.findByRole("option", { name: "Resolved" }));
@@ -204,18 +209,13 @@ function save({ canvasElement, userEvent }: Context) {
   return userEvent.click(within(canvasElement).getByRole("button", { name: "Save changes" }));
 }
 
-/** Commit whose next call waits until the story settles it. */
-function held() {
-  const commit = fn(async (_id: string, _draft: RequestDraft): Promise<Outcome> => {});
-  let settle: (ok: boolean) => void = () => {};
-  const next = () =>
-    commit.mockReturnValueOnce(
-      new Promise<Outcome>((resolve, reject) => {
-        settle = (ok) => (ok ? resolve() : reject(new Error("offline")));
-      }),
-    );
-  return { commit, next, settle: (ok: boolean) => settle(ok) };
-}
+const away = {
+  back: "Back to requests",
+  next: /REQ-1043/,
+  heading: "Replace loading dock scanner",
+  success: /^REQ-1042 saved\.$/,
+  failure: "REQ-1042 could not be saved. Draft kept.",
+};
 
 export const ClientValidationBlocksCommit: Story = {
   args: {
@@ -228,8 +228,7 @@ export const ClientValidationBlocksCommit: Story = {
     const title = await editFirst(context);
     await save(context);
     const owner = canvas.getByRole("textbox", { name: "Owner" });
-    await expect(owner).toHaveFocus();
-    await expect(owner).toHaveAccessibleDescription("Choose an owner on shift.");
+    await expectValidation(owner, "Choose an owner on shift.");
     await expect(title).toHaveValue("Warehouse access approved");
     expect(context.args.commit).not.toHaveBeenCalled();
   },
@@ -241,8 +240,7 @@ export const ServerErrorsActLikeValidation: Story = {
     const canvas = within(context.canvasElement);
     const title = await editFirst(context);
     await save(context);
-    await waitFor(() => expect(title).toHaveFocus());
-    await expect(title).toHaveAccessibleDescription("Server says no");
+    await expectValidation(title, "Server says no");
     await expect(canvas.getByRole("status")).toHaveTextContent(
       "REQ-1042 needs changes before saving.",
     );
@@ -258,12 +256,7 @@ export const CommitRejectionShowsVisibleError: Story = {
     const canvas = within(context.canvasElement);
     const title = await editFirst(context);
     await save(context);
-    await waitFor(() => expect(canvas.getByText(failed)).toBeVisible());
-    await expect(canvas.getByRole("status")).toHaveTextContent(
-      "REQ-1042 could not be saved. Draft kept.",
-    );
-    await expect(title).toHaveFocus();
-    await expect(title).toHaveValue("Warehouse access approved");
+    await expectRejection(canvas, title, failed, away.failure, "Warehouse access approved");
     await expect(title).not.toHaveAccessibleDescription(/could not be saved/);
   },
 };
@@ -286,7 +279,7 @@ export const CommitSuccessAppliesAndClears: Story = {
   },
 };
 
-const leavingSuccess = held();
+const leavingSuccess = held<RequestDraft>();
 export const SuccessAfterLeavingKeepsFocus: Story = {
   args: { commit: leavingSuccess.commit },
   play: async (context) => {
@@ -296,22 +289,15 @@ export const SuccessAfterLeavingKeepsFocus: Story = {
     await editFirst(context);
     await save(context);
     await expect(canvas.getByRole("button", { name: "Saving changes…" })).toBeDisabled();
-    await userEvent.click(canvas.getByRole("button", { name: "Back to requests" }));
-    await userEvent.click(canvas.getByRole("button", { name: /REQ-1043/ }));
-    const heading = canvas.getByRole("heading", { name: "Replace loading dock scanner" });
-    await waitFor(() => expect(heading).toHaveFocus());
-    leavingSuccess.settle(true);
-    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent(/^REQ-1042 saved\.$/));
-    await expect(heading).toHaveFocus();
+    await settleAway(canvas, userEvent, away, leavingSuccess, true);
     await userEvent.click(canvas.getByRole("button", { name: "Back to requests" }));
     await expect(
       canvas.getByRole("button", { name: /REQ-1042.*Warehouse access approved/ }),
     ).toBeVisible();
-    expect(leavingSuccess.commit).toHaveBeenCalledTimes(1);
   },
 };
 
-const leavingFailure = held();
+const leavingFailure = held<RequestDraft>();
 export const FailureAfterLeavingKeepsDraftAndError: Story = {
   args: { commit: leavingFailure.commit },
   play: async (context) => {
@@ -320,32 +306,15 @@ export const FailureAfterLeavingKeepsDraftAndError: Story = {
     leavingFailure.next();
     await editFirst(context);
     await save(context);
-    await userEvent.click(canvas.getByRole("button", { name: "Back to requests" }));
-    await userEvent.click(canvas.getByRole("button", { name: /REQ-1043/ }));
-    const heading = canvas.getByRole("heading", { name: "Replace loading dock scanner" });
-    await waitFor(() => expect(heading).toHaveFocus());
-    leavingFailure.settle(false);
-    const status = canvas.getByRole("status");
-    await waitFor(() =>
-      expect(status).toHaveTextContent("REQ-1042 could not be saved. Draft kept."),
-    );
-    await expect(heading).toHaveFocus();
-    let announced = 0;
-    const observer = new MutationObserver((records) => {
-      announced += records.length;
-    });
-    observer.observe(status, { subtree: true, childList: true, characterData: true });
-    try {
+    const status = await settleAway(canvas, userEvent, away, leavingFailure, false);
+    await expectSilentRecovery(status, async () => {
       await userEvent.click(canvas.getByRole("button", { name: "Back to requests" }));
       await userEvent.click(canvas.getByRole("button", { name: /REQ-1042/ }));
       await expect(canvas.getByRole("textbox", { name: "Request title" })).toHaveValue(
         "Warehouse access approved",
       );
       await expect(canvas.getByText(failed)).toBeVisible();
-      expect(announced, "failure announced again on reopen").toBe(0);
-    } finally {
-      observer.disconnect();
-    }
+    });
   },
 };
 

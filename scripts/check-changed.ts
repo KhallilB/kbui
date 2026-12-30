@@ -37,7 +37,17 @@ export function affectedComponents(paths: string[], sources: Sources): string[] 
   const own: string[] = [];
   for (const path of paths) {
     const name = componentFor(path, sources);
-    if (!name) continue;
+    if (!name) {
+      if (/^packages\/react\/src\/(utils|motion)\/.*\.tsx?$/.test(path) && !testOnly.test(path)) {
+        const shared = path.replace("packages/react/src/", "../../").replace(/\.tsx?$/, "");
+        // Prefer real consumers and cap common hooks at three representative stories.
+        const fallback = ["Button", "Dialog", "Combobox"].filter((key) => key in sources);
+        const candidates = new Set([...fallback, ...Object.keys(sources)]);
+        const users = [...candidates].filter((key) => sources[key]?.includes(shared));
+        own.push(...(users.length ? users.slice(0, 3) : fallback));
+      }
+      continue;
+    }
     if (testOnly.test(path) || path.endsWith(".md")) own.push(name);
     else add(name);
   }
@@ -55,8 +65,8 @@ export function plan(paths: string[], sources: Sources, storyFiles: Stories): St
     (storyFiles[name] ?? []).map((file) => `../../${componentRoot}/${name}/${file}`),
   );
   if (stories.length === 0) return steps;
-  // Two workers: browser timing tests fail on an overloaded machine.
-  const vitest = ["bun", "run", "--cwd", "apps/storybook", "vitest", "run", "--maxWorkers=2"];
+  // Keep frame-sensitive stories on one browser worker per shard.
+  const vitest = ["bun", "run", "--cwd", "apps/storybook", "vitest", "run", "--maxWorkers=1"];
   return [
     ...steps,
     {
@@ -110,7 +120,6 @@ if (import.meta.main) {
   const { sources, stories } = readComponents(root);
   const components = affectedComponents(paths, sources);
   console.log(`${paths.length} changed files since ${base}`);
-  console.log(`Browser checks: ${components.join(", ") || "none"}`);
 
   const run = async ({ name, command, env }: Step) => {
     const start = performance.now();
@@ -133,6 +142,11 @@ if (import.meta.main) {
 
   const steps = plan(paths, sources, stories);
   const browser = steps.filter(({ name }) => name === "stories" || name === "themes");
+  console.log(
+    browser.length
+      ? `Browser checks: ${components.filter((name) => stories[name]?.length).join(", ")}`
+      : "Browser checks skipped. No local component stories selected.",
+  );
   const quick = steps.filter((step) => !browser.includes(step));
   let passed = await run({ name: "build", command: ["bun", "run", "build"] });
   if (passed) passed = (await Promise.all(quick.map(run))).every(Boolean);

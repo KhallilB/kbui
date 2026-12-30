@@ -3,6 +3,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
+import { checkConsumer } from "./check-consumer";
 import { checkLicense, checkLinks, checkMap, releaseTree } from "./package-content";
 import { publishedPackages } from "./release";
 
@@ -22,7 +23,11 @@ const packages = await Promise.all(
       if (!file) throw new Error(`Cannot read ${entry}`);
       return Buffer.from(await file.arrayBuffer());
     }
-    return { dir, pkg, tarball, entries, read };
+    const manifest = JSON.parse((await read("package.json")).toString()) as {
+      exports?: Record<string, unknown>;
+      sideEffects?: unknown;
+    };
+    return { dir, pkg, tarball, entries, read, manifest };
   }),
 );
 
@@ -32,63 +37,58 @@ function run(cmd: string[], cwd: string): string {
   return result.stdout.toString().trim();
 }
 
+function packed(name: string) {
+  const item = packages.find(({ pkg }) => pkg.name === name);
+  if (!item) throw new Error(`${name} is not published`);
+  return item;
+}
+
+async function dependencies(read: (entry: string) => Promise<Buffer>, entry: string) {
+  const seen = new Set<string>();
+  const external = new Set<string>();
+  const queue = [entry];
+  for (let file = queue.pop(); file; file = queue.pop()) {
+    if (seen.has(file)) continue;
+    if (file.endsWith(".css")) throw new Error(`Unexpected CSS dependency: ${file}`);
+    seen.add(file);
+    for (const { path: id } of js.scan((await read(file)).toString()).imports) {
+      if (id.startsWith(".")) queue.push(join(dirname(file), id));
+      else external.add(id);
+    }
+  }
+  return [...external].sort();
+}
+
 test("@kb.ui/react ships the full stylesheet so one install is enough", async () => {
-  const react = packages.find(({ pkg }) => pkg.name === "@kb.ui/react");
-  if (!react) throw new Error("@kb.ui/react is not published");
-  const { entries } = react;
-  expect(entries).toContain("dist/styles.css");
+  const { entries, manifest, read } = packed("@kb.ui/react");
   expect(entries).toContain("docs/components/Button.md");
   expect(entries).toContain("docs/components/Input.md");
-  const pkg = react.pkg as { exports?: Record<string, unknown>; sideEffects?: unknown };
-  expect(pkg.exports?.["./styles.css"]).toBe("./dist/styles.css");
-  expect(pkg.sideEffects).toEqual(["*.css"]);
-  const shipped = await Bun.file(join(react.dir, "dist/styles.css")).text();
-  expect(shipped).toBe(await Bun.file(join(root, "packages/css/dist/styles.css")).text());
+  expect(manifest.exports?.["./styles.css"]).toBe("./dist/styles.css");
+  expect(manifest.sideEffects).toEqual(["*.css"]);
+  expect(
+    (await read("dist/styles.css")).equals(await packed("@kb.ui/css").read("dist/styles.css")),
+  ).toBe(true);
 });
 
 test("@kb.ui/react/motion ships as a CSS-free subpath that imports only React", async () => {
-  const react = packages.find(({ pkg }) => pkg.name === "@kb.ui/react");
-  if (!react) throw new Error("@kb.ui/react is not published");
-  const pkg = react.pkg as { exports?: Record<string, unknown> };
-  expect(pkg.exports?.["./motion"]).toEqual({
+  const { entries, manifest, read } = packed("@kb.ui/react");
+  expect(manifest.exports?.["./motion"]).toEqual({
     types: "./dist/motion/index.d.ts",
     default: "./dist/motion.js",
   });
-  const { entries } = react;
-  expect(entries).toContain("dist/motion.js");
   expect(entries).toContain("dist/motion/index.d.ts");
-
-  const seen = new Set<string>();
-  const bare = new Set<string>();
-  const queue = [join(react.dir, "dist/motion.js")];
-  for (let file = queue.pop(); file; file = queue.pop()) {
-    if (seen.has(file)) continue;
-    seen.add(file);
-    const source = await Bun.file(file).text();
-    for (const { path: specifier } of js.scan(source).imports) {
-      if (specifier.startsWith(".")) queue.push(join(dirname(file), specifier));
-      else bare.add(specifier);
-    }
-  }
-  expect([...seen].filter((file) => file.endsWith(".css"))).toEqual([]);
-  expect([...bare]).toEqual(["react"]);
+  expect(await dependencies(read, "dist/motion.js")).toEqual(["react"]);
 });
 
 test("@kb.ui/tokens/theme ships as a zero-dependency, CSS-free subpath", async () => {
-  const tokens = packages.find(({ pkg }) => pkg.name === "@kb.ui/tokens");
-  if (!tokens) throw new Error("@kb.ui/tokens is not published");
-  const pkg = tokens.pkg as { exports?: Record<string, unknown>; sideEffects?: unknown };
-  expect(pkg.exports?.["./theme"]).toEqual({
+  const { entries, manifest, read } = packed("@kb.ui/tokens");
+  expect(manifest.exports?.["./theme"]).toEqual({
     types: "./dist/theme.d.ts",
     default: "./dist/theme.js",
   });
-  expect(pkg.sideEffects).toEqual(["*.css"]);
-  const { entries } = tokens;
-  expect(entries).toContain("dist/theme.js");
+  expect(manifest.sideEffects).toEqual(["*.css"]);
   expect(entries).toContain("dist/theme.d.ts");
-
-  const source = await Bun.file(join(tokens.dir, "dist/theme.js")).text();
-  expect(js.scan(source).imports).toEqual([]);
+  expect(await dependencies(read, "dist/theme.js")).toEqual([]);
 });
 
 const { version } = await Bun.file(join(root, "package.json")).json();
@@ -143,6 +143,11 @@ describe.each(packages)("$pkg.name tarball", ({ dir, pkg, tarball, entries, read
   });
 });
 
+if (process.env.KBUI_CHECK_CONSUMER === "1") {
+  test("consumers install the inspected archives", async () => {
+    await checkConsumer([], new Map(packages.map(({ dir, tarball }) => [basename(dir), tarball])));
+  }, 180000);
+}
 test("packed Chat manifests accept supported base versions and reject older peers", async () => {
   const consumer = join(out, "chat-consumer");
   const modules = join(consumer, "node_modules");

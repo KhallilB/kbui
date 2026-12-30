@@ -30,6 +30,13 @@ test("every recipe stylesheet is guarded", () => {
 
 const withoutComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
+function boundaryViolations(css: string, file: string) {
+  const body = withoutComments(css);
+  return [
+    ...[...body.matchAll(/(?:>\s*)?\.kb-[a-z0-9-]+/g)].map((m) => `${file}: ${m[0]}`),
+    ...[...body.matchAll(/(--kb-[a-z0-9-]+)\s*:/g)].map((m) => `${file}: ${m[1]}`),
+  ];
+}
 describe.each(files)("%s", (file) => {
   const read = () => readFile(join(recipes, file), "utf8");
 
@@ -48,26 +55,17 @@ describe.each(files)("%s", (file) => {
   });
 
   test("recipe css never selects package parts or overrides package tokens", async () => {
-    const body = withoutComments(await read());
-    const violations = [
-      ...[...body.matchAll(/(?:>\s*)?\.kb-[a-z0-9-]+/g)].map((m) => `${file}: ${m[0]}`),
-      ...[...body.matchAll(/(--kb-[a-z0-9-]+)\s*:/g)].map((m) => `${file}: ${m[1]}`),
-    ];
-    expect(violations).toEqual([]);
+    expect(boundaryViolations(await read(), file)).toEqual([]);
   });
+});
 
-  test("seeded hex, spacing and package boundary violations fail", async () => {
-    const css = `${await read()}\n.x > .kb-panel-header { --kb-textarea-padding-block: var(--kb-space-3); color: #fff; padding: 12px; }\n`;
-    const body = withoutComments(css);
-    const violations = [
-      ...[...body.matchAll(/(?:>\s*)?\.kb-[a-z0-9-]+/g)].map((m) => `${file}: ${m[0]}`),
-      ...[...body.matchAll(/(--kb-[a-z0-9-]+)\s*:/g)].map((m) => `${file}: ${m[1]}`),
-    ];
-    expect(paletteRefsIn(css, file)).toEqual([`${file}: #fff`]);
-    expect(rawStyleValuesIn(css, file)).toEqual([`${file}: padding: 12px`]);
-    expect(violations).toEqual([
-      `${file}: > .kb-panel-header`,
-      `${file}: --kb-textarea-padding-block`,
-    ]);
-  });
+test("seeded hex, spacing and package boundary violations fail", () => {
+  const file = "fixture.css";
+  const css = `.x > .kb-panel-header { --kb-textarea-padding-block: var(--kb-space-3); color: #fff; padding: 12px; }\n`;
+  expect(paletteRefsIn(css, file)).toEqual([`${file}: #fff`]);
+  expect(rawStyleValuesIn(css, file)).toEqual([`${file}: padding: 12px`]);
+  expect(boundaryViolations(css, file)).toEqual([
+    `${file}: > .kb-panel-header`,
+    `${file}: --kb-textarea-padding-block`,
+  ]);
 });

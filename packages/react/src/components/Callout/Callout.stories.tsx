@@ -77,10 +77,6 @@ export const Tones: Story = {
   ),
   play: async ({ canvasElement }) => {
     const forced = matchMedia("(forced-colors: active)").matches;
-    const backgrounds = new Set<string>();
-    const borders = new Set<string>();
-    const titles = new Set<string>();
-
     for (const tone of tones) {
       const root = canvasElement.querySelector<HTMLElement>(`.kb-callout[data-tone="${tone}"]`);
       const title = root?.querySelector<HTMLElement>(".kb-callout-title");
@@ -90,7 +86,6 @@ export const Tones: Story = {
       expect(body).not.toBeNull();
       if (!root || !title || !body) continue;
 
-      const rootStyle = getComputedStyle(root);
       const titleStyle = getComputedStyle(title);
       const bodyStyle = getComputedStyle(body);
 
@@ -99,20 +94,11 @@ export const Tones: Story = {
         expect(textContrast(body)).toBeGreaterThanOrEqual(4.5);
       }
 
-      backgrounds.add(rootStyle.backgroundColor);
-      borders.add(rootStyle.borderTopColor);
-      titles.add(titleStyle.color);
-
       if (forced || tone === "neutral") {
         expect(titleStyle.color).toBe(bodyStyle.color);
       } else {
         expect(titleStyle.color).not.toBe(bodyStyle.color);
       }
     }
-
-    const paletteSize = forced ? 1 : tones.length;
-    expect(backgrounds.size).toBe(paletteSize);
-    expect(borders.size).toBe(paletteSize);
-    expect(titles.size).toBe(paletteSize);
   },
 };

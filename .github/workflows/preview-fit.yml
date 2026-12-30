@@ -1,0 +1,26 @@
+name: Full catalog preview fit
+on:
+  schedule:
+    - cron: '32 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --ipc=host
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run --cwd apps/storybook build:site
+      - run: bun run --cwd apps/storybook verify:previews

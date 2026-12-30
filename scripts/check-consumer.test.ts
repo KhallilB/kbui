@@ -12,6 +12,8 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+import { checkChatLock } from "./check-consumer";
+
 const script = resolve(import.meta.dir, "check-consumer.ts");
 const fixtures: string[] = [];
 afterEach(() => {
@@ -62,7 +64,7 @@ if (phase === "install" && (!fs.existsSync(args[1]) || !fs.existsSync(args[2])))
     );
     chmodSync(path, 0o755);
   }
-  const result = Bun.spawnSync([process.execPath, script, root], {
+  const result = Bun.spawnSync([process.execPath, script, "--root-only", root], {
     cwd: root,
     env: {
       ...process.env,
@@ -81,7 +83,7 @@ if (phase === "install" && (!fs.existsSync(args[1]) || !fs.existsSync(args[2])))
   return { result, calls, temporary: readdirSync(temporary), root };
 }
 
-test("checks the packed artifact in an isolated consumer and removes temporary files", () => {
+test("checks prerelease React and tokens in isolation and cleans up", () => {
   const { result, calls, temporary, root } = check();
   expect(result.exitCode).toBe(0);
   expect(calls.map((call) => call.phase)).toEqual(phases);
@@ -110,3 +112,25 @@ for (const failure of failurePhases) {
     expect(temporary).toEqual([]);
   });
 }
+
+test("chat must resolve the exact companion from its release tarball", () => {
+  const core = "https://example.com/core.tgz";
+  const chat = "https://example.com/chat.tgz";
+  const packages = {
+    "node_modules/@kb.ui/chat": { resolved: chat, dependencies: { "@kb.ui/chat-core": "0.1.0" } },
+    "node_modules/@kb.ui/chat-core": { resolved: core, version: "0.1.0" },
+  };
+  expect(() => checkChatLock(packages, [core, chat])).not.toThrow();
+  expect(() => checkChatLock(packages, ["https://example.com/other.tgz", chat])).toThrow("release");
+  expect(() =>
+    checkChatLock(
+      {
+        ...packages,
+        "node_modules/@kb.ui/chat/node_modules/@kb.ui/chat-core": { resolved: "registry" },
+      },
+      [core, chat],
+    ),
+  ).toThrow("release");
+  packages["node_modules/@kb.ui/chat"].dependencies["@kb.ui/chat-core"] = "workspace:*";
+  expect(() => checkChatLock(packages, [core, chat])).toThrow("release");
+});

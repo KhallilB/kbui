@@ -6,6 +6,7 @@ import type { CodeSample } from "../catalog/types";
 import { CodePanel } from "../site/CodePanel";
 import { InstallBuilder } from "../site/Setup";
 import { SiteFrame } from "../site/SiteFrame";
+import { expectSource } from "./story-assertions";
 
 function Page({ children }: { children: ReactNode }) {
   return (
@@ -151,8 +152,7 @@ export const LanguagesAndClipboard: Story = {
           const view = within(panel);
           const source = view.getByRole("region", { name: `${fixture.name} source` });
           expect(source.closest(".kb-codeblock[data-block]")).not.toBeNull();
-          expect(source.querySelector("code")?.textContent).toBe(fixture.source);
-          expect(source.querySelector("code")?.innerText).toBe(fixture.source);
+          expectSource(source.querySelector("code"), fixture.source);
           const comments = [...source.querySelectorAll('[data-syntax="comment"]')]
             .map((node) => node.textContent)
             .join("")

@@ -10,13 +10,23 @@ describe("SupportingPane", () => {
     const ref = createRef<HTMLDivElement>();
     const { container } = render(
       <main>
-        <SupportingPane ref={ref} aside={<p>Total $245.75</p>} asideLabel="Order summary">
+        <SupportingPane
+          ref={ref}
+          id="checkout"
+          className="app-cart"
+          data-testid="pane"
+          aside={<p>Total $245.75</p>}
+          asideLabel="Order summary"
+        >
           <h1>Your cart</h1>
         </SupportingPane>
       </main>,
     );
     const root = container.querySelector(".kb-supportingpane");
     expect(ref.current).toBe(root);
+    expect(root).toHaveAttribute("id", "checkout");
+    expect(root).toHaveAttribute("data-testid", "pane");
+    expect(root).toHaveClass("app-cart");
     expect([...(root?.children ?? [])].map((node) => [node.tagName, node.className])).toEqual([
       ["DIV", "kb-supportingpane-main"],
       ["ASIDE", "kb-supportingpane-aside"],
@@ -45,23 +55,5 @@ describe("SupportingPane", () => {
     const { container } = render(<SupportingPane>Items</SupportingPane>);
     expect(container.querySelector(".kb-supportingpane-aside")).toBeNull();
     expect(screen.queryByRole("complementary")).toBeNull();
-  });
-
-  test("passes native attributes to the root", () => {
-    const { container } = render(
-      <SupportingPane
-        id="checkout"
-        className="app-cart"
-        data-testid="pane"
-        aside="x"
-        asideLabel="x"
-      >
-        Items
-      </SupportingPane>,
-    );
-    const root = container.querySelector(".kb-supportingpane");
-    expect(root).toHaveAttribute("id", "checkout");
-    expect(root).toHaveAttribute("data-testid", "pane");
-    expect(root).toHaveClass("app-cart");
   });
 });

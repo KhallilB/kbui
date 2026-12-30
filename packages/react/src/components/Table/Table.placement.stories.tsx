@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 import { placementStory } from "../../protocol/placement-story";
-import { brokenWords } from "../../protocol/text-check";
+import { expectWholeWords } from "../../protocol/story-layout";
 import { Button } from "../Button/Button";
 import { Table } from "./Table";
 import { placement } from "./Table.placement";
@@ -59,9 +58,6 @@ export const KeepsWordsCompact: StoryObj = {
   parameters: { layout: "fullscreen" },
   render,
   play: async ({ canvasElement }) => {
-    const cells = canvasElement.querySelectorAll(
-      ".kb-table-columnheader, .kb-table-rowheader, .kb-table-cell",
-    );
-    expect(brokenWords(cells)).toEqual([]);
+    expectWholeWords(canvasElement);
   },
 };

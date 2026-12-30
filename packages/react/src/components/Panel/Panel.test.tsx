@@ -91,21 +91,17 @@ describe("Panel", () => {
   });
 
   test("is a named region when aria-labelledby points at the header title", () => {
+    const ref = createRef<HTMLElement>();
     render(
-      <Panel aria-labelledby="panel-title">
+      <Panel ref={ref} aria-labelledby="panel-title">
         <Panel.Header>
           <h2 id="panel-title">Queue</h2>
         </Panel.Header>
       </Panel>,
     );
-    expect(screen.getByRole("region", { name: "Queue" })).toHaveClass("kb-panel");
-  });
-
-  test("forwards ref to the section element", () => {
-    const ref = createRef<HTMLElement>();
-    render(<Panel ref={ref}>x</Panel>);
-    expect(ref.current).toBeInstanceOf(HTMLElement);
+    expect(ref.current).toBe(screen.getByRole("region", { name: "Queue" }));
     expect(ref.current?.tagName).toBe("SECTION");
+    expect(ref.current).toHaveClass("kb-panel");
   });
 
   test("renders a toolbar part inside the header", () => {

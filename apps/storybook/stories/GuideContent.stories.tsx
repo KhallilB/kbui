@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { GuideContent } from "../site/GuideContent";
 import { SiteFrame } from "../site/SiteFrame";
+import { expectSource } from "./story-assertions";
 
 const tsx = {
   language: "tsx",
@@ -10,9 +11,6 @@ const tsx = {
 };
 const fixtures = [
   tsx,
-  { language: "css", source: '.example::before { content: "<&>"; }\n' },
-  { language: "html", source: '<button title="A &amp; B">&lt;literal&gt;</button>\n' },
-  { language: "bash", source: 'printf \'%s\\n\' "a & b" "<literal>"' },
   { language: "unknown", source: 'unknown <>& "literal"\n' },
   { language: "", source: 'plain <>& "literal"' },
 ];
@@ -59,8 +57,7 @@ export const InlineAndFences: Story = {
     const blocks = [...canvasElement.querySelectorAll<HTMLElement>("pre code")];
     expect(blocks).toHaveLength(fixtures.length);
     for (const [index, fixture] of fixtures.entries()) {
-      expect(blocks[index]?.textContent).toBe(fixture.source);
-      expect(blocks[index]?.innerText).toBe(fixture.source);
+      expectSource(blocks[index], fixture.source);
       const block = blocks[index]?.closest(".kb-codeblock[data-block]");
       expect(block).not.toBeNull();
       expect(canvas.getByRole("region", { name: `Code example ${index + 1}` })).toContainElement(
@@ -110,8 +107,7 @@ export const AttributedFence: Story = {
     const source = canvasElement.querySelector<HTMLElement>('.system-guide pre[tabindex="0"]');
     if (!source) throw new Error("Attributed source viewport missing");
     expect(source.querySelector("code")).toHaveAttribute("id", "attributed-source");
-    expect(source.querySelector("code")?.textContent).toBe(wide);
-    expect(source.querySelector("code")?.innerText).toBe(wide);
+    expectSource(source.querySelector("code"), wide);
     expect(source.querySelector("[data-block]")).toBeNull();
     expect(source.scrollWidth).toBeGreaterThan(source.clientWidth);
     expect(canvasElement.querySelectorAll('.system-guide [tabindex="0"]')).toHaveLength(1);

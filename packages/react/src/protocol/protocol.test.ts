@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { type Card, validateCard } from "./card";
 import {
   contractsOf,
@@ -11,6 +11,10 @@ import {
   sizeClassOf,
   validatePlacement,
 } from "./placement";
+
+vi.mock("./placement-story", () => ({
+  placementStory: (contract: PlacementContract, size: string) => ({ contract, size }),
+}));
 
 const components = join(import.meta.dirname, "../components");
 const stylesheets = join(import.meta.dirname, "../../../css/src/components");
@@ -106,8 +110,6 @@ describe("placement contracts", () => {
     ]);
   });
 
-  // Each contract sits beside its component, names only classes its anatomy declares,
-  // and has placement stories at all three size classes.
   // Listed at run time: a Vite glob is cached with this file and misses contracts added later.
   const contracts = readdirSync(components).filter((name) =>
     existsSync(join(components, name, `${name}.placement.ts`)),
@@ -118,15 +120,22 @@ describe("placement contracts", () => {
       placement: PlacementContract | readonly PlacementContract[];
     };
     const declared = anatomyClasses(name);
-    const stories = readFileSync(join(components, name, `${name}.placement.stories.tsx`), "utf8");
+    const module = await import(
+      /* @vite-ignore */ join(components, name, `${name}.placement.stories.tsx`)
+    );
+    const stories = Object.values(module) as { contract?: PlacementContract; size?: string }[];
     for (const { contract, ref } of contractsOf(placement)) {
       expect(validatePlacement(contract)).toEqual([]);
       const own = placementClasses(contract).filter((cls) =>
         cls.startsWith(rootClass(contract.root)),
       );
       expect(own.filter((cls) => !declared.has(cls))).toEqual([]);
-      for (const size of ["compact", "medium", "wide"])
-        expect(stories, `${name} ${ref} ${size} story`).toContain(`${ref}, "${size}"`);
+      const sizes = stories
+        .filter((story) => story?.contract === contract)
+        .map((story) => story.size);
+      expect(sizes, `${name} ${ref}`).toEqual(
+        expect.arrayContaining(["compact", "medium", "wide"]),
+      );
     }
   });
 });

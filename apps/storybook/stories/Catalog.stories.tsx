@@ -2,6 +2,7 @@ import entries from "virtual:kbui-catalog";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { Catalog } from "../site/Catalog";
+import { contrast } from "./contrast";
 
 const meta = {
   title: "Site/Catalog",
@@ -148,6 +149,14 @@ export const FocusedBrowser: Story = {
       "title",
       "Input — Default live example",
     );
+    // The checked label paints its own background until the selection indicator mounts.
+    const editor = getComputedStyle(canvas.getByRole("radiogroup", { name: "Edit example" }));
+    expect(
+      contrast(
+        editor.getPropertyValue("--kb-radiogroup-selection-fg").trim(),
+        editor.getPropertyValue("--kb-radiogroup-selection-bg").trim(),
+      ),
+    ).toBeGreaterThanOrEqual(4.5);
     await userEvent.click(canvas.getByRole("radio", { name: "With Error" }));
     await userEvent.click(canvas.getByRole("link", { name: "All components" }));
     expect(canvasElement.querySelectorAll("iframe").length).toBeGreaterThan(0);
@@ -237,20 +246,26 @@ export const UnknownComponent: Story = {
   },
 };
 
+function expectCompact(frame: HTMLElement) {
+  const { height, width } = frame.getBoundingClientRect();
+  expect(height).toBeGreaterThan(0);
+  expect(height).toBeLessThanOrEqual(220);
+  const stage = frame.parentElement;
+  if (!stage) throw new Error("Missing preview stage");
+  const style = getComputedStyle(stage);
+  const available =
+    stage.clientWidth -
+    Number.parseFloat(style.paddingLeft) -
+    Number.parseFloat(style.paddingRight);
+  expect(Math.abs(width - available)).toBeLessThanOrEqual(1);
+}
+
 export const CompactInput: Story = {
   args: { componentId: "input", initialCompare: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const frame = canvas.getByTitle("Input — Default live example");
-    expect(frame.getBoundingClientRect().height).toBeLessThanOrEqual(220);
-    const stage = frame.parentElement;
-    if (!stage) throw new Error("Missing preview stage");
-    const style = getComputedStyle(stage);
-    const available =
-      stage.clientWidth -
-      Number.parseFloat(style.paddingLeft) -
-      Number.parseFloat(style.paddingRight);
-    expect(frame.getBoundingClientRect().width).toBeGreaterThanOrEqual(available - 1);
+    expectCompact(frame);
     await userEvent.click(canvas.getByRole("button", { name: "Expand preview" }));
     expect(canvas.getByRole("button", { name: "Compact preview" })).toHaveAttribute(
       "aria-expanded",
@@ -260,7 +275,7 @@ export const CompactInput: Story = {
       expect(frame.getBoundingClientRect().height).toBeCloseTo(Math.min(480, innerHeight * 0.6), 0),
     );
     await userEvent.click(canvas.getByRole("button", { name: "Compact preview" }));
-    await waitFor(() => expect(frame.getBoundingClientRect().height).toBeLessThanOrEqual(220));
+    await waitFor(() => expectCompact(frame));
     await userEvent.click(canvas.getByRole("button", { name: "Expand preview" }));
     await userEvent.click(canvas.getByRole("radio", { name: "With Error" }));
     const nextFrame = canvas.getByTitle("Input — With Error live example") as HTMLIFrameElement;
@@ -279,11 +294,7 @@ export const CompactInput: Story = {
         "false",
       ),
     );
-    await waitFor(() =>
-      expect(
-        canvas.getByTitle("Input — With Error live example").getBoundingClientRect().height,
-      ).toBeLessThanOrEqual(220),
-    );
+    await waitFor(() => expectCompact(canvas.getByTitle("Input — With Error live example")));
   },
 };
 
@@ -337,12 +348,12 @@ export const FilledEditorPreview: Story = {
       expect(frame.getBoundingClientRect().height).toBeCloseTo(available, 0);
     } else {
       expect(host).not.toHaveAttribute("data-fill");
-      expect(frame.getBoundingClientRect().height).toBeLessThanOrEqual(220);
+      expectCompact(frame);
     }
     await userEvent.click(canvas.getByRole("checkbox", { name: "Compare light and dark" }));
     expect(canvas.getByTitle("Input — Default live example")).toBe(frame);
     expect(host).not.toHaveAttribute("data-fill");
-    await waitFor(() => expect(frame.getBoundingClientRect().height).toBeLessThanOrEqual(220));
+    await waitFor(() => expectCompact(frame));
   },
 };
 
@@ -365,6 +376,7 @@ export const WorkingCode: Story = {
       expect(editor()).toBeVisible();
       const panel = canvasElement.querySelector(".catalog-editor-panel");
       if (!panel) throw new Error("Missing code editor");
+      await import("../catalog/highlight");
       await waitFor(() => expect(panel.querySelector('[data-syntax="tag"]')).not.toBeNull());
       expect((editor() as HTMLTextAreaElement).value).toContain("<Input");
       expect((editor() as HTMLTextAreaElement).value).toContain('from "@kb.ui/react"');

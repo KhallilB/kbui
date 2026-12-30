@@ -46,9 +46,18 @@ export const SplitAlignment: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const buttons = canvas.getAllByRole("button");
-    expect(buttons).toHaveLength(2);
-    expect(buttons[0]?.closest(".kb-formactions")).toHaveAttribute("data-align", "between");
-    expect(buttons[0]?.closest(".kb-formactions")).toHaveAttribute("data-divider", "");
+    const reset = canvas.getByRole("button", { name: "Reset defaults" });
+    const apply = canvas.getByRole("button", { name: "Apply settings" });
+    const actions = reset.closest(".kb-formactions");
+    if (!actions) throw new Error("Missing actions");
+    const style = getComputedStyle(actions);
+    expect(Number.parseFloat(style.borderTopWidth)).toBeGreaterThan(0);
+    expect(style.borderTopColor).not.toBe("rgba(0, 0, 0, 0)");
+    const bounds = actions.getBoundingClientRect();
+    const start = reset.getBoundingClientRect();
+    const end = apply.getBoundingClientRect();
+    expect(start.left).toBeCloseTo(bounds.left, 0);
+    expect(end.right).toBeCloseTo(bounds.right, 0);
+    expect(end.left).toBeGreaterThan(start.right);
   },
 };

@@ -208,6 +208,24 @@ export const Segmented: Story = {
   },
 };
 
+function afterTransitions(group: Element, check: () => void) {
+  return waitFor(() => {
+    // ResizeObserver can replace a transition while the indicator follows its label.
+    const transitions = group
+      .getAnimations({ subtree: true })
+      .filter((a) => a instanceof CSSTransition);
+    expect(transitions).toHaveLength(0);
+    check();
+  });
+}
+
+function expectSelection(indicator: Element, label: Element) {
+  const actual = indicator.getBoundingClientRect();
+  const expected = label.getBoundingClientRect();
+  for (const edge of ["x", "y", "width", "height"] as const)
+    expect(Math.abs(actual[edge] - expected[edge])).toBeLessThan(1);
+}
+
 export const SlidingSelection: Story = {
   args: { appearance: "segmented" },
   render: (args) => (
@@ -228,13 +246,7 @@ export const SlidingSelection: Story = {
       expect(element).not.toBeNull();
       return element as HTMLElement;
     });
-    const matches = (label: HTMLElement) => {
-      const actual = indicator.getBoundingClientRect();
-      const expected = label.getBoundingClientRect();
-      for (const edge of ["x", "y", "width", "height"] as const)
-        expect(Math.abs(actual[edge] - expected[edge])).toBeLessThan(1);
-    };
-    matches(compactLabel);
+    expectSelection(indicator, compactLabel);
     expect(indicator).toHaveAttribute("aria-hidden", "true");
     compact.focus();
     await userEvent.keyboard("{ArrowRight}");
@@ -258,12 +270,12 @@ export const SlidingSelection: Story = {
       expect(halfway).toBeLessThan(roomyLabel.getBoundingClientRect().x);
       for (const animation of indicator.getAnimations()) animation.finish();
     }
-    await waitFor(() => matches(roomyLabel));
+    await afterTransitions(group, () => expectSelection(indicator, roomyLabel));
     group.style.width = "180px";
-    await waitFor(() => matches(roomyLabel));
+    await afterTransitions(group, () => expectSelection(indicator, roomyLabel));
     await userEvent.click(c.getByRole("button", { name: "Reset display" }));
     expect(compact).toBeChecked();
-    await waitFor(() => matches(compactLabel));
+    await afterTransitions(group, () => expectSelection(indicator, compactLabel));
   },
 };
 
@@ -281,9 +293,7 @@ export const InstantSelection: Story = {
     await userEvent.keyboard("{ArrowRight}");
     expect(roomy).toBeChecked();
     expect(indicator.getAnimations()).toHaveLength(0);
-    expect(
-      Math.abs(indicator.getBoundingClientRect().x - target.getBoundingClientRect().x),
-    ).toBeLessThan(1);
+    expectSelection(indicator, target);
   },
 };
 
@@ -348,7 +358,7 @@ export const DensityMotion: Story = {
       expect(track.getBoundingClientRect().height).toBe(66);
     });
     await userEvent.click(canvas.getByRole("button", { name: "Reset display" }));
-    await waitFor(() => {
+    await afterTransitions(group, () => {
       expect(label.getBoundingClientRect().height).toBe(compactHeight);
       expect(pill.getBoundingClientRect().height).toBe(compactHeight);
       expect(track.getBoundingClientRect().height).toBe(compactTrack);
@@ -372,7 +382,7 @@ export const PrimaryContrast: Story = {
     const canvas = within(canvasElement);
     const pill = canvasElement.querySelector(".kb-radiogroup-selection");
     if (!pill) throw new Error("Missing primary selection");
-    await waitFor(() =>
+    await afterTransitions(canvasElement, () =>
       expect(canvas.getByText("Compact").closest("label")?.getAnimations()).toHaveLength(0),
     );
     const foreground = getComputedStyle(canvas.getByText("Compact")).color;
@@ -482,7 +492,7 @@ export const SegmentedUpdates: Story = {
     expect(compact).toBeChecked();
     expect(selection()?.getBoundingClientRect().x).toBe(start);
     await userEvent.click(c.getByRole("button", { name: "Remove Roomy" }));
-    await waitFor(() => {
+    await afterTransitions(group, () => {
       expect(selection()?.getBoundingClientRect().width).toBeCloseTo(
         compact.closest("label")?.getBoundingClientRect().width ?? 0,
         0,

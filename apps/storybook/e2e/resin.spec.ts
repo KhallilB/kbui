@@ -11,7 +11,7 @@ async function open(page: Page, story: string, theme: string) {
   await page.getByRole("switch").waitFor({ state: "attached" });
 }
 
-/** Largest color step between the knob's midline and its mirror image at the empty end of the track. */
+/** Share of the knob face that differs visibly from the opposite end of the track. */
 async function knobContrast(page: Page) {
   const clip = await page.locator(".kb-switch-track").boundingBox();
   const knob = await page.locator(".kb-switch-thumb").boundingBox();
@@ -28,21 +28,33 @@ async function knobContrast(page: Page) {
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Missing 2D context");
       context.drawImage(picture, 0, 0);
-      const line = context.getImageData(0, Math.floor(picture.height / 2), picture.width, 1).data;
-      let contrast = 0;
-      for (let x = Math.ceil(left); x < Math.floor(right); x++)
-        for (let channel = 0; channel < 3; channel++) {
-          const face = line[x * 4 + channel] ?? 0;
-          const track = line[(picture.width - 1 - x) * 4 + channel] ?? 0;
-          contrast = Math.max(contrast, Math.abs(face - track));
+      const pixels = context.getImageData(0, 0, picture.width, picture.height).data;
+      let contrasting = 0;
+      let total = 0;
+      for (let y = Math.floor(picture.height / 4); y < Math.ceil((3 * picture.height) / 4); y++) {
+        for (let x = Math.ceil(left); x < Math.floor(right); x++) {
+          const face = (y * picture.width + x) * 4;
+          const track = (y * picture.width + picture.width - 1 - x) * 4;
+          if (
+            [0, 1, 2].some(
+              (channel) =>
+                Math.abs((pixels[face + channel] ?? 0) - (pixels[track + channel] ?? 0)) > 12,
+            )
+          )
+            contrasting++;
+          total++;
         }
-      return contrast;
+      }
+      return contrasting / total;
     },
     { image, left: knob.x - clip.x, right: knob.x + knob.width - clip.x },
   );
 }
 
-const expectKnob = (page: Page) => expect.poll(() => knobContrast(page)).toBeGreaterThan(12);
+// Outline-only thumbs cover about a fifth of the sampled band.
+const minimumContrastArea = 1 / 6;
+const expectKnob = (page: Page) =>
+  expect.poll(() => knobContrast(page)).toBeGreaterThan(minimumContrastArea);
 
 async function expectKnobOnAndOff(page: Page) {
   const control = page.getByRole("switch");
@@ -134,6 +146,12 @@ for (const theme of ["light", "dark"]) {
       await prepare(page);
       await expect(page.locator(".kb-switch-thumb")).toHaveAttribute("data-kb-resin-mode", "css");
       await expectKnobOnAndOff(page);
+      if (name === "forced colors") {
+        await page.locator(".kb-switch-thumb").evaluate((node) => {
+          node.style.visibility = "hidden";
+        });
+        await expect.poll(() => knobContrast(page)).toBeLessThan(minimumContrastArea);
+      }
     });
   }
 }

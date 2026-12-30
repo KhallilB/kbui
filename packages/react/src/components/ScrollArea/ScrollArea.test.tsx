@@ -27,7 +27,8 @@ describe("ScrollArea stickToBottom", () => {
   let reducedMotion = false;
   const observers = new Set<FakeResizeObserver>();
   const scrollTo = vi.fn((options: ScrollToOptions) => {
-    if (options.behavior === "instant") layout.top = max();
+    if (options.behavior === "instant")
+      layout.top = Math.min(Math.max(0, options.top ?? layout.top), max());
   });
   const max = () => Math.max(0, layout.height - layout.client);
 
@@ -117,6 +118,7 @@ describe("ScrollArea stickToBottom", () => {
     resize({ height: 600 });
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 600, behavior: "smooth" });
     scrollEvent(500);
+    scrollTo.mockClear();
     resize({ client: 60 });
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 600, behavior: "smooth" });
     scrollEvent(100);

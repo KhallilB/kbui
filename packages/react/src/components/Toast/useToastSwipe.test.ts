@@ -11,9 +11,10 @@ describe("toast swipe physics", () => {
 
   test("commits a slow drag only past half the width", () => {
     const both = ["left", "right"] as const;
-    expect(resolveSwipe(100, 0, 320, both)).toBeNull();
-    expect(resolveSwipe(170, 0, 320, both)).toBe("right");
-    expect(resolveSwipe(-170, 0, 320, both)).toBe("left");
+    expect(resolveSwipe(160, 0, 320, both)).toBeNull();
+    expect(resolveSwipe(-160, 0, 320, both)).toBeNull();
+    expect(resolveSwipe(161, 0, 320, both)).toBe("right");
+    expect(resolveSwipe(-161, 0, 320, both)).toBe("left");
   });
 
   test("commits a short fast flick through velocity projection", () => {

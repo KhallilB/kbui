@@ -19,3 +19,28 @@ export const releaseProfiles = [
   { name: "webkit-mobile", browserName: "webkit", width: 390, height: 844 },
   { name: "webkit-landscape", browserName: "webkit", width: 844, height: 390 },
 ] as const;
+
+export function selectProfiles<T extends { name: string; browserName: string }>(
+  profiles: readonly T[],
+  name?: string,
+  browser?: string,
+) {
+  const selected = profiles.filter(
+    (profile) => (!name || profile.name === name) && (!browser || profile.browserName === browser),
+  );
+  if (!selected.length)
+    throw new Error(`No matching browser profile: ${name ?? "*"} (${browser ?? "*"})`);
+  return selected;
+}
+
+export function selectStories<T extends { id: string }>(stories: T[], id?: string) {
+  const selected = id ? stories.filter((story) => story.id === id) : stories;
+  if (!selected.length) throw new Error(`No matching stories: ${id ?? "*"}`);
+  return selected;
+}
+
+export function selectComponents<T extends { name: string }>(entries: T[], name?: string) {
+  const selected = name === undefined ? entries : entries.filter((entry) => entry.name === name);
+  if (!selected.length) throw new Error(`No matching components: ${name ?? "*"}`);
+  return selected;
+}

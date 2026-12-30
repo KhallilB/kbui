@@ -113,7 +113,12 @@ export const Chip: Story = {
         expect(textContrast(chip)).toBeGreaterThanOrEqual(4.5);
       }
       const style = getComputedStyle(chip);
-      expect(getComputedStyle(chip, "::before").content).toBe("none");
+      const label = chip.querySelector(".kb-status-text");
+      if (!label) throw new Error("Missing status label");
+      expect(label.getBoundingClientRect().left - icon.getBoundingClientRect().right).toBeCloseTo(
+        Number.parseFloat(style.columnGap),
+        1,
+      );
       expect(style.paddingInlineStart).toBe(style.paddingInlineEnd);
       const inset = Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.paddingLeft);
       expect(icon.getBoundingClientRect().left - chip.getBoundingClientRect().left).toBeCloseTo(
@@ -139,8 +144,17 @@ export const ChipWithoutIcon: Story = {
   play: async ({ canvasElement }) => {
     for (const chip of chips(canvasElement)) {
       const dot = getComputedStyle(chip, "::before");
-      expect(dot.content).toBe('""');
-      expect(dot.borderRadius).toBe("50%");
+      const style = getComputedStyle(chip);
+      const label = chip.querySelector(".kb-status-text");
+      if (!label) throw new Error("Missing status label");
+      const diameter = Number.parseFloat(dot.width);
+      expect(diameter).toBeGreaterThan(0);
+      expect(Number.parseFloat(dot.height)).toBe(diameter);
+      const inset = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.borderLeftWidth);
+      expect(label.getBoundingClientRect().left - chip.getBoundingClientRect().left).toBeCloseTo(
+        inset + diameter + Number.parseFloat(style.columnGap),
+        1,
+      );
     }
   },
 };

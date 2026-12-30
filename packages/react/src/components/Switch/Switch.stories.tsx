@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useId, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { settleTransitions } from "../../protocol/story-transitions";
 import { Button } from "../Button/Button";
+import { Fieldset } from "../Fieldset/Fieldset";
 import { Switch, type SwitchProps } from "./Switch";
 
 function SwitchExample(props: SwitchProps) {
@@ -97,6 +99,7 @@ export const Default = {
     expect(control).toBeChecked();
     await waitFor(() => expect(getComputedStyle(thumb).transform).not.toBe(off));
     if (!forced) {
+      await settleTransitions(track);
       expect(getComputedStyle(track).backgroundColor).not.toBe(offTrackBg);
     }
     await userEvent.keyboard(" ");
@@ -105,6 +108,24 @@ export const Default = {
     expect(getComputedStyle(track).outlineOffset).toBe("-2px");
   },
 } satisfies Story;
+export const InFieldset: Story = {
+  tags: ["!dev", "!autodocs"],
+  render: (args) => (
+    <Fieldset legend="Notifications">
+      <SwitchExample {...args} />
+    </Fieldset>
+  ),
+  play: async ({ canvasElement }) => {
+    const control = within(canvasElement).getByRole("switch");
+    const target = control.closest(".kb-switch-target");
+    const track = target?.querySelector(".kb-switch-track");
+    if (!target || !track) throw new Error("Missing switch geometry");
+    expect(target.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+    expect(target.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(track.getBoundingClientRect().width).toBe(36);
+    expect(track.getBoundingClientRect().height).toBe(20);
+  },
+};
 export const Checked: Story = { args: { checked: true } };
 export const WithDescription: Story = {
   args: {
@@ -173,6 +194,7 @@ export const WithIcons: Story = {
     await userEvent.click(control);
     expect(control).toBeChecked();
     if (!forced) {
+      await settleTransitions(track);
       await waitFor(() => expect(getComputedStyle(track).backgroundColor).not.toBe(offBg));
     }
   },

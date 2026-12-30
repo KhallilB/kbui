@@ -183,10 +183,11 @@ export function CommandPalette({
       event.preventBaseUIHandler();
     } else if (key === "Enter") {
       swallowRepeatedEnter(event.currentTarget.ownerDocument);
-    } else if ((key === "Home" || key === "End") && !composing && !modified) {
-      // Base UI keeps Home and End for the caret.
-      event.preventDefault();
+    } else if (key === "Home" || key === "End") {
+      // Native text selection owns modified keys, even while the list is open.
       event.preventBaseUIHandler();
+      if (composing || modified) return;
+      event.preventDefault();
       highlight(key === "Home" ? 0 : enabled.length - 1);
     }
   }

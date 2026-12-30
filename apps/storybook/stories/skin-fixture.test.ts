@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { readFile } from "node:fs/promises";
+import { JSDOM } from "jsdom";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import tokens from "../../../packages/tokens/tokens.json";
+import { withSkinFixture } from "./skin-fixture";
 import { skinFixture } from "./skin-fixture-values";
 
 const documented = new Set(
@@ -16,12 +19,18 @@ describe("skin fixture", () => {
     for (const key of keys) expect(documented.has(key), key).toBe(true);
   });
 
-  test("uses no .kb-* selectors and no !important", async () => {
-    for (const file of ["./skin-fixture.tsx", "./skin-fixture-values.ts"]) {
-      const source = await readFile(new URL(file, import.meta.url), "utf8");
-      expect(source).not.toMatch(/\.kb-/);
-      expect(source).not.toContain("!important");
+  test("wrapper sets only scoped inline declarations without important overrides", () => {
+    const fragment = JSDOM.fragment(
+      renderToStaticMarkup(withSkinFixture(() => createElement("span"))),
+    );
+    const wrapper = fragment.querySelector<HTMLElement>('[data-skin="fixture"]');
+    if (!wrapper) throw new Error("Missing skin fixture wrapper");
+    expect(fragment.querySelector("style")).toBeNull();
+    expect(Array.from(wrapper.style).sort()).toEqual(Object.keys(skinFixture).sort());
+    for (const [name, value] of Object.entries(skinFixture)) {
+      expect(wrapper.style.getPropertyValue(name)).toBe(value);
+      expect(wrapper.style.getPropertyPriority(name)).toBe("");
+      expect(value).not.toMatch(/!\s*important/i);
     }
-    for (const value of Object.values(skinFixture)) expect(value).not.toContain("!important");
   });
 });

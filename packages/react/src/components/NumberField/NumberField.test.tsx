@@ -63,13 +63,21 @@ describe("NumberField", () => {
     await userEvent.click(screen.getByRole("button", { name: "Decrease Bath towel counted" }));
     expect(input).toHaveValue("2");
   });
-  it("supports fractional step, minimum and external controlled updates", async () => {
-    const { rerender } = render(<Example initial={0.5} max={1} step={0.25} />);
+  it("supports fractional steps", async () => {
+    render(<Example initial={0.5} max={1} step={0.25} />);
     await userEvent.click(screen.getByRole("button", { name: "Increase Bath towel counted" }));
     expect(screen.getByRole("textbox")).toHaveValue("0.75");
-    rerender(<NumberField label="Boxes" value={0} min={0} onValueChange={() => {}} />);
+  });
+  it("updates the mounted field when the parent supplies the minimum", () => {
+    const field = (value: number) => (
+      <NumberField label="Boxes" value={value} min={0} onValueChange={() => {}} />
+    );
+    const { rerender } = render(field(2));
+    const input = screen.getByRole("textbox");
+    expect(input).toHaveValue("2");
+    rerender(field(0));
+    expect(input).toHaveValue("0");
     expect(screen.getByRole("button", { name: "Decrease Boxes" })).toBeDisabled();
-    expect(screen.getByRole("textbox")).toHaveValue("0");
   });
   it("associates label/helper/error, exposes full-width parts and forwards refs", () => {
     const root = createRef<HTMLDivElement>();
@@ -184,9 +192,11 @@ it("associates an external form and preserves required/range/step validity", () 
   expect(form.checkValidity()).toBe(false);
   rerender(field(1.5));
   expect(form.checkValidity()).toBe(false);
-  rerender(field(2));
+  rerender(field(11));
+  expect(form.checkValidity()).toBe(false);
+  rerender(field(10));
   expect(form.checkValidity()).toBe(true);
-  expect(new FormData(form).get("count")).toBe("2");
+  expect(new FormData(form).get("count")).toBe("10");
 });
 
 it("keeps one tab stop per numeric editor", async () => {

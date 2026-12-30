@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
+import tokens from "../../../packages/tokens/tokens.json";
 import { resolveTheme, storybookThemes } from "../.storybook/theme";
+import { contrast } from "./contrast";
 
 test("system preference follows OS while explicit choices stay stable", () => {
   expect(resolveTheme("system", false)).toBe("light");
@@ -9,9 +11,13 @@ test("system preference follows OS while explicit choices stay stable", () => {
 });
 
 test("Storybook chrome and docs use kbui surfaces and readable accent colors", () => {
-  expect(storybookThemes.light.appBg).toBe("#f5f6f8");
-  expect(storybookThemes.dark.appBg).toBe("#17191d");
-  expect(storybookThemes.light.colorSecondary).toBe("#b43c17");
-  expect(storybookThemes.dark.colorSecondary).toBe("#ffa17f");
-  expect(storybookThemes.light.brandTitle).toBe("kbui — Component reference");
+  for (const mode of ["light", "dark"] as const) {
+    const theme = storybookThemes[mode];
+    const token = (name: "bg" | "surface") =>
+      mode === "dark" ? tokens.color[name].$extensions["kb.dark"] : tokens.color[name].$value;
+    expect(theme.appBg).toBe(token("bg"));
+    expect(theme.appContentBg).toBe(token("bg"));
+    expect(theme.inputBg).toBe(token("surface"));
+    expect(contrast(theme.colorSecondary, theme.appBg)).toBeGreaterThanOrEqual(4.5);
+  }
 });

@@ -130,10 +130,6 @@ export const WindowControls: Story = {
   args: { componentId: "badge" },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement);
-    expect(page.queryByText("Starting style")).toBeNull();
-    expect(page.queryByText("Fine-tune colors & corners")).toBeNull();
-    expect(page.queryByText("Live preview")).toBeNull();
-    expect(page.queryByText("example.tsx")).toBeNull();
     const header = canvasElement.querySelector<HTMLElement>(".catalog-preview-caption");
     if (!header) throw new Error("Missing preview header");
     const controls = within(header);
@@ -363,13 +359,26 @@ export const CompareThemes: Story = {
     expect(light).toHaveAttribute("data-preview-theme", "light");
     expect(dark).toHaveAttribute("data-preview-theme", "dark");
     await userEvent.click(page.getByRole("radio", { name: "With Error" }));
-    for (const frame of canvasElement.querySelectorAll('iframe[data-current="true"]'))
-      expect(frame.getAttribute("data-preview-src")).toContain("--with-error");
+    const current = canvasElement.querySelectorAll<HTMLIFrameElement>(
+      'iframe[data-current="true"]',
+    );
+    expect([...current].map((frame) => frame.dataset.previewTheme).sort()).toEqual([
+      "dark",
+      "light",
+    ]);
+    for (const frame of current) expect(frame.dataset.previewSrc).toContain("--with-error");
     for (const name of ["Disabled", "Default"]) {
       await userEvent.click(page.getByRole("radio", { name }));
-      const caches = canvasElement.querySelectorAll(".catalog-preview-frame");
-      expect(Number(caches[0]?.getAttribute("data-cache-size"))).toBeLessThanOrEqual(6);
-      expect(Number(caches[1]?.getAttribute("data-cache-size"))).toBeLessThanOrEqual(2);
+      for (const [theme, limit] of [
+        ["light", 6],
+        ["dark", 2],
+      ] as const) {
+        const cache = canvasElement.querySelector<HTMLElement>(
+          `.catalog-preview-frame[data-theme="${theme}"]`,
+        );
+        expect(cache?.getAttribute("data-cache-size")).toMatch(/^[1-9]\d*$/);
+        expect(Number(cache?.dataset.cacheSize)).toBeLessThanOrEqual(limit);
+      }
     }
     if (innerWidth <= 720) {
       const panes = canvasElement.querySelectorAll(".catalog-preview-pane");

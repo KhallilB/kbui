@@ -39,12 +39,37 @@ describe("Avatar", () => {
   test.each([
     ["Maya Chen", "MC"],
     ["  Ana María López  ", "AL"],
-    ["李", "李"],
+    ["Robin Ellis", "RE"],
+    ["Amir Haddad", "AH"],
+    ["Sora Ito", "SI"],
+    ["Noor Rahman", "NR"],
+    ["Alexandria Catherine Montgomery", "AM"],
+    ["Jean-Luc Picard", "JP"],
+    ["Zoë Dupré", "ZD"],
+    ["Élodie Brun", "ÉB"],
+    ["Søren Lind", "SL"],
+    ["İpek Yılmaz", "İY"],
+    ["李小龙", "李"],
+    ["山田 太郎", "山太"],
+    ["김 하늘", "김하"],
+    ["أميرة خالد", "أخ"],
+    ["נועה כהן", "נכ"],
+    ["Chiwetel Ejiofor", "CE"],
+    ["Björk", "B"],
+    ["Prince", "P"],
     ["", "?"],
   ])("names %s and derives fallback %s", (name, initials) => {
     render(<Avatar name={name} />);
     expect(screen.getByRole("img", { name: name.trim() || "Unknown person" })).toBeInTheDocument();
     expect(screen.getByText(initials)).toBeInTheDocument();
+  });
+  test.each([
+    ["North Studio", "N"],
+    ["Studio 04", "04"],
+    ["Field Notes", "FN"],
+  ])("uses supplied mark for %s", (name, initials) => {
+    render(<Avatar name={name} initials={initials} />);
+    expect(screen.getByRole("img", { name })).toHaveTextContent(initials);
   });
   test("preserves identity after failure and resets for another person", () => {
     const { container, rerender } = render(

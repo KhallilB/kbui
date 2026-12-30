@@ -347,12 +347,23 @@ describe("ConfirmAction", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  test("unmounting while pending does not throw when the action settles", async () => {
+  test("a late rejection after unmount cannot complete or request closure", async () => {
     const op = deferred();
-    const { unmount } = render(<Example onConfirm={() => op.promise} />);
+    const onOpenChange = vi.fn();
+    const onConfirmed = vi.fn();
+    const { unmount } = render(
+      <Example
+        onOpenChange={onOpenChange}
+        onConfirmed={onConfirmed}
+        onConfirm={() => op.promise}
+      />,
+    );
     const dialog = await open();
     await userEvent.click(confirmIn(dialog));
     unmount();
+    onOpenChange.mockClear();
     await act(async () => op.reject(new Error("late")));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(onConfirmed).not.toHaveBeenCalled();
   });
 });

@@ -48,20 +48,17 @@ describe("StatsRow", () => {
       </StatsRow>,
     );
     const item = screen.getByRole("listitem");
-    expect(item).toHaveTextContent("Total revenue$48,250+12.8% vs. previous monthView revenue", {
-      normalizeWhitespace: false,
-    });
     const parts = [
-      ...container.querySelectorAll(
+      ...item.querySelectorAll(
         ".kb-stat-label, .kb-stat-value, .kb-statsrow-change, .kb-statsrow-context, .kb-statsrow-link",
       ),
-    ].map((node) => node.classList[0]);
+    ].map((node) => node.textContent?.trim());
     expect(parts).toEqual([
-      "kb-stat-label",
-      "kb-stat-value",
-      "kb-statsrow-change",
-      "kb-statsrow-context",
-      "kb-statsrow-link",
+      "Total revenue",
+      "$48,250",
+      "+12.8%",
+      "vs. previous month",
+      "View revenue",
     ]);
     expect(container.querySelector(".kb-statsrow-item > .kb-stat")).not.toBeNull();
     expect(screen.getByRole("link", { name: "View revenue" })).toBeVisible();

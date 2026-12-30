@@ -25,6 +25,12 @@ const meta = {
 } satisfies Meta<typeof Select>;
 export default meta;
 type Story = StoryObj<typeof meta>;
+function expectKeyboardOutline(trigger: HTMLElement) {
+  const style = getComputedStyle(trigger);
+  expect(style.outlineStyle).toBe("solid");
+  expect(style.outlineOffset).toBe("-2px");
+}
+
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const trigger = within(canvasElement).getByRole("combobox", { name: "View" });
@@ -48,8 +54,7 @@ export const Default: Story = {
     await waitFor(() => expect(keyboardList.contains(document.activeElement)).toBe(true));
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(trigger).toHaveFocus());
-    expect(getComputedStyle(trigger).outlineStyle).toBe("solid");
-    expect(getComputedStyle(trigger).outlineOffset).toBe("-2px");
+    expectKeyboardOutline(trigger);
     await userEvent.click(trigger);
     const mixedList = await within(document.body).findByRole("listbox", { name: "View" });
     await waitFor(() => expect(mixedList.contains(document.activeElement)).toBe(true));
@@ -57,8 +62,7 @@ export const Default: Story = {
     await waitFor(() => expect(within(document.body).queryByRole("listbox")).toBeNull());
     expect(trigger).toHaveTextContent("Recent");
     expect(trigger).toHaveFocus();
-    expect(getComputedStyle(trigger).outlineStyle).toBe("solid");
-    expect(getComputedStyle(trigger).outlineOffset).toBe("-2px");
+    expectKeyboardOutline(trigger);
   },
 };
 export const Invalid: Story = {

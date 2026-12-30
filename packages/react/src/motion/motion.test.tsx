@@ -99,14 +99,18 @@ describe("stepSpring", () => {
   test("handles critically damped and overdamped tunings", () => {
     for (const damping of [1, 1.6]) {
       let state = rest;
-      let previous = 0;
-      for (let i = 0; i < 60 && !state.settled; i++) {
+      for (let i = 0; i < 120; i++) {
+        const previous = state.value;
         state = stepSpring(state, 1, { response: 0.3, damping }, 1 / 60);
         expect(state.value).toBeGreaterThanOrEqual(previous);
         expect(state.value).toBeLessThanOrEqual(1);
-        previous = state.value;
+        if (i === 0) {
+          expect(state.value).toBeGreaterThan(0);
+          expect(state.value).toBeLessThan(1);
+        }
+        if (state.settled) break;
       }
-      expect(state.settled).toBe(true);
+      expect(state).toEqual({ value: 1, velocity: 0, settled: true });
     }
   });
 });

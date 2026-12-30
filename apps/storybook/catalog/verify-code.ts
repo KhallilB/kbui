@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyStylingPatches } from "../site/styling-copy.ts";
 import { loadDocumentationExamples } from "./documentation.ts";
+import { writeExamples } from "./example-files.ts";
 import { loadSiteSamples } from "./site-samples.ts";
 import { loadCatalogSources } from "./source.ts";
 
@@ -34,10 +35,7 @@ try {
     })),
     ...loadDocumentationExamples(fileURLToPath(new URL("../../../", import.meta.url))),
   ];
-  for (const story of examples) {
-    writeFileSync(join(directory, `${story.id}.tsx`), story.code);
-    writeFileSync(join(directory, `${story.id}.snippet.tsx`), story.snippet);
-  }
+  writeExamples(directory, examples);
   symlinkSync(
     fileURLToPath(new URL("../node_modules", import.meta.url)),
     join(directory, "node_modules"),

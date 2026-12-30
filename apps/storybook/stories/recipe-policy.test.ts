@@ -6,12 +6,16 @@ import { recipeDefinitions } from "../catalog/content";
 const root = resolve(import.meta.dir, "../../..");
 
 test("collapseBelow matches the recipe stylesheet", () => {
-  for (const recipe of recipeDefinitions.filter((recipe) => recipe.flow === "list-detail")) {
+  const recipes = recipeDefinitions.filter((recipe) => recipe.flow === "list-detail");
+  expect(recipes.length).toBeGreaterThan(0);
+  for (const recipe of recipes) {
     const rem = Number.parseFloat(recipe.policy?.collapseBelow ?? "NaN");
     const sheet = recipe.files.find((file) => file.endsWith(".css"));
     if (!sheet) throw new Error(`${recipe.name} lists no stylesheet`);
-    expect(readFileSync(resolve(root, sheet), "utf8"), recipe.name).toContain(
-      `@container (max-width: ${(rem - 0.01).toFixed(2)}rem)`,
+    const css = readFileSync(resolve(root, sheet), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const thresholds = [...css.matchAll(/@container\s*\(\s*max-width\s*:\s*([\d.]+)rem\s*\)/g)].map(
+      (m) => Number(m[1]),
     );
+    expect(thresholds, recipe.name).toContain(Number((rem - 0.01).toFixed(2)));
   }
 });

@@ -10,27 +10,23 @@ import {
   themeMarkup,
 } from "../site/setup-model";
 
+const managers = [
+  ["bun", "bun add"],
+  ["npm", "npm install"],
+  ["pnpm", "pnpm add"],
+  ["yarn", "yarn add"],
+] as const;
+
 test("0.7.0 installs React with its bundled stylesheet for each package manager", () => {
   const react = "https://github.com/KhallilB/kbui/releases/download/v0.7.0/kbui-react-0.7.0.tgz";
   const tokens = "https://github.com/KhallilB/kbui/releases/download/v0.7.0/kbui-tokens-0.7.0.tgz";
-  for (const [manager, prefix] of [
-    ["bun", "bun add"],
-    ["npm", "npm install"],
-    ["pnpm", "pnpm add"],
-    ["yarn", "yarn add"],
-  ] as const) {
+  for (const [manager, prefix] of managers) {
     expect(installCommand(manager, false, "0.7.0")).toBe(`${prefix} ${react}`);
     expect(installCommand(manager, true, "0.7.0")).toBe(`${prefix} ${react} ${tokens}`);
   }
 });
 
 test("from 0.7.0 one React tarball carries the stylesheet", () => {
-  const react = "https://github.com/KhallilB/kbui/releases/download/v0.7.0/kbui-react-0.7.0.tgz";
-  expect(installCommand("bun", false, "0.7.0")).toBe(`bun add ${react}`);
-  expect(installCommand("npm", true, "0.7.0")).toBe(
-    `npm install ${react} https://github.com/KhallilB/kbui/releases/download/v0.7.0/kbui-tokens-0.7.0.tgz`,
-  );
-  expect(installCommand("pnpm", false, "0.10.1")).not.toContain("kbui-css");
   expect(stylesheetImport("0.7.0")).toBe("@kbui/react/styles.css");
   expect(stylesheetImport("1.0.0")).toBe("@kb.ui/react/styles.css");
   expect(installCommand("npm", false, "0.6.0")).toBe(
@@ -40,12 +36,7 @@ test("from 0.7.0 one React tarball carries the stylesheet", () => {
 });
 
 test("legacy scope stays on release tarballs for every package manager", () => {
-  for (const [manager, prefix] of [
-    ["bun", "bun add"],
-    ["npm", "npm install"],
-    ["pnpm", "pnpm add"],
-    ["yarn", "yarn add"],
-  ] as const) {
+  for (const [manager, prefix] of managers) {
     const base = "https://github.com/KhallilB/kbui/releases/download/v0.9.0";
     expect(installCommand(manager, false, "0.9.0")).toBe(`${prefix} ${base}/kbui-react-0.9.0.tgz`);
     expect(installCommand(manager, true, "0.9.0")).toBe(
@@ -56,12 +47,7 @@ test("legacy scope stays on release tarballs for every package manager", () => {
 });
 
 test("from 0.10.1 every package manager installs @kb.ui from the npm registry", () => {
-  for (const [manager, prefix] of [
-    ["bun", "bun add"],
-    ["npm", "npm install"],
-    ["pnpm", "pnpm add"],
-    ["yarn", "yarn add"],
-  ] as const) {
+  for (const [manager, prefix] of managers) {
     expect(installCommand(manager, false, "0.10.1")).toBe(`${prefix} @kb.ui/react@0.10.1`);
     expect(installCommand(manager, true, "0.10.1")).toBe(
       `${prefix} @kb.ui/react@0.10.1 @kb.ui/tokens@0.10.1`,

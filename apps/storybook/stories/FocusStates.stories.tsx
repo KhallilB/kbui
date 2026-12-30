@@ -2,6 +2,7 @@ import { Button, Input, Menu } from "@kb.ui/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { SiteFrame } from "../site/SiteFrame";
+import { expectRing } from "./story-assertions";
 
 function FocusExample() {
   return (
@@ -45,17 +46,15 @@ export const CompactIndicators: Story = {
       );
     const input = canvas.getByRole("textbox", { name: "Search orders" });
     await userEvent.click(input);
-    expect(getComputedStyle(input).outlineOffset).toBe("-2px");
+    expectRing(input);
     await userEvent.keyboard("{Tab}");
     const trigger = canvas.getByRole("button", { name: "Row actions" });
     expect(trigger).toHaveFocus();
-    expect(getComputedStyle(trigger).outlineWidth).toBe("2px");
-    expect(getComputedStyle(trigger).outlineOffset).toBe("-2px");
+    expectRing(trigger);
     await userEvent.keyboard("{ArrowDown}");
     const item = await within(document.body).findByRole("menuitem", { name: "Copy order" });
     await waitFor(() => expect(item).toHaveFocus());
-    expect(getComputedStyle(item).outlineWidth).toBe("2px");
-    expect(getComputedStyle(item).outlineOffset).toBe("-2px");
+    expectRing(item);
     if (!forced) expect(getComputedStyle(item).outlineColor).toBe(getComputedStyle(item).color);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => {
@@ -65,7 +64,7 @@ export const CompactIndicators: Story = {
     await userEvent.keyboard("{Tab}");
     const save = canvas.getByRole("button", { name: "Save order" });
     expect(save).toHaveFocus();
-    expect(getComputedStyle(save).outlineOffset).toBe("-2px");
+    expectRing(save);
     if (!forced) expect(getComputedStyle(save).outlineColor).toBe(getComputedStyle(save).color);
     await userEvent.keyboard("{Tab}");
     const plain = canvas.getByRole("button", { name: "Plain action" });

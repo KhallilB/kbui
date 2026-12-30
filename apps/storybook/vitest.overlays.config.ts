@@ -1,12 +1,13 @@
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
-import { firefoxEnvironment } from "./browser-environment.ts";
+import { chromiumOptions, firefoxEnvironment } from "./browser-environment.ts";
 
 const engines = ["chromium", "firefox", "webkit"] as const;
 const environment = firefoxEnvironment();
 function provider(engine: (typeof engines)[number], reducedMotion: "reduce" | "no-preference") {
   return playwright({
+    ...(engine === "chromium" ? chromiumOptions : {}),
     contextOptions: { reducedMotion },
     ...(engine === "firefox" && environment ? { launchOptions: { env: environment } } : {}),
   });
@@ -14,7 +15,7 @@ function provider(engine: (typeof engines)[number], reducedMotion: "reduce" | "n
 
 export default defineConfig({
   test: {
-    maxWorkers: 2,
+    maxWorkers: 1,
     projects: engines.flatMap((engine) =>
       (["light", "dark"] as const).map((theme) => ({
         plugins: [

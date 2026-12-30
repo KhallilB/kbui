@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "skipLibCheck": false },
+  "files": ["app.tsx", "css.d.ts", "full.ts"]
+}

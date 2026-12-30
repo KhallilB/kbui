@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { recipeDefinitions } from "../catalog/content";
@@ -17,8 +16,6 @@ const controllerPath = "apps/storybook/recipes/list-detail-controller.ts";
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
 const componentOf = (recipe: (typeof recipeDefinitions)[number]) =>
   recipe.files.find((path) => path.endsWith(".tsx")) ?? "";
-// ListDetail before it moved onto the controller.
-const mainEra = "d3f4d1229a51da00abfde2458056112458a007d7";
 
 type Item = { id: string; name: string; tag: "a" | "b" };
 type Draft = { name: string };
@@ -349,10 +346,7 @@ describe("controller guards", () => {
   });
 
   test("a recipe branch injected into the controller fails the name guard", () => {
-    const source = read(controllerPath).replace(
-      "export function useListDetailFlow",
-      'if (recipe === "Inbox") throw new Error();\nexport function useListDetailFlow',
-    );
+    const source = 'if (recipe === "Inbox") throw new Error();';
     expect(recipeNamesIn(source)).toContain("Inbox");
   });
 
@@ -362,12 +356,8 @@ describe("controller guards", () => {
       expect(mechanicsIn(read(componentOf(recipe))), recipe.name).toEqual([]);
   });
 
-  test("the main-era ListDetail fails the composition guard", () => {
-    const source = execFileSync(
-      "git",
-      ["show", `${mainEra}:apps/storybook/recipes/ListDetail.tsx`],
-      { cwd: root, encoding: "utf8" },
-    );
+  test("recipes cannot take over routing or hidden focus", () => {
+    const source = "router.subscribe(() => router.write(id)); observeHiddenFocus(target);";
     expect(mechanicsIn(source)).toEqual(
       expect.arrayContaining(["router.subscribe", "router.write", "observeHiddenFocus"]),
     );

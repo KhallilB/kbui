@@ -1,9 +1,8 @@
 import { appendFileSync } from "node:fs";
-import { systemGuide } from "../apps/storybook/catalog/content";
 
 export function requiresBrowserChecks(paths: string[]): boolean {
   return paths.some((path) => {
-    if (path === systemGuide) return true;
+    if (/^docs\/guides\/.*\.md$/i.test(path)) return true;
     if (/^packages\/react\/docs\/components\/.*\.md$/i.test(path)) return true;
     if (/\.md$/i.test(path)) return false;
     if (/^(?:docs\/|apps\/storybook\/docs\/).*\.mdx$/i.test(path)) return false;

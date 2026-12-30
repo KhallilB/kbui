@@ -279,8 +279,8 @@ export function Setup({
                 <Heading level={2}>Check that everything matches.</Heading>
                 <Text>
                   Run this from your app’s folder after installing or upgrading. It checks that
-                  every installed kbui package uses the same version. Add it to your build checks
-                  too.
+                  React, CSS and tokens match and that chat’s requirements are met. Add it to your
+                  build checks too.
                 </Text>
               </div>
               <CodePanel

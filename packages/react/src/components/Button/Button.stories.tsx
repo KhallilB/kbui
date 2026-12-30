@@ -157,7 +157,13 @@ export const MotionTokens: Story = {
     expect(button).toHaveAttribute("data-kb-resin-mode", "css");
     const buttonStyle = getComputedStyle(button);
     expect(buttonStyle.translate).toBe("none");
-    expect(buttonStyle.transitionDuration.split(", ")).toEqual(["0.3s", "0.3s", "0.3s", "0.3s"]);
+    const properties = buttonStyle.transitionProperty.split(", ");
+    const durations = buttonStyle.transitionDuration.split(", ");
+    for (const property of ["background-color", "border-color", "box-shadow", "color"]) {
+      const index = properties.indexOf(property);
+      expect(index, property).toBeGreaterThanOrEqual(0);
+      expect(durations[index % durations.length], property).toBe("0.3s");
+    }
     const label = within(button).getByText("Save changes");
     expect(getComputedStyle(label).transitionProperty).toBe("translate");
   },
