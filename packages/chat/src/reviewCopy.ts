@@ -26,7 +26,12 @@ export function resolveReviewRuler<R extends Revision>(
   const denom = revisions.length - 0.1;
   const failed = cmp.checks.some((c) => c.freshness === "fresh" && c.check.outcome === "failed");
   const tone = failed ? "failed" : minIdx === curIdx ? "current" : "behind";
-  return { covered: (minIdx + 0.6) / denom, current: (curIdx + 0.6) / denom, tone };
+  return {
+    covered: (minIdx + 0.6) / denom,
+    current: (curIdx + 0.6) / denom,
+    coveredRevision: revisions[minIdx] ?? null,
+    tone: tone as "failed" | "current" | "behind",
+  };
 }
 
 export interface ReviewCopyInput<R extends Revision> {

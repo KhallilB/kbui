@@ -735,3 +735,224 @@ test.describe("host-rendered answer prose", () => {
     });
   });
 });
+
+test.describe("sent message folding", () => {
+  for (const mode of [
+    { name: "wide", width: 960, height: 720, story: "site-chat-script--sent-message-fold" },
+    { name: "narrow", width: 420, height: 720, story: "site-chat-script--sent-message-fold" },
+    { name: "touch", width: 390, height: 720, story: "site-chat-script--sent-message-fold-touch" },
+  ] as const) {
+    test(`${mode.name}: long sent message folds at 6 lines, opens and closes <= 1px on first line, caps at half chat, and scrolls by keyboard`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: mode.width, height: mode.height });
+      await openChatScript(page, "light", mode.story);
+
+      // Short sent message shows no fold button; long answer prose never folds.
+      await expect(page.getByTestId("sent-short").locator(".kb-chat-more")).toHaveCount(0);
+      await expect(page.getByTestId("answer-long").locator(".kb-chat-more")).toHaveCount(0);
+
+      const longAsk = page.getByTestId("sent-long");
+      const said = longAsk.locator(".kb-chat-said");
+      const more = longAsk.locator(".kb-chat-more");
+      await expect(more).toBeVisible();
+      await expect(more).toHaveAttribute("aria-expanded", "false");
+      await expect(more).toHaveText(/^Show all \d+ words$/);
+      await expect(said).toHaveAttribute("data-clamped", "true");
+
+      // Scroll the long message into view and let WebKit settle before sampling frames.
+      await longAsk.scrollIntoViewIfNeeded();
+      await waitForFrames(page, 6);
+
+      const foldedHeight = await said.evaluate((el) => el.getBoundingClientRect().height);
+      const chatHeight = await chatRoot(page).evaluate((el) => el.getBoundingClientRect().height);
+      const firstLineTop = () =>
+        said.evaluate((el) => {
+          const range = document.createRange();
+          const node = el.firstChild;
+          if (!node) return el.getBoundingClientRect().top;
+          range.setStart(node, 0);
+          range.setEnd(node, 1);
+          return range.getBoundingClientRect().top;
+        });
+
+      const beforeOpenTop = await firstLineTop();
+      const openReport = await sampleFrames(
+        page,
+        '[data-testid="sent-long"] .kb-chat-said',
+        async () => {
+          await more.click();
+          await expect(said).toHaveAttribute("data-clamped", "false");
+          await expect(more).toHaveAttribute("aria-expanded", "true");
+          await expect(more).toHaveText("Show less");
+          await waitForFrames(page, 22);
+        },
+      );
+      // Height grows downward, so check top movement on every frame (width/height change is expected).
+      const maxOpenTopShift = openReport.shifts.reduce((m, s) => Math.max(m, s.deltaTop), 0);
+      expect(maxOpenTopShift).toBeLessThanOrEqual(1);
+      expect(Math.abs((await firstLineTop()) - beforeOpenTop)).toBeLessThanOrEqual(1);
+
+      // Opened height caps at --kb-chat-most (50cqh = half chat) and is keyboard-scrollable.
+      const openMetrics = await said.evaluate((el) => ({
+        height: el.getBoundingClientRect().height,
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+        tabIndex: el.getAttribute("tabindex"),
+        role: el.getAttribute("role"),
+        ariaLabel: el.getAttribute("aria-label"),
+      }));
+      expect(openMetrics.height).toBeGreaterThan(foldedHeight);
+      expect(openMetrics.height).toBeLessThanOrEqual(chatHeight * 0.5 + 2);
+      expect(openMetrics.scrollHeight).toBeGreaterThan(openMetrics.clientHeight);
+      expect(openMetrics.tabIndex).toBe("0");
+      expect(openMetrics.role).toBe("region");
+      expect(openMetrics.ariaLabel).toBe("Your message");
+
+      await said.focus();
+      await expect(said).toBeFocused();
+      const scrollBefore = await said.evaluate((el) => el.scrollTop);
+      await page.keyboard.press("PageDown");
+      await expect.poll(() => said.evaluate((el) => el.scrollTop)).toBeGreaterThan(scrollBefore);
+
+      // Closing moves the message's top edge / first line by <= 1px across every frame.
+      const beforeCloseTop = await said.evaluate((el) => el.getBoundingClientRect().top);
+      const closeReport = await sampleFrames(
+        page,
+        '[data-testid="sent-long"] .kb-chat-said',
+        async () => {
+          await more.click();
+          await expect(said).toHaveAttribute("data-clamped", "true");
+          await expect(more).toHaveAttribute("aria-expanded", "false");
+          await waitForFrames(page, 22);
+        },
+      );
+      const maxCloseTopShift = closeReport.shifts.reduce((m, s) => Math.max(m, s.deltaTop), 0);
+      expect(maxCloseTopShift).toBeLessThanOrEqual(1);
+      const afterClose = await said.evaluate((el) => ({
+        top: el.getBoundingClientRect().top,
+        scrollTop: el.scrollTop,
+      }));
+      expect(afterClose.scrollTop).toBe(0);
+      expect(Math.abs(afterClose.top - beforeCloseTop)).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test("prefers-reduced-motion and forced-colors fold instantaneously with intact controls", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    for (const media of [
+      { reducedMotion: "reduce" as const, forcedColors: "none" as const },
+      { reducedMotion: "no-preference" as const, forcedColors: "active" as const },
+    ]) {
+      await page.emulateMedia(media);
+      await openChatScript(page, "light", "site-chat-script--sent-message-fold");
+      const said = page.getByTestId("sent-long").locator(".kb-chat-said");
+      const more = page.getByTestId("sent-long").locator(".kb-chat-more");
+      await expect(more).toBeVisible();
+
+      const foldDuration = await said.evaluate((el) =>
+        getComputedStyle(el).getPropertyValue("--kb-chat-fold-duration").trim(),
+      );
+      expect(Number.parseFloat(foldDuration)).toBe(0);
+
+      await more.click();
+      await expect(said).toHaveAttribute("data-clamped", "false");
+      await expect(more).toHaveText("Show less");
+      await more.click();
+      await expect(said).toHaveAttribute("data-clamped", "true");
+    }
+  });
+});
+
+test.describe("coverage ruler and evidence marks", () => {
+  test("AC-001/AC-002/AC-003/AC-004: renders ruler at oldest finished revision, distinguishes fresh fail from stale pass, and preserves forced-colors geometry", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await openChatScript(page, "light", "site-chat-script--coverage-ruler-drift");
+
+    const ruler = page.locator(".kb-chat-ruler").first();
+    await expect(ruler).toBeVisible();
+    await expect(ruler).toHaveAttribute("aria-hidden", "true");
+    await expect(ruler).toHaveAttribute("data-tone", "behind");
+
+    const driftGeometry = await ruler.evaluate((el) => {
+      const bar = el.querySelector<HTMLElement>(".kb-chat-ruler-bar")?.getBoundingClientRect();
+      const gap = el.querySelector<HTMLElement>(".kb-chat-ruler-gap")?.getBoundingClientRect();
+      const idx = el.querySelector<HTMLElement>(".kb-chat-ruler-index")?.getBoundingClientRect();
+      return {
+        barW: bar?.width ?? 0,
+        gapW: gap?.width ?? 0,
+        idxW: idx?.width ?? 0,
+        gapLeft: gap?.left ?? 0,
+        barRight: bar?.right ?? 0,
+      };
+    });
+    expect(driftGeometry.barW).toBeGreaterThan(20);
+    expect(driftGeometry.gapW).toBeGreaterThan(20);
+    expect(driftGeometry.idxW).toBeGreaterThanOrEqual(2);
+    expect(Math.abs(driftGeometry.gapLeft - driftGeometry.barRight)).toBeLessThanOrEqual(2);
+
+    // Failed check on current vs stale pass on earlier revision: distinct marks and words.
+    await openChatScript(page, "dark", "site-chat-script--coverage-ruler-failed");
+    const marks = page.locator(".kb-chat-checks .kb-chat-mark");
+    await expect(marks.nth(0)).toHaveAttribute("data-outcome", "passed");
+    await expect(marks.nth(0)).toHaveAttribute("data-freshness", "stale");
+    await expect(marks.nth(1)).toHaveAttribute("data-outcome", "failed");
+    await expect(marks.nth(1)).toHaveAttribute("data-freshness", "fresh");
+    await expect(page.locator(".kb-chat-checks")).toContainText("Stale, passed on r12");
+    await expect(page.locator(".kb-chat-checks")).toContainText("Failed on r13");
+
+    // AC-004: forced-colors preserves bar, hatched gap, and index geometry.
+    await page.emulateMedia({ forcedColors: "active" });
+    await openChatScript(page, "light", "site-chat-script--coverage-ruler-drift");
+    const forced = await page
+      .locator(".kb-chat-ruler")
+      .first()
+      .evaluate((el) => {
+        const bar = el.querySelector<HTMLElement>(".kb-chat-ruler-bar");
+        const gap = el.querySelector<HTMLElement>(".kb-chat-ruler-gap");
+        const idx = el.querySelector<HTMLElement>(".kb-chat-ruler-index");
+        return {
+          barBg: bar ? getComputedStyle(bar).backgroundColor : "",
+          gapBg: gap ? getComputedStyle(gap).backgroundImage : "",
+          idxBg: idx ? getComputedStyle(idx).backgroundColor : "",
+        };
+      });
+    expect(forced.barBg).not.toBe("rgba(0, 0, 0, 0)");
+    expect(forced.gapBg).toContain("repeating-linear-gradient");
+    expect(forced.idxBg).not.toBe("rgba(0, 0, 0, 0)");
+  });
+
+  test("AC-005: with >4 revisions labels never overlap in wide or narrow layouts and current is always readable", async ({
+    page,
+  }) => {
+    for (const width of [960, 380] as const) {
+      await page.setViewportSize({ width, height: 720 });
+      await openChatScript(page, "light", "site-chat-script--coverage-ruler-many");
+      await waitForFrames(page, 4);
+
+      const labelBoxes = await page
+        .locator('.kb-chat-ruler-label:not([data-hidden="true"])')
+        .evaluateAll((els) =>
+          els.map((el) => {
+            const rect = el.getBoundingClientRect();
+            return {
+              text: el.querySelector(".kb-chat-id")?.textContent ?? "",
+              now: el.getAttribute("data-now") === "true",
+              left: rect.left,
+              right: rect.right,
+            };
+          }),
+        );
+      expect(labelBoxes.length).toBeGreaterThanOrEqual(1);
+      expect(labelBoxes.length).toBeLessThanOrEqual(2);
+      expect(labelBoxes.some((b) => b.now && b.text === "r15")).toBe(true);
+      if (labelBoxes.length === 2) {
+        expect(labelBoxes[0]?.right ?? 0).toBeLessThanOrEqual((labelBoxes[1]?.left ?? 0) + 1);
+      }
+    }
+  });
+});

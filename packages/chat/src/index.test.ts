@@ -29,6 +29,8 @@ test("@kb.ui/chat built entry exports Chat, Root, Thread, Composer, ActivityGrou
   expect(built.Chat.ReturnHeader).toBe(built.ReturnHeader);
   expect(built.Chat.ReviewCard).toBe(built.ReviewCard);
   expect(built.Chat.EvidenceStrip).toBe(built.EvidenceStrip);
+  expect(built.Chat.CoverageRuler).toBe(built.CoverageRuler);
+  expect(built.Chat.SentMessage).toBe(built.SentMessage);
   expect(typeof built.Root).toBe("function");
   expect(typeof built.Thread).toBe("function");
   expect(typeof built.Composer).toBe("function");
@@ -37,5 +39,8 @@ test("@kb.ui/chat built entry exports Chat, Root, Thread, Composer, ActivityGrou
   expect(typeof built.ReturnHeader).toBe("function");
   expect(typeof built.ReviewCard).toBe("function");
   expect(typeof built.EvidenceStrip).toBe("function");
+  expect(typeof built.CoverageRuler).toBe("function");
+  expect(typeof built.SentMessage).toBe("function");
+  expect(typeof built.coveragePositions).toBe("function");
   expect(typeof built.summarizeReturn).toBe("function");
 });

@@ -509,6 +509,19 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(css).toContain(".kb-chat-now");
     expect(css).toContain("var(--kb-chat-sent");
 
+    // SentMessage clamping, half-height open scroll cap, fold button, and wide line-height parity.
+    expect(css).toContain('.kb-chat-said[data-clamped="true"]');
+    expect(css).toMatch(
+      /\.kb-chat-said\[data-clamped="false"\]\s*\{[^}]*max-height:\s*var\(--kb-chat-most\)[^}]*overflow:\s*hidden auto/,
+    );
+    expect(css).toMatch(/\.kb-chat-more\s*\{[^}]*min-height:\s*1\.75rem/);
+    expect(containerBlock).toContain('.kb-chat[data-layout="wide"] .kb-chat-said');
+
+    // CoverageRuler track ticks, index triangle, and labels.
+    expect(css).toContain(".kb-chat-ruler-track");
+    expect(css).toContain(".kb-chat-ruler-index::before");
+    expect(css).toContain(".kb-chat-ruler-label");
+
     // Host-rendered answer prose uses layered zero-specificity :where(.kb-chat-prose ...) rules
     // and excludes component-owned code frames ([data-kb-surface], [data-block]).
     const proseSelectors = extractSelectors(css).filter(({ selector }) =>
