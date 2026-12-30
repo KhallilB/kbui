@@ -25,10 +25,11 @@ globalThis.fetch = async (url) => {
   if (state === "timeout") throw Error("timeout");
   if (state === "denied") return new Response(null, {status: 403});
   if (state === "malformed") return Response.json({versions: {}});
-  const integrity = "sha512-" + createHash("sha512").update(readFileSync("release/react.tgz")).digest("base64");
+  const bytes = state === "conflict" ? "other" : readFileSync("release/react.tgz");
+  const integrity = "sha512-" + createHash("sha512").update(bytes).digest("base64");
   const version = state === "newer" ? "0.11.0" : state === "present" || state === "conflict" ? "0.10.0" : "0.9.0";
   return Response.json({name: "@kb.ui/react", "dist-tags": {latest: version},
-    versions: {[version]: {dist: {integrity: state === "conflict" ? "wrong" : integrity}}}}, {status: state === "partial" ? 206 : 200});
+    versions: {[version]: {dist: {integrity: state === "blank" ? " " : integrity}}}}, {status: state === "partial" ? 206 : 200});
 };`,
   );
   await writeFile(
@@ -94,7 +95,7 @@ test("publish failures remain failures for bootstrap recovery", async () => {
 });
 
 test("uncertain registry state or different bytes stop publication", async () => {
-  for (const state of ["timeout", "denied", "malformed", "conflict", "partial", "newer"]) {
+  for (const state of ["timeout", "denied", "malformed", "blank", "conflict", "partial", "newer"]) {
     const result = await publish("@kb.ui/react", state);
     expect(result.calls, state).not.toContain("publish ");
     expect(result.exitCode, state).not.toBe(0);

@@ -62,11 +62,14 @@ async function pendingArchives(archives: Archive[]) {
     const metadata = await registry(archive.name);
     const latest = metadata["dist-tags"]?.latest;
     const versions = metadata.versions;
+    const integrity = latest && versions?.[latest]?.dist?.integrity;
     if (
       metadata.name !== archive.name ||
+      !versions ||
       typeof latest !== "string" ||
       !/^\d+\.\d+\.\d+$/.test(latest) ||
-      !versions?.[latest]?.dist?.integrity
+      typeof integrity !== "string" ||
+      !/^sha512-[A-Za-z0-9+/]{86}==$/.test(integrity)
     )
       throw new Error(`Incomplete registry metadata for ${archive.name}`);
     if (Object.hasOwn(versions, archive.version)) {
