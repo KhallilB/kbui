@@ -66,7 +66,7 @@ While you work, run the test or story closest to the change. The pre-commit hook
 bun run check:changed
 ```
 
-- For Markdown and MDX alone, it checks documentation sources, tracked links and release metadata. If a changed page contains a complete React example we compile, it also builds packages and checks the examples.
+- For Markdown and MDX alone, it checks public content, documentation sources, tracked links and release metadata. Editing the React README also checks the component index. If a changed page contains a complete React example we compile, it also builds packages and checks the examples.
 - Changes to generated component references, [the component and recipe guide](docs/guides/components-and-recipes.md) or code take the broader path. It builds packages, runs lint, types and unit tests, then checks stories and themes for affected components. The performance benchmark runs locally when you change its tooling and always runs in `bun run check` and CI.
 - Shared tokens, base styles and Storybook changes may select no local stories. CI runs the full browser suites for those changes. To check committed token changes locally, compare with the branch point using `bun run check:tokens --base "$(git merge-base origin/main HEAD)"`.
 

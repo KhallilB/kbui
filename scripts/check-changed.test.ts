@@ -84,6 +84,14 @@ test("unknown and shared files name no component", () => {
 test("the plan runs browser stories only for affected components", () => {
   const names = (paths: string[]) => plan(paths, sources, stories).map((step) => step.name);
   expect(names(["CONTRIBUTING.md"])).toEqual(["documentation"]);
+  const docs = (path: string) =>
+    plan([path], sources, stories).find((step) => step.name === "documentation")?.command;
+  expect(docs("CONTRIBUTING.md")).toEqual(
+    expect.arrayContaining(["scripts/public-audit.test.ts", "scripts/neutrality.test.ts"]),
+  );
+  expect(docs("packages/react/README.md")).toContain(
+    "apps/storybook/stories/component-reference.test.ts",
+  );
   expect(names(["templates/component/__Name__.md"])).toEqual(["documentation"]);
   expect(names(["README.md"])).toEqual(["build", "documentation", "examples"]);
   expect(names(["docs/guides/motion.md"])).toContain("examples");

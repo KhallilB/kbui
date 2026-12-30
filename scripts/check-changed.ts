@@ -62,9 +62,14 @@ export function plan(paths: string[], sources: Sources, storyFiles: Stories): St
       command: [
         "bun",
         "test",
+        "scripts/public-audit.test.ts",
+        "scripts/neutrality.test.ts",
         "scripts/feature-docs.test.ts",
         "scripts/release.test.ts",
         "apps/storybook/stories/documentation-source.test.ts",
+        ...(paths.includes("packages/react/README.md")
+          ? ["apps/storybook/stories/component-reference.test.ts"]
+          : []),
       ],
     };
     return compile ? [build, docs, examples] : [docs];
