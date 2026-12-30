@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { ActivityGroup } from "./ActivityGroup";
+import { Composer } from "./Composer";
 import { ReturnHeader } from "./ReturnHeader";
 import { Root, type RootProps } from "./Root";
 import { Thread, type ThreadProps } from "./Thread";
@@ -28,4 +30,10 @@ function ChatBase<T>(p: ChatProps<T>) {
   );
 }
 
-export const Chat = Object.assign(ChatBase, { Root, Thread, ReturnHeader });
+export const Chat = Object.assign(ChatBase, {
+  Root,
+  Thread,
+  Composer,
+  ActivityGroup,
+  ReturnHeader,
+});

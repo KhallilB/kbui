@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, fireEvent, render } from "@testing-library/react/pure";
 // @ts-expect-error jsdom does not ship bundled TypeScript declarations
 import { JSDOM } from "jsdom";
-import { Thread } from "./Thread";
+import { type ChatItemRole, Thread } from "./Thread";
 
 if (typeof globalThis.document === "undefined") {
   const dom = new JSDOM("<!doctype html><html><body></body></html>", {
@@ -888,5 +888,137 @@ describe("Thread", () => {
     expect(scroller.style.getPropertyValue("--kb-chat-held")).toBe("0px");
     expect(scroller.scrollTop).toBe(300);
     expect(jumpWrap?.getAttribute("data-shown")).toBe("false");
+  });
+
+  test("marks turns using host getRole, preserves roles across earlier-page prepends, and leaves omitted getRole unchanged", () => {
+    interface Entry {
+      readonly id: string;
+      readonly text: string;
+      readonly kind: ChatItemRole;
+      readonly innerRole?: string;
+    }
+
+    const initial: Entry[] = [
+      { id: "q2", text: "Second question", kind: "question" },
+      { id: "a2", text: "Second answer", kind: "answer", innerRole: "question" },
+      { id: "r2", text: "Review card", kind: "other", innerRole: "answer" },
+    ];
+
+    const view = render(
+      <Thread
+        items={initial}
+        getKey={(m) => m.id}
+        getRole={(m) => m.kind}
+        renderItem={(m) =>
+          m.innerRole ? (
+            <article data-id={m.id} data-role={m.innerRole}>
+              {m.text}
+            </article>
+          ) : (
+            <p data-id={m.id}>{m.text}</p>
+          )
+        }
+      />,
+    );
+
+    const readRoles = () =>
+      [...view.container.querySelectorAll<HTMLElement>(".kb-chat-turn")].map((el) => [
+        el.firstElementChild?.getAttribute("data-id"),
+        el.getAttribute("data-role"),
+      ]);
+
+    // getRole wins over missing or conflicting element data-role.
+    expect(readRoles()).toEqual([
+      ["q2", "question"],
+      ["a2", "answer"],
+      ["r2", "other"],
+    ]);
+
+    // Prepending an earlier page above existing items keeps every item's role attached to its item.
+    const prepended: Entry[] = [
+      { id: "n1", text: "Session marker", kind: "other" },
+      { id: "q1", text: "First question", kind: "question" },
+      { id: "a1", text: "First answer", kind: "answer" },
+      ...initial,
+    ];
+    view.rerender(
+      <Thread
+        items={prepended}
+        getKey={(m) => m.id}
+        getRole={(m) => m.kind}
+        renderItem={(m) =>
+          m.innerRole ? (
+            <article data-id={m.id} data-role={m.innerRole}>
+              {m.text}
+            </article>
+          ) : (
+            <p data-id={m.id}>{m.text}</p>
+          )
+        }
+      />,
+    );
+    expect(readRoles()).toEqual([
+      ["n1", "other"],
+      ["q1", "question"],
+      ["a1", "answer"],
+      ["q2", "question"],
+      ["a2", "answer"],
+      ["r2", "other"],
+    ]);
+
+    // Invalid runtime value returned from getRole normalizes safely to "other".
+    view.rerender(
+      <Thread
+        items={[{ id: "bad", text: "Untyped host value", kind: "other" }]}
+        getKey={(m) => m.id}
+        getRole={() => "unknown" as unknown as ChatItemRole}
+        renderItem={(m) => <p data-id={m.id}>{m.text}</p>}
+      />,
+    );
+    expect(readRoles()).toEqual([["bad", "other"]]);
+
+    // Omitting getRole keeps plain items at data-role="other" just as before.
+    view.rerender(
+      <Thread
+        items={initial}
+        getKey={(m) => m.id}
+        renderItem={(m) => <p data-id={m.id}>{m.text}</p>}
+      />,
+    );
+    expect(readRoles()).toEqual([
+      ["q2", "other"],
+      ["a2", "other"],
+      ["r2", "other"],
+    ]);
+  });
+
+  test("pins long aria-busy answer to preceding question marked via getRole", () => {
+    const items: { id: string; text: string; role: ChatItemRole; busy?: boolean }[] = [
+      { id: "q1", text: "Short question", role: "question" },
+      { id: "a1", text: "Long streaming answer", role: "answer", busy: true },
+    ];
+    const view = render(
+      <Thread
+        items={items}
+        getKey={(m) => m.id}
+        getRole={(m) => m.role}
+        renderItem={(m) => <article aria-busy={m.busy}>{m.text}</article>}
+      />,
+    );
+    const scroller = view.getByRole("region", { name: "Conversation" });
+    const threadEl = scroller.querySelector<HTMLElement>(".kb-chat-thread") as HTMLElement;
+    const turns = [...threadEl.children] as HTMLElement[];
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 1160 });
+    mockBoxMetrics(threadEl, { offsetHeight: 1160 });
+    mockRect(scroller, 0, 300);
+    mockRect(threadEl, 0, 1160);
+    mockRect(turns[0] as HTMLElement, 200, 60);
+    mockRect(turns[1] as HTMLElement, 260, 900);
+    scroller.scrollTop = 0;
+
+    act(() => {
+      triggerResize(threadEl);
+    });
+    expect(scroller.scrollTop).toBe(200);
   });
 });
