@@ -69,7 +69,6 @@ export function CoverageRuler<R extends Revision = Revision>({
     className: className ? `kb-chat-ruler ${className}` : "kb-chat-ruler",
     "data-tone": tone ?? (pos.coveredIndex === pos.currentIndex ? "current" : "behind"),
     "data-labels": labels ? "true" : "false",
-    "aria-hidden": true as const,
     style: {
       ...style,
       "--kb-chat-covered": pos.covered,
@@ -77,7 +76,7 @@ export function CoverageRuler<R extends Revision = Revision>({
     } as React.CSSProperties,
   };
   return (
-    <div {...rootProps}>
+    <div {...rootProps} aria-hidden="true">
       <div className="kb-chat-ruler-track">
         <span className="kb-chat-ruler-gap" />
         <span className="kb-chat-ruler-bar" />
