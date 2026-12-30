@@ -8,7 +8,7 @@ export async function verifyDeployment(
 ) {
   const page = await get(url);
   const html = await page.text();
-  if (!page.ok || !html.includes("<title>Get started — kbui</title>"))
+  if (page.status !== 200 || !html.includes("<title>Get started — kbui</title>"))
     throw new Error("Expected setup page");
   if (!revision || !html.includes(`<meta name="kbui-revision" content="${revision}">`))
     throw new Error("Deployment revision mismatch");
@@ -21,7 +21,7 @@ export async function verifyDeployment(
       throw new Error(`Expected a local script asset: ${src}`);
     const asset = await get(script.href);
     if (
-      !asset.ok ||
+      asset.status !== 200 ||
       !/^(application|text)\/javascript(?:;|$)/i.test(asset.headers.get("content-type") ?? "") ||
       !(await asset.text()).trim()
     )
