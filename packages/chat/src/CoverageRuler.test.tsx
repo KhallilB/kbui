@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { cleanup, render } from "@testing-library/react/pure";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { act, cleanup, render } from "@testing-library/react/pure";
 // @ts-expect-error jsdom does not ship bundled TypeScript declarations
 import { JSDOM } from "jsdom";
 import { CoverageRuler } from "./CoverageRuler";
@@ -22,7 +22,37 @@ if (typeof globalThis.document === "undefined") {
 }
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
-afterEach(() => cleanup());
+const resizeCallbacks = new Set<() => void>();
+class MockResizeObserver {
+  private cb: () => void;
+  constructor(cb: () => void) {
+    this.cb = cb;
+  }
+  observe() {
+    resizeCallbacks.add(this.cb);
+  }
+  unobserve() {}
+  disconnect() {
+    resizeCallbacks.delete(this.cb);
+  }
+}
+
+let savedRO: PropertyDescriptor | undefined;
+beforeEach(() => {
+  savedRO = Object.getOwnPropertyDescriptor(globalThis, "ResizeObserver");
+  Object.defineProperty(globalThis, "ResizeObserver", {
+    value: MockResizeObserver,
+    configurable: true,
+    writable: true,
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  resizeCallbacks.clear();
+  if (savedRO) Object.defineProperty(globalThis, "ResizeObserver", savedRO);
+  else Reflect.deleteProperty(globalThis, "ResizeObserver");
+});
 
 describe("CoverageRuler", () => {
   test("renders aria-hidden ruler with positions, tone, and all labels when <= 4 revisions", () => {
@@ -101,6 +131,37 @@ describe("CoverageRuler", () => {
     expect(touchingLabels.map((el) => el.querySelector(".kb-chat-id")?.textContent)).toEqual([
       "r6",
     ]);
+  });
+
+  test("restores a collision-hidden covered label when container widens or revisions update", () => {
+    const view = render(
+      <CoverageRuler
+        revisions={["r1", "r2", "r3", "r4", "r5", "r6"]}
+        coveredRevision="r2"
+        currentRevision="r6"
+      />,
+    );
+    const labels = [...view.container.querySelectorAll<HTMLElement>(".kb-chat-ruler-label")];
+    expect(labels).toHaveLength(2);
+    const [coveredEl, currentEl] = labels as [HTMLElement, HTMLElement];
+
+    let coveredBox = { left: 40, right: 130, width: 90, top: 0, bottom: 18, height: 18 };
+    let currentBox = { left: 120, right: 180, width: 60, top: 0, bottom: 18, height: 18 };
+    coveredEl.getBoundingClientRect = () => coveredBox as DOMRect;
+    currentEl.getBoundingClientRect = () => currentBox as DOMRect;
+
+    act(() => {
+      for (const cb of [...resizeCallbacks]) cb();
+    });
+    expect(coveredEl.getAttribute("data-hidden")).toBe("true");
+
+    // Widening the container separates the labels and restores the covered label.
+    coveredBox = { left: 40, right: 130, width: 90, top: 0, bottom: 18, height: 18 };
+    currentBox = { left: 320, right: 380, width: 60, top: 0, bottom: 18, height: 18 };
+    act(() => {
+      for (const cb of [...resizeCallbacks]) cb();
+    });
+    expect(coveredEl.getAttribute("data-hidden")).toBeNull();
   });
 
   test("omits label elements when labels={false}", () => {

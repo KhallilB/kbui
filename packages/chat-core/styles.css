@@ -746,6 +746,9 @@
 .kb-chat-ruler-label[data-now="true"] {
   color: var(--kb-color-fg);
 }
+.kb-chat-ruler-label[data-hidden="true"] {
+  visibility: hidden;
+}
 .kb-chat-dock {
   flex: none;
   box-sizing: border-box;

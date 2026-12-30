@@ -751,17 +751,19 @@ test.describe("coverage ruler and evidence marks", () => {
       await openChatScript(page, "light", "site-chat-script--coverage-ruler-many");
       await waitForFrames(page, 4);
 
-      const labelBoxes = await page.locator(".kb-chat-ruler-label").evaluateAll((els) =>
-        els.map((el) => {
-          const rect = el.getBoundingClientRect();
-          return {
-            text: el.querySelector(".kb-chat-id")?.textContent ?? "",
-            now: el.getAttribute("data-now") === "true",
-            left: rect.left,
-            right: rect.right,
-          };
-        }),
-      );
+      const labelBoxes = await page
+        .locator('.kb-chat-ruler-label:not([data-hidden="true"])')
+        .evaluateAll((els) =>
+          els.map((el) => {
+            const rect = el.getBoundingClientRect();
+            return {
+              text: el.querySelector(".kb-chat-id")?.textContent ?? "",
+              now: el.getAttribute("data-now") === "true",
+              left: rect.left,
+              right: rect.right,
+            };
+          }),
+        );
       expect(labelBoxes.length).toBeGreaterThanOrEqual(1);
       expect(labelBoxes.length).toBeLessThanOrEqual(2);
       expect(labelBoxes.some((b) => b.now && b.text === "r15")).toBe(true);

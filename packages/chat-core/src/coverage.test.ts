@@ -76,6 +76,17 @@ describe("resolveCoveredRevision", () => {
     expect(resolveCoveredRevision(revisions, assessed)).toBeNull();
   });
 
+  test("preserves previousCovered during partial reruns so running checks never advance coverage", () => {
+    const revisions = ["r1", "r2", "r3"] as const;
+    const assessed = assessEvidence(
+      [makeCheck("build", "running", "r3"), makeCheck("tests", "passed", "r2")],
+      "r3",
+    );
+    expect(resolveCoveredRevision(revisions, assessed, "r1")).toBe("r1");
+    expect(resolveCoveredRevision(revisions, assessed, "r3")).toBe("r2");
+    expect(resolveCoveredRevision(revisions, assessed, "r0")).toBeUndefined();
+  });
+
   test("returns null (no bar) for empty checks or unknown freshness/revision, and undefined when missing from revisions", () => {
     const revisions = ["r1", "r2", "r3"] as const;
     expect(resolveCoveredRevision(revisions, [])).toBeNull();

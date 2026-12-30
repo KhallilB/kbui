@@ -44,20 +44,21 @@ export function resolveCoveredRevision<R extends Revision>(
   previousCovered?: R | null,
 ): R | null | undefined {
   if (!revisions.length || !assessed.length) return null;
-  let [minIdx, finished] = [Number.POSITIVE_INFINITY, 0];
+  let [minIdx, hasRunning] = [Number.POSITIVE_INFINITY, false];
   for (const { check, freshness } of assessed) {
-    if (check.outcome === "running") continue;
-    finished += 1;
+    if (check.outcome === "running") {
+      hasRunning = true;
+      continue;
+    }
     if (freshness === "unknown" || !isKnown(check.coveredRevision)) return null;
     const idx = revisions.indexOf(check.coveredRevision);
     if (idx < 0) return undefined;
     if (idx < minIdx) minIdx = idx;
   }
-  if (finished === 0)
-    return isKnown(previousCovered)
-      ? revisions.includes(previousCovered)
-        ? previousCovered
-        : undefined
-      : null;
-  return revisions[minIdx] ?? null;
+  if (hasRunning && isKnown(previousCovered)) {
+    const prevIdx = revisions.indexOf(previousCovered);
+    if (prevIdx < 0) return undefined;
+    if (prevIdx < minIdx) minIdx = prevIdx;
+  }
+  return Number.isFinite(minIdx) ? (revisions[minIdx] ?? null) : null;
 }
