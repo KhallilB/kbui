@@ -239,12 +239,19 @@ test.describe("wide two-column layout", () => {
     const pinned = await scroller.evaluate((box) => {
       const br = box.getBoundingClientRect();
       const q2 = box.querySelector<HTMLElement>('[data-testid="q-2"]');
+      const q2Meta = box.querySelector<HTMLElement>('[data-testid="q-2-meta"]');
       const a2 = box.querySelector<HTMLElement>('[data-testid="a-2"]');
-      if (!q2 || !a2) throw new Error("Missing q-2/a-2");
-      const [qr, ar] = [q2.getBoundingClientRect(), a2.getBoundingClientRect()];
+      if (!q2 || !q2Meta || !a2) throw new Error("Missing q-2/q-2-meta/a-2");
+      const [qr, mr, ar] = [
+        q2.getBoundingClientRect(),
+        q2Meta.getBoundingClientRect(),
+        a2.getBoundingClientRect(),
+      ];
       return {
         qTop: qr.top - br.top,
         qBottom: qr.bottom - br.top,
+        metaTop: mr.top - br.top,
+        metaBottom: mr.bottom - br.top,
         aTop: ar.top - br.top,
         aBottom: ar.bottom - br.top,
         view: br.height,
@@ -254,7 +261,8 @@ test.describe("wide two-column layout", () => {
     expect(pinned.aBottom).toBeGreaterThan(pinned.view * 0.25);
     expect(pinned.qTop).toBeGreaterThanOrEqual(20);
     expect(pinned.qTop).toBeLessThanOrEqual(32);
-    expect(pinned.qBottom).toBeLessThanOrEqual(pinned.view);
+    expect(pinned.metaTop).toBeGreaterThanOrEqual(pinned.qBottom - 1);
+    expect(pinned.metaBottom).toBeLessThanOrEqual(pinned.view);
 
     await scroller.evaluate((box) => {
       box.scrollTop = box.scrollHeight - box.clientHeight;

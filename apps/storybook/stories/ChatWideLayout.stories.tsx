@@ -34,7 +34,10 @@ const WIDE_TURNS: readonly WideTurn[] = [
   {
     id: "q-2",
     role: "question",
-    paragraphs: ["Walk through every stage of graceful shutdown during a rolling deploy."],
+    paragraphs: [
+      "Walk through every stage of graceful shutdown during a rolling deploy.",
+      "Include checkpoint flushing, lease handoff, and startup checks.",
+    ],
   },
   { id: "a-2", role: "answer", paragraphs: LONG_STAGES },
   {
@@ -60,8 +63,8 @@ const WIDE_TURNS: readonly WideTurn[] = [
 const SHELL_STYLES = [
   ".kb-chat-wide-fixture{display:flex;flex-direction:column;height:100dvh;box-sizing:border-box;background:var(--kb-color-bg);color:var(--kb-color-fg);font-family:var(--kb-font-sans)}",
   ".kb-chat-wide-fixture>.kb-chat{flex:1 1 auto;min-height:0}",
-  ".kb-chat-wide-fixture article p,.kb-chat-wide-fixture .kb-chat-wide-card p{margin:0}",
-  ".kb-chat-wide-fixture article p+p{margin-top:var(--kb-space-3)}",
+  ".kb-chat-wide-fixture .kb-chat-turn p{margin:0}",
+  ".kb-chat-wide-fixture .kb-chat-turn p+p{margin-top:var(--kb-space-3)}",
   ".kb-chat-wide-card{display:flex;align-items:center;justify-content:space-between;gap:var(--kb-space-4);padding:var(--kb-space-4);border:1px solid var(--kb-color-border);border-radius:var(--kb-radius-lg);background:var(--kb-material-surface-bg);font-size:var(--kb-text-small-size)}",
 ].join("\n");
 
@@ -115,6 +118,11 @@ function WideLayoutFixture({
                 </Button>
               )}
             </div>
+          ) : item.role === "question" && item.paragraphs.length > 1 ? (
+            <>
+              <p data-testid={item.id}>{item.paragraphs[0]}</p>
+              <p data-testid={`${item.id}-meta`}>{item.paragraphs[1]}</p>
+            </>
           ) : (
             <article
               data-testid={item.id}

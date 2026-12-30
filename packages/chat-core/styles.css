@@ -190,7 +190,9 @@
     max-width: none;
     line-height: var(--kb-text-leading-body);
   }
-  .kb-chat[data-layout="wide"] .kb-chat-turn[data-role="question"] > * {
+  .kb-chat[data-layout="wide"]
+    .kb-chat-turn[data-role="question"]
+    > :is(.kb-chat-question-sticky, :only-child) {
     position: sticky;
     top: var(--kb-space-6);
   }
