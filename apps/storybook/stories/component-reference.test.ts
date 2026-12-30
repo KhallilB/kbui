@@ -19,7 +19,7 @@ test("each component owns a full prop or composition reference", () => {
       entry.name,
     ).toBe(true);
   }
-});
+}, 30_000); // This can be the first cold load of every story.
 
 test("open dialog fixtures cannot launch modals while reading generated docs", () => {
   const source = new URL(

@@ -50,6 +50,11 @@ jobs:
         run: bun run lint
       - name: Typecheck
         run: bun run typecheck
+      - name: Check token compatibility
+        if: github.event_name == 'pull_request'
+        env:
+          BASELINE: ${{ github.event.pull_request.base.sha }}
+        run: bun run check:tokens --base "$BASELINE"
       - name: Check examples
         run: bun run --filter @kb.ui/storybook verify:code
       - name: Run tests
@@ -268,12 +273,13 @@ jobs:
     concurrency:
       group: kbui-preview-${{ github.event.number }}
       cancel-in-progress: false
-    needs: [check, browser]
+    needs: [scope, check, browser]
     if: >-
       always() && github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      needs.check.result == 'success' &&
-      (needs.browser.result == 'success' || needs.browser.result == 'skipped')
+      needs.scope.result == 'success' && needs.check.result == 'success' &&
+      ((needs.scope.outputs.browser == 'true' && needs.browser.result == 'success') ||
+       (needs.scope.outputs.browser == 'false' && needs.browser.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

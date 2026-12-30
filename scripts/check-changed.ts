@@ -1,5 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { loadDocumentationExamples } from "../apps/storybook/catalog/documentation";
+import { requiresBrowserChecks } from "./ci-scope";
 
 export type Step = { name: string; command: string[]; env?: Record<string, string> };
 // Component name to its non-test imports.
@@ -55,11 +57,43 @@ export function affectedComponents(paths: string[], sources: Sources): string[] 
 }
 
 export function plan(paths: string[], sources: Sources, storyFiles: Stories): Step[] {
+  const build = { name: "build", command: ["bun", "run", "build"] };
+  const examples = {
+    name: "examples",
+    command: ["bun", "run", "--filter", "@kb.ui/storybook", "verify:code"],
+  };
+  const markdown = paths.filter((path) => /\.mdx?$/i.test(path));
+  const compile =
+    markdown.length > 0 &&
+    loadDocumentationExamples(resolve(import.meta.dir, ".."), markdown).length > 0;
+  if (markdown.length && markdown.length === paths.length && !requiresBrowserChecks(paths)) {
+    const docs = {
+      name: "documentation",
+      command: [
+        "bun",
+        "test",
+        "scripts/public-audit.test.ts",
+        "scripts/neutrality.test.ts",
+        "scripts/feature-docs.test.ts",
+        "scripts/release.test.ts",
+        "apps/storybook/stories/documentation-source.test.ts",
+        ...(paths.includes("packages/react/README.md")
+          ? ["apps/storybook/stories/component-reference.test.ts"]
+          : []),
+      ],
+    };
+    return compile ? [build, docs, examples] : [docs];
+  }
+  const repository = ["bun", "test", "scripts", "apps/storybook/stories"];
+  if (!paths.some((path) => path.startsWith("scripts/perf-measure")))
+    repository.push("--path-ignore-patterns=**/perf-measure.test.ts");
   const steps: Step[] = [
+    build,
+    ...(compile ? [examples] : []),
     { name: "lint", command: ["bun", "run", "lint"] },
     { name: "types", command: ["bun", "run", "typecheck"] },
     { name: "packages", command: ["bun", "run", "--filter", "./packages/*", "test"] },
-    { name: "repository", command: ["bun", "test", "scripts", "apps/storybook/stories"] },
+    { name: "repository", command: repository },
   ];
   const stories = affectedComponents(paths, sources).flatMap((name) =>
     (storyFiles[name] ?? []).map((file) => `../../${componentRoot}/${name}/${file}`),
@@ -147,11 +181,12 @@ if (import.meta.main) {
       ? `Browser checks: ${components.filter((name) => stories[name]?.length).join(", ")}`
       : "Browser checks skipped. No local component stories selected.",
   );
-  const quick = steps.filter((step) => !browser.includes(step));
-  let passed = await run({ name: "build", command: ["bun", "run", "build"] });
+  const build = steps.find((step) => step.name === "build");
+  const quick = steps.filter((step) => step !== build && !browser.includes(step));
+  let passed = !build || (await run(build));
   if (passed) passed = (await Promise.all(quick.map(run))).every(Boolean);
   // Browsers run alone, and only once the cheap checks are clean.
   for (const step of browser) if (passed) passed = await run(step);
   if (!passed) process.exit(1);
-  console.log("The full browser suites run in CI.");
+  if (requiresBrowserChecks(paths)) console.log("The full browser suites run in CI.");
 }

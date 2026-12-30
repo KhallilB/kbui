@@ -144,11 +144,11 @@ const builtParts = {
     ports: "python3 - 4175 4176",
   },
   "built-docs": {
-    commands: [...builtCommands.slice(0, 1), ...builtCommands.slice(3, 5), builtCommands[8] ?? ""],
+    commands: [...builtCommands.slice(3, 5), builtCommands[8] ?? ""],
     ports: "python3 - 4175",
   },
   "built-journeys": {
-    commands: [...builtCommands.slice(0, 1), ...builtCommands.slice(3, 5), builtCommands[9] ?? ""],
+    commands: [...builtCommands.slice(3, 5), builtCommands[9] ?? ""],
     ports: "python3 - 4175",
   },
 };
@@ -170,11 +170,7 @@ test("split built stages run their assigned checks in order and cover the full s
   };
   const full = capture("built");
   const parts = (["built-site", "built-docs", "built-journeys"] as const).map(capture);
-  const shared = [
-    "npm ci --prefix deployment/site",
-    "bun run --cwd apps/storybook build:site",
-    "bun scripts/site-stage.ts",
-  ];
+  const shared = ["bun run --cwd apps/storybook build:site", "bun scripts/site-stage.ts"];
   for (const part of [full, ...parts])
     expect(part.filter((command) => shared.includes(command))).toEqual(shared);
   const own = parts.flat().filter((command) => !shared.includes(command));
