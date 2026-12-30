@@ -5,8 +5,9 @@ import { Card } from "./Card";
 
 describe("Card", () => {
   test("renders a non-interactive article with caller content and no extra controls", () => {
+    const ref = createRef<HTMLElement>();
     render(
-      <Card aria-labelledby="title">
+      <Card ref={ref} className="skin" data-place="example" aria-labelledby="title">
         <h2 id="title">
           <a href="/work/example">Example</a>
         </h2>
@@ -14,7 +15,14 @@ describe("Card", () => {
       </Card>,
     );
     const card = screen.getByRole("article");
-    expect(card).toHaveClass("kb-card");
+    expect(ref.current).toBe(card);
+    expect(card.tagName).toBe("ARTICLE");
+    expect(card).toHaveClass("kb-card", "skin");
+    expect(card).toHaveAttribute("data-place", "example");
+    expect(within(card).getByRole("link", { name: "Example" })).toHaveAttribute(
+      "href",
+      "/work/example",
+    );
     expect(card).toHaveAttribute("data-appearance", "outlined");
     expect(card).not.toHaveAttribute("tabindex");
     expect(within(card).getAllByRole("link")).toHaveLength(1);
@@ -29,16 +37,5 @@ describe("Card", () => {
       </ul>,
     );
     expect(screen.getByRole("listitem")).toHaveAttribute("data-appearance", "plain");
-  });
-  test("forwards article ref, attributes and custom classes", () => {
-    const ref = createRef<HTMLElement>();
-    render(
-      <Card ref={ref} className="skin" data-place="example">
-        Body
-      </Card>,
-    );
-    expect(ref.current?.tagName).toBe("ARTICLE");
-    expect(ref.current).toHaveClass("kb-card", "skin");
-    expect(ref.current).toHaveAttribute("data-place", "example");
   });
 });

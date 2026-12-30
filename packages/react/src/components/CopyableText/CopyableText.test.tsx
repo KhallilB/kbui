@@ -473,14 +473,7 @@ describe("CopyableText", () => {
     expect(container.querySelector("code")?.textContent).toBe(source);
   });
 
-  test("unknown fenced languages cannot resolve inherited object properties", () => {
-    const source = "```constructor\nhello\n```";
-    const { container } = render(<CopyableText value={source} />);
-    expect(container.querySelector("code")).toHaveAttribute("data-language", "plain");
-    expect(container.querySelector("code")?.textContent).toBe(source);
-  });
-
-  test.each(["c++", "python3", "objective-c", "__proto__"])(
+  test.each(["c++", "python3", "objective-c", "__proto__", "constructor"])(
     "unknown fenced language %s renders inert plain code",
     (language) => {
       const source = `\`\`\`${language}\nhttps://example.com/source\n\`\`\``;

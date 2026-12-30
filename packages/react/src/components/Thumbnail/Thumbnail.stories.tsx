@@ -121,8 +121,28 @@ export const Gallery: Story = {
     trigger.focus();
     await userEvent.keyboard("{Enter}");
     const page = within(canvasElement.ownerDocument.body);
-    await waitFor(() => expect(page.getByRole("dialog", { name: "Alpine study" })).toBeVisible());
+    const gallery = () => page.queryByRole("dialog", { name: "Alpine study" });
+    const options = {
+      timeout: 5000,
+      onTimeout(error: Error) {
+        const dialog = canvasElement.ownerDocument.querySelector('[role="dialog"]');
+        return new Error(
+          error.message +
+            "\nGallery state " +
+            JSON.stringify({
+              focus: document.activeElement?.outerHTML.slice(0, 140),
+              expanded: trigger.getAttribute("aria-expanded"),
+              connected: dialog?.isConnected,
+              starting: dialog?.hasAttribute("data-starting-style"),
+              opacity: dialog && getComputedStyle(dialog).opacity,
+              animations: dialog?.getAnimations().map((animation) => animation.playState),
+            }),
+        );
+      },
+    };
+    await waitFor(() => expect(gallery()).toBeVisible(), options);
     await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => expect(gallery()).toBeNull(), options);
+    await waitFor(() => expect(trigger).toHaveFocus(), options);
   },
 };

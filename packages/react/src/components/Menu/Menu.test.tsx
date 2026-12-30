@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { describe, expect, test, vi } from "vitest";
@@ -58,6 +58,7 @@ describe("Menu", () => {
     await userEvent.click(items[0] as HTMLElement);
     expect(onCopy).toHaveBeenCalledOnce();
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.any(Object));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   });
 
   test("keeps popup in caller's theme host", async () => {

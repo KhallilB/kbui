@@ -238,10 +238,13 @@ export const SystemOverview: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const subtle = canvas.getByRole("button", { name: "subtle" });
+    const root = subtle.closest("[data-kb-depth]");
+    expect(root).toHaveAttribute("data-kb-depth", "standard");
     await userEvent.click(subtle);
-    await expect(canvasElement.querySelector('[data-kb-depth="subtle"]')).not.toBeNull();
+    expect(root).toHaveAttribute("data-kb-depth", "subtle");
     const standard = canvas.getByRole("button", { name: "standard" });
     await userEvent.click(standard);
-    await expect(canvasElement.querySelector('[data-kb-depth="standard"]')).not.toBeNull();
+    expect(root).toHaveAttribute("data-kb-depth", "standard");
+    expect(root).toContainElement(standard);
   },
 };

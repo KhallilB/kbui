@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Text } from "../Text/Text";
 import { Code } from "./Code";
 
@@ -124,11 +124,21 @@ export const Collapsible: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    expect(canvasElement.querySelector(".kb-code[data-collapsed]")).not.toBeNull();
+    const expand = canvas.getByRole("button", { name: "Expand code" });
+    expect(expand).toHaveAttribute("aria-expanded", "false");
+    const root = canvasElement.querySelector(".kb-code");
+    if (!root) throw new Error("Missing code");
+    const collapsed = root.getBoundingClientRect().height;
+    await userEvent.click(expand);
+    const collapse = canvas.getByRole("button", { name: "Collapse code" });
+    expect(collapse).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => expect(root.getBoundingClientRect().height).toBeGreaterThan(collapsed));
+    await userEvent.click(collapse);
     expect(canvas.getByRole("button", { name: "Expand code" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );
+    await waitFor(() => expect(root.getBoundingClientRect().height).toBe(collapsed));
   },
 };
 

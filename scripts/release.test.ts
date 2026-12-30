@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  collectReleasedTrains,
   installAssetsForTag,
   publishedPackages,
   releaseProblems,
@@ -319,6 +320,44 @@ describe("release train routing", () => {
       /Unsupported release tag/,
     );
   });
+
+  test("collects root and component releases from release-please outputs", () => {
+    expect(
+      collectReleasedTrains({
+        paths_released: '["packages/chat-core"]',
+        "packages/chat-core--release_created": "true",
+        "packages/chat-core--tag_name": "chat-core-v0.1.0",
+        "packages/chat-core--version": "0.1.0",
+      }),
+    ).toEqual([
+      {
+        path: "packages/chat-core",
+        tag_name: "chat-core-v0.1.0",
+        version: "0.1.0",
+        is_root: false,
+      },
+    ]);
+
+    expect(
+      collectReleasedTrains({
+        paths_released: '[".","packages/chat-core"]',
+        release_created: "true",
+        tag_name: "v0.17.1",
+        version: "0.17.1",
+        "packages/chat-core--release_created": "true",
+        "packages/chat-core--tag_name": "chat-core-v0.2.0",
+        "packages/chat-core--version": "0.2.0",
+      }),
+    ).toEqual([
+      { path: ".", tag_name: "v0.17.1", version: "0.17.1", is_root: true },
+      {
+        path: "packages/chat-core",
+        tag_name: "chat-core-v0.2.0",
+        version: "0.2.0",
+        is_root: false,
+      },
+    ]);
+  });
 });
 
 test("published packages name their source so npm provenance can verify them", async () => {
@@ -342,23 +381,19 @@ async function documentedRelease(content: string) {
 const annotated = (line: string) =>
   `<!-- x-release-please-start-version -->\n${line}\n<!-- x-release-please-end -->\n`;
 
-test("rejects stale versioned documentation before a release", async () => {
-  await documentedRelease(annotated("KBUI_VERSION=0.2.0"));
-  expect(await releaseProblems(root)).toEqual(["USAGE.md documents 0.2.0, root is 0.3.0"]);
+test.each([
+  [annotated("KBUI_VERSION=0.2.0"), "documents 0.2.0, root is 0.3.0"],
+  ["KBUI_VERSION=0.3.0\n", "has no release-version block"],
+  [
+    annotated("/v0.3.0/kbui-react-0.3.0.tgz"),
+    "has multiple versions on one managed line; use a version variable",
+  ],
+  ["<!-- x-release-please-start-version -->\nKBUI_VERSION=0.3.0\n", "has no release-version block"],
+  [annotated(annotated("KBUI_VERSION=0.3.0")), "has malformed release-version blocks"],
+] as const)("rejects managed documentation %s", async (content, diagnostic) => {
+  await documentedRelease(content);
+  expect(await releaseProblems(root)).toEqual([`USAGE.md ${diagnostic}`]);
 });
-
-test("requires version annotations for release-managed documentation", async () => {
-  await documentedRelease("KBUI_VERSION=0.3.0\n");
-  expect(await releaseProblems(root)).toEqual(["USAGE.md has no release-version block"]);
-});
-
-test("rejects multiple versions per line because the generic updater replaces only one", async () => {
-  await documentedRelease(annotated("/v0.3.0/kbui-react-0.3.0.tgz"));
-  expect(await releaseProblems(root)).toEqual([
-    "USAGE.md has multiple versions on one managed line; use a version variable",
-  ]);
-});
-
 test("allows historical versions outside managed blocks", async () => {
   await documentedRelease(`Before 0.2.0, setup was different.\n${annotated("KBUI_VERSION=0.3.0")}`);
   expect(await releaseProblems(root)).toEqual([]);
@@ -390,13 +425,6 @@ test("keeps installation entry points registered with the release updater", asyn
   ]);
 });
 
-test("rejects incomplete and nested annotation blocks", async () => {
-  await documentedRelease("<!-- x-release-please-start-version -->\nKBUI_VERSION=0.3.0\n");
-  expect(await releaseProblems(root)).toEqual(["USAGE.md has no release-version block"]);
-  await documentedRelease(annotated(annotated("KBUI_VERSION=0.3.0")));
-  expect(await releaseProblems(root)).toEqual(["USAGE.md has malformed release-version blocks"]);
-});
-
 test("documentation commits prepare a release without a manual version footer", async () => {
   const config = await Bun.file(new URL("../release-please-config.json", import.meta.url)).json();
   expect(config["changelog-sections"]).toContainEqual({
@@ -404,4 +432,16 @@ test("documentation commits prepare a release without a manual version footer", 
     section: "Documentation",
     hidden: false,
   });
+});
+
+test.each(["tag_name", "version"])("rejects a created train missing %s", (missing) => {
+  expect(() =>
+    collectReleasedTrains({
+      paths_released: '["."]',
+      release_created: "true",
+      tag_name: "v1.0.0",
+      version: "1.0.0",
+      [missing]: "",
+    }),
+  ).toThrow(missing);
 });

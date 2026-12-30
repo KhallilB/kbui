@@ -1,5 +1,5 @@
 import { defineConfig } from "playwright/test";
-import { landingProfiles, releaseProfiles } from "./e2e/profiles.ts";
+import { landingProfiles, releaseProfiles, selectProfiles } from "./e2e/profiles.ts";
 import { externalSiteURL, siteURL } from "./e2e/urls.ts";
 
 export default defineConfig({
@@ -20,49 +20,41 @@ export default defineConfig({
       use: { browserName: "chromium" },
     },
     { name: "webkit", testMatch: "runtime-recipes.spec.ts", use: { browserName: "webkit" } },
-    ...landingProfiles
-      .filter(
-        (profile) => !process.env.LANDING_PROFILE || profile.name === process.env.LANDING_PROFILE,
-      )
-      .map((profile) => ({
-        name: `landing-${profile.name}`,
-        testMatch: "landing.spec.ts",
-        metadata: { profile },
-        use: {
-          browserName: profile.browserName,
-          viewport: { width: profile.width, height: profile.height },
-          actionTimeout: 8000,
-          navigationTimeout: 8000,
-        },
-      })),
-    ...releaseProfiles
-      .filter(
-        (profile) => !process.env.RELEASE_PROFILE || profile.name === process.env.RELEASE_PROFILE,
-      )
-      .filter(
-        (profile) =>
-          !process.env.RELEASE_BROWSER || profile.browserName === process.env.RELEASE_BROWSER,
-      )
-      .map((profile) => ({
-        name: profile.name,
-        testMatch: "release.spec.ts",
-        metadata: { profile },
-        use: {
-          browserName: profile.browserName,
-          viewport: { width: profile.width, height: profile.height },
-          isMobile: true,
-          hasTouch: true,
-          deviceScaleFactor: 2,
-          actionTimeout: 8000,
-          navigationTimeout: 8000,
-        },
-      })),
+    ...selectProfiles(landingProfiles, process.env.LANDING_PROFILE).map((profile) => ({
+      name: `landing-${profile.name}`,
+      testMatch: "landing.spec.ts",
+      metadata: { profile },
+      use: {
+        browserName: profile.browserName,
+        viewport: { width: profile.width, height: profile.height },
+        actionTimeout: 8000,
+        navigationTimeout: 8000,
+      },
+    })),
+    ...selectProfiles(
+      releaseProfiles,
+      process.env.RELEASE_PROFILE,
+      process.env.RELEASE_BROWSER,
+    ).map((profile) => ({
+      name: profile.name,
+      testMatch: "release.spec.ts",
+      metadata: { profile },
+      use: {
+        browserName: profile.browserName,
+        viewport: { width: profile.width, height: profile.height },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: 2,
+        actionTimeout: 8000,
+        navigationTimeout: 8000,
+      },
+    })),
   ],
   forbidOnly: Boolean(process.env.CI),
   workers: 1,
   retries: 0,
   timeout: 120_000,
-  reporter: "list",
+  reporter: process.env.GITHUB_STEP_SUMMARY ? [["list"], ["./e2e/spec-reporter.ts"]] : "list",
   outputDir: ".playwright/test-results",
   use: {
     baseURL: siteURL,

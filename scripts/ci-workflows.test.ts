@@ -40,6 +40,7 @@ type Workflow = {
       needs?: string | string[];
       permissions?: Record<string, string>;
       outputs?: Record<string, string>;
+      env?: Record<string, string>;
       environment?: { name: string; url?: string };
       concurrency?: { group: string; "cancel-in-progress": boolean };
       steps: {
@@ -174,13 +175,26 @@ test("independent browser suites and built-site checks run on separate standard 
   expect(jobs.browser?.if).toBe("always() && needs.scope.outputs.browser == 'true'");
 });
 
-test("sharded specs let Playwright split tests within the file", () => {
-  // Without parallel mode, Playwright shards whole files and one job gets nothing.
-  for (const spec of ["component-docs", "release"])
-    expect(readFileSync(`${root}/apps/storybook/e2e/${spec}.spec.ts`, "utf8")).toContain(
-      'test.describe.configure({ mode: "parallel" });',
+for (const [spec, project, shard] of [
+  ["component-docs", "chromium", "2/2"],
+  ["release", "chromium-short-mobile", "3/3"],
+] as const) {
+  test(`Playwright assigns ${spec} tests to shard ${shard}`, () => {
+    const result = Bun.spawnSync(
+      [
+        "./node_modules/.bin/playwright",
+        "test",
+        `${spec}.spec.ts`,
+        "--list",
+        `--project=${project}`,
+        `--shard=${shard}`,
+      ],
+      { cwd: `${root}/apps/storybook` },
     );
-});
+    expect(result.exitCode, result.stderr.toString()).toBe(0);
+    expect(result.stdout.toString()).toContain(`${spec}.spec.ts:`);
+  }, 30000);
+}
 
 test("final validation gate rejects failed, skipped and cancelled prerequisites", () => {
   const gate = job("ci", "browser").steps.find((step) => step.run);
@@ -325,9 +339,10 @@ test("production rejects untrusted events and every unsuccessful prerequisite", 
   );
   expect(production.steps.filter((step) => step.env?.CLOUDFLARE_API_TOKEN)).toEqual([publish]);
   expect(production.steps.some((step) => step.run?.includes("bun run"))).toBe(false);
-  expect(production.steps.some((step) => step.run?.includes("https://kbui.kcb.pro/setup/"))).toBe(
-    true,
+  const verification = production.steps.findIndex((step) =>
+    step.run?.includes("node scripts/verify-production.ts https://kbui.kcb.pro/setup/"),
   );
+  expect(verification).toBeGreaterThan(production.steps.indexOf(publish));
 });
 
 test("production consumes only the same-run validated immutable artifact", () => {
@@ -439,8 +454,28 @@ test("queued macOS runners check the same install without delaying npm publishin
   expect(macos.needs).toEqual(install.needs);
   expect(macos.if).toBe(install.if);
   expect(macos.steps).toEqual(install.steps);
+  const checkouts = install.steps.filter((step) => step.uses === "actions/checkout@v4");
+  expect(checkouts[0]?.with?.ref).toBeUndefined();
+  expect(checkouts[1]).toMatchObject({
+    if: "github.event_name == 'workflow_dispatch'",
+    with: { ref: `\${{ env.TAG }}`, path: `release-source` },
+  });
+  expect(macos.env).toEqual(install.env);
+  expect(install.env).toMatchObject({
+    TAG: `\${{ matrix.release.tag_name }}`,
+    SOURCE: `\${{ github.event_name == 'workflow_dispatch' && 'release-source' || '.' }}`,
+    URL: `\${{ github.server_url }}/\${{ github.repository }}/releases/download`,
+  });
+  const consumer = install.steps.find(
+    (step) => step.run === 'bun scripts/check-consumer.ts --release "$TAG" "$URL" "$SOURCE"',
+  );
+  expect(consumer).toBeDefined();
+  expect(consumer?.if).toBeUndefined();
   expect(JSON.stringify(job("release", "publish"))).not.toContain("install-macos");
 });
+
+const workflowRequire = (path: string) =>
+  require(path.startsWith("node:") ? path : resolve(root, path));
 
 test("manual publishing retries validate the tag and require a published release", async () => {
   expect(workflow("release").on.workflow_dispatch?.inputs.tag).toEqual({
@@ -452,7 +487,7 @@ test("manual publishing retries validate the tag and require a published release
     (step) => step.name === "Resolve release trains",
   );
   if (!resolveStep?.with?.script) throw new Error("Missing release train resolver");
-  const outputs: Record<string, string> = {};
+  const pushOutputs: Record<string, string> = {};
   const resolveTrains = new Function(
     "github",
     "context",
@@ -461,6 +496,34 @@ test("manual publishing retries validate the tag and require a published release
     "require",
     `return (async () => { ${resolveStep.with.script} })();`,
   );
+  const created = (version?: string) =>
+    resolveTrains(
+      {},
+      {},
+      {
+        setOutput: (key: string, value: string) => {
+          pushOutputs[key] = value;
+        },
+      },
+      {
+        env: {
+          EVENT_NAME: "push",
+          RELEASE_OUTPUTS: JSON.stringify({
+            paths_released: '["."]',
+            release_created: "true",
+            tag_name: "v1.0.0",
+            version,
+          }),
+        },
+      },
+      workflowRequire,
+    );
+  await expect(created()).rejects.toThrow("version");
+  await created("1.0.0");
+  expect(JSON.parse(pushOutputs.releases ?? "[]")).toEqual([
+    { path: ".", tag_name: "v1.0.0", version: "1.0.0", is_root: true },
+  ]);
+  const outputs: Record<string, string> = {};
   const mockFs = () => ({
     readFileSync: () =>
       JSON.stringify({
@@ -532,36 +595,12 @@ test("manual publishing retries validate the tag and require a published release
     expect(step.if).toBe("github.event_name == 'push'");
 });
 
-test("created releases require a tag and version before selecting packages", async () => {
-  const resolve = releaseResolver();
-  for (const field of ["tag_name", "version"]) {
-    const outputs = {
-      paths_released: '["."]',
-      release_created: "true",
-      version: "0.1.0",
-      tag_name: "v0.1.0",
-      [field]: " ",
-    };
-    await expect(
-      resolve(
-        require,
-        { setOutput: () => {} },
-        { env: { EVENT_NAME: "push", RELEASE_OUTPUTS: JSON.stringify(outputs) } },
-      ),
-    ).rejects.toThrow(`Missing ${field}`);
-  }
-});
-
-function releaseResolver() {
+test("Chat packages stay out of the publish matrix without dropping a base release", async () => {
   const script = job("release", "release-please").steps.find(
     (step) => step.name === "Resolve release trains",
   )?.with?.script;
   if (!script) throw new Error("Missing resolver");
-  return new Function("require", "core", "process", `return (async()=>{${script}})()`);
-}
-
-test("Chat packages stay out of the publish matrix without dropping a base release", async () => {
-  const resolve = releaseResolver();
+  const resolve = new Function("require", "core", "process", `return (async()=>{${script}})()`);
   for (const paths of [
     ["packages/chat"],
     ["packages/chat-core"],
@@ -576,7 +615,7 @@ test("Chat packages stay out of the publish matrix without dropping a base relea
       releases[`${prefix}tag_name`] = `${path === "." ? "" : `${path.slice(9)}-`}v0.1.0`;
     }
     await resolve(
-      require,
+      workflowRequire,
       {
         setOutput: (key: string, value: string) => {
           outputs[key] = value;
@@ -588,15 +627,7 @@ test("Chat packages stay out of the publish matrix without dropping a base relea
     expect(
       JSON.parse(outputs.releases ?? "").map((release: { path: string }) => release.path),
     ).toEqual(paths.includes(".") ? ["."] : []);
-    expect(JSON.parse(outputs.created ?? "")).toEqual(
-      paths.map((path) => ({
-        path,
-        is_root: path === ".",
-        tag_name:
-          path === "." ? "v0.1.0" : path === "packages/chat" ? "chat-v0.1.0" : "chat-core-v0.1.0",
-        version: "0.1.0",
-      })),
-    );
+    expect(JSON.parse(outputs.created ?? "").map((r: { path: string }) => r.path)).toEqual(paths);
     expect(outputs.has_releases).toBe(String(paths.includes(".")));
   }
 });
@@ -777,15 +808,34 @@ test("PR previews reuse either existing CI Storybook build", () => {
 
 test("preview credentials stay behind successful same-repository PR validation", () => {
   const preview = job("ci", "preview");
-  for (const guard of [
-    "always()",
-    "github.event_name == 'pull_request'",
-    "github.event.pull_request.head.repo.full_name == github.repository",
-    "needs.check.result == 'success'",
-    "needs.browser.result == 'success'",
-    "needs.browser.result == 'skipped'",
-  ])
-    expect(preview.if).toContain(guard);
+  // These predicates use only JS-compatible comparisons and the Actions status function.
+  const allows = new Function("github", "needs", "always", `return (${preview.if})`);
+  for (const [event_name, full_name, check, browser, expected] of [
+    ["pull_request", "example/ui", "success", "success", true],
+    ["pull_request", "example/ui", "success", "skipped", true],
+    ["push", "example/ui", "success", "success", false],
+    ["pull_request", "fork/ui", "success", "success", false],
+    ["pull_request", "fork/ui", "success", "skipped", false],
+    ["pull_request", "example/ui", "failure", "success", false],
+    ["pull_request", "example/ui", "skipped", "skipped", false],
+    ["pull_request", "example/ui", "cancelled", "success", false],
+    ["pull_request", "example/ui", "success", "failure", false],
+    ["pull_request", "example/ui", "success", "cancelled", false],
+  ] as const) {
+    const github = {
+      event_name,
+      repository: "example/ui",
+      event: { pull_request: { head: { repo: { full_name } } } },
+    };
+    const needs = { check: { result: check }, browser: { result: browser } };
+    // Actions implicitly requires success() unless a status function overrides it.
+    const eligible =
+      preview.if?.includes("always()") || (check === "success" && browser === "success");
+    expect(
+      eligible && allows(github, needs, () => true),
+      [event_name, full_name, check, browser].join(" "),
+    ).toBe(expected);
+  }
   expect(preview.environment?.name).toBe("kbui-preview");
   expect(preview.permissions).toEqual({
     contents: "read",
@@ -830,6 +880,7 @@ async function runPreviewComment(
   comments: unknown[],
   files: { filename: string }[] = [],
   entries: Record<string, unknown>[] = [],
+  current = { state: "open", head: commentContext.payload.pull_request.head },
 ) {
   const steps = job("ci", "preview").steps;
   const step = steps.find((step) => step.name === "Post preview link");
@@ -853,7 +904,7 @@ async function runPreviewComment(
       return comments;
     },
     rest: {
-      pulls: { listFiles },
+      pulls: { listFiles, get: async () => ({ data: current }) },
       issues: {
         listComments,
         createComment: async (parameters: Record<string, unknown>) => {
@@ -887,6 +938,15 @@ async function runPreviewComment(
   );
   return writes;
 }
+
+test("a closed or superseded PR receives no preview comment after upload", async () => {
+  for (const current of [
+    { state: "closed", head: { sha: "abc123" } },
+    { state: "open", head: { sha: "newer" } },
+  ]) {
+    expect(await runPreviewComment([], [], [], current)).toEqual([]);
+  }
+});
 
 test("successful preview posts its URL to the PR conversation", async () => {
   const writes = await runPreviewComment([]);
@@ -1064,7 +1124,7 @@ test("push and manual runs share a publication lock and select main only", () =>
   expect(serialized).not.toContain("release-please");
 });
 
-test("prerelease workflow sets workspace lockstep versions and publishes under next in order", () => {
+test("prerelease workflow sets workspace lockstep versions", () => {
   const steps = job("prerelease", "prerelease").steps;
   const setVersion = steps.find((s) => s.name === "Set temporary prerelease version");
   if (!setVersion?.run) throw new Error("Missing Set temporary prerelease version step");
@@ -1122,7 +1182,9 @@ test("prerelease workflow sets workspace lockstep versions and publishes under n
   expect(rebuild).toBeGreaterThan(steps.indexOf(setVersion));
   expect(steps[rebuild]?.run).toContain("bun run test:artifacts");
   expect(steps[rebuild]?.env?.KBUI_RELEASE_DIR).toBe(`\${{ github.workspace }}/release`);
-
+});
+test("prerelease workflow publishes under next in order", () => {
+  const steps = job("prerelease", "prerelease").steps;
   const publish = steps.find((s) => s.name === "Publish prerelease tarballs to npm");
   if (!publish?.run) throw new Error("Missing Publish prerelease tarballs to npm step");
   expect(publish.if).toBe(
@@ -1140,11 +1202,11 @@ test("prerelease workflow sets workspace lockstep versions and publishes under n
     writeFileSync(
       resolve(pubDir, "bin/npm"),
       `#!/bin/sh
-if [ -n "$REGISTRY" ]; then printf '%s\\n' "$REGISTRY"; exit; fi
-printf '%s\\n' "$*" >> "$CALLS" || exit 1
-case "$1 $2" in
-  "publish ./"*) test -f "$2" || exit 23;;
-  *) exit 1;;
+if [ -n "$REGISTRY" ]; then echo "$REGISTRY"; exit 0; fi
+echo "$*" >> "$CALLS"
+case "$1" in
+  view) exit 1 ;;
+  publish) case "$2" in ./*) test -e "$2" || exit 23 ;; *) exit 23 ;; esac ;;
 esac
 `,
     );

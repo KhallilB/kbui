@@ -18,12 +18,15 @@ test("component code renders edited JSX content, props and expressions", () => {
 });
 
 test("function examples support hooks and default exports", () => {
-  for (const source of [
-    'import { useState } from "react"; function Example() { const [value] = useState("Draft"); return <span>{value}</span>; }',
-    "export default function Demo() { return <>Default export</>; }",
-  ]) {
+  for (const [source, expected] of [
+    [
+      'import { useState } from "react"; function Example() { const [value] = useState("Draft"); return <span>{value}</span>; }',
+      "<span>Draft</span>",
+    ],
+    ["export default function Demo() { return <>Default export</>; }", "Default export"],
+  ] as const) {
     const Example = compileComponentExample(source, modules);
-    expect(renderToStaticMarkup(React.createElement(Example))).toMatch(/Draft|Default export/);
+    expect(renderToStaticMarkup(React.createElement(Example))).toBe(expected);
   }
 });
 
@@ -36,8 +39,8 @@ test("invalid syntax, missing render and unsupported imports give errors", () =>
     expect(() => compileComponentExample(source, modules)).toThrow();
 });
 
-test("every provided catalog snippet compiles in the editable preview", () => {
-  for (const entry of loadCatalogSources()) {
+for (const entry of loadCatalogSources()) {
+  test(`${entry.name} compiles each editable preview snippet`, () => {
     for (const story of entry.stories) {
       try {
         expect(
@@ -50,5 +53,5 @@ test("every provided catalog snippet compiles in the editable preview", () => {
         throw new Error(`${story.id}: ${String(cause)}`);
       }
     }
-  }
-});
+  });
+}

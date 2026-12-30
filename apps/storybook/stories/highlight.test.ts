@@ -78,7 +78,12 @@ test("TSX highlights function calls without coloring JSX prose as code", () => {
   const parts = highlightCode(source).map(([start, end, kind]) => [source.slice(start, end), kind]);
   expect(parts).toContainEqual(["save", "function"]);
   expect(parts).toContainEqual(["onClick", "attribute"]);
-  expect(parts).not.toContainEqual(["save(3)", "function"]);
+  const prose = source.lastIndexOf("save(3)");
+  expect(
+    highlightCode(source).filter(
+      ([start, end, kind]) => kind === "function" && start < prose + 7 && end > prose,
+    ),
+  ).toEqual([]);
 });
 
 test("highlighting preserves UTF-16 offsets across CRLF, emoji and multiline syntax", () => {

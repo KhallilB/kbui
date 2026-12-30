@@ -19,11 +19,20 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+async function expectDialogError(name: string, message: string) {
+  await waitFor(() => {
+    const dialog = within(within(document.body).getByRole("dialog"));
+    const field = dialog.getByRole("textbox", { name });
+    expect(field).toBeInvalid();
+    expect(field).toHaveAccessibleDescription(message);
+    expect(dialog.getByText(message)).toBeVisible();
+  });
+}
+
 export const PickAPlan: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const coffee = canvas.getByRole("checkbox", { name: "Coffee and a slow start" });
-    expect(coffee).toHaveClass("kb-checkbox-control");
     expect(coffee).toHaveAccessibleDescription("No rush.");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const label = canvasElement.querySelector(".day-choice .kb-checkbox-label");
@@ -79,7 +88,7 @@ export const Rename: Story = {
     await waitFor(() => expect(dialog.getByLabelText("Plan name")).toBeVisible());
     await userEvent.clear(dialog.getByLabelText("Plan name"));
     await userEvent.click(dialog.getByRole("button", { name: "Save name" }));
-    await waitFor(() => expect(dialog.getByText("Enter a name.")).toBeVisible());
+    await expectDialogError("Plan name", "Enter a name.");
     await userEvent.type(dialog.getByLabelText("Plan name"), "Saturday with friends");
     await userEvent.click(dialog.getByRole("button", { name: "Save name" }));
     expect(canvas.getByRole("heading", { name: "Saturday with friends" })).toBeVisible();
@@ -87,6 +96,7 @@ export const Rename: Story = {
       expect(canvas.getByRole("button", { name: "Name your day" })).toHaveFocus(),
     );
     await userEvent.click(canvas.getByRole("button", { name: "Name your day" }));
+    await waitFor(() => expect(within(document.body).getByRole("dialog")).toBeVisible());
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
     await waitFor(() =>
@@ -104,7 +114,7 @@ export const AddYourOwnActivity: Story = {
       await within(document.body).findByRole("dialog", { name: "Make a little room" }),
     );
     await userEvent.click(dialog.getByRole("button", { name: "Add to my day" }));
-    await waitFor(() => expect(dialog.getByText("Enter an activity.")).toBeVisible());
+    await expectDialogError("Activity", "Enter an activity.");
     await userEvent.type(dialog.getByRole("textbox", { name: "Activity" }), "Visit the bookshop");
     await userEvent.click(dialog.getByRole("button", { name: "Add to my day" }));
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
@@ -132,6 +142,7 @@ export const AddYourOwnActivity: Story = {
       }),
       "Unsaved idea",
     );
+    await waitFor(() => expect(within(document.body).getByRole("dialog")).toBeVisible());
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
     expect(canvas.getAllByRole("checkbox")).toHaveLength(3);
@@ -166,7 +177,7 @@ export const NoteToYourself: Story = {
     await userEvent.type(dialog.getByLabelText("Plan name"), "A quiet Sunday");
     await userEvent.click(dialog.getByRole("button", { name: "Save name" }));
     expect(note).toHaveValue("Bring a book. Leave the phone at home.");
-    await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
     await userEvent.click(canvas.getByRole("button", { name: "Start over" }));
     expect(note).toHaveValue("");
     expect(canvas.getByRole("heading", { name: "A day off" })).toBeVisible();

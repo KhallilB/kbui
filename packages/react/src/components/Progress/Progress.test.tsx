@@ -16,10 +16,14 @@ describe("Progress", () => {
   });
 
   test("shows and announces custom value text such as a step count", () => {
-    render(<Progress label="Steps" value={3} max={5} valueText="3 of 5" />);
+    const { rerender } = render(<Progress label="Steps" value={3} max={5} valueText="3 of 5" />);
     const bar = screen.getByRole("progressbar", { name: "Steps" });
     expect(bar).toHaveAttribute("aria-valuemax", "5");
     expect(bar).toHaveAttribute("aria-valuetext", "3 of 5");
     expect(bar.querySelector(".kb-progress-value")).toHaveTextContent("3 of 5");
+    rerender(<Progress label="Steps" value={3} max={5} />);
+    const percent = screen.getByRole("progressbar", { name: "Steps" });
+    expect(percent).toHaveAttribute("aria-valuetext", "60%");
+    expect(percent.querySelector(".kb-progress-value")).toHaveTextContent("60%");
   });
 });

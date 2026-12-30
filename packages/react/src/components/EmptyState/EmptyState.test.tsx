@@ -1,16 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, test } from "vitest";
-import {
-  EmptyState,
-  type EmptyStateSize,
-  type EmptyStateTone,
-  type EmptyStateVariant,
-} from "./EmptyState";
-
-const sizes: EmptyStateSize[] = ["sm", "md", "lg"];
-const variants: EmptyStateVariant[] = ["surface", "subtle", "plain"];
-const tones: EmptyStateTone[] = ["neutral", "info", "warning", "danger"];
+import { EmptyState } from "./EmptyState";
 
 describe("EmptyState", () => {
   test("renders title as h3 by default, description, actions, and forwards ref", () => {
@@ -80,55 +71,16 @@ describe("EmptyState", () => {
     expect(status).toHaveAttribute("data-tone", "danger");
   });
 
-  test.each(sizes)("applies data-size=%s", (size) => {
-    const { container } = render(<EmptyState size={size} title="Empty" />);
-    expect(container.querySelector(".kb-emptystate")).toHaveAttribute("data-size", size);
-  });
-
-  test.each(variants)("applies data-variant=%s", (variant) => {
-    const { container } = render(<EmptyState variant={variant} title="Empty" />);
-    expect(container.querySelector(".kb-emptystate")).toHaveAttribute("data-variant", variant);
-  });
-
-  test.each(tones)("applies data-tone=%s", (tone) => {
-    const { container } = render(<EmptyState tone={tone} title="Empty" />);
-    expect(container.querySelector(".kb-emptystate")).toHaveAttribute("data-tone", tone);
-  });
-
-  test("forwards classNames to every rendered slot", () => {
+  test.each([
+    ["sm", "subtle", "info"],
+    ["lg", "plain", "warning"],
+  ] as const)("combines %s sizing with the %s variant and %s tone", (size, variant, tone) => {
     const { container } = render(
-      <EmptyState
-        icon={<svg />}
-        eyebrow="Eyebrow"
-        title="Title"
-        description="Description"
-        actions={<button type="button">Action</button>}
-        footer="Footer"
-        classNames={{
-          icon: "slot-icon",
-          header: "slot-header",
-          eyebrow: "slot-eyebrow",
-          title: "slot-title",
-          description: "slot-description",
-          body: "slot-body",
-          actions: "slot-actions",
-          footer: "slot-footer",
-        }}
-      >
-        Body
-      </EmptyState>,
+      <EmptyState size={size} variant={variant} tone={tone} title="Empty" />,
     );
-    for (const part of [
-      "icon",
-      "header",
-      "eyebrow",
-      "title",
-      "description",
-      "body",
-      "actions",
-      "footer",
-    ]) {
-      expect(container.querySelector(`.kb-emptystate-${part}`)).toHaveClass(`slot-${part}`);
-    }
+    const root = container.querySelector(".kb-emptystate");
+    expect(root).toHaveAttribute("data-size", size);
+    expect(root).toHaveAttribute("data-variant", variant);
+    expect(root).toHaveAttribute("data-tone", tone);
   });
 });

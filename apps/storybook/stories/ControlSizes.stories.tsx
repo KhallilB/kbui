@@ -14,8 +14,18 @@ import { expect } from "storybook/test";
 type Size = "sm" | "md" | "lg";
 const fineHeights: Record<Size, number> = { sm: 24, md: 28, lg: 36 };
 const touchMin = 44;
-const controls =
-  ".kb-button, .kb-togglebutton, .kb-copyabletext-copy, .kb-input-control, .kb-select-control, .kb-tabs-tab, .kb-filterchip-select";
+const shared = [
+  ".kb-button:not([data-size=icon], .kb-fileinput-trigger)",
+  ".kb-togglebutton",
+  ".kb-copyabletext-copy",
+  ".kb-input-control",
+];
+const tabs = [".kb-tabs-tab", ".kb-tabs-tab"];
+const controls = {
+  sm: [...shared, ...tabs, ".kb-filterchip-select"],
+  md: [...shared, ".kb-button[data-size=icon]", ".kb-select-control", ...tabs],
+  lg: [...shared, ".kb-button.kb-fileinput-trigger"],
+};
 
 function Row({ size }: { size: Size }) {
   const sizeProps = size === "md" ? {} : { size };
@@ -90,12 +100,16 @@ export const SharedHeights: Story = {
       const row = canvasElement.querySelector<HTMLElement>(`[data-row="${size}"]`);
       if (!row) throw new Error(`Missing ${size} row`);
       const expected = touch ? Math.max(touchMin, fineHeights[size]) : fineHeights[size];
-      const measured = [...row.querySelectorAll<HTMLElement>(controls)].map((control) => ({
-        control: control.className.split(" ")[0],
-        height: Math.round(control.getBoundingClientRect().height),
-      }));
-      expect(measured).toHaveLength({ sm: 7, md: 8, lg: 5 }[size]);
-      expect(measured).toEqual(measured.map(({ control }) => ({ control, height: expected })));
+      for (const selector of new Set(controls[size])) {
+        const parts = row.querySelectorAll(selector);
+        expect(parts, `${size} ${selector}`).toHaveLength(
+          controls[size].filter((part) => part === selector).length,
+        );
+        for (const part of parts)
+          expect(Math.round(part.getBoundingClientRect().height), `${size} ${selector}`).toBe(
+            expected,
+          );
+      }
       if (size === "md") {
         const icon = row.querySelector(".kb-button[data-size='icon']");
         expect(icon?.getBoundingClientRect().width).toBe(expected);

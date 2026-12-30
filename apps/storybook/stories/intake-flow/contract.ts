@@ -1,6 +1,7 @@
 import type { StoryObj } from "@storybook/react-vite";
 import type { ReactElement } from "react";
 import { expect, waitFor, within } from "storybook/test";
+import { verifyRule } from "../verify-rule";
 import { type RuleId, ruleMeta } from "./rules";
 
 type User = {
@@ -22,6 +23,15 @@ export type IntakeFixture = {
   errors: { title: string; owner: string; description: string; empty: string; noMatch: string };
 };
 type Context = { fixture: IntakeFixture; canvas: ReturnType<typeof within>; user: User };
+
+async function expectEmptyOwner({ fixture, canvas }: Context, message: string) {
+  await waitFor(() => {
+    const input = canvas.getByRole("combobox", { name: fixture.fields.owner });
+    expect(input).toHaveAttribute("aria-expanded", "true");
+    const status = within(document.body).getByText(message, { selector: '[role="status"]' });
+    expect(status).toBeVisible();
+  });
+}
 
 async function choose(context: Context, field: string, person: { query: string; label: string }) {
   const input = context.canvas.getByRole("combobox", { name: field });
@@ -86,7 +96,7 @@ const checks: Record<RuleId, (context: Context) => Promise<void>> = {
     const owner = canvas.getByRole("combobox", { name: f.fields.owner });
     await user.click(owner);
     await user.type(owner, "no-such-person");
-    await waitFor(() => expect(within(document.body).getByText(f.errors.noMatch)).toBeVisible());
+    await expectEmptyOwner(context, f.errors.noMatch);
     await user.clear(owner);
     await choose(context, f.fields.owner, f.owner);
     await expect(owner).toHaveValue(f.owner.label);
@@ -120,11 +130,12 @@ const checks: Record<RuleId, (context: Context) => Promise<void>> = {
     await expect(canvas.getByRole("combobox", { name: f.fields.owner })).toHaveValue("");
     await expect(canvas.queryByRole("button", { name: `Remove ${f.reviewer.label}` })).toBeNull();
   },
-  async "empty-directory"({ fixture: f, canvas, user }) {
+  async "empty-directory"(context) {
+    const { fixture: f, canvas, user } = context;
     const title = canvas.getByRole("textbox", { name: f.fields.title });
     await user.type(title, f.draft.title);
     await user.click(canvas.getByRole("button", { name: `Toggle ${f.fields.owner} options` }));
-    await waitFor(() => expect(canvas.getByText(f.errors.empty)).toBeVisible());
+    await expectEmptyOwner(context, f.errors.empty);
     await user.keyboard("{Escape}");
     await user.click(canvas.getByRole("button", { name: f.actions.prepare }));
     await expect(canvas.getByRole("alert")).toHaveFocus();
@@ -160,14 +171,11 @@ export function flow(fixture: IntakeFixture, options: { gaps: Partial<Record<Rul
           emptyDirectory: id === "empty-directory",
           applicationValidation: id === "application-validation",
         }),
-      play: async ({ canvasElement, userEvent }) => {
-        try {
-          await checks[id]({ fixture, canvas: within(canvasElement), user: userEvent });
-        } catch (error) {
-          if (options.gaps[id]) return;
-          throw error;
-        }
-        if (options.gaps[id]) throw new Error(`${fixture.recipe} ${id} now passes; remove its gap`);
+      play: async ({ canvasElement, userEvent, id: storyId }) => {
+        await expect(storyId.split("--")[1]).toBe(id);
+        await verifyRule(`${fixture.recipe} ${id}`, options.gaps[id], () =>
+          checks[id]({ fixture, canvas: within(canvasElement), user: userEvent }),
+        );
       },
     };
   }

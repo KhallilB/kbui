@@ -76,6 +76,15 @@ const gap = (element: HTMLElement) =>
 const atBottom = (element: HTMLElement) => waitFor(() => expect(gap(element)).toBeLessThan(2));
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
+async function settleScroll(region: HTMLElement) {
+  const position = () => [region.scrollTop, region.scrollHeight, region.clientHeight];
+  await waitFor(async () => {
+    const before = position();
+    await frame();
+    expect(position()).toEqual(before);
+  });
+}
+
 // The jump control floats over the log, so showing it moves nothing.
 const deployStyles = `
 .deploy-log { position: relative; }
@@ -312,17 +321,13 @@ export const StickToBottom: Story = {
 
     // Hiding an ancestor zeroes every size; it is not the reader scrolling.
     const root = region.parentElement as HTMLElement;
-    const settle = async () => {
-      await frame();
-      await frame();
-    };
     region.scrollTop -= 80;
     await waitFor(() => expect(jump()).toBeVisible());
     const place = region.scrollTop;
     root.style.display = "none";
-    await settle();
+    await settleScroll(region);
     root.style.display = "";
-    await settle();
+    await settleScroll(region);
     await expect(jump()).toBeVisible();
     await expect(region.scrollTop).toBe(place);
 
@@ -330,12 +335,12 @@ export const StickToBottom: Story = {
     await waitFor(() => expect(jump()).toBeNull());
     await atBottom(region);
     root.style.display = "none";
-    await settle();
+    await settleScroll(region);
     await expect(jump()).toBeNull();
     for (let count = 0; count < 5; count++) append.click();
-    await settle();
+    await settleScroll(region);
     root.style.display = "";
-    await settle();
+    await settleScroll(region);
     await expect(gap(region)).toBeLessThan(2);
     await expect(jump()).toBeNull();
   },
@@ -372,14 +377,11 @@ export const FollowWithAnchoring: Story = {
     const append = (count = 1, height = 20) =>
       rows.append(...Array.from({ length: count }, () => row(height)));
     const trim = () => rows.firstElementChild?.remove();
-    const settle = async () => {
-      for (let count = 0; count < 3; count++) await frame();
-    };
     const following = () => waitFor(() => expect(canvas.getByText("Following")).toBeVisible());
     const pause = async (distance: number) => {
       region.scrollTop -= distance;
       await waitFor(() => expect(canvas.getByText("Paused")).toBeVisible());
-      await settle();
+      await settleScroll(region);
     };
     append(40);
     await following();
@@ -404,10 +406,10 @@ export const FollowWithAnchoring: Story = {
       rows.style.cssText = style;
       const outside = style === "transform: none";
       region.style.marginTop = outside ? `${window.innerHeight - 60}px` : "";
-      await settle();
+      await settleScroll(region);
       region.scrollTop = region.scrollHeight;
       await following();
-      await settle();
+      await settleScroll(region);
       await pause(200);
       region.scrollTop = region.scrollHeight;
       trim();
@@ -417,7 +419,7 @@ export const FollowWithAnchoring: Story = {
     }
     rows.removeAttribute("style");
     region.style.marginTop = "";
-    await settle();
+    await settleScroll(region);
 
     // The same rows inside one wrapper, from just above the end.
     await pause(10);
@@ -431,13 +433,13 @@ export const FollowWithAnchoring: Story = {
       tail.removeAttribute("style");
       Object.assign(tail.style, style);
       tail.textContent = "End of output";
-      await settle();
+      await settleScroll(region);
       region.scrollTop = region.scrollHeight;
       await following();
-      await settle();
+      await settleScroll(region);
       await pause(200);
       rows.prepend(...Array.from({ length: 30 }, () => row()));
-      await settle();
+      await settleScroll(region);
       await expect(canvas.getByText("Paused")).toBeVisible();
     }
     tail.removeAttribute("style");

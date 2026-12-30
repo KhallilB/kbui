@@ -131,14 +131,15 @@ describe("MultiSelect", () => {
   it("filters options, toggles multiple selections, and renders removable chips", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    const { container } = render(<Controlled initial={["payments"]} onChange={onChange} />);
+    render(<Controlled initial={["payments"]} onChange={onChange} />);
 
     const input = screen.getByRole("combobox", { name: "Scopes" });
     await user.click(input);
     await user.type(input, "Web");
 
     const listbox = await screen.findByRole("listbox");
-    expect(container.querySelector(".kb-multiselect")).toContainElement(listbox);
+    expect(listbox.id).not.toBe("");
+    expect(input).toHaveAttribute("aria-controls", listbox.id);
     await user.click(within(listbox).getByRole("option", { name: "Webhooks" }));
 
     expect(onChange).toHaveBeenLastCalledWith(["payments", "webhooks"]);

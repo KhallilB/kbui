@@ -59,10 +59,11 @@ test("single and repeated fences keep stable distinct source names across render
     );
   const fence = '```tsx\nconst value = "<&>";\n```';
   const repeated = render(`${fence}\n\n${fence}`);
-  expect(repeated).toContain('aria-label="Code example 1"');
-  expect(repeated).toContain('aria-label="Code example 2"');
-  expect(render(`${fence}\n\n${fence}`)).toBe(repeated);
-  expect(render(fence)).not.toContain('aria-label="Code example 2"');
+  const labels = (html: string) =>
+    [...html.matchAll(/aria-label="(Code example [^"]+)"/g)].map((match) => match[1]);
+  expect(labels(repeated)).toEqual(["Code example 1", "Code example 2"]);
+  expect(labels(render(`${fence}\n\n${fence}`))).toEqual(labels(repeated));
+  expect(labels(render(fence))).toEqual(["Code example 1"]);
   expect(repeated).not.toContain('role="status"');
   expect(repeated).not.toContain("<button");
 });

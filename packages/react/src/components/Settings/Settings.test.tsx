@@ -25,10 +25,8 @@ describe("Settings", () => {
     );
     const root = container.querySelector(".kb-settings");
     expect(ref.current).toBe(root);
-    expect([...(root?.children ?? [])].map((node) => node.className)).toEqual([
-      "kb-settings-header",
-      "kb-settings-sections",
-    ]);
+    expect(root?.children[0]).toHaveClass("kb-settings-header");
+    expect(root?.children[1]).toHaveClass("kb-settings-sections");
     const sections = root?.querySelector(".kb-settings-sections");
     expect(sections?.children).toHaveLength(2);
     expect(screen.getByRole("heading", { level: 1, name: "Account" })).toBeDefined();
@@ -42,6 +40,7 @@ describe("Settings", () => {
       </Settings>,
     );
     expect(container.querySelector(".kb-settings-header")).toBeNull();
+    expect(screen.getByRole("group", { name: "Profile" })).toBeVisible();
   });
 
   test("passes native attributes to the root", () => {

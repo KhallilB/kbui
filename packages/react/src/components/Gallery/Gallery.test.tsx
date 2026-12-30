@@ -63,12 +63,17 @@ describe("Gallery", () => {
 
   test("renders the empty region instead of an empty list", () => {
     const { container } = render(
-      <Gallery itemsLabel="Sneakers" empty={<p>No sneakers match</p>}>
+      <Gallery
+        itemsLabel="Sneakers"
+        classNames={{ empty: "app-empty" }}
+        empty={<p>No sneakers match</p>}
+      >
         {[].map(() => null)}
         {false}
       </Gallery>,
     );
     expect(screen.queryByRole("list")).toBeNull();
+    expect(container.querySelector(".kb-gallery-empty")).toHaveClass("app-empty");
     expect(container.querySelector(".kb-gallery-empty")).toHaveTextContent("No sneakers match");
   });
 
@@ -83,15 +88,6 @@ describe("Gallery", () => {
     );
     expect(screen.queryByRole("list")).toBeNull();
     expect(container.querySelector(".kb-gallery-empty")).not.toBeNull();
-  });
-
-  test("passes classNames to the empty region", () => {
-    const { container } = render(
-      <Gallery empty="None" classNames={{ empty: "app-empty" }}>
-        {null}
-      </Gallery>,
-    );
-    expect(container.querySelector(".kb-gallery-empty")).toHaveClass("app-empty");
   });
 
   test("keeps the list when items exist even with an empty fallback", () => {

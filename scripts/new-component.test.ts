@@ -28,6 +28,20 @@ beforeEach(async () => {
 
 afterEach(() => rm(root, { recursive: true, force: true }));
 
+async function snapshot() {
+  const files = await readdir(root, { recursive: true, withFileTypes: true });
+  return Object.fromEntries(
+    await Promise.all(
+      files
+        .filter((f) => f.isFile())
+        .map(async (f) => {
+          const path = join(f.parentPath, f.name);
+          return [path, await readFile(path, "utf8")];
+        }),
+    ),
+  );
+}
+
 describe("newComponent", () => {
   test("stamps component files and reference skeleton, registers layered CSS import, and compiles generated TSX", async () => {
     await newComponent("Badge", root);
@@ -119,13 +133,17 @@ describe("newComponent", () => {
 
   test("writes nothing when a registry file is missing", async () => {
     await rm(join(root, "packages/css/src/styles.css"));
+    const before = await snapshot();
     await expect(newComponent("Badge", root)).rejects.toThrow();
+    expect(await snapshot()).toEqual(before);
     await expect(readdir(join(root, "packages/react/src/components/Badge"))).rejects.toThrow();
   });
 
   test("rejects an unterminated statement and writes nothing", async () => {
     await writeFile(join(root, "packages/react/src/index.ts"), "export {\n  Zed,\n");
+    const before = await snapshot();
     await expect(newComponent("Badge", root)).rejects.toThrow(/Unterminated statement/);
+    expect(await snapshot()).toEqual(before);
     await expect(readdir(join(root, "packages/react/src/components/Badge"))).rejects.toThrow();
   });
 

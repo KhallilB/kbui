@@ -4,7 +4,10 @@ import { type CSSProperties, useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { page } from "vitest/browser";
 
-const meta = { title: "Validation/Accessible selection", tags: ["autodocs"] } satisfies Meta;
+const meta = {
+  title: "Validation/Accessible selection",
+  tags: ["autodocs", "forced-colors"],
+} satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const ForcedColors: Story = {

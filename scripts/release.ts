@@ -16,6 +16,13 @@ type PackageConfig = {
   "include-component-in-tag"?: boolean;
 };
 
+export type ReleaseTrain = {
+  path: string;
+  tag_name: string;
+  version: string;
+  is_root: boolean;
+};
+
 export type ReleaseTarget = {
   path: string;
   tag: string;
@@ -206,6 +213,12 @@ export async function releaseTargetsForTag(root: string, tag: string): Promise<R
 
   throw new Error(`Unsupported release tag ${tag}`);
 }
+
+export const {
+  collectReleasedTrains,
+}: {
+  collectReleasedTrains(outputs: Record<string, string | undefined>): ReleaseTrain[];
+} = require("./released-trains.cjs");
 
 /** Resolves GitHub Release tarballs needed to install a component release, including workspace deps. */
 export async function installAssetsForTag(root: string, tag: string): Promise<InstallAsset[]> {

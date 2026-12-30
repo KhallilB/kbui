@@ -13,13 +13,16 @@ class Context {
 const context = new Context();
 const sha = "a".repeat(40);
 const version = (id, pr = 59) => ({ id, annotations: { "workers/message": `PR ${pr} ${sha}` } });
-const ids = [1, 2, 3].map((n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`);
+const ids = [1, 2, 3].map((n) => `abcd0000-0000-4000-8000-${String(n).padStart(12, "0")}`);
 
 function fixture({
   state = "closed",
   fork = false,
   pages = [[version(ids[0])]],
-  active = [],
+  active,
+  history = active
+    ? [{ versions: active.map((version_id) => ({ version_id, percentage: 100 })) }]
+    : [],
   pageCount = true,
   latest,
   states = {},
@@ -84,11 +87,7 @@ function fixture({
     if (parsed.pathname.endsWith("/deployments")) {
       return Response.json({
         success: true,
-        result: {
-          deployments: [
-            { versions: active.map((version_id) => ({ version_id, percentage: 100 })) },
-          ],
-        },
+        result: { deployments: history },
       });
     }
     assert.equal(
@@ -175,9 +174,66 @@ test("unrecognized upload metadata never authorizes deletion", async () => {
 });
 
 test("matching version serving live traffic blocks cleanup before any deletion", async () => {
-  const f = fixture({ pages: [[version(ids[0]), version(ids[1])]], active: [ids[1]] });
+  const f = fixture({
+    pages: [[version(ids[0]), version(ids[1])]],
+    active: [ids[1].toUpperCase()],
+  });
   await assert.rejects(cleanupPreview(f.options), /serving live traffic/);
   assert.deepEqual(f.deleted, []);
+});
+
+test("an empty deployment history has no live traffic", async () => {
+  const f = fixture({ history: [] });
+  await cleanupPreview(f.options);
+  assert.deepEqual(f.deleted, [ids[0]]);
+});
+
+test("incomplete deployment records block deletion even alongside valid records", async () => {
+  for (const history of [
+    [{}],
+    [{ versions: null }],
+    [{ versions: [{ version_id: ids[1] }, {}] }],
+    [{ versions: [{ version_id: "invalid" }] }],
+    [{ versions: [] }],
+    [{ versions: [{ version_id: ids[1] }] }, {}],
+  ]) {
+    const f = fixture({ history });
+    await assert.rejects(cleanupPreview(f.options), /Invalid Cloudflare/);
+    assert.deepEqual(f.deleted, []);
+  }
+});
+
+test("malformed later pages cannot authorize partial cleanup", async () => {
+  for (const item of [
+    {},
+    version("invalid", 60),
+    version([ids[1]]),
+    { id: ids[1], annotations: { "workers/message": [`PR 59 ${sha}`] } },
+  ]) {
+    const f = fixture({ pages: [[version(ids[0])], [item]] });
+    await assert.rejects(cleanupPreview(f.options), /Invalid Cloudflare/);
+    assert.deepEqual(f.deleted, []);
+  }
+});
+
+test("partial Cloudflare successes and inconsistent page metadata block deletion", async () => {
+  for (const patch of [
+    { errors: [{ code: 10000 }] },
+    { result_info: { page: 2, total_pages: 2 } },
+    { result_info: { page: 1, total_pages: "2" } },
+    { result_info: "invalid" },
+    { result_info: { page: 1, total_pages: 0 } },
+    { result_info: { page: 1, count: 2 } },
+  ]) {
+    const f = fixture();
+    const original = f.options.fetch;
+    f.options.fetch = (url, options) =>
+      url.includes("?page=")
+        ? Response.json({ success: true, result: [version(ids[0])], ...patch })
+        : original(url, options);
+    await assert.rejects(cleanupPreview(f.options), /Cloudflare/);
+    assert.deepEqual(f.deleted, []);
+  }
 });
 
 test("API rejection and malformed listings fail instead of reporting cleanup success", async () => {

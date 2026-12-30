@@ -2,11 +2,9 @@ import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 export default defineConfig({
-  plugins: [storybookTest({ configDir: ".storybook" })],
+  plugins: [storybookTest({ configDir: ".storybook", tags: { include: ["forced-colors"] } })],
   test: {
     setupFiles: ["./vitest.accessibility.setup.ts"],
-    testNamePattern:
-      /^(?:Forced Colors|Forced Colors Row|Forced Color Buttons|Read Only Mixed|Caller Description|Nested Select Modal)$/,
     browser: {
       enabled: true,
       headless: true,

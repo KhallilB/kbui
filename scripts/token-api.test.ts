@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildTokens, type TokenTree } from "../packages/tokens/src/build";
@@ -153,9 +153,6 @@ test("CI checks token history and requires a breaking marker in range", () => {
   try {
     mkdirSync(join(cwd, "scripts"));
     copyFileSync(join(import.meta.dir, "token-api.ts"), join(cwd, "scripts/token-api.ts"));
-    cpSync(join(import.meta.dir, "../packages/tokens/src"), join(cwd, "packages/tokens/src"), {
-      recursive: true,
-    });
     execFileSync("git", ["init", "-q", "-b", "main"], { cwd, env });
     const revision = (message: string, data: string, file = "packages/tokens/tokens.json") =>
       `commit refs/heads/main
@@ -178,6 +175,11 @@ ${data}
         revision("feat!: authorize removal", "{}"),
     });
     execFileSync("git", ["checkout", "-q", "HEAD", "--", "packages"], { cwd, env });
+    mkdirSync(join(cwd, "packages/tokens/src"), { recursive: true });
+    copyFileSync(
+      join(import.meta.dir, "../packages/tokens/src/tree.ts"),
+      join(cwd, "packages/tokens/src/tree.ts"),
+    );
     const check = (base: string) =>
       Bun.spawnSync([process.execPath, "scripts/token-api.ts", "--base", base], {
         cwd,

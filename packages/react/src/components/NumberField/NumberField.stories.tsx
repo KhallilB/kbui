@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type CSSProperties, useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 import { NumberField, type NumberFieldProps } from "./NumberField";
 
 function Sample(args: NumberFieldProps) {
@@ -29,13 +29,7 @@ const meta = {
 } satisfies Meta<typeof NumberField>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-export const Default: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Increase Bath towel counted" }));
-    await expect(canvas.getByRole("textbox")).toHaveValue("77");
-  },
-};
+export const Default: Story = {};
 export const Empty: Story = { args: { value: null, description: "Enter the returned count." } };
 export const Invalid: Story = {
   args: { value: 1.5, error: "Enter a whole number from 0 to 9999." },

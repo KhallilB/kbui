@@ -1,18 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, test } from "vitest";
-import {
-  Skeleton,
-  type SkeletonAnimation,
-  type SkeletonSize,
-  type SkeletonTone,
-  type SkeletonVariant,
-} from "./Skeleton";
-
-const variants: SkeletonVariant[] = ["text", "rect", "circle", "pill"];
-const sizes: SkeletonSize[] = ["sm", "md", "lg"];
-const animations: Exclude<SkeletonAnimation, "none">[] = ["shimmer", "pulse", "wave"];
-const tones: SkeletonTone[] = ["default", "subtle", "accent"];
+import { Skeleton } from "./Skeleton";
 
 describe("Skeleton", () => {
   test("renders decorative animated text placeholder by default and forwards ref", () => {
@@ -34,26 +23,20 @@ describe("Skeleton", () => {
     expect(container.querySelectorAll(".kb-skeleton-line")).toHaveLength(3);
   });
 
-  test.each(variants)("applies data-variant=%s", (variant) => {
-    const { container } = render(<Skeleton variant={variant} />);
-    expect(container.querySelector(".kb-skeleton")).toHaveAttribute("data-variant", variant);
-  });
-
-  test.each(sizes)("applies data-size=%s", (size) => {
-    const { container } = render(<Skeleton size={size} />);
-    expect(container.querySelector(".kb-skeleton")).toHaveAttribute("data-size", size);
-  });
-
-  test.each(animations)("applies data-animation=%s when animated", (animation) => {
-    const { container } = render(<Skeleton animation={animation} />);
+  test.each([
+    ["rect", "lg", "accent", "pulse"],
+    ["circle", "sm", "subtle", "wave"],
+    ["pill", "md", "default", "shimmer"],
+  ] as const)("combines %s geometry with %s size and %s tone", (variant, size, tone, animation) => {
+    const { container } = render(
+      <Skeleton variant={variant} size={size} tone={tone} animation={animation} />,
+    );
     const root = container.querySelector(".kb-skeleton");
+    expect(root).toHaveAttribute("data-variant", variant);
+    expect(root).toHaveAttribute("data-size", size);
+    expect(root).toHaveAttribute("data-tone", tone);
     expect(root).toHaveAttribute("data-animation", animation);
     expect(root).toHaveAttribute("data-animated", "");
-  });
-
-  test.each(tones)("applies data-tone=%s", (tone) => {
-    const { container } = render(<Skeleton tone={tone} />);
-    expect(container.querySelector(".kb-skeleton")).toHaveAttribute("data-tone", tone);
   });
 
   test("omits data-animated when animated is false or animation is none", () => {

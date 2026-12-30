@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type CSSProperties, useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { MultiSelect, type MultiSelectOption, type MultiSelectProps } from "./MultiSelect";
 
 const scopeOptions: MultiSelectOption[] = [
@@ -56,6 +56,11 @@ export const Default: Story = {
       "true",
     );
     await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(within(canvasElement.ownerDocument.body).queryByRole("listbox")).toBeNull(),
+    );
+    await expect(input).toHaveAttribute("aria-expanded", "false");
+    await expect(input).toHaveFocus();
     await expect(await canvas.findByRole("button", { name: "Remove Payments read" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Remove Payments write" })).toBeVisible();
   },

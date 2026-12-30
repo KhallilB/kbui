@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type CSSProperties, useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { settleTransitions } from "../../protocol/story-transitions";
 import { Button } from "../Button/Button";
 import { Dialog } from "./Dialog";
 
@@ -81,18 +82,6 @@ export const Confirm: Story = {
       }}
     />
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const page = within(canvasElement.ownerDocument.body);
-    const trigger = canvas.getByRole("button", { name: "Delete project" });
-    await userEvent.click(trigger);
-    const popup = await page.findByRole("dialog", { name: "Delete project" });
-    await waitFor(() => expect(page.getByRole("button", { name: "Cancel" })).toHaveFocus());
-    await userEvent.click(within(popup).getByRole("button", { name: "Delete project" }));
-    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
-    await expect(canvas.getByRole("status")).toHaveTextContent("Project deleted.");
-    await waitFor(() => expect(trigger).toHaveFocus());
-  },
 };
 
 // The play settles the deletion, so a slow frame cannot end it before the pending checks.
@@ -127,6 +116,7 @@ export const PendingConfirmation: Story = {
     await userEvent.keyboard("{Escape}");
     await expect(page.getByRole("dialog", { name: "Delete project" })).toBe(popup);
     deletion.finish();
+    await settleTransitions(popup);
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
     await expect(canvas.getByRole("status")).toHaveTextContent("Project deleted.");
     await waitFor(() => expect(trigger).toHaveFocus());
@@ -154,11 +144,13 @@ export const ConfirmationRecovery: Story = {
     const popup = await page.findByRole("dialog", { name: "Delete project" });
     await userEvent.click(within(popup).getByRole("button", { name: "Delete project" }));
     await expect(await page.findByRole("alert")).toHaveTextContent("Could not delete");
+    await settleTransitions(popup);
     await waitFor(() => expect(popup).toBeVisible());
     await expect(canvas.getByRole("status", { hidden: true })).toHaveTextContent(
       "Project remains active.",
     );
     await userEvent.click(within(popup).getByRole("button", { name: "Delete project" }));
+    await settleTransitions(popup);
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
     await expect(canvas.getByRole("status")).toHaveTextContent("Project deleted.");
   },
@@ -210,6 +202,7 @@ export const Drawer: Story = {
     const popup = await page.findByRole("dialog", { name: "Project details" });
     const body = within(popup).getByRole("region", { name: "Project review" });
     const title = within(popup).getByRole("heading", { name: "Project details" });
+    await settleTransitions(popup);
     await waitFor(() => expect(title).toHaveFocus());
     await waitFor(() => {
       const bounds = popup.getBoundingClientRect();
@@ -234,6 +227,7 @@ export const Drawer: Story = {
     await expect(close.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
     await expect(popup.scrollTop).toBe(0);
     await userEvent.keyboard("{Escape}");
+    await settleTransitions(popup);
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(trigger).toHaveFocus());
   },

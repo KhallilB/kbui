@@ -2,12 +2,12 @@ import { expect, test } from "bun:test";
 import { formatEditorCode } from "../site/editor-format";
 
 test("formats TSX and CSS without changing content or props", async () => {
-  expect(
-    await formatEditorCode(
-      'const label:string="Ready";<Badge tone="success">{label}</Badge>',
-      "tsx",
-    ),
-  ).toContain('const label: string = "Ready";');
+  const tsx = await formatEditorCode(
+    'const label:string="Ready";<Badge tone="success">{label}</Badge>',
+    "tsx",
+  );
+  expect(tsx).toContain('const label: string = "Ready";');
+  expect(tsx).toContain('<Badge tone="success">{label}</Badge>');
   expect(await formatEditorCode(".brand{color:red}", "css")).toBe(".brand {\n  color: red;\n}\n");
 });
 test("normalizes utility whitespace while retaining order and variants", async () => {

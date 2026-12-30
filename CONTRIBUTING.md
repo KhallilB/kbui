@@ -21,23 +21,24 @@ bun run storybook
 | Command | What it does |
 |---|---|
 | `bun run check` | Builds every package, then runs Biome, the typecheck, generated/documented React example compilation, unit tests and `test:artifacts`. CI runs these checks. |
-| `bun run check:changed` | Runs [local checks for your changes](#before-you-push) since `origin/main`. Pass another ref to compare against it. |
-| `bun run test:artifacts` | Checks all package tarballs and installs the same React and tokens archives in a temporary consumer. Needs built packages. |
+| `bun run check:changed` | Builds, lints, typechecks and runs the unit tests, then renders only the stories and themes of components changed since `origin/main` and of components built on them. Pass another ref to compare against it. |
+| `bun run test:artifacts` | Packs each package once, checks its contents and installs those same archives in isolated consumers. Needs built packages. |
 | `bun run test:pack` | Packs each published package and checks the tarball's name and contents. Needs built packages. |
-| `bun run test:consumer` | Packs and installs React and tokens outside the workspace, checks installed versions, typechecks the consumer and runs its smoke check. Needs built packages. |
+| `bun run test:consumer` | Installs the packed React tarball outside the workspace, checks installed versions, typechecks the consumer and runs its smoke check. Needs built packages. |
 | `bun run test:stories` | Renders every story in headless Chromium and runs an accessibility scan on each. CI runs it. |
 | `bun run test:overlays` | Checks overlay/disclosure states, native keyboard boundaries and scanner scope in Chromium, Firefox and WebKit, both themes and motion preferences. CI runs it. |
 | `bun run validate:site` | After `bun run build`, runs the complete site/browser and deployment dry-run checks. PR and main validation share these stages; without an argument this command runs all stages. Needs Bash and the documented deployment Node version. |
 | `bun run new <Name>` | Generates a new component. See [Adding a component](docs/guides/adding-a-component.md). |
 | `bun run check:tokens` | Compares the current token inventory against `--base <ref>` and rejects unauthorized token removals, renames, or `$type` changes. Local checks default to `HEAD`. CI requires an explicit ancestor before `HEAD`. |
 | `bun run lint:fix` | Applies Biome's fixes. |
+| `bash docker/docs/smoke.sh` | Builds a clean docs image and checks the story index, script MIME type, missing assets and page fallback on a temporary local port. |
 | `bun run docs:up` | Serves a static Storybook build from Docker at http://localhost:6007. `bun run docs:down` stops it. |
 
 `test:stories` needs Chromium and built packages. On a new machine, run `bunx playwright install chromium` and `bun run build` once before the first run.
 
 CI job names use `<purpose>: <scope>`: `Check` for static/package checks, `Test` for executable suites, `Gate` for combined results, and `Deploy` for publishing. Add future jobs using the same pattern; describe detailed coverage in their steps.
 
-CI compares tokens with the PR base before merge. It runs **Check: code** on every PR, with separate named steps for package builds, lint, TypeScript, documented examples, unit tests and a combined tarball and consumer check. Consumer installation uses the [shared fixture](.github/consumer/README.md) without publishing to npm. A small **Check: scope** job decides from the changed files whether browser checks run. Docs-only changes compile Storybook without launching browsers. Runtime changes and `packages/react/docs/components/*.md`, which supplies generated catalog APIs, also start independent checks in the official Playwright image. They start beside **Check: code** rather than after it:
+CI compares tokens with the PR base before merge. It runs **Check: code** on every PR, with separate named steps for package builds, lint, TypeScript, documented examples, unit tests, tarball contents, and packed-tarball consumer installation. Consumer installation uses the [shared fixture](.github/consumer/README.md) without publishing to npm. A small **Check: scope** job decides from the changed files whether browser checks run. Docs-only changes compile Storybook without launching browsers. Runtime changes and `packages/react/docs/components/*.md`, which supplies generated catalog APIs, also start independent checks in the official Playwright image. They start beside **Check: code** rather than after it:
 
 - **Test: stories 1/2** and **2/2** each render half of the interaction stories; **Test: stories (reduced motion)** renders them again with that preference on.
 - **Test: overlays** checks overlay and disclosure behavior in Chromium, Firefox and WebKit.
@@ -53,7 +54,7 @@ The **Gate: validation** check waits for **Check: code** and every browser job, 
 
 Run one stage locally with `bun run validate:site stories`, `overlays`, `themes`, `responsive`, `built-site`, `built-docs`, `built-journeys` or `built`, after `bun run build`. CI runs `stories` as `stories-default` and `stories-reduced-motion`, and `responsive` as `responsive-desktop` and `responsive-mobile`; a new Vitest project or viewport must join one of those lists in `scripts/validate-site.sh`. Set `SITE_SHARD=i/n` (for example `1/2`) to run one part of `stories-default`, `themes`, `built-docs` or `built-journeys`. `built` runs all three built-site parts, unsharded, against one site build. Run `bun run validate:site` for the complete sequence locally. CI runs these stages once per run. Every main push and manual run gets full validation; PRs retain changed-file scope. Main publishes the immutable production artifact from the built-site job only after every check passes. Main runs stay serialized without cancellation, so a later prose-only push includes any queued site changes. Stale PR runs still cancel. Built validation prints named log groups and cleans its temporary servers and QA output on success or failure.
 
-Container jobs use the image's Node/npm runtime to install the Bun version pinned in `packageManager`; release checks and fixtures use `tar`. Before dependency installation, they trust the exact checkout path so Git and Lefthook accept the mounted runner-owned workspace.
+Container jobs use the image's Node/npm runtime to install the Bun version pinned in `packageManager`; no archive utilities are needed. Before dependency installation, they trust the exact checkout path so Git and Lefthook accept the mounted runner-owned workspace.
 
 ## Review scope
 
@@ -227,7 +228,7 @@ If a GitHub upload was interrupted, rerun the failed upload job with the origina
 
 If npm publishing fails after the release tarballs were uploaded, retry the existing release with the current workflow: `gh workflow run release.yml --ref main -f tag=v0.10.1` (replace the tag with the release being recovered). This checks the tagged source, downloads the exact uploaded tarballs, repeats consumer installation on every OS, and skips package versions already on npm. Publication stops if registry data is incomplete, an existing version differs from the archive, or publishing a missing version would move `latest` backwards. Recovery leaves the original GitHub assets in place. Rerunning an old failed job uses its old workflow definition, so it cannot pick up a later publishing fix. Local tarball arguments must start with `./` or an absolute path; npm can interpret `release/package.tgz` as a GitHub repository shorthand.
 
-Changes to packages, the root build configuration or shared locked dependencies on `main` publish `@kb.ui/tokens`, `@kb.ui/css`, and `@kb.ui/react` together under `next`. Documentation, stories, tests and version-only package edits skip publication. To check a build without publishing, run `gh workflow run prerelease.yml --ref main -f baseline=HEAD~1 -f dry_run=true`. Choose an earlier commit or tag to cover a longer range. Use `-f dry_run=false` to publish manually.
+Changes to packages, the root build configuration or shared locked dependencies on `main` publish `@kb.ui/tokens`, `@kb.ui/css`, and `@kb.ui/react` together under `next`. Documentation, stories, tests and version-only package edits skip publication. For a manual run, set `baseline` to the commit or tag you want to compare against. To check the last commit without publishing, run `gh workflow run prerelease.yml --ref main -f baseline=HEAD~1 -f dry_run=true`. Use `-f dry_run=false` to publish manually.
 
 The workflow selects the next minor and a free numeric suffix across all three npm histories. After a partial publish, check the source SHA, version and package integrity in the run summary. Start a fresh run on `main` to publish all three packages under a new version. The workflow verifies each archive and checks that `next` moved and `latest` stayed unchanged. Configure `prerelease.yml` as a trusted publisher on npm for all three packages with direct publication enabled. Release Please still owns stable releases.
 
