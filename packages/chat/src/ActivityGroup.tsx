@@ -69,9 +69,9 @@ export function ActivityGroup(p: ActivityGroupProps) {
     ref.current.phase = phase;
     if (prev === "running" && phase === "stopped") {
       const msg = p.nothingChanged === true ? "Stopped. Nothing was changed." : "Stopped.";
-      chat?.announce(msg, `activity-stop:${++ref.current.seq}`);
+      chat?.announce(msg, `activity-stop:${bodyId}:${++ref.current.seq}`);
     }
-  }, [phase, p.nothingChanged, chat]);
+  }, [phase, p.nothingChanged, bodyId, chat]);
 
   const isOpen = running || (p.open ?? opened);
   let failed = 0;

@@ -148,6 +148,37 @@ describe("ActivityGroup", () => {
     expect(liveRegion?.textContent).toBe("Stopped. Nothing was changed.");
   });
 
+  test("namespaces stop announcement keys per ActivityGroup so consecutive stops both announce", () => {
+    const steps: readonly ActivityStep[] = [{ id: "1", label: "Run check", outcome: "running" }];
+    const view = render(
+      <Root>
+        <ActivityGroup phase="running" steps={steps} />
+        <ActivityGroup phase="running" steps={steps} />
+      </Root>,
+    );
+    const liveRegion = view.container.querySelector('[role="status"]');
+    expect(liveRegion?.textContent).toBe("");
+
+    view.rerender(
+      <Root>
+        <ActivityGroup phase="stopped" steps={steps} nothingChanged />
+        <ActivityGroup phase="running" steps={steps} />
+      </Root>,
+    );
+    const firstSpan = liveRegion?.firstElementChild;
+    expect(firstSpan?.textContent).toBe("Stopped. Nothing was changed.");
+
+    view.rerender(
+      <Root>
+        <ActivityGroup phase="stopped" steps={steps} nothingChanged />
+        <ActivityGroup phase="stopped" steps={steps} nothingChanged />
+      </Root>,
+    );
+    const secondSpan = liveRegion?.firstElementChild;
+    expect(secondSpan?.textContent).toBe("Stopped. Nothing was changed.");
+    expect(secondSpan !== firstSpan).toBe(true);
+  });
+
   test("keeps failed step in place with danger cross, visible state word, and folded failure count", () => {
     const steps: readonly ActivityStep[] = [
       { id: "1", label: "Read config", outcome: "passed" },
