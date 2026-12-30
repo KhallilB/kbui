@@ -1,6 +1,13 @@
 export type ReleaseCopy = { title: string; highlights: string[]; upgrade?: string[] };
 
 export const releaseNotes: Record<string, ReleaseCopy> = {
+  "0.18.0": {
+    title: "Visible Switch knobs and updated package documentation",
+    highlights: [
+      "The Switch knob stays visible on its track. Resin controls fall back to CSS when the surrounding layout would hide them.",
+      "The React, CSS and tokens packages now include the license and working links to the documentation.",
+    ],
+  },
   "0.16.0": {
     title: "Keyboard shortcuts and more control over themes",
     highlights: [
