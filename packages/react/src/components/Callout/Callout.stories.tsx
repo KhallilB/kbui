@@ -68,6 +68,7 @@ export const WithActions: Story = {
   },
 };
 export const Tones: Story = {
+  tags: ["forced-colors"],
   render: (args) => (
     <div style={{ ...box, display: "grid", gap: 12 }}>
       {tones.map((tone) => (

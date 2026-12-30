@@ -170,7 +170,7 @@ export const MotionTokens: Story = {
 };
 
 export const CssPaint: Story = {
-  tags: ["!dev", "!autodocs"],
+  tags: ["forced-colors", "!dev", "!autodocs"],
   render: () => (
     <div
       data-kb-renderer="css"

@@ -202,6 +202,7 @@ export const CommentedStarters: Story = {
 };
 
 export const PreviewLocalStyling: Story = {
+  tags: ["forced-colors"],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const forced = matchMedia("(forced-colors: active)").matches;

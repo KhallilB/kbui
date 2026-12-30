@@ -137,13 +137,12 @@ for (const theme of ["light", "dark"]) {
     ["reduced motion", (page: Page) => page.emulateMedia({ reducedMotion: "reduce" })],
     ["forced colors", (page: Page) => page.emulateMedia({ forcedColors: "active" })],
   ] as const) {
-    test(`flat knob is visible with ${name} in ${theme}`, async ({ page, browserName }) => {
-      test.skip(
-        name === "forced colors" && browserName === "webkit",
-        "WebKit has no forced colors",
-      );
+    test(`flat knob is visible with ${name} in ${theme}`, async ({ page }) => {
       await open(page, "checked", theme);
       await prepare(page);
+      if (name === "forced colors") {
+        expect(await page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(true);
+      }
       await expect(page.locator(".kb-switch-thumb")).toHaveAttribute("data-kb-resin-mode", "css");
       await expectKnobOnAndOff(page);
       if (name === "forced colors") {

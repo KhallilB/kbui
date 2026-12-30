@@ -96,6 +96,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {
+  tags: ["forced-colors"],
   play: async ({ canvasElement }) => {
     const c = within(canvasElement);
     const available = c.getByRole("radio", { name: "Roomy" });
@@ -159,6 +160,7 @@ export const SelectedMaterial: Story = {
 };
 
 export const Segmented: Story = {
+  tags: ["forced-colors"],
   render: (args) => <ResettableRadioExample {...args} />,
   args: { appearance: "segmented" },
   play: async ({ canvasElement }) => {

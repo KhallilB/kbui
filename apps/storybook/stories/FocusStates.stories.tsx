@@ -37,6 +37,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const CompactIndicators: Story = {
+  tags: ["forced-colors"],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const forced = matchMedia("(forced-colors: active)").matches;

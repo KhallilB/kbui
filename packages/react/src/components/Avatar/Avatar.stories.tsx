@@ -80,6 +80,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const Sizes: Story = {
+  tags: ["forced-colors"],
   render: (args) => (
     <Inline align="center" gap="lg">
       {(["xs", "sm", "md", "lg", "xl"] as const).map((size) => (
@@ -199,6 +200,7 @@ export const Initials: Story = {
 };
 
 export const Shapes: Story = {
+  tags: ["forced-colors"],
   render: () => (
     <div style={collectionStyle}>
       <div>
