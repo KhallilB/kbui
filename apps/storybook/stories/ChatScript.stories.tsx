@@ -386,3 +386,76 @@ function ScrollHoldFixture({ touch = false }: { readonly touch?: boolean | undef
 export const ScrollHold: StoryObj<typeof ScrollHoldFixture> = {
   render: (args) => <ScrollHoldFixture {...args} />,
 };
+
+const LONG_SENT_MESSAGE = [
+  "Before we tighten the worker timeout budget from fifteen seconds to eight seconds across the regional pools, please audit every queue class that shares the default lease table and list which jobs regularly cross six seconds under normal load.",
+  "Last month we saw three overnight backfill runs stall when a downstream warehouse replica paused replication for twelve seconds, and the retry handler re-enqueued the whole batch instead of resuming from the last committed checkpoint.",
+  "I want to keep the eight-second ceiling for interactive requests while carving out an explicit queue class for report exports, bulk index rebuilds, and partner webhook replays so none of those paths trip false-positive stall alerts during peak traffic.",
+  "Also check how the graceful shutdown hook drains in-flight leases during a rolling deploy: if a worker stops claiming new jobs ten seconds before exit, confirm whether the lease expiry monitor waits for the final heartbeat or hands the job to a peer host immediately.",
+  "Finally, summarize which configuration checks already ran on revision r12, which ones need to run again after we split the queue classes, and whether any dashboard threshold or alert rule assumes a single global timeout across all worker pools.",
+].join("\n\n");
+
+const LONG_SENT_TURNS: readonly ScriptTurn[] = [
+  ...INITIAL_TURNS.slice(0, 4),
+  {
+    id: "sent-short",
+    role: "question",
+    paragraphs: ["Which queue classes share the default lease table today?"],
+  },
+  {
+    id: "answer-short",
+    role: "answer",
+    paragraphs: [
+      "Interactive jobs, scheduled report exports, and webhook replays currently share the default pool.",
+    ],
+  },
+  {
+    id: "sent-long",
+    role: "question",
+    paragraphs: [LONG_SENT_MESSAGE],
+  },
+  {
+    id: "answer-long",
+    role: "answer",
+    paragraphs: Array.from(
+      { length: 8 },
+      (_, i) =>
+        `Finding ${i + 1}: isolating long-running exports onto a dedicated queue preserves the eight-second interactive timeout while keeping checkpointed batch jobs off the stall alarm during replica pauses.`,
+    ),
+  },
+];
+
+function SentMessageFoldFixture({ touch = false }: { readonly touch?: boolean | undefined }) {
+  useScriptClock(() => {});
+  return (
+    <main className="kb-chat-script">
+      <style>{SHELL_STYLES}</style>
+      <Chat
+        touch={touch}
+        items={LONG_SENT_TURNS}
+        getKey={(item) => item.id}
+        getRole={(item) => item.role}
+        renderItem={(item) =>
+          item.role === "question" ? (
+            <Chat.SentMessage data-testid={item.id} text={item.paragraphs.join("\n\n")} />
+          ) : (
+            <article data-testid={item.id} data-role="answer" aria-label="Assistant">
+              {item.paragraphs.map((text) => (
+                <p key={text}>{text}</p>
+              ))}
+            </article>
+          )
+        }
+      />
+    </main>
+  );
+}
+
+export const SentMessageFold: StoryObj<typeof SentMessageFoldFixture> = {
+  render: (args) => <SentMessageFoldFixture {...args} />,
+};
+
+export const SentMessageFoldTouch: StoryObj<typeof SentMessageFoldFixture> = {
+  args: { touch: true },
+  render: (args) => <SentMessageFoldFixture {...args} />,
+};

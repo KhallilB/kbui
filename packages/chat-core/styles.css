@@ -168,11 +168,39 @@
   border-inline-start: 2px solid var(--kb-color-danger);
   padding-inline-start: var(--kb-space-3);
 }
+.kb-chat-said {
+  font-weight: var(--kb-font-weight-strong);
+  letter-spacing: -0.008em;
+  line-height: 1.45;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
 .kb-chat-said[data-clamped="true"] {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 6;
+}
+.kb-chat-said[data-clamped="false"] {
+  box-sizing: border-box;
+  max-height: var(--kb-chat-most);
+  overflow: hidden auto;
+}
+.kb-chat-more {
+  min-height: 1.75rem;
+  margin-inline-start: -0.25rem;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: var(--kb-radius-md);
+  background: none;
+  color: var(--kb-color-muted);
+  font: var(--kb-font-weight-medium) var(--kb-text-small-size) / 1.4 var(--kb-font-sans);
+  cursor: pointer;
+}
+.kb-chat-more:hover {
+  background: var(--kb-surface-ghost-bg-hover);
+  color: var(--kb-color-fg);
 }
 .kb-chat[data-layout="wide"] {
   flex-direction: row;
@@ -189,6 +217,9 @@
     grid-column: 1;
     max-width: none;
     line-height: var(--kb-text-leading-body);
+  }
+  .kb-chat[data-layout="wide"] .kb-chat-said {
+    line-height: inherit;
   }
   .kb-chat[data-layout="wide"]
     .kb-chat-turn[data-role="question"]

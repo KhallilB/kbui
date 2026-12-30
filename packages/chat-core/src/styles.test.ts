@@ -508,6 +508,14 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(css).toContain(".kb-chat-activity");
     expect(css).toContain(".kb-chat-now");
     expect(css).toContain("var(--kb-chat-sent");
+
+    // SentMessage clamping, half-height open scroll cap, fold button, and wide line-height parity.
+    expect(css).toContain('.kb-chat-said[data-clamped="true"]');
+    expect(css).toMatch(
+      /\.kb-chat-said\[data-clamped="false"\]\s*\{[^}]*max-height:\s*var\(--kb-chat-most\)[^}]*overflow:\s*hidden auto/,
+    );
+    expect(css).toMatch(/\.kb-chat-more\s*\{[^}]*min-height:\s*1\.75rem/);
+    expect(containerBlock).toContain('.kb-chat[data-layout="wide"] .kb-chat-said');
   });
 
   test("provides forced-colors and prefers-reduced-motion parity", async () => {
