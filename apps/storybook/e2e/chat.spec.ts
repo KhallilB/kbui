@@ -650,6 +650,7 @@ test.describe("host-rendered answer prose", () => {
           "overflowY",
         ]),
         inlineCode: pick("prose-inline-code", ["fontSize"]),
+        kbInlineCode: pick("prose-kb-code", ["borderTopWidth"]),
         h2Overridden,
         overrideH3: pick("prose-override-h3", ["marginTop", "fontSize"]),
         overrideP: pick("prose-override-p", ["marginTop", "fontSize"]),
@@ -692,6 +693,7 @@ test.describe("host-rendered answer prose", () => {
       overflowY: "auto",
     });
     expect(report.inlineCode).toEqual({ fontSize: "12px" });
+    expect(report.kbInlineCode).toEqual({ borderTopWidth: "1px" });
     expect(report.h2Overridden).toEqual({ fontSize: "19px", fontWeight: "400", marginTop: "3px" });
     expect(report.overrideH3).toEqual({ marginTop: "2px", fontSize: "20px" });
     expect(report.overrideP).toEqual({ marginTop: "2px", fontSize: "18px" });

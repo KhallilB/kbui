@@ -1,6 +1,6 @@
 import { Chat } from "@kb.ui/chat";
 import "@kb.ui/chat/styles.css";
-import { CodeBlock } from "@kb.ui/react";
+import { Code, CodeBlock } from "@kb.ui/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
@@ -93,8 +93,9 @@ function AnswerProseFixture({ touch = false }: { readonly touch?: boolean | unde
                 <code data-testid="prose-inline-code">group.ts</code>.
               </p>
               <p data-testid="prose-p-second">
-                Groups of the same size are ordered by identifier so equal groups stay stable across
-                refreshes.
+                Groups of the same size are ordered by identifier in{" "}
+                <Code data-testid="prose-kb-code">waitingGroups</Code> so equal groups stay stable
+                across refreshes.
               </p>
               <h1 data-testid="prose-h1">Summary heading</h1>
               <p data-testid="prose-p-after-h1">Follows heading one with tight spacing.</p>
