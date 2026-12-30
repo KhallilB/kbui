@@ -241,6 +241,7 @@ test("partial Cloudflare successes and inconsistent page metadata block deletion
     { result_info: "invalid" },
     { result_info: { page: 1, total_pages: 0 } },
     { result_info: { page: 1, count: 2 } },
+    { result_info: { page: 1, per_page: 1, count: 1 } },
   ]) {
     const f = fixture();
     const original = f.options.fetch;

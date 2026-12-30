@@ -182,6 +182,7 @@ function cloudflare({ fetch, env }) {
       if (
         (info !== undefined && (!info || typeof info !== "object" || Array.isArray(info))) ||
         (info?.page !== undefined && info.page !== page) ||
+        (info?.per_page !== undefined && info.per_page !== perPage) ||
         (expectedPages !== undefined && total !== expectedPages) ||
         (info?.count !== undefined && info.count !== body.result.length) ||
         (count !== undefined &&
