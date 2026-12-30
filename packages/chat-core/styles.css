@@ -715,6 +715,11 @@
     color: CanvasText;
     animation: none;
   }
+  .kb-chat-mark[data-freshness="fresh"]:not([data-outcome="running"]) {
+    background: CanvasText;
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
   .kb-chat-mark[data-freshness="fresh"]:not([data-outcome="running"]) > svg {
     stroke: Canvas;
   }

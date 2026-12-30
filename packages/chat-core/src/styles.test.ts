@@ -510,6 +510,9 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(forcedBlock).toContain(".kb-chat-review[data-receipt] .kb-chat-ruler-bar");
     expect(forcedBlock).toContain(".kb-chat-review[data-overdue] .kb-chat-ruler-bar");
     expect(forcedBlock).toContain(".kb-chat-now");
+    expect(forcedBlock).toMatch(
+      /\.kb-chat-mark\[data-freshness="fresh"\]:not\(\[data-outcome="running"\]\)\s*\{[^}]*background:\s*CanvasText[^}]*forced-color-adjust:\s*none/,
+    );
     expect(forcedBlock).toContain("Highlight");
     expect(forcedBlock).toContain("Mark");
     expect(forcedBlock).toContain("forced-color-adjust: none");
