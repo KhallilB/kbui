@@ -290,6 +290,22 @@ describe("event reducer", () => {
       }),
     ).toBe(true);
 
+    // Unidentified decision event during review-scoped reconciliation escalates to stream-wide pause.
+    const escalated = reduceEvent(
+      unknownReview.state,
+      makeEvent({ sequence: 4, eventId: "e4-noid", type: "decision.applied" }),
+    );
+    expect(escalated.status).toBe("reconciliation-required");
+    expect(escalated.stream.reconciliation.pauseScope).toBe("stream");
+    expect(
+      isActionPaused(escalated.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        reviewId: "rev-1",
+        action: "approve",
+      }),
+    ).toBe(true);
+
     // Unknown decision event without reviewId pauses the entire stream.
     const noReviewId = reduceEvent(
       state,
@@ -346,6 +362,100 @@ describe("event reducer", () => {
     expect(drainResult.appliedEvents.map((e) => e.eventId)).toEqual(["d2"]);
     expect(drainResult.stream.liveCursor).toBe(2);
     expect(drainResult.reconciliationReasons).toEqual(["unknown-decision-event"]);
+
+    // Discarding a buffered tail after an unknown decision pauses reviews affected by the tail.
+    let tailState = createEventReducerState({ maxGapSize: 3 });
+    tailState = reduceEvent(
+      tailState,
+      makeEvent({ sequence: 1, eventId: "t1", type: "review.created", reviewId: "rev-a" }),
+    ).state;
+    tailState = reduceEvent(
+      tailState,
+      makeEvent({ sequence: 2, eventId: "t2", type: "review.created", reviewId: "rev-b" }),
+    ).state;
+    tailState = reduceEvent(
+      tailState,
+      makeEvent({ sequence: 4, eventId: "t4", type: "decision.future_state", reviewId: "rev-a" }),
+    ).state;
+    tailState = reduceEvent(
+      tailState,
+      makeEvent({ sequence: 5, eventId: "t5", type: "decision.applied", reviewId: "rev-b" }),
+    ).state;
+    const tailRes = reduceEvent(tailState, makeEvent({ sequence: 3, eventId: "t3" }));
+    expect(tailRes.status).toBe("reconciliation-required");
+    expect(tailRes.appliedEvents.map((e) => e.eventId)).toEqual(["t3"]);
+    expect(tailRes.stream.liveCursor).toBe(3);
+    expect(tailRes.stream.reconciliation.pauseScope).toBe("stream");
+    expect(
+      isActionPaused(tailRes.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        reviewId: "rev-b",
+        action: "approve",
+      }),
+    ).toBe(true);
+  });
+
+  test("preserves and drains buffered events beyond snapshot sequence during reconciliation", () => {
+    // 1. Snapshot at seq 2 with buffered seq 4 preserves seq 4 and keeps reconciliation active until gap closes.
+    let st = createEventReducerState({ maxGapSize: 3 });
+    st = reduceEvent(st, makeEvent({ sequence: 1, eventId: "s1" })).state;
+    const ev4 = makeEvent({ sequence: 4, eventId: "s4" });
+    st = reduceEvent(st, ev4).state;
+    st = signalGapTimeout(st, { scope: "ws-1", streamId: "stream-1" }).state;
+
+    const partial = reconcileSnapshot(st, {
+      scope: "ws-1",
+      streamId: "stream-1",
+      sequence: 2,
+    });
+    expect(partial.applied).toBe(true);
+    expect(partial.resumed).toBe(false);
+    expect(partial.stream.liveCursor).toBe(2);
+    expect(partial.stream.bufferedEvents).toEqual([ev4]);
+    expect(partial.stream.gapStartSequence).toBe(3);
+    expect(partial.stream.reconciliation.status).toBe("required");
+    expect(
+      isActionPaused(partial.state, { scope: "ws-1", streamId: "stream-1", action: "approve" }),
+    ).toBe(true);
+
+    // Follow-up snapshot at seq 3 drains preserved seq 4 and resumes actions cleanly.
+    const bridged = reconcileSnapshot(partial.state, {
+      scope: "ws-1",
+      streamId: "stream-1",
+      sequence: 3,
+    });
+    expect(bridged.applied).toBe(true);
+    expect(bridged.resumed).toBe(true);
+    expect(bridged.stream.liveCursor).toBe(4);
+    expect(bridged.stream.bufferedEvents).toEqual([]);
+    expect(bridged.stream.gapStartSequence).toBeNull();
+    expect(bridged.stream.appliedEvents.map((e) => e.eventId)).toEqual(["s1", "s4"]);
+    expect(
+      isActionPaused(bridged.state, { scope: "ws-1", streamId: "stream-1", action: "approve" }),
+    ).toBe(false);
+
+    // 2. Snapshot draining into an unknown buffered decision keeps reconciliation active for that decision.
+    let unk = createEventReducerState({ maxGapSize: 3 });
+    unk = reduceEvent(unk, makeEvent({ sequence: 1, eventId: "u1" })).state;
+    unk = reduceEvent(
+      unk,
+      makeEvent({ sequence: 3, eventId: "u3", type: "decision.future_state", reviewId: "rev-u" }),
+    ).state;
+    unk = signalGapTimeout(unk, { scope: "ws-1", streamId: "stream-1" }).state;
+    const unkSnap = reconcileSnapshot(unk, { scope: "ws-1", streamId: "stream-1", sequence: 2 });
+    expect(unkSnap.applied).toBe(true);
+    expect(unkSnap.resumed).toBe(false);
+    expect(unkSnap.stream.liveCursor).toBe(2);
+    expect(unkSnap.stream.reconciliation.reasons).toContain("unknown-decision-event");
+    expect(
+      isActionPaused(unkSnap.state, {
+        scope: "ws-1",
+        streamId: "stream-1",
+        reviewId: "rev-u",
+        action: "approve",
+      }),
+    ).toBe(true);
   });
 
   test("resumes paused actions cleanly on fresh snapshot and rejects stale snapshots", () => {
