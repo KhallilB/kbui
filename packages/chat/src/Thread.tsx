@@ -166,9 +166,12 @@ export function Thread<T>(p: ThreadProps<T>) {
             {items.map((item, i) => {
               const node = p.renderItem(item, i);
               const role = p.getRole ? normalizeRole(p.getRole(item, i)) : roleOf(node);
+              const wrapQuestion =
+                role === "question" &&
+                (!React.isValidElement(node) || node.type === React.Fragment);
               return (
                 <div key={p.getKey(item, i)} className="kb-chat-turn" data-role={role}>
-                  {node}
+                  {wrapQuestion ? <div className="kb-chat-question-sticky">{node}</div> : node}
                 </div>
               );
             })}
