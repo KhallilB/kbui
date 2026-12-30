@@ -131,6 +131,35 @@ describe("EvidenceStrip", () => {
     expect(fallbackSummary?.textContent).toContain("r11");
     expect(fallbackSummary?.textContent).toContain("r13");
   });
+
+  test("applies hidden and style visibility controls to the whole wrapper while preserving list attributes on ul", () => {
+    const checks: readonly Check<string>[] = [
+      {
+        id: "build",
+        name: "Build",
+        source: "ci",
+        outcome: "passed",
+        coveredRevision: "r12",
+        checkedAt: "2026-01-01T00:00:00Z",
+      },
+    ];
+    const view = render(
+      <EvidenceStrip
+        checks={checks}
+        currentRevision="r13"
+        revisions={["r12", "r13"]}
+        label="Checks"
+        hidden
+        style={{ display: "none" }}
+      />,
+    );
+    const wrapper = view.container.querySelector<HTMLElement>(".kb-chat-evidence");
+    const list = view.container.querySelector<HTMLElement>(".kb-chat-checks");
+    expect(wrapper?.hidden).toBe(true);
+    expect(wrapper?.style.display).toBe("none");
+    expect(list?.getAttribute("aria-label")).toBe("Checks");
+    expect(list?.hasAttribute("hidden")).toBe(false);
+  });
 });
 
 describe("reviewCopy safety", () => {

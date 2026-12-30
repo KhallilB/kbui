@@ -123,6 +123,8 @@ export function EvidenceStrip<R extends Revision = Revision>({
   onInspect,
   label,
   className,
+  hidden,
+  style,
   ...props
 }: EvidenceStripProps<R>) {
   const items = React.useMemo(
@@ -196,7 +198,7 @@ export function EvidenceStrip<R extends Revision = Revision>({
   );
 
   return (
-    <div className="kb-chat-evidence">
+    <div className="kb-chat-evidence" hidden={hidden} style={style}>
       {revisions?.length && covered !== undefined ? (
         <CoverageRuler
           revisions={revisions}
