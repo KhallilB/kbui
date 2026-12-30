@@ -504,6 +504,7 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(css).toContain(".kb-chat-bar");
     expect(css).toContain(".kb-chat-hint");
     expect(css).toContain(".kb-chat-tray");
+    expect(css).toMatch(/\.kb-chat-tray\s*\{[^}]*max-height:\s*min\([^}]*overflow:\s*hidden auto/);
     expect(css).toContain(".kb-chat-activity");
     expect(css).toContain(".kb-chat-now");
     expect(css).toContain("var(--kb-chat-sent");

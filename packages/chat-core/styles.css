@@ -582,6 +582,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--kb-space-1);
+  max-height: min(8rem, 25cqh);
+  overflow: hidden auto;
   padding: var(--kb-space-2) var(--kb-space-2) 0;
 }
 .kb-chat-chip {

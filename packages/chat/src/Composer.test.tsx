@@ -729,4 +729,37 @@ describe("Composer", () => {
     fireEvent.keyDown(field, { key: "z", metaKey: true, shiftKey: true });
     expect(view.getByText("15 lines")).not.toBeNull();
   });
+
+  test("preserves paste redo history across native text historyUndo and historyRedo", () => {
+    const view = render(<Composer onSend={() => {}} />);
+    const field = view.getByRole("textbox", { name: "Message" }) as HTMLTextAreaElement;
+    const longPaste = Array.from({ length: 14 }, (_, i) => `redo-line-${i + 1}`).join("\n");
+
+    fireEvent.input(field, { target: { value: "Base" } });
+    const pasteEv = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(pasteEv, "clipboardData", { value: { getData: () => longPaste } });
+    act(() => {
+      field.dispatchEvent(pasteEv);
+    });
+    expect(view.getByText("14 lines")).not.toBeNull();
+
+    // Undo the paste chip (moves it to redo stack).
+    fireEvent.keyDown(field, { key: "z", metaKey: true });
+    expect(view.queryByText("14 lines") === null).toBe(true);
+
+    // Native browser text undo ("Base" -> "") then text redo ("" -> "Base") must preserve paste redo.
+    const dispatchNativeInput = (value: string, inputType: string) => {
+      field.value = value;
+      const ev = new Event("input", { bubbles: true });
+      Object.defineProperty(ev, "inputType", { value: inputType });
+      act(() => {
+        field.dispatchEvent(ev);
+      });
+    };
+    dispatchNativeInput("", "historyUndo");
+    dispatchNativeInput("Base", "historyRedo");
+
+    fireEvent.keyDown(field, { key: "z", metaKey: true, shiftKey: true });
+    expect(view.queryByText("14 lines") !== null).toBe(true);
+  });
 });

@@ -237,7 +237,8 @@ export function Composer(p: ComposerProps) {
   const onText = (e: React.SyntheticEvent<HTMLTextAreaElement>) => {
     const next = e.currentTarget.value;
     if (next === draftText) return;
-    r.current.redo = [];
+    const it = (e.nativeEvent as InputEvent | undefined)?.inputType;
+    if (it !== "historyUndo" && it !== "historyRedo") r.current.redo = [];
     if (p.value === undefined) ctrl.setText(next);
     else r.current.value = next;
     p.onValueChange?.(next);
