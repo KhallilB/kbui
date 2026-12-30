@@ -3,7 +3,6 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  collectReleasedTrains,
   installAssetsForTag,
   publishedPackages,
   releaseProblems,
@@ -319,44 +318,6 @@ describe("release train routing", () => {
     await expect(releaseTargetsForTag(repoRoot, "unknown-v0.1.0")).rejects.toThrow(
       /Unsupported release tag/,
     );
-  });
-
-  test("collects root and component releases from release-please outputs", () => {
-    expect(
-      collectReleasedTrains({
-        paths_released: '["packages/chat-core"]',
-        "packages/chat-core--release_created": "true",
-        "packages/chat-core--tag_name": "chat-core-v0.1.0",
-        "packages/chat-core--version": "0.1.0",
-      }),
-    ).toEqual([
-      {
-        path: "packages/chat-core",
-        tag_name: "chat-core-v0.1.0",
-        version: "0.1.0",
-        is_root: false,
-      },
-    ]);
-
-    expect(
-      collectReleasedTrains({
-        paths_released: '[".","packages/chat-core"]',
-        release_created: "true",
-        tag_name: "v0.17.1",
-        version: "0.17.1",
-        "packages/chat-core--release_created": "true",
-        "packages/chat-core--tag_name": "chat-core-v0.2.0",
-        "packages/chat-core--version": "0.2.0",
-      }),
-    ).toEqual([
-      { path: ".", tag_name: "v0.17.1", version: "0.17.1", is_root: true },
-      {
-        path: "packages/chat-core",
-        tag_name: "chat-core-v0.2.0",
-        version: "0.2.0",
-        is_root: false,
-      },
-    ]);
   });
 });
 

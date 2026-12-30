@@ -1,10 +1,10 @@
 // Needs built dist/. Run through `bun run test:pack`, not `bun run test`.
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { checkLicense, checkLinks, checkMap, releaseTree } from "./package-content";
-import { publishedPackages } from "./release";
+import { publishedPackages, releaseTargetsForTag } from "./release";
 
 const root = join(import.meta.dir, "..");
 const out = await mkdtemp(join(tmpdir(), "kbui-pack-"));
@@ -225,3 +225,26 @@ test("packed Chat manifests accept supported base versions and reject older peer
     }
   }
 });
+
+if (process.env.KBUI_CHECK_CONSUMER === "1") {
+  test("install the inspected archives outside the workspace", async () => {
+    const archive = (name: string) => {
+      const item = packages.find(({ pkg }) => pkg.name === `@kb.ui/${name}`);
+      if (!item) throw new Error(`Missing inspected archive for ${name}`);
+      return join(out, basename(item.tarball));
+    };
+    const react = archive("react");
+    const tokens = archive("tokens");
+    const { checkConsumer } = await import("./check-consumer");
+    await checkConsumer(root, { react, tokens });
+    const destination = process.env.KBUI_RELEASE_DIR;
+    if (!destination) return;
+    const tag = process.env.KBUI_RELEASE_TAG;
+    const files = tag
+      ? (await releaseTargetsForTag(root, tag)).assetNames
+      : [tokens, archive("css"), react].map((file) => basename(file));
+    if (!files.length) throw new Error("No packages selected for release");
+    await mkdir(destination);
+    for (const file of files) await copyFile(join(out, file), join(destination, file));
+  }, 120_000);
+}

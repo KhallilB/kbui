@@ -50,14 +50,17 @@ jobs:
         run: bun run lint
       - name: Typecheck
         run: bun run typecheck
+      - name: Check token compatibility
+        if: github.event_name == 'pull_request'
+        env:
+          BASELINE: ${{ github.event.pull_request.base.sha }}
+        run: bun run check:tokens --base "$BASELINE"
       - name: Check examples
         run: bun run --filter @kb.ui/storybook verify:code
       - name: Run tests
         run: bun run test
-      - name: Check packages
-        run: bun run test:pack
-      - name: Test consumer
-        run: bun run test:consumer
+      - name: Check packages and consumers
+        run: bun run test:artifacts
       - name: Check docs image
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

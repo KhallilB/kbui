@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -9,23 +9,40 @@ beforeEach(async () => {
   await mkdir(join(root, "release"));
   await mkdir(join(root, "package"));
   await mkdir(join(root, "bin"));
+  await mkdir(join(root, "scripts"));
+  await copyFile(
+    join(import.meta.dir, "release-readmes.ts"),
+    join(root, "scripts/release-readmes.ts"),
+  );
+  await writeFile(join(root, "package/README.md"), "# React");
+  await writeFile(
+    join(root, "registry.mjs"),
+    `import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+globalThis.fetch = async (url) => {
+  if (url !== "https://registry.npmjs.org/%40kb.ui%2Freact") throw Error(url);
+  const state = process.env.REGISTRY;
+  if (state === "timeout") throw Error("timeout");
+  if (state === "denied") return new Response(null, {status: 403});
+  if (state === "malformed") return Response.json({versions: {}});
+  const integrity = "sha512-" + createHash("sha512").update(readFileSync("release/react.tgz")).digest("base64");
+  const version = state === "newer" ? "0.11.0" : state === "present" || state === "conflict" ? "0.10.0" : "0.9.0";
+  return Response.json({name: "@kb.ui/react", "dist-tags": {latest: version},
+    versions: {[version]: {dist: {integrity: state === "conflict" ? "wrong" : integrity}}}}, {status: state === "partial" ? 206 : 200});
+};`,
+  );
   await writeFile(
     join(root, "bin/npm"),
-    `#!/usr/bin/env node
-const fs = require("node:fs");
-fs.appendFileSync(process.env.CALLS, process.argv.slice(2).join(" ") + "\\n");
-if (process.argv[2] === "publish" && (!process.argv[3].startsWith("./") || !fs.existsSync(process.argv[3]))) {
-  console.error("Expected an explicit local tarball, not a GitHub shorthand");
-  process.exit(23);
-}
-process.exit(process.argv[2] === "view" ? Number(process.env.VIEW_EXIT) : Number(process.env.PUBLISH_EXIT));
+    `#!/bin/sh
+echo "$@" >> "$CALLS"
+exit "$PUBLISH_EXIT"
 `,
   );
   await chmod(join(root, "bin/npm"), 0o755);
 });
 afterEach(() => rm(root, { recursive: true, force: true }));
 
-async function publish(name: string, viewExit = 1, publishExit = 0) {
+async function publish(name: string, registry = "absent", publishExit = 0) {
   await writeFile(join(root, "package/package.json"), JSON.stringify({ name, version: "0.10.0" }));
   const pack = Bun.spawnSync(["tar", "-czf", "release/react.tgz", "package"], { cwd: root });
   expect(pack.exitCode).toBe(0);
@@ -43,7 +60,8 @@ async function publish(name: string, viewExit = 1, publishExit = 0) {
       ...process.env,
       PATH: `${join(root, "bin")}:${process.env.PATH}`,
       CALLS: calls,
-      VIEW_EXIT: String(viewExit),
+      REGISTRY: registry,
+      NODE_OPTIONS: "--import ./registry.mjs",
       PUBLISH_EXIT: String(publishExit),
     },
   });
@@ -60,17 +78,25 @@ test("legacy scope never contacts npm or attempts publishing", async () => {
 test("new scope publishes the validated tarball", async () => {
   expect(await publish("@kb.ui/react")).toEqual({
     exitCode: 0,
-    calls: "view @kb.ui/react@0.10.0 version\npublish ./release/react.tgz --access public\n",
+    calls: "publish ./release/react.tgz --access public\n",
   });
 });
 
 test("reruns skip versions already published", async () => {
-  expect(await publish("@kb.ui/react", 0)).toEqual({
+  expect(await publish("@kb.ui/react", "present")).toEqual({
     exitCode: 0,
-    calls: "view @kb.ui/react@0.10.0 version\n",
+    calls: "",
   });
 });
 
 test("publish failures remain failures for bootstrap recovery", async () => {
-  expect((await publish("@kb.ui/react", 1, 7)).exitCode).toBe(7);
+  expect((await publish("@kb.ui/react", "absent", 7)).exitCode).toBe(7);
+});
+
+test("uncertain registry state or different bytes stop publication", async () => {
+  for (const state of ["timeout", "denied", "malformed", "conflict", "partial", "newer"]) {
+    const result = await publish("@kb.ui/react", state);
+    expect(result.calls, state).not.toContain("publish ");
+    expect(result.exitCode, state).not.toBe(0);
+  }
 });

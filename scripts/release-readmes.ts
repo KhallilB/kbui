@@ -4,8 +4,9 @@ import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-type Archive = { name: string; version: string; readme: string; integrity: string };
+type Archive = { file: string; name: string; version: string; readme: string; integrity: string };
 type Metadata = {
+  name?: string;
   "dist-tags"?: { latest?: string };
   readme?: string;
   versions?: Record<string, { dist?: { integrity?: string } }>;
@@ -33,15 +34,55 @@ export async function readArchives(directory: string): Promise<Archive[]> {
       const integrity = `sha512-${createHash("sha512")
         .update(await readFile(path))
         .digest("base64")}`;
-      return { name: pkg.name, version: pkg.version, readme, integrity };
+      return { file, name: pkg.name, version: pkg.version, readme, integrity };
     }),
   );
 }
 
+async function registry(name: string, request = fetchRegistry): Promise<Metadata> {
+  const response = await request(`https://registry.npmjs.org/${encodeURIComponent(name)}`);
+  if (response.status !== 200) throw new Error(`${name}: registry HTTP ${response.status}`);
+  return (await response.json()) as Metadata;
+}
+
+function fetchRegistry(url: string) {
+  return fetch(url, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15_000) });
+}
+
+function checkIntegrity(archive: Archive, metadata: Metadata) {
+  if (metadata.versions?.[archive.version]?.dist?.integrity !== archive.integrity)
+    throw new Error(`${archive.name} integrity differs from release archive`);
+}
+
+// Inspect the whole train before permitting the first registry write.
+async function pendingArchives(archives: Archive[]) {
+  const files: string[] = [];
+  for (const archive of archives) {
+    if (archive.name.startsWith("@kbui/")) continue;
+    const metadata = await registry(archive.name);
+    const latest = metadata["dist-tags"]?.latest;
+    const versions = metadata.versions;
+    if (
+      metadata.name !== archive.name ||
+      typeof latest !== "string" ||
+      !/^\d+\.\d+\.\d+$/.test(latest) ||
+      !versions?.[latest]?.dist?.integrity
+    )
+      throw new Error(`Incomplete registry metadata for ${archive.name}`);
+    if (Object.hasOwn(versions, archive.version)) {
+      checkIntegrity(archive, metadata);
+      continue;
+    }
+    if (latest.localeCompare(archive.version, "en", { numeric: true }) > 0)
+      throw new Error(
+        `Refusing to move ${archive.name} latest from ${latest} to ${archive.version}`,
+      );
+    files.push(archive.file);
+  }
+  return files;
+}
+
 export async function verifyPublication(archives: Archive[], options: Options = {}): Promise<void> {
-  const request =
-    options.fetch ??
-    ((url: string) => fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15_000) }));
   const sleep =
     options.sleep ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
   const attempts = options.attempts ?? 20;
@@ -52,15 +93,10 @@ export async function verifyPublication(archives: Archive[], options: Options = 
     let failure: unknown;
     for (let attempt = 1; attempt <= attempts; attempt++) {
       try {
-        const response = await request(
-          `https://registry.npmjs.org/${encodeURIComponent(archive.name)}`,
-        );
-        if (!response.ok) throw new Error(`Registry HTTP ${response.status}`);
-        const metadata = (await response.json()) as Metadata;
-        const published = metadata.versions?.[archive.version];
-        if (!published) throw new Error(`${archive.name}@${archive.version} missing from registry`);
-        if (published.dist?.integrity !== archive.integrity)
-          throw new Error(`${archive.name} integrity differs from release archive`);
+        const metadata = await registry(archive.name, options.fetch);
+        if (!metadata.versions?.[archive.version])
+          throw new Error(`${archive.name}@${archive.version} missing from registry`);
+        checkIntegrity(archive, metadata);
         const latest = metadata["dist-tags"]?.latest;
         if (latest !== archive.version && !options.allowHistorical)
           throw new Error(`${archive.name} latest is ${latest}, expected ${archive.version}`);
@@ -83,5 +119,7 @@ export async function verifyPublication(archives: Archive[], options: Options = 
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const archives = await readArchives(resolve(process.argv[2] ?? "release"));
-  await verifyPublication(archives, { allowHistorical: process.env.ALLOW_HISTORICAL === "true" });
+  if (process.argv[3] === "--pending") console.log((await pendingArchives(archives)).join("\n"));
+  else
+    await verifyPublication(archives, { allowHistorical: process.env.ALLOW_HISTORICAL === "true" });
 }

@@ -21,7 +21,7 @@ afterEach(() => {
 const phases = ["pack", "pack", "install", "lock", "guard", "types", "smoke"];
 const failurePhases = ["pack", "install", "lock", "guard", "types", "smoke"];
 
-function check(failure = "") {
+function check(failure = "", reuse = false) {
   const fixture = realpathSync(mkdtempSync(join(tmpdir(), "kbui-consumer-contract-")));
   fixtures.push(fixture);
   const root = join(fixture, "repo with spaces");
@@ -62,7 +62,18 @@ if (phase === "install" && (!fs.existsSync(args[1]) || !fs.existsSync(args[2])))
     );
     chmodSync(path, 0o755);
   }
-  const result = Bun.spawnSync([process.execPath, script, root], {
+  const archives = {
+    react: join(root, "inspected react.tgz"),
+    tokens: join(root, "inspected tokens.tgz"),
+  };
+  if (reuse) for (const path of Object.values(archives)) writeFileSync(path, "fixture");
+  const args = reuse
+    ? [
+        "-e",
+        `import { checkConsumer } from ${JSON.stringify(script)}; await checkConsumer(process.cwd(), ${JSON.stringify(archives)})`,
+      ]
+    : [script, root];
+  const result = Bun.spawnSync([process.execPath, ...args], {
     cwd: root,
     env: {
       ...process.env,
@@ -100,6 +111,17 @@ test("checks the packed artifact in an isolated consumer and removes temporary f
   expect(calls[5]?.args).toEqual(["--no-install", "tsc", "-p", "."]);
   expect(calls[6]?.args).toEqual(["smoke.ts"]);
   expect(temporary).toEqual([]);
+});
+
+test("consumer installs the inspected archives without repacking", () => {
+  const { result, calls, root } = check("", true);
+  expect(result.exitCode).toBe(0);
+  expect(calls.map((call) => call.phase)).toEqual(phases.slice(2));
+  expect(calls[0]?.args).toEqual([
+    "add",
+    join(root, "inspected react.tgz"),
+    join(root, "inspected tokens.tgz"),
+  ]);
 });
 
 for (const failure of failurePhases) {

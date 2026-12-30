@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { TokenTree } from "../packages/tokens/src/build";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildTokens, type TokenTree } from "../packages/tokens/src/build";
 import rawTokens from "../packages/tokens/tokens.json";
 import { compareTokenInventories, parseTokenInventory } from "./token-api";
 
@@ -28,7 +32,9 @@ const baseTree: TokenTree = {
 describe("token-api", () => {
   test("parses shipped tokens.json into a complete variable inventory", () => {
     const inventory = parseTokenInventory(rawTokens as TokenTree);
-    expect(inventory.size).toBeGreaterThan(600);
+    const { css } = buildTokens(rawTokens as TokenTree);
+    const published = new Set(css.match(/--kb-[\w-]+(?=:)/g));
+    expect(new Set(inventory.keys())).toEqual(published);
     expect(inventory.get("--kb-color-bg")).toMatchObject({
       id: "color.bg",
       varName: "--kb-color-bg",
@@ -124,3 +130,75 @@ describe("token-api", () => {
     expect(authorizedByFooter.compatible).toBe(true);
   });
 });
+
+test.each([
+  { args: [], diagnostic: "--base" },
+  { args: [], diagnostic: "--base", ci: "1" },
+  { args: ["--base"], diagnostic: "--base" },
+  { args: ["--base", "missing-ref"], diagnostic: "missing-ref" },
+  { args: ["--base", "HEAD"], diagnostic: "HEAD" },
+])("CI rejects unusable token baseline $args", ({ args, diagnostic, ci }) => {
+  const result = Bun.spawnSync([process.execPath, join(import.meta.dir, "token-api.ts"), ...args], {
+    env: { ...process.env, CI: ci ?? "true" },
+  });
+  expect(result.exitCode).toBe(1);
+  expect(result.stderr.toString()).toContain(diagnostic);
+});
+
+test("CI checks token history and requires a breaking marker in range", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "kbui-token-api-"));
+  try {
+    mkdirSync(join(cwd, "scripts"));
+    copyFileSync(join(import.meta.dir, "token-api.ts"), join(cwd, "scripts/token-api.ts"));
+    cpSync(join(import.meta.dir, "../packages/tokens/src"), join(cwd, "packages/tokens/src"), {
+      recursive: true,
+    });
+    execFileSync("git", ["init", "-q", "-b", "main"], { cwd });
+    const revision = (message: string, data: string, file = "packages/tokens/tokens.json") =>
+      `commit refs/heads/main
+committer Fixture <fixture@example.org> 1000000000 +0000
+data ${message.length}
+${message}
+M 100644 inline ${file}
+data ${data.length}
+${data}
+
+`;
+    execFileSync("git", ["fast-import", "--quiet"], {
+      cwd,
+      input:
+        revision("before tokens", "initial", "README.md") +
+        revision("broken", "{") +
+        revision("feat!: add tokens", JSON.stringify(baseTree)) +
+        revision("remove tokens", "{}") +
+        revision("feat!: authorize removal", "{}"),
+    });
+    execFileSync("git", ["checkout", "-q", "HEAD", "--", "packages"], { cwd });
+    const check = (base: string) =>
+      Bun.spawnSync([process.execPath, "scripts/token-api.ts", "--base", base], {
+        cwd,
+        env: { ...process.env, CI: "true" },
+      });
+    const firstPublication = check("HEAD~4");
+    expect(firstPublication.exitCode).toBe(1);
+    expect(firstPublication.stderr.toString()).toContain("packages/tokens/tokens.json");
+    const unchanged = check("HEAD~1");
+    expect(unchanged.exitCode).toBe(0);
+    expect(JSON.parse(unchanged.stdout.toString()).hasBreakingChanges).toBe(false);
+    const authorized = check("HEAD~2");
+    expect(authorized.exitCode).toBe(0);
+    expect(JSON.parse(authorized.stdout.toString()).intentionalBreakingAuthorized).toBe(true);
+    const malformed = check("HEAD~3");
+    expect(malformed.exitCode).toBe(1);
+    expect(malformed.stderr.toString()).toContain("JSON");
+    execFileSync("git", ["checkout", "-q", "HEAD~1"], { cwd });
+    const future = check("main");
+    expect(future.exitCode).toBe(1);
+    expect(future.stderr.toString()).toContain("ancestor");
+    const denied = check("HEAD~1");
+    expect(denied.exitCode).toBe(1);
+    expect(JSON.parse(denied.stdout.toString()).removed).toContain("--kb-color-bg");
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}, 20_000);

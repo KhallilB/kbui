@@ -16,13 +16,6 @@ type PackageConfig = {
   "include-component-in-tag"?: boolean;
 };
 
-export type ReleaseTrain = {
-  path: string;
-  tag_name: string;
-  version: string;
-  is_root: boolean;
-};
-
 export type ReleaseTarget = {
   path: string;
   tag: string;
@@ -212,21 +205,6 @@ export async function releaseTargetsForTag(root: string, tag: string): Promise<R
   }
 
   throw new Error(`Unsupported release tag ${tag}`);
-}
-
-/** Collects root and path-prefixed releases emitted by googleapis/release-please-action@v4. */
-export function collectReleasedTrains(outputs: Record<string, string | undefined>): ReleaseTrain[] {
-  const paths: string[] = outputs.paths_released ? JSON.parse(outputs.paths_released) : [];
-  const trains: ReleaseTrain[] = [];
-  for (const path of paths) {
-    const prefix = path === "." ? "" : `${path}--`;
-    if (outputs[`${prefix}release_created`] !== "true") continue;
-    const tag_name = outputs[`${prefix}tag_name`];
-    const version = outputs[`${prefix}version`];
-    if (!tag_name || !version) continue;
-    trains.push({ path, tag_name, version, is_root: path === "." });
-  }
-  return trains;
 }
 
 /** Resolves GitHub Release tarballs needed to install a component release, including workspace deps. */

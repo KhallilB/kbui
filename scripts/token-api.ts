@@ -140,30 +140,25 @@ export function compareTokenInventories(
 if (import.meta.main) {
   const root = resolve(import.meta.dir, "..");
   const baseIdx = process.argv.indexOf("--base");
-  const baseRef = baseIdx >= 0 ? (process.argv[baseIdx + 1] ?? "HEAD") : "HEAD";
-  const headTree = JSON.parse(
-    await readFile(join(root, "packages/tokens/tokens.json"), "utf8"),
-  ) as TokenTree;
+  const ci = process.env.CI === "true" || process.env.CI === "1";
+  const baseRef = baseIdx >= 0 ? process.argv[baseIdx + 1] : ci ? undefined : "HEAD";
+  if (!baseRef?.trim()) throw new Error("Token comparison requires --base <ref>");
 
-  let baseTree = headTree;
-  let commitMessages: string[] = [];
-  try {
-    const baseRaw = execFileSync("git", ["show", `${baseRef}:packages/tokens/tokens.json`], {
-      cwd: root,
-      encoding: "utf8",
-    });
-    baseTree = JSON.parse(baseRaw) as TokenTree;
-    const logRaw = execFileSync("git", ["log", "--format=%B%x00", `${baseRef}..HEAD`], {
-      cwd: root,
-      encoding: "utf8",
-    });
-    commitMessages = logRaw
-      .split("\0")
-      .map((s) => s.trim())
-      .filter(Boolean);
-  } catch {
-    baseTree = headTree;
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
+  const base = git("rev-parse", "--verify", "--end-of-options", `${baseRef}^{commit}`).trim();
+  if (ci && base === git("rev-parse", "HEAD").trim()) {
+    throw new Error(`Token baseline ${baseRef} resolves to HEAD. Choose a prior commit.`);
   }
+  if (ci && git("merge-base", base, "HEAD").trim() !== base) {
+    throw new Error(`Token baseline ${baseRef} must be an ancestor of HEAD.`);
+  }
+  const file = "packages/tokens/tokens.json";
+  const headTree = JSON.parse(await readFile(join(root, file), "utf8")) as TokenTree;
+  const baseTree = JSON.parse(git("show", `${base}:${file}`)) as TokenTree;
+  const commitMessages = git("log", "--format=%B%x00", `${base}..HEAD`)
+    .split("\0")
+    .map((s) => s.trim())
+    .filter(Boolean);
 
   const diff = compareTokenInventories(baseTree, headTree, { commitMessages });
   console.log(JSON.stringify(diff, null, 2));

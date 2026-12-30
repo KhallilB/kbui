@@ -12,25 +12,26 @@ async function run(command: string[], cwd: string, capture = false): Promise<str
   return output.trim();
 }
 
-export async function checkConsumer(root = resolve(import.meta.dir, "..")) {
+export async function checkConsumer(
+  root = resolve(import.meta.dir, ".."),
+  archives?: { react: string; tokens: string },
+) {
   const temporary = await mkdtemp(join(tmpdir(), "kbui-consumer-"));
   try {
-    const react = join(root, "packages/react");
-    const tokens = join(root, "packages/tokens");
-    const { name } = await Bun.file(join(react, "package.json")).json();
-    const reactTarball = await run(
-      ["bun", "pm", "pack", "--quiet", "--destination", temporary],
-      react,
-      true,
-    );
-    const tokensTarball = await run(
-      ["bun", "pm", "pack", "--quiet", "--destination", temporary],
-      tokens,
-      true,
-    );
+    const { name } = await Bun.file(join(root, "packages/react/package.json")).json();
+    const pack = (dir: string) =>
+      run(
+        ["bun", "pm", "pack", "--quiet", "--destination", temporary],
+        join(root, "packages", dir),
+        true,
+      );
+    const { react, tokens } = archives ?? {
+      react: await pack("react"),
+      tokens: await pack("tokens"),
+    };
     const consumer = join(temporary, "consumer");
     await cp(join(root, ".github/consumer"), consumer, { recursive: true });
-    await run(["bun", "add", reactTarball, tokensTarball], consumer);
+    await run(["bun", "add", react, tokens], consumer);
     await run(["bun", "install", "--frozen-lockfile"], consumer);
     await run(["bun", `node_modules/${name}/dist/check-versions.js`], consumer);
     await run(["bunx", "--no-install", "tsc", "-p", "."], consumer);
