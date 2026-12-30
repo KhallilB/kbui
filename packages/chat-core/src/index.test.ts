@@ -28,6 +28,15 @@ test("@kb.ui/chat-core built dist/index.js exports working runtime functions", a
     "createDraftController",
     "createReceiptController",
     "createRunController",
+    "createEventReducerState",
+    "getStreamState",
+    "reduceEvent",
+    "applyHistoricalPage",
+    "signalGapTimeout",
+    "reconcileSnapshot",
+    "getActionPause",
+    "isActionPaused",
+    "listPausedReconciliations",
   ]) {
     expect(typeof mod[name]).toBe("function");
   }

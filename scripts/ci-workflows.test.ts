@@ -220,6 +220,9 @@ test("final validation gate rejects failed, skipped and cancelled prerequisites"
 });
 
 test("ordinary gate exposes named build and validation steps without losing checks", () => {
+  const tokens = job("ci", "check").steps.find((step) => step.run?.includes("check:tokens"));
+  expect(tokens?.if).toBe("github.event_name == 'pull_request'");
+  expect(tokens?.env?.BASELINE).toBe(`\${{ github.event.pull_request.base.sha }}`);
   expect(
     job("ci", "check")
       .steps.filter((step) => step.run?.startsWith("bun run "))
@@ -228,6 +231,7 @@ test("ordinary gate exposes named build and validation steps without losing chec
     { name: "Build packages", run: "bun run build" },
     { name: "Lint", run: "bun run lint" },
     { name: "Typecheck", run: "bun run typecheck" },
+    { name: "Check token compatibility", run: 'bun run check:tokens --base "$BASELINE"' },
     { name: "Check examples", run: "bun run --filter @kb.ui/storybook verify:code" },
     { name: "Run tests", run: "bun run test" },
     { name: "Check packages and consumers", run: "bun run test:artifacts" },
@@ -667,6 +671,7 @@ test("manual retries reuse uploaded bytes and never repack or replace release as
       rmSync(dir, { recursive: true, force: true });
     }
   }
+  const originals: Record<string, number[]> = {};
   const retrieve = (override?: Buffer) =>
     downloadAssets(
       github,
@@ -683,18 +688,20 @@ test("manual retries reuse uploaded bytes and never repack or replace release as
           : require(id),
       async (url: string) => ({
         ok: true,
-        arrayBuffer: async () => override ?? archive(`@kb.ui/${url.split("/").pop()}`, "0.10.1"),
+        arrayBuffer: async () => {
+          const name = url.split("/").pop();
+          const bytes = override ?? archive(`@kb.ui/${name}`, "0.10.1");
+          originals[`release/kb.ui-${name}-0.10.1.tgz`] = [...bytes];
+          return bytes;
+        },
       }),
     );
   await expect(retrieve(archive("@kb.ui/react", "0.10.1"))).rejects.toThrow("identity");
   await expect(retrieve(archive("@kb.ui/tokens", "0.10.0"))).rejects.toThrow("identity");
   expect(files).toEqual({});
   await retrieve();
-  expect(Object.keys(files)).toEqual([
-    "release/kb.ui-tokens-0.10.1.tgz",
-    "release/kb.ui-css-0.10.1.tgz",
-    "release/kb.ui-react-0.10.1.tgz",
-  ]);
+  expect(Object.keys(files)).toHaveLength(3);
+  expect(files).toEqual(originals);
   await expect(
     downloadAssets(
       { rest: { repos: { getReleaseByTag: async () => ({ data: { assets: [] } }) } } },
@@ -720,14 +727,61 @@ test("manual retries reuse uploaded bytes and never repack or replace release as
       async () => ({ ok: false, status: 503 }),
     ),
   ).rejects.toThrow("Download failed for kb.ui-tokens-0.10.1.tgz: 503");
-  const pack = job("release", "assets").steps.find(
-    (step) => step.name === "Pack packages for this release train",
+  const assets = job("release", "assets").steps;
+  const check = assets.find((step) => step.run === "bun run check");
+  expect(check?.env?.KBUI_RELEASE_DIR).toBe(
+    `\${{ github.event_name != 'workflow_dispatch' && 'release' || '' }}`,
   );
-  expect(pack?.if).toBe("github.event_name != 'workflow_dispatch'");
+  expect(check?.env?.KBUI_RELEASE_TAG).toBe(`\${{ matrix.release.tag_name }}`);
+  expect(assets.some((step) => step.run?.includes("bun pm pack"))).toBe(false);
   const upload = job("release", "upload").steps.find((step) =>
     step.run?.includes("gh release upload"),
   );
   expect(upload?.if).toBe("github.event_name != 'workflow_dispatch'");
+  if (!upload?.run) throw new Error("Missing upload step");
+  const dir = mkdtempSync(resolve(tmpdir(), "kbui-upload-"));
+  try {
+    mkdirSync(resolve(dir, "release"));
+    writeFileSync(resolve(dir, "release/a.tgz"), "new");
+    writeFileSync(resolve(dir, "release/b.tgz"), "original");
+    const retry = (existing: string) =>
+      Bun.spawnSync(
+        [
+          "bash",
+          "-euo",
+          "pipefail",
+          "-c",
+          `
+        gh() {
+          case "$2" in
+            view) echo b.tgz ;;
+            download) printf %s "$EXISTING" ;;
+            upload) echo "$@" ;;
+            *) exit 2 ;;
+          esac
+        }
+        ${upload.run}`,
+        ],
+        {
+          cwd: dir,
+          env: {
+            ...process.env,
+            EXISTING: existing,
+            TAG: "v0.10.1",
+            GITHUB_REPOSITORY: "test/kbui",
+          },
+        },
+      );
+    const partial = retry("original");
+    expect(partial.exitCode).toBe(0);
+    expect(partial.stdout.toString()).toContain("release/a.tgz");
+    expect(partial.stdout.toString()).not.toContain("release/b.tgz");
+    const conflict = retry("different");
+    expect(conflict.exitCode).not.toBe(0);
+    expect(conflict.stdout.toString()).not.toContain("release upload");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("PR previews reuse either existing CI Storybook build", () => {
@@ -1143,7 +1197,8 @@ test("prerelease workflow sets workspace lockstep versions", () => {
   expect(gates?.run).toBe('bun run check && bun run check:tokens --base "$BASELINE"');
   const rebuild = steps.findIndex((step) => step.run?.includes("bun run build"));
   expect(rebuild).toBeGreaterThan(steps.indexOf(setVersion));
-  expect(steps[rebuild]?.run).toContain("bun run test:consumer --root-only");
+  expect(steps[rebuild]?.run).toContain("bun run test:artifacts");
+  expect(steps[rebuild]?.env?.KBUI_RELEASE_DIR).toBe(`\${{ github.workspace }}/release`);
 });
 test("prerelease workflow publishes under next in order", () => {
   const steps = job("prerelease", "prerelease").steps;

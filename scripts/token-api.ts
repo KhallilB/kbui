@@ -149,6 +149,9 @@ if (import.meta.main) {
   if (ci && base === git("rev-parse", "HEAD").trim()) {
     throw new Error(`Token baseline ${baseRef} resolves to HEAD. Choose a prior commit.`);
   }
+  if (ci && git("merge-base", base, "HEAD").trim() !== base) {
+    throw new Error(`Token baseline ${baseRef} must be an ancestor of HEAD.`);
+  }
   const file = "packages/tokens/tokens.json";
   const headTree = JSON.parse(await readFile(join(root, file), "utf8")) as TokenTree;
   const baseTree = JSON.parse(git("show", `${base}:${file}`)) as TokenTree;
