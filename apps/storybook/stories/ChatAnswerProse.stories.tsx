@@ -113,8 +113,7 @@ function AnswerProseFixture({ touch = false }: { readonly touch?: boolean | unde
               <p data-testid="prose-p-after-h3">
                 The helper inspects blockers, groups by latest due date, and sorts descending.
               </p>
-              {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable code region must be keyboard reachable. */}
-              <pre data-testid="prose-pre" tabIndex={0}>
+              <pre data-testid="prose-pre">
                 <code data-testid="prose-pre-code">{LONG_CODE}</code>
               </pre>
               <h4 data-testid="prose-h4">Remaining edge cases</h4>

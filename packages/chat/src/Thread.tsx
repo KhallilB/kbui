@@ -62,12 +62,34 @@ export function Thread<T>(p: ThreadProps<T>) {
   const lastKey =
     items.length > 0 ? p.getKey(items[items.length - 1] as T, items.length - 1) : null;
   const prevLastKey = React.useRef<React.Key | null>(lastKey);
+  const syncProsePreFocus = React.useCallback(() => {
+    const root = reader.contentRef.current;
+    if (!root) return;
+    for (const pre of root.querySelectorAll<HTMLElement>(".kb-chat-prose pre:not([tabindex])")) {
+      if (!pre.closest("[data-kb-surface], [data-block]")) pre.setAttribute("tabindex", "0");
+    }
+  }, [reader.contentRef]);
+
   React.useLayoutEffect(() => {
     const appended =
       prevLastKey.current !== null && lastKey !== null && lastKey !== prevLastKey.current;
     prevLastKey.current = lastKey;
     reader.notifyItems(items.length > 0, appended);
-  }, [items, lastKey, reader.notifyItems]);
+    syncProsePreFocus();
+  }, [items, lastKey, reader.notifyItems, syncProsePreFocus]);
+
+  React.useLayoutEffect(() => {
+    const root = reader.contentRef.current;
+    if (!root || typeof MutationObserver === "undefined") return;
+    const observer = new MutationObserver(syncProsePreFocus);
+    observer.observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, [reader.contentRef, syncProsePreFocus]);
 
   React.useEffect(() => chat?.subscribeSent?.(reader.follow), [chat, reader.follow]);
 

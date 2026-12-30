@@ -571,13 +571,19 @@ test.describe("host-rendered answer prose", () => {
     ]) {
       await page.setViewportSize(viewport);
       await openAnswerProseStory(page);
+      const preLoc = page.getByTestId("prose-pre");
+      await expect(preLoc).toHaveAttribute("tabindex", "0");
+      await preLoc.scrollIntoViewIfNeeded();
+      await preLoc.focus();
+      await expect(preLoc).toBeFocused();
+      await page.keyboard.press("PageDown");
+      await expect.poll(() => preLoc.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
       const m = await page.evaluate(() => {
         const chat = document.querySelector<HTMLElement>(".kb-chat");
         const scroller = document.querySelector<HTMLElement>(".kb-chat-scroll");
         const pre = document.querySelector<HTMLElement>('[data-testid="prose-pre"]');
         if (!chat || !scroller || !pre) throw new Error("Missing chat, scroller, or pre");
         pre.scrollLeft = 80;
-        pre.scrollTop = 80;
         return {
           chatH: chat.getBoundingClientRect().height,
           threadOverflowX: scroller.scrollWidth - scroller.clientWidth,

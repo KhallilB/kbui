@@ -1076,4 +1076,52 @@ describe("Thread", () => {
       ["other", false],
     ]);
   });
+
+  test("makes plain answer <pre> blocks keyboard focusable without touching non-answers, explicit tabindex, or component-owned frames", () => {
+    const items: { id: string; role: ChatItemRole }[] = [
+      { id: "q1", role: "question" },
+      { id: "a1", role: "answer" },
+    ];
+
+    const renderItem = (m: { id: string; role: ChatItemRole }) =>
+      m.role === "question" ? (
+        <pre data-testid="q-pre">
+          <code>question code</code>
+        </pre>
+      ) : (
+        <article>
+          <pre data-testid={`${m.id}-plain-pre`}>
+            <code>plain answer code</code>
+          </pre>
+          <pre data-testid={`${m.id}-explicit-pre`} tabIndex={-1}>
+            <code>explicit tabindex</code>
+          </pre>
+          <div data-kb-surface="recessed" data-block="">
+            <pre data-testid={`${m.id}-component-pre`}>
+              <code>component frame</code>
+            </pre>
+          </div>
+        </article>
+      );
+
+    const view = render(
+      <Thread items={items} getKey={(m) => m.id} getRole={(m) => m.role} renderItem={renderItem} />,
+    );
+
+    expect(view.getByTestId("a1-plain-pre").getAttribute("tabindex")).toBe("0");
+    expect(view.getByTestId("q-pre").getAttribute("tabindex")).toBeNull();
+    expect(view.getByTestId("a1-explicit-pre").getAttribute("tabindex")).toBe("-1");
+    expect(view.getByTestId("a1-component-pre").getAttribute("tabindex")).toBeNull();
+
+    // Newly appended answer turn also gets tabindex="0" on its plain <pre>.
+    view.rerender(
+      <Thread
+        items={[...items, { id: "a2", role: "answer" }]}
+        getKey={(m) => m.id}
+        getRole={(m) => m.role}
+        renderItem={renderItem}
+      />,
+    );
+    expect(view.getByTestId("a2-plain-pre").getAttribute("tabindex")).toBe("0");
+  });
 });
