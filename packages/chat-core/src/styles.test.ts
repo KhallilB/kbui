@@ -524,6 +524,10 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
 
     // Host-rendered answer prose uses layered zero-specificity :where(.kb-chat-prose ...) rules
     // and excludes component-owned code frames ([data-kb-surface], [data-block]).
+    const layerOrderPos = css.indexOf("@layer kbui.tokens, kbui.reset, kbui.components;");
+    const componentsLayerPos = css.indexOf("@layer kbui.components {");
+    expect(layerOrderPos).toBeGreaterThanOrEqual(0);
+    expect(componentsLayerPos).toBeGreaterThan(layerOrderPos);
     const proseSelectors = extractSelectors(css).filter(({ selector }) =>
       selector.includes(".kb-chat-prose"),
     );

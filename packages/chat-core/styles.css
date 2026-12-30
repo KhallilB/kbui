@@ -1,3 +1,4 @@
+@layer kbui.tokens, kbui.reset, kbui.components;
 @property --kb-chat-covered {
   syntax: "<number>";
   inherits: true;
