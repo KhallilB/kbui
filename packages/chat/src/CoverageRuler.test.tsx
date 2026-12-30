@@ -162,6 +162,30 @@ describe("CoverageRuler", () => {
       for (const cb of [...resizeCallbacks]) cb();
     });
     expect(coveredEl.getAttribute("data-hidden")).toBeNull();
+
+    // Shifting positions via revisions update or changing checkedWord/nowWord re-measures without ResizeObserver.
+    coveredBox = { left: 100, right: 190, width: 90, top: 0, bottom: 18, height: 18 };
+    currentBox = { left: 180, right: 240, width: 60, top: 0, bottom: 18, height: 18 };
+    view.rerender(
+      <CoverageRuler
+        revisions={["r0", "r1", "r2", "r3", "r4", "r5", "r6"]}
+        coveredRevision="r2"
+        currentRevision="r6"
+      />,
+    );
+    expect(coveredEl.getAttribute("data-hidden")).toBe("true");
+
+    coveredBox = { left: 40, right: 100, width: 60, top: 0, bottom: 18, height: 18 };
+    currentBox = { left: 180, right: 240, width: 60, top: 0, bottom: 18, height: 18 };
+    view.rerender(
+      <CoverageRuler
+        revisions={["r0", "r1", "r2", "r3", "r4", "r5", "r6"]}
+        coveredRevision="r2"
+        currentRevision="r6"
+        checkedWord="ok"
+      />,
+    );
+    expect(coveredEl.getAttribute("data-hidden")).toBeNull();
   });
 
   test("omits label elements when labels={false}", () => {

@@ -40,7 +40,7 @@ export function CoverageRuler<R extends Revision = Revision>({
   const tooClose = compact && distinct && Math.abs(pos.current - pos.covered) < 0.22;
   const measureKey =
     labels && compact && distinct && !tooClose
-      ? `${String(coveredRevision)}:${String(currentRevision)}`
+      ? `${pos.covered}:${pos.current}:${String(coveredRevision)}:${String(currentRevision)}:${checkedWord}:${nowWord}`
       : null;
   React.useLayoutEffect(() => {
     if (measureKey === null) return setHideCovered(false);
