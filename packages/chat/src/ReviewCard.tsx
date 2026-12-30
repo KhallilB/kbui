@@ -124,7 +124,9 @@ export function ReviewCard<R extends Revision = Revision>({
     compare: Boolean(onCompare),
     inspect: Boolean(onInspect),
   });
-  const blocked = actions.find((a) => a.id === "approve")?.disabledReason;
+  const blocked = reviewActions(cmp, { approve: true }).find(
+    (a) => a.id === "approve",
+  )?.disabledReason;
   const summary = summarizeChecks(cmp.checks);
   const deciding = isSettled(receipt) || receipt === "unconfirmed" || receipt === "received";
   const ruler = resolveReviewRuler(revisions, cmp, currentRevision);
@@ -147,7 +149,13 @@ export function ReviewCard<R extends Revision = Revision>({
       if (res && typeof res === "object" && "status" in res)
         setLocalReceipt(res as ReceiptUpdate<R>);
     };
-    const out: unknown = fn();
+    let out: unknown;
+    try {
+      out = fn();
+    } catch (e: unknown) {
+      setLocalReceipt({ status: "failed", reason: e instanceof Error ? e.message : undefined });
+      return;
+    }
     if (out && typeof (out as PromiseLike<unknown>).then === "function")
       void Promise.resolve(out).then(apply, (e: unknown) =>
         setLocalReceipt({ status: "failed", reason: e instanceof Error ? e.message : undefined }),

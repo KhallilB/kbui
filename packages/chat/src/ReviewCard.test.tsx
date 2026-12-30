@@ -201,6 +201,36 @@ describe("ReviewCard", () => {
     expect(card?.getAttribute("data-receipt")).toBeNull();
   });
 
+  test("preserves drifted status when onApprove is omitted and transitions to failed on synchronous throw", () => {
+    const readOnly = render(
+      <ReviewCard
+        title="Read-only drifted review"
+        baseRevision="r12"
+        currentRevision="r13"
+        checks={freshChecks}
+        onCompare={() => {}}
+      />,
+    );
+    expect(readOnly.container.textContent).toContain("You’re looking at r13.");
+    expect(readOnly.container.textContent).not.toContain("That’s the one you’re looking at.");
+
+    const throwing = render(
+      <ReviewCard
+        title="Sync failure review"
+        baseRevision="r12"
+        currentRevision="r12"
+        checks={freshChecks}
+        onApprove={() => {
+          throw new Error("boom");
+        }}
+      />,
+    );
+    fireEvent.click(throwing.getByRole("button", { name: "Apply" }));
+    const card = throwing.container.querySelector<HTMLElement>(".kb-chat-review");
+    expect(card?.getAttribute("data-receipt")).toBe("failed");
+    expect(card?.textContent).toContain("boom");
+  });
+
   test("covers parts.md wording for no-checks, empty checks, unknown revisions, conflict, failed, and superseded", () => {
     // Drift-only (checks omitted): never claims checks ran.
     const view = render(
