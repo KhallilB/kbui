@@ -5,8 +5,10 @@ import {
   type Freshness,
   type Outcome,
   type Revision,
+  resolveCoveredRevision,
 } from "@kb.ui/chat-core";
 import * as React from "react";
+import { CoverageRuler, type CoverageRulerTone } from "./CoverageRuler";
 
 const GLYPHS: Record<Outcome, string> = {
   passed: "M4.6 8.3 7 10.6l4.5-5",
@@ -72,10 +74,39 @@ function formatResult<R extends Revision>({ check, freshness }: AssessedCheck<R>
   );
 }
 
+const isKnown = <R extends Revision>(v: R | null | undefined): v is R =>
+  v != null && (typeof v !== "number" || Number.isFinite(v));
+
+function summarizeRevisions<R extends Revision>(
+  items: readonly AssessedCheck<R>[],
+  covered: R | null | undefined,
+  current: R | null,
+  noun: string,
+): string {
+  const cur = isKnown(current) ? String(current) : null;
+  const revs = new Set<string>();
+  if (isKnown(covered)) revs.add(String(covered));
+  else
+    for (const { check, freshness } of items)
+      if (check.outcome !== "running" && freshness !== "unknown" && isKnown(check.coveredRevision))
+        revs.add(String(check.coveredRevision));
+  const cov = [...revs].join(", ");
+  if (!cov)
+    return cur ? `No checks cover current ${noun} ${cur}.` : `Current ${noun} is not known.`;
+  if (!cur) return `Checks cover ${noun} ${cov}. Current ${noun} is not known.`;
+  return cov === cur
+    ? `Checks cover ${noun} ${cur}, the current ${noun}.`
+    : `Checks cover ${noun} ${cov}; current ${noun} is ${cur}.`;
+}
+
 export interface EvidenceStripProps<R extends Revision = Revision>
   extends Omit<React.ComponentPropsWithoutRef<"ul">, "children"> {
   readonly checks: readonly Check<R>[];
   readonly currentRevision: R | null;
+  readonly revisions?: readonly R[] | undefined;
+  readonly previousCoveredRevision?: R | null | undefined;
+  readonly revisionNoun?: string | undefined;
+  readonly rulerLabels?: boolean | undefined;
   readonly assessed?: readonly AssessedCheck<R>[] | undefined;
   readonly onInspect?: ((check: AssessedCheck<R>) => void) | undefined;
   readonly label?: string | undefined;
@@ -84,6 +115,10 @@ export interface EvidenceStripProps<R extends Revision = Revision>
 export function EvidenceStrip<R extends Revision = Revision>({
   checks,
   currentRevision,
+  revisions,
+  previousCoveredRevision,
+  revisionNoun = "revision",
+  rulerLabels = true,
   assessed,
   onInspect,
   label,
@@ -95,7 +130,16 @@ export function EvidenceStrip<R extends Revision = Revision>({
     [assessed, checks, currentRevision],
   );
   const summary = summarizeChecks(items);
-  return (
+  const covered = revisions
+    ? resolveCoveredRevision(revisions, items, previousCoveredRevision)
+    : undefined;
+  const tone: CoverageRulerTone =
+    summary.outcome === "failed"
+      ? "failed"
+      : isKnown(covered) && covered === currentRevision
+        ? "current"
+        : "behind";
+  const list = (
     <ul
       {...props}
       className={className ? `kb-chat-checks ${className}` : "kb-chat-checks"}
@@ -149,5 +193,23 @@ export function EvidenceStrip<R extends Revision = Revision>({
         );
       })}
     </ul>
+  );
+
+  return (
+    <div className="kb-chat-evidence">
+      {revisions?.length && covered !== undefined ? (
+        <CoverageRuler
+          revisions={revisions}
+          coveredRevision={covered}
+          currentRevision={currentRevision}
+          tone={tone}
+          labels={rulerLabels}
+        />
+      ) : null}
+      <p className="kb-chat-sr">
+        {summarizeRevisions(items, covered, currentRevision, revisionNoun)}
+      </p>
+      {list}
+    </div>
   );
 }

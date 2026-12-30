@@ -516,6 +516,11 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     );
     expect(css).toMatch(/\.kb-chat-more\s*\{[^}]*min-height:\s*1\.75rem/);
     expect(containerBlock).toContain('.kb-chat[data-layout="wide"] .kb-chat-said');
+
+    // CoverageRuler track ticks, index triangle, and labels.
+    expect(css).toContain(".kb-chat-ruler-track");
+    expect(css).toContain(".kb-chat-ruler-index::before");
+    expect(css).toContain(".kb-chat-ruler-label");
   });
 
   test("provides forced-colors and prefers-reduced-motion parity", async () => {

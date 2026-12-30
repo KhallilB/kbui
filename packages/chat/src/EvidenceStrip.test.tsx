@@ -80,6 +80,57 @@ describe("EvidenceStrip", () => {
     fireEvent.click(buttons[1] as HTMLButtonElement);
     expect(onInspect).toHaveBeenCalledTimes(1);
   });
+
+  test("AC-001/AC-002: integrates aria-hidden CoverageRuler using oldest finished check and states covered/current revisions in words with or without revisions", () => {
+    const checks: readonly Check<string>[] = [
+      {
+        id: "build",
+        name: "Build",
+        source: "ci",
+        outcome: "passed",
+        coveredRevision: "r12",
+        checkedAt: "2026-01-01T00:00:00Z",
+      },
+      {
+        id: "tests",
+        name: "Tests",
+        source: "ci",
+        outcome: "passed",
+        coveredRevision: "r11",
+        checkedAt: "2026-01-01T00:00:00Z",
+      },
+      {
+        id: "lint",
+        name: "Lint",
+        source: "ci",
+        outcome: "running",
+        coveredRevision: "r13",
+        checkedAt: "2026-01-01T00:00:01Z",
+      },
+    ];
+
+    const withRevs = render(
+      <EvidenceStrip
+        checks={checks}
+        currentRevision="r13"
+        revisions={["r10", "r11", "r12", "r13"]}
+      />,
+    );
+    const ruler = withRevs.container.querySelector<HTMLElement>(".kb-chat-ruler");
+    expect(ruler?.getAttribute("aria-hidden")).toBe("true");
+    expect(Number(ruler?.style.getPropertyValue("--kb-chat-covered"))).toBeCloseTo(1.6 / 3.9, 6);
+    expect(Number(ruler?.style.getPropertyValue("--kb-chat-current"))).toBeCloseTo(3.6 / 3.9, 6);
+    const summary = withRevs.container.querySelector<HTMLElement>(".kb-chat-sr");
+    expect(summary?.textContent).toContain("r11");
+    expect(summary?.textContent).toContain("r13");
+    cleanup();
+
+    const withoutRevs = render(<EvidenceStrip checks={checks} currentRevision="r13" />);
+    expect(withoutRevs.container.querySelector(".kb-chat-ruler")).toBeNull();
+    const fallbackSummary = withoutRevs.container.querySelector<HTMLElement>(".kb-chat-sr");
+    expect(fallbackSummary?.textContent).toContain("r11");
+    expect(fallbackSummary?.textContent).toContain("r13");
+  });
 });
 
 describe("reviewCopy safety", () => {

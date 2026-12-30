@@ -1,4 +1,4 @@
-import { Chat, type ChatDetail, type ReturnSnapshot } from "@kb.ui/chat";
+import { Chat, type ChatDetail, type Check, type ReturnSnapshot } from "@kb.ui/chat";
 import "@kb.ui/chat/styles.css";
 import { Button } from "@kb.ui/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -458,4 +458,65 @@ export const SentMessageFold: StoryObj<typeof SentMessageFoldFixture> = {
 export const SentMessageFoldTouch: StoryObj<typeof SentMessageFoldFixture> = {
   args: { touch: true },
   render: (args) => <SentMessageFoldFixture {...args} />,
+};
+
+function CoverageRulerFixture({
+  variant = "drift",
+}: {
+  readonly variant?: "drift" | "failed" | "many";
+}) {
+  useScriptClock(() => {});
+  const failed = variant === "failed";
+  const revs =
+    variant === "many" ? ["r10", "r11", "r12", "r13", "r14", "r15"] : ["r10", "r11", "r12", "r13"];
+  const checks: readonly Check<string>[] = [
+    {
+      id: "b",
+      name: "Build",
+      source: "ci",
+      outcome: "passed",
+      coveredRevision: "r12",
+      checkedAt: "2026-01-01T00:00:00Z",
+    },
+    {
+      id: "t",
+      name: "Tests",
+      source: "ci",
+      outcome: failed ? "failed" : "passed",
+      coveredRevision: failed ? "r13" : "r11",
+      checkedAt: "2026-01-01T00:00:00Z",
+    },
+  ];
+  return (
+    <main className="kb-chat-script">
+      <style>{SHELL_STYLES}</style>
+      <Chat
+        items={[{ id: "rev-1", role: "other" as const }]}
+        getKey={(i) => i.id}
+        getRole={(i) => i.role}
+        renderItem={() => (
+          <Chat.ReviewCard
+            title="Tighten worker timeout budget"
+            subject="worker.ts"
+            baseRevision={failed ? "r13" : "r12"}
+            currentRevision={variant === "many" ? "r15" : "r13"}
+            revisions={revs}
+            checks={checks}
+          />
+        )}
+      />
+    </main>
+  );
+}
+export const CoverageRulerDrift: StoryObj<typeof CoverageRulerFixture> = {
+  args: { variant: "drift" },
+  render: (a) => <CoverageRulerFixture {...a} />,
+};
+export const CoverageRulerFailed: StoryObj<typeof CoverageRulerFixture> = {
+  args: { variant: "failed" },
+  render: (a) => <CoverageRulerFixture {...a} />,
+};
+export const CoverageRulerMany: StoryObj<typeof CoverageRulerFixture> = {
+  args: { variant: "many" },
+  render: (a) => <CoverageRulerFixture {...a} />,
 };
