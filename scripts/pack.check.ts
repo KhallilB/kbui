@@ -2,7 +2,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, posix, resolve } from "node:path";
 import { checkConsumer } from "./check-consumer";
 import { checkLicense, checkLinks, checkMap, releaseTree } from "./package-content";
 import { publishedPackages } from "./release";
@@ -52,7 +52,7 @@ async function dependencies(read: (entry: string) => Promise<Buffer>, entry: str
     if (file.endsWith(".css")) throw new Error(`Unexpected CSS dependency: ${file}`);
     seen.add(file);
     for (const { path: id } of js.scan((await read(file)).toString()).imports) {
-      if (id.startsWith(".")) queue.push(join(dirname(file), id));
+      if (id.startsWith(".")) queue.push(posix.join(posix.dirname(file), id));
       else external.add(id);
     }
   }
