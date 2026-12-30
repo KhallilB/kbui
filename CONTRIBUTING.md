@@ -21,7 +21,7 @@ bun run storybook
 | Command | What it does |
 |---|---|
 | `bun run check` | Builds every package, then runs Biome, the typecheck, generated/documented React example compilation, unit tests and `test:artifacts`. CI runs these checks. |
-| `bun run check:changed` | Builds, lints, typechecks and runs the unit tests, then renders only the stories and themes of components changed since `origin/main` and of components built on them. Pass another ref to compare against it. |
+| `bun run check:changed` | Runs [local checks](#before-you-push) for changes since `origin/main`. Pass another ref to compare against it. |
 | `bun run test:artifacts` | Packs each package once, checks its contents and installs those same archives in isolated consumers. Needs built packages. |
 | `bun run test:pack` | Packs each published package and checks the tarball's name and contents. Needs built packages. |
 | `bun run test:consumer` | Installs the packed React tarball outside the workspace, checks installed versions, typechecks the consumer and runs its smoke check. Needs built packages. |
@@ -62,20 +62,17 @@ Maintainers apply the ordinary review limits of 400 hand-written production line
 
 ## Before you push
 
-The pre-commit hook lints staged files and typechecks the repository. It does not run tests. Before you push, run the checks for what you changed:
+While you work, run the test or story closest to the change. The pre-commit hook lints staged files and typechecks the repository. Before pushing, run the local check against your branch base.
 
 ```bash
 bun run check:changed
 ```
 
-Then let CI run the full browser suites; running them locally as well only repeats that work on a slower machine. A quick order for component work:
+- For Markdown and MDX edits that don’t need browser checks, it checks public content, documentation sources, tracked links and release metadata. Editing the React README also checks the component index. If a changed page contains a complete React example we compile, it also builds packages and checks the examples.
+- Changes to component references, Markdown guides in `docs/guides` or code take the broader path. It builds packages, runs lint, types and unit tests, then checks stories and themes for affected components. The performance benchmark runs locally when you change its tooling and always runs in `bun run check` and CI.
+- Shared tokens, base styles and Storybook changes may select no local stories. CI runs the full browser suites for those changes. To check committed token changes locally, compare with the branch point using `bun run check:tokens --base "$(git merge-base origin/main HEAD)"`.
 
-1. While coding, run the one unit test or story you are changing.
-2. Run `bun run check:changed`, then open a draft pull request.
-3. Review the change while CI runs, and push the fixes from both together.
-4. Mark the pull request ready once CI passes on its latest commit.
-
-The changed-file check cannot see everything. A change to shared tokens, base styles or Storybook itself names no component, and a story can use a component that its source does not import. CI covers both. Run `bun run check`, `bun run test:stories` or `bun run test:overlays` yourself when you need to reproduce a CI failure.
+Open your pull request when it’s ready for review. Use `bun run check` or the relevant browser stage to reproduce a CI failure. Only stages that validate deployment (`built-site`, `built` and the full `validate:site` run) install deployment tools.
 
 Behavior changes are test-first: write the test, see it fail, then write the code that makes it pass.
 
@@ -200,7 +197,7 @@ Use the [PR template](.github/pull_request_template.md): **What changed** and **
 
 The root package version drives the site install builder and generated first-component example. Release Please updates the marked version blocks in `README.md`, `docs/guides/using-kbui.md` and `apps/storybook/docs/Introduction.mdx`. Keep one version literal per managed line and reuse `KBUI_VERSION` in URLs: the generic updater replaces only the first version on a line. `bun run check` rejects stale, missing or unsafe version blocks, and verifies that each installation entry point is registered with the updater.
 
-Review usage, migration guidance and component API documentation whenever behavior or exports change. Version automation updates release metadata; it cannot infer new API semantics. Historical compatibility versions stay outside managed blocks. `bun run check` also compiles complete React examples from the installation entry points, React API recipes, and numeric-field, file-input and overlay guides against the current package exports, alongside generated catalog and site examples. Run the setup stories when changing installation behavior.
+Review usage, migration guidance and component API documentation whenever behavior or exports change. Version automation updates release metadata; it cannot infer new API semantics. Historical compatibility versions stay outside managed blocks. `bun run check` also compiles complete React modules in the root and React READMEs, component references, `docs/guides` and `apps/storybook/docs` against the current package exports. New guides are discovered automatically. Fragments and scaffold templates stay out of compilation. Run the setup stories when changing installation behavior.
 
 Commit subjects on `main` set the next version: `fix` raises the patch, `feat` the minor, and a breaking change (`feat!:` or a `BREAKING CHANGE:` footer) the minor until 1.0. Use conventional commit subjects and preserve SSH-signed commits with a GitHub merge commit. Rebase-and-merge drops the original signatures; squash replaces the commits. Keep the merge title conventional too.
 

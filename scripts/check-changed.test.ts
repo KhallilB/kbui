@@ -83,9 +83,23 @@ test("unknown and shared files name no component", () => {
 
 test("the plan runs browser stories only for affected components", () => {
   const names = (paths: string[]) => plan(paths, sources, stories).map((step) => step.name);
-  expect(names(["README.md"])).toEqual(["lint", "types", "packages", "repository"]);
+  expect(names(["CONTRIBUTING.md"])).toEqual(["documentation"]);
+  const docs = (path: string) =>
+    plan([path], sources, stories).find((step) => step.name === "documentation")?.command;
+  expect(docs("CONTRIBUTING.md")).toEqual(
+    expect.arrayContaining(["scripts/public-audit.test.ts", "scripts/neutrality.test.ts"]),
+  );
+  expect(docs("packages/react/README.md")).toContain(
+    "apps/storybook/stories/component-reference.test.ts",
+  );
+  expect(names(["templates/component/__Name__.md"])).toEqual(["documentation"]);
+  expect(names(["README.md"])).toEqual(["build", "documentation", "examples"]);
+  expect(names(["docs/guides/motion.md"])).toContain("examples");
+  expect(names(["packages/react/docs/components/Dialog.md"])).toContain("stories");
+  expect(names(["README.md", "scripts/check-changed.ts"])).toContain("packages");
   const steps = plan(["packages/css/src/components/dialog.css"], sources, stories);
   expect(steps.map((step) => step.name)).toEqual([
+    "build",
     "lint",
     "types",
     "packages",
@@ -144,6 +158,12 @@ test("changed paths cover commits, edits and new files since the base", () => {
 test("one failed step fails the command and names the step", () => {
   const directory = mkdtempSync(join(tmpdir(), "kbui-changed-"));
   try {
+    const git = join(directory, "git");
+    writeFileSync(
+      git,
+      '#!/bin/sh\nif [ "$1" = diff ]; then printf "scripts/check-changed.ts\\0"; fi\n',
+    );
+    chmodSync(git, 0o755);
     const bun = join(directory, "bun");
     writeFileSync(bun, '#!/bin/sh\n[ "$*" != "$FAIL_COMMAND" ] || { echo broken; exit 1; }\n');
     chmodSync(bun, 0o755);

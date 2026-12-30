@@ -83,8 +83,8 @@ for port in map(int, sys.argv[1:]):
         except OSError as error:
             raise SystemExit(f"Validation port {port} is unavailable: {error}")
 PY
-  run_check "Install deployment tools" npm ci --prefix deployment/site
   if wants site; then
+    run_check "Install deployment tools" npm ci --prefix deployment/site
     run_check "Deployment contracts" npm test --prefix deployment/site
     run_check "Theme override contracts" bun run --cwd apps/storybook verify:overrides
   fi

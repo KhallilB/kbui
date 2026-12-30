@@ -22,8 +22,8 @@ export function extractDocumentationExamples(markdown: string): string[] {
   return examples;
 }
 
-export function loadDocumentationExamples(root: string) {
-  return [
+export function loadDocumentationExamples(root: string, changed?: string[]) {
+  const required = new Set([
     "README.md",
     "docs/guides/using-kbui.md",
     "docs/guides/restyling.md",
@@ -43,9 +43,18 @@ export function loadDocumentationExamples(root: string) {
     "docs/guides/forms-and-overlays.md",
     "docs/guides/loading-and-feedback.md",
     "docs/guides/structured-data.md",
-  ].flatMap((path) => {
+  ]);
+  const paths = new Set(required);
+  for (const dir of ["docs/guides", "apps/storybook/docs"]) {
+    for (const file of readdirSync(join(root, dir), { recursive: true, encoding: "utf8" }).sort()) {
+      if (/\.mdx?$/i.test(file)) paths.add(`${dir}/${file.replaceAll("\\", "/")}`);
+    }
+  }
+  const selected = changed ? changed.filter((path) => paths.has(path)) : [...paths];
+  return selected.flatMap((path) => {
     const examples = extractDocumentationExamples(readFileSync(join(root, path), "utf8"));
-    if (!examples.length) throw new Error(`Missing complete React example in ${path}`);
+    if (!examples.length && required.has(path))
+      throw new Error(`Missing complete React example in ${path}`);
     return examples.map((code, index) => ({
       id: `documentation-${path.replaceAll(/[^a-z0-9]/gi, "-")}-${index}`,
       code,
