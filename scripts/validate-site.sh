@@ -13,6 +13,12 @@ if [[ -n "${SITE_SHARD:-}" ]]; then
     echo "SITE_SHARD must look like 1/2" >&2
     exit 2
   fi
+  index=${SITE_SHARD%/*}
+  total=${SITE_SHARD#*/}
+  if (( ${#index} > ${#total} )) || [[ ${#index} == ${#total} && "$index" > "$total" ]]; then
+    echo "SITE_SHARD index exceeds total" >&2
+    exit 2
+  fi
   shard=(--shard="$SITE_SHARD")
 fi
 
@@ -42,7 +48,7 @@ validate_overlays() {
 }
 
 validate_themes() {
-  run_check "Test: themes" bun run --cwd apps/storybook test:themes --maxWorkers=2 ${shard[@]+"${shard[@]}"}
+  run_check "Test: themes" bun run --cwd apps/storybook test:themes --maxWorkers=1 ${shard[@]+"${shard[@]}"}
 }
 
 validate_responsive() {
@@ -120,6 +126,8 @@ PY
   if wants site; then
     run_check "Form controls and reflow" env CONTROL_EDGES_URL=http://127.0.0.1:$qa_port/storybook bun run --cwd apps/storybook verify:controls
     run_check "Resin visibility" env CONTROL_EDGES_URL=http://127.0.0.1:$qa_port/storybook bun run --cwd apps/storybook verify:resin
+    run_check "Keyboard focus" env CONTROL_EDGES_URL=http://127.0.0.1:$qa_port/storybook bun run --cwd apps/storybook verify:focus
+    run_check "Preview layouts" env CATALOG_PREVIEW_URL=http://127.0.0.1:$site_port PREVIEW_SCOPE=sample bun run --cwd apps/storybook verify:previews
   fi
 
   if wants site; then

@@ -117,6 +117,7 @@ export const EmptySelection = story("empty-selection");
 export const ResizeKeepsDraft = story("resize-keeps-draft");
 export const ContextInitial = story("context-initial");
 export const ForcedColorsRow = story("forced-colors-row");
+ForcedColorsRow.tags = ["forced-colors"];
 export const ValidationSeparate = story("validation-separate");
 export const Unmount = story("unmount");
 export const LiveRecords = story("live-records");

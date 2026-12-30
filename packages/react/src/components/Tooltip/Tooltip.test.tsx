@@ -48,3 +48,24 @@ describe("Tooltip", () => {
     host.remove();
   });
 });
+
+test("keyboard focus describes the trigger without replacing its existing hint", async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <span id="context">Printer ready</span>
+      <Tooltip content="Print this page">
+        <button type="button" aria-describedby="context">
+          Print
+        </button>
+      </Tooltip>
+    </>,
+  );
+  const trigger = screen.getByRole("button", { name: "Print" });
+  await user.tab();
+  await screen.findByText("Print this page");
+  expect(trigger).toHaveAccessibleDescription("Printer ready Print this page");
+  await user.keyboard("{Escape}");
+  expect(trigger).toHaveFocus();
+  expect(trigger).toHaveAccessibleDescription("Printer ready");
+});

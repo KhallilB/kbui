@@ -59,9 +59,14 @@ export const Tones: Story = {
   play: async ({ canvasElement }) => {
     // Every tone keeps a hairline edge; quiet only drops fill, lift and light.
     const quiet = canvasElement.querySelector<HTMLElement>('.kb-panel[data-tone="quiet"]');
-    expect(quiet && getComputedStyle(quiet).getPropertyValue("--_panel-seam").trim()).not.toBe(
-      "transparent",
-    );
+    const plate = quiet?.querySelector(".kb-panel-plate");
+    if (!quiet || !plate) throw new Error("Missing quiet panel rim");
+    const rim = getComputedStyle(plate, "::before");
+    expect(Number.parseFloat(rim.paddingTop)).toBeGreaterThan(0);
+    expect(rim.backgroundImage).toContain("linear-gradient");
+    const seam = getComputedStyle(quiet).getPropertyValue("--_panel-seam").trim();
+    expect(seam).toBeTruthy();
+    expect(seam).not.toBe("transparent");
   },
 };
 

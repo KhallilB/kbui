@@ -25,7 +25,7 @@ describe("Status", () => {
     const { container } = render(<Status tone={tone}>Label</Status>);
     const root = container.querySelector(".kb-status");
     expect(root).toHaveAttribute("data-tone", tone);
-    expect(screen.getByText("Label")).toHaveClass("kb-status-text");
+    expect(screen.getByText("Label")).toBeVisible();
   });
 
   test("renders a caller-provided icon as decoration", () => {

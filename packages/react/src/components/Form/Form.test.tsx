@@ -25,6 +25,7 @@ describe("Form", () => {
       </Form>,
     );
     const form = screen.getByRole("form", { name: "Booking" });
+    expect(form).toHaveAttribute("data-width", "md");
     expect(form.tagName).toBe("FORM");
     expect(ref.current).toBe(form);
     await userEvent.click(screen.getByRole("button", { name: "Book room" }));
@@ -53,20 +54,13 @@ describe("Form", () => {
 
   test("omits header and actions regions when unset", () => {
     const { container } = render(
-      <Form>
+      <Form width="full">
         <Input label="Email" />
       </Form>,
     );
+    expect(container.querySelector(".kb-form")).toHaveAttribute("data-width", "full");
     expect(container.querySelector(".kb-form-header")).toBeNull();
     expect(container.querySelector(".kb-form-actions")).toBeNull();
     expect(container.querySelector(".kb-form-body")).toHaveTextContent("Email");
-  });
-
-  test("sets measure width with md by default", () => {
-    const { container, rerender } = render(<Form>x</Form>);
-    const root = container.querySelector(".kb-form");
-    expect(root).toHaveAttribute("data-width", "md");
-    rerender(<Form width="full">x</Form>);
-    expect(root).toHaveAttribute("data-width", "full");
   });
 });

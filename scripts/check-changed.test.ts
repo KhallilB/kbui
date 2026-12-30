@@ -101,7 +101,7 @@ test("the plan runs browser stories only for affected components", () => {
       ),
     );
     // Browsers share the machine with other work.
-    expect(step.command).toContain("--maxWorkers=2");
+    expect(step.command).toContain("--maxWorkers=1");
   }
 });
 
@@ -172,6 +172,35 @@ test("one failed step fails the command and names the step", () => {
   }
 });
 
+test("shared interaction changes run representative keyboard and overlay stories alongside direct edits", () => {
+  for (const path of [
+    "packages/react/src/utils/useMergeRefs.ts",
+    "packages/react/src/motion/spring.ts",
+  ]) {
+    const steps = plan([path, "packages/react/docs/components/ConfirmAction.md"], sources, stories);
+    for (const step of steps.slice(-2)) {
+      expect(step.command).toContain(
+        "../../packages/react/src/components/Dialog/Dialog.stories.tsx",
+      );
+      expect(step.command).toContain(
+        "../../packages/react/src/components/Button/Button.stories.tsx",
+      );
+      expect(step.command).toContain(
+        "../../packages/react/src/components/ConfirmAction/ConfirmAction.stories.tsx",
+      );
+    }
+  }
+});
+
+test("shared utility changes exercise the components that import the utility", () => {
+  const { sources } = readComponents(resolve(import.meta.dir, ".."));
+  expect(affectedComponents(["packages/react/src/utils/useClipboard.ts"], sources)).toContain(
+    "CopyableText",
+  );
+  expect(affectedComponents(["packages/react/src/motion/useSpringValue.ts"], sources)).toContain(
+    "Switch",
+  );
+});
 test("tracks TS and TSX imports regardless of formatting and ignores comments", () => {
   const root = mkdtempSync(join(tmpdir(), "kbui-helpers-"));
   try {

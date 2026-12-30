@@ -79,20 +79,17 @@ export const Columns: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const two = canvas.getByTestId("columns-2");
-    const three = canvas.getByTestId("columns-3");
-    const twoCols = getComputedStyle(two).gridTemplateColumns.split(" ").length;
-    const threeCols = getComputedStyle(three).gridTemplateColumns.split(" ").length;
-    // Explicit columns collapse on the grid's own width, below 30rem.
-    if (two.getBoundingClientRect().width < 480) {
-      expect(twoCols).toBe(1);
-      expect(threeCols).toBe(1);
-    } else {
-      expect(twoCols).toBe(2);
-      expect(threeCols).toBe(3);
+    for (const count of [2, 3]) {
+      const grid = canvas.getByTestId(`columns-${count}`);
+      expectColumns(grid, grid.getBoundingClientRect().width < 480 ? 1 : count);
     }
   },
 };
+function expectColumns(grid: HTMLElement, expected: number) {
+  expect(getComputedStyle(grid).gridTemplateColumns.split(" ")).toHaveLength(expected);
+  expect(grid.scrollWidth).toBeLessThanOrEqual(Math.ceil(grid.getBoundingClientRect().width));
+}
+
 export const ColumnWidths: Story = {
   render: () => (
     <Grid layout="stack" gap="md">
@@ -120,10 +117,8 @@ export const ColumnWidths: Story = {
     ] as const) {
       const grid = canvas.getByTestId(`min-width-${size}`);
       const available = grid.getBoundingClientRect().width;
-      const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
       const expected = available >= minPx * 3 + 32 ? 3 : available >= minPx * 2 + 16 ? 2 : 1;
-      expect(columns).toBe(expected);
-      expect(grid.scrollWidth).toBeLessThanOrEqual(Math.ceil(available));
+      expectColumns(grid, expected);
     }
   },
 };
@@ -175,10 +170,8 @@ export const Responsive: Story = {
   play: async ({ canvasElement }) => {
     for (const width of [280, 720, 1040]) {
       const grid = within(canvasElement).getByTestId(`grid-${width}`);
-      const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
       const available = grid.getBoundingClientRect().width;
-      expect(columns).toBe(available >= 948 ? 3 : available >= 624 ? 2 : 1);
-      expect(grid.scrollWidth).toBeLessThanOrEqual(Math.ceil(available));
+      expectColumns(grid, available >= 948 ? 3 : available >= 624 ? 2 : 1);
     }
   },
 };

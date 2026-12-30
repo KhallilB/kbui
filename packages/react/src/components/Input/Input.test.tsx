@@ -104,7 +104,8 @@ describe("Input", () => {
     render(<Input label="Name" value="a" onValueChange={onValueChange} />);
     const input = screen.getByLabelText("Name");
     await userEvent.type(input, "b");
-    expect(onValueChange).toHaveBeenCalled();
+    expect(onValueChange).toHaveBeenCalledOnce();
+    expect(onValueChange.mock.calls[0]?.[0]).toBe("ab");
     expect(input).toHaveValue("a");
   });
 });

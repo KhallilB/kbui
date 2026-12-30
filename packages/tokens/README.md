@@ -16,7 +16,7 @@ For tokens without component styles:
 npm install @kb.ui/tokens
 ```
 
-If your app also uses React or CSS packages, use the [matching install command](https://kbui.kcb.pro/setup/?tokens=1) and keep every kbui dependency on one version. Package managers install tokens like any other npm dependency.
+If your app also uses React or CSS packages, use the [matching install command](https://kbui.kcb.pro/setup/?tokens=1) and keep React, CSS and tokens on the same version. Package managers install tokens like any other npm dependency.
 
 ```ts
 import { tokens } from "@kb.ui/tokens";

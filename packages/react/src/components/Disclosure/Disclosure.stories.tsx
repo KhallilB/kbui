@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { settleTransitions } from "../../protocol/story-transitions";
 import { Input } from "../Input/Input";
 import { Disclosure } from "./Disclosure";
 
@@ -48,11 +49,16 @@ export const RetainedDraft: Story = {
     await userEvent.type(canvas.getByRole("textbox"), "draft@example.com");
     const draft = canvas.getByRole("textbox");
     await userEvent.click(trigger);
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
     // Native focus must reject controls throughout the closing transition.
     draft.focus();
     await expect(trigger).toHaveFocus();
+    await userEvent.tab();
+    await expect(draft).not.toHaveFocus();
+    await settleTransitions(draft.closest(".kb-disclosure-panel"));
     await waitFor(() => expect(canvas.queryByRole("textbox")).toBeNull());
     await userEvent.click(trigger);
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
     await expect(canvas.getByRole("textbox")).toHaveValue("draft@example.com");
   },
 };

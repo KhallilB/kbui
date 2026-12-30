@@ -58,6 +58,7 @@ export const ResizeFocus: Story = {
 };
 
 export const PaneGeometry: Story = {
+  tags: ["forced-colors"],
   args: { initialThreadId: "translation" },
   play: async ({ canvasElement, userEvent }) => {
     const original = { width: innerWidth, height: innerHeight };

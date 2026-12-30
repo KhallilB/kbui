@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, waitFor, within } from "storybook/test";
+import {
+  expectRejection,
+  expectSilentRecovery,
+  expectValidation,
+  held,
+  settleAway,
+} from "../stories/list-detail-flow/commit-scenarios";
 import { controls, Harness } from "../stories/list-detail-flow/harness";
 import { type CommitResult, Inbox, type InboxThread } from "./Inbox";
 
@@ -172,18 +179,13 @@ export const LongLetter: Story = {
 
 type Outcome = CommitResult<"body">;
 
-/** Commit whose next call waits until the story settles it. */
-function held() {
-  const commit = fn(async (_id: string, _draft: { body: string }): Promise<Outcome> => {});
-  let settle: (ok: boolean) => void = () => {};
-  const next = () =>
-    commit.mockReturnValueOnce(
-      new Promise<Outcome>((resolve, reject) => {
-        settle = (ok) => (ok ? resolve() : reject(new Error("offline")));
-      }),
-    );
-  return { commit, next, settle: (ok: boolean) => settle(ok) };
-}
+const away = {
+  back: "Back to inbox",
+  next: /Jon Bell/,
+  heading: "A small correction to the print proof",
+  success: /^Reply added to Notes from the coast\.$/,
+  failure: "Reply to Mara Ellis failed. Draft retained.",
+};
 
 type Context = Parameters<NonNullable<Story["play"]>>[0];
 
@@ -204,7 +206,7 @@ function send({ canvasElement, userEvent }: Context) {
   return userEvent.click(within(canvasElement).getByRole("button", { name: "Send reply" }));
 }
 
-const pendingDelivery = held();
+const pendingDelivery = held<{ body: string }>();
 export const PendingDelivery: Story = {
   args: { commit: pendingDelivery.commit },
   play: async (context) => {
@@ -230,8 +232,7 @@ export const ClientValidationBlocksCommit: Story = {
   play: async (context) => {
     const field = await replyFirst(context, "I will send it tomorrow.");
     await send(context);
-    await expect(field).toHaveFocus();
-    await expect(field).toHaveAccessibleDescription("Give a date, not a day.");
+    await expectValidation(field, "Give a date, not a day.");
     await expect(field).toHaveValue("I will send it tomorrow.");
     expect(context.args.commit).not.toHaveBeenCalled();
   },
@@ -243,8 +244,7 @@ export const ServerErrorsActLikeValidation: Story = {
     const canvas = within(context.canvasElement);
     const field = await replyFirst(context);
     await send(context);
-    await waitFor(() => expect(field).toHaveFocus());
-    await expect(field).toHaveAccessibleDescription("Server says no");
+    await expectValidation(field, "Server says no");
     await expect(canvas.getByText("Server says no", { exact: true })).toBeVisible();
     await expect(canvas.getByRole("status")).toHaveTextContent(
       "Reply to Mara Ellis needs changes before sending.",
@@ -261,12 +261,7 @@ export const CommitRejectionShowsVisibleError: Story = {
     const canvas = within(context.canvasElement);
     const field = await replyFirst(context);
     await send(context);
-    await waitFor(() => expect(canvas.getByText(failed)).toBeVisible());
-    await expect(canvas.getByRole("status")).toHaveTextContent(
-      "Reply to Mara Ellis failed. Draft retained.",
-    );
-    await expect(field).toHaveFocus();
-    await expect(field).toHaveValue("Please send the contact sheet.");
+    await expectRejection(canvas, field, failed, away.failure, "Please send the contact sheet.");
     await expect(field).not.toHaveAccessibleDescription(/could not be sent/);
   },
 };
@@ -288,7 +283,7 @@ export const CommitSuccessAppliesAndClears: Story = {
   },
 };
 
-const leavingSuccess = held();
+const leavingSuccess = held<{ body: string }>();
 export const SuccessAfterLeavingKeepsFocus: Story = {
   args: { commit: leavingSuccess.commit },
   play: async (context) => {
@@ -297,24 +292,14 @@ export const SuccessAfterLeavingKeepsFocus: Story = {
     leavingSuccess.next();
     await replyFirst(context);
     await send(context);
-    await userEvent.click(canvas.getByRole("button", { name: "Back to inbox" }));
-    await userEvent.click(canvas.getByRole("button", { name: /Jon Bell/ }));
-    const heading = canvas.getByRole("heading", { name: "A small correction to the print proof" });
-    await waitFor(() => expect(heading).toHaveFocus());
-    leavingSuccess.settle(true);
-    await waitFor(() =>
-      expect(canvas.getByRole("status")).toHaveTextContent(
-        /^Reply added to Notes from the coast\.$/,
-      ),
-    );
-    await expect(heading).toHaveFocus();
+    await settleAway(canvas, userEvent, away, leavingSuccess, true);
     await userEvent.click(canvas.getByRole("button", { name: "Back to inbox" }));
     await userEvent.click(canvas.getByRole("button", { name: /Mara Ellis/ }));
     await expect(canvas.getAllByRole("article", { name: /Your reply/ })).toHaveLength(1);
   },
 };
 
-const leavingFailure = held();
+const leavingFailure = held<{ body: string }>();
 export const FailureAfterLeavingKeepsDraftAndError: Story = {
   args: { commit: leavingFailure.commit },
   play: async (context) => {
@@ -323,32 +308,15 @@ export const FailureAfterLeavingKeepsDraftAndError: Story = {
     leavingFailure.next();
     await replyFirst(context, "Retain after late failure.");
     await send(context);
-    await userEvent.click(canvas.getByRole("button", { name: "Back to inbox" }));
-    await userEvent.click(canvas.getByRole("button", { name: /Jon Bell/ }));
-    const heading = canvas.getByRole("heading", { name: "A small correction to the print proof" });
-    await waitFor(() => expect(heading).toHaveFocus());
-    leavingFailure.settle(false);
-    const status = canvas.getByRole("status");
-    await waitFor(() =>
-      expect(status).toHaveTextContent("Reply to Mara Ellis failed. Draft retained."),
-    );
-    await expect(heading).toHaveFocus();
-    let announced = 0;
-    const observer = new MutationObserver((records) => {
-      announced += records.length;
-    });
-    observer.observe(status, { subtree: true, childList: true, characterData: true });
-    try {
+    const status = await settleAway(canvas, userEvent, away, leavingFailure, false);
+    await expectSilentRecovery(status, async () => {
       await userEvent.click(canvas.getByRole("button", { name: "Back to inbox" }));
       await userEvent.click(canvas.getByRole("button", { name: /Mara Ellis/ }));
       await expect(canvas.getByRole("textbox", { name: "Your reply" })).toHaveValue(
         "Retain after late failure.",
       );
       await expect(canvas.getByText(failed)).toBeVisible();
-      expect(announced, "failure announced again on reopen").toBe(0);
-    } finally {
-      observer.disconnect();
-    }
+    });
   },
 };
 
@@ -430,8 +398,7 @@ export const CopyReplacesStrings: Story = {
     await expect(field).toHaveFocus();
     await userEvent.type(field, "   ");
     await userEvent.click(canvas.getByRole("button", { name: "Send reply" }));
-    await expect(field).toHaveFocus();
-    await expect(field).toHaveAccessibleDescription("Add a response before answering.");
+    await expectValidation(field, "Add a response before answering.");
     await expect(
       canvas.getByText("Add a response before answering.", { exact: true }),
     ).toBeVisible();

@@ -1,7 +1,28 @@
 import assert from "node:assert/strict";
-import { test } from "playwright/test";
+import { expect, test } from "playwright/test";
 import { storybookURL as origin } from "./urls.ts";
 
+test.afterEach(async ({ page }, info) => {
+  if (info.status === info.expectedStatus || page.isClosed()) return;
+  const state = await page.evaluate(() => {
+    const doc = document.querySelector<HTMLIFrameElement>(
+      "#storybook-preview-iframe",
+    )?.contentDocument;
+    const wrapper = doc?.querySelector(".sbdocs-wrapper");
+    return {
+      url: location.href,
+      dark: matchMedia("(prefers-color-scheme: dark)").matches,
+      toolbar: document.querySelector('[aria-label^="Color theme "]')?.getAttribute("aria-label"),
+      manager: getComputedStyle(document.body).backgroundColor,
+      theme: doc?.documentElement.dataset.theme,
+      iframe: wrapper && getComputedStyle(wrapper).backgroundColor,
+    };
+  });
+  await info.attach("Theme state", {
+    body: JSON.stringify(state),
+    contentType: "application/json",
+  });
+});
 test.use({ colorScheme: "dark", reducedMotion: "reduce" });
 test("curated navigation and synchronized themes", async ({ page }) => {
   test.setTimeout(120_000);
@@ -9,25 +30,20 @@ test("curated navigation and synchronized themes", async ({ page }) => {
   const checkTheme = async (theme: "light" | "dark") => {
     console.log(`Checking ${theme}: ${page.url()}`);
     const background = theme === "dark" ? "rgb(23, 25, 29)" : "rgb(245, 246, 248)";
-    await page.waitForFunction(
-      ({ theme, background }) => {
-        const frame = document.querySelector<HTMLIFrameElement>("#storybook-preview-iframe");
-        const doc = frame?.contentDocument;
-        const wrapper = doc?.querySelector(".sbdocs-wrapper");
-        return (
-          doc?.documentElement.dataset.theme === theme &&
-          wrapper &&
-          getComputedStyle(wrapper).backgroundColor === background &&
-          getComputedStyle(document.body).backgroundColor === background
-        );
-      },
-      { theme, background },
-      { timeout: 15_000 },
-    );
+    await expect(page.locator("body")).toHaveCSS("background-color", background, {
+      timeout: 15000,
+    });
+    await expect(docs.locator("html")).toHaveAttribute("data-theme", theme, { timeout: 15000 });
+    await expect(docs.locator(".sbdocs-wrapper")).toHaveCSS("background-color", background, {
+      timeout: 15000,
+    });
   };
   const chooseTheme = async (name: "System" | "Light" | "Dark") => {
     await page.getByRole("button", { name: /^Color theme / }).click();
     await page.getByRole("option", { name, exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: `Color theme ${name}`, exact: true }),
+    ).toBeVisible();
   };
 
   await page.goto(`${origin}/?path=/docs/components-button--docs`);

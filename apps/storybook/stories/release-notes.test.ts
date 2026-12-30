@@ -54,11 +54,9 @@ test("edited summaries remain preferred without hiding generated breaking instru
     fixes: [],
     breaking: ["Replace the legacy theme prop."],
   });
-  expect(copy.title).toBe("A new look, in both themes");
-  expect(copy.highlights).toEqual([
-    "Monochrome surfaces, a persimmon accent, and deeper cards are now the defaults.",
-    "Charts and status indicators have dedicated colors for current, visited, changed, and error states.",
-  ]);
+  const edited = releaseNotes["0.8.0"];
+  if (!edited) throw new Error("Missing edited release");
+  expect(copy).toMatchObject(edited);
   expect(copy.upgrade).toEqual(["Replace the legacy theme prop."]);
 });
 

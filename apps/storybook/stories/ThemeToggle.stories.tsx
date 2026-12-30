@@ -3,6 +3,7 @@ import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import type { Theme } from "../site/site-theme";
 import { ThemeToggle } from "../site/ThemeToggle";
+import { expectRing } from "./story-assertions";
 
 function ThemePreview({ theme: initial }: { theme: Theme }) {
   const [theme, setTheme] = useState(initial);
@@ -33,7 +34,7 @@ export const Default: Story = {
     await userEvent.keyboard(" ");
     expect(control).not.toBeChecked();
     expect(getComputedStyle(track).outlineStyle).toBe("solid");
-    expect(getComputedStyle(track).outlineOffset).toBe("-2px");
+    expectRing(track);
   },
 };
 export const Dark: Story = {

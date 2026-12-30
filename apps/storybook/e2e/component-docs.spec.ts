@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import { type FrameLocator, type Page, test } from "playwright/test";
 import { loadCatalogSources, loadComponentReferences } from "../catalog/source";
+import { selectComponents } from "./profiles.ts";
 import { storybookURL as origin } from "./urls.ts";
 
-const references = loadComponentReferences();
-const entries = loadCatalogSources().filter(
-  (entry) => !process.env.COMPONENT_DOCS_ONLY || entry.name === process.env.COMPONENT_DOCS_ONLY,
-);
+let references: ReturnType<typeof loadComponentReferences>;
+let entries: ReturnType<typeof loadCatalogSources>;
+
+test.beforeAll(() => {
+  references = loadComponentReferences();
+  entries = selectComponents(loadCatalogSources(), process.env.COMPONENT_DOCS_ONLY);
+});
+
 type Theme = "light" | "dark";
 // One test per viewport and theme, so CI can shard them across jobs.
 test.describe.configure({ mode: "parallel" });
@@ -26,13 +31,13 @@ for (const { width, height, theme } of cases)
     const docs = page.frameLocator("#storybook-preview-iframe");
     page.on("pageerror", (error) => console.error(error.message));
     for (const entry of entries) {
-      await open(page, entry, theme);
+      await open(page, entry, theme, width === 1440 && theme === "light");
       if (width === 1440) await checkInteractions(docs, entry.name);
     }
     console.log(`Component docs verified: ${entries.length} components at ${width}px in ${theme}.`);
   });
 
-async function open(page: Page, entry: (typeof entries)[number], theme: Theme) {
+async function open(page: Page, entry: (typeof entries)[number], theme: Theme, checkCopy: boolean) {
   const docs = page.frameLocator("#storybook-preview-iframe");
   console.log(`Checking ${entry.name} (${theme})`);
   await page.goto(`${origin}/?path=/docs/${entry.docsId}&globals=theme:${theme}`);
@@ -48,38 +53,40 @@ async function open(page: Page, entry: (typeof entries)[number], theme: Theme) {
     throw error;
   }
   await docs.locator(`html[data-theme="${theme}"]`).waitFor();
-  assert.equal(
-    await docs.locator(".reference-api caption").first().innerText(),
-    `${entry.name} API`,
-  );
-  assert.deepEqual(
-    await docs.locator("#reference-props > ul > li code").allTextContents(),
-    references[entry.name]?.guide.tips.flatMap((text) =>
-      [...text.matchAll(/`([^`]+)`/g)].map((match) => match[1]),
-    ),
-  );
-  for (const group of ["provides", "authoring", "verify"] as const) {
-    assert.deepEqual(
-      await docs
-        .locator(`#reference-accessibility [data-accessibility="${group}"] li`)
-        .allTextContents(),
-      references[entry.name]?.guide.accessibility[group].map((text) => text.replaceAll("`", "")),
+  if (checkCopy) {
+    assert.equal(
+      await docs.locator(".reference-api caption").first().innerText(),
+      `${entry.name} API`,
     );
     assert.deepEqual(
-      await docs
-        .locator(`#reference-accessibility [data-accessibility="${group}"] li code`)
-        .allTextContents(),
-      references[entry.name]?.guide.accessibility[group].flatMap((text) =>
+      await docs.locator("#reference-props > ul > li code").allTextContents(),
+      references[entry.name]?.guide.tips.flatMap((text) =>
         [...text.matchAll(/`([^`]+)`/g)].map((match) => match[1]),
       ),
     );
+    for (const group of ["provides", "authoring", "verify"] as const) {
+      assert.deepEqual(
+        await docs
+          .locator(`#reference-accessibility [data-accessibility="${group}"] li`)
+          .allTextContents(),
+        references[entry.name]?.guide.accessibility[group].map((text) => text.replaceAll("`", "")),
+      );
+      assert.deepEqual(
+        await docs
+          .locator(`#reference-accessibility [data-accessibility="${group}"] li code`)
+          .allTextContents(),
+        references[entry.name]?.guide.accessibility[group].flatMap((text) =>
+          [...text.matchAll(/`([^`]+)`/g)].map((match) => match[1]),
+        ),
+      );
+    }
+    await docs.getByRole("heading", { name: "Standards and patterns", exact: true }).waitFor();
+    assert.ok(
+      await docs
+        .locator('#reference-accessibility a[href^="https://www.w3.org/TR/WCAG22/#"]')
+        .count(),
+    );
   }
-  await docs.getByRole("heading", { name: "Standards and patterns", exact: true }).waitFor();
-  assert.ok(
-    await docs
-      .locator('#reference-accessibility a[href^="https://www.w3.org/TR/WCAG22/#"]')
-      .count(),
-  );
   const background = await docs
     .locator(".reference-accessibility")
     .evaluate((el) => getComputedStyle(el).backgroundColor);

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "playwright/test";
 import { internalURL as origin } from "./urls.ts";
 
@@ -48,16 +49,16 @@ test("compact keyboard edges and absent pointer rings", async ({ page, browserNa
 
 test("installed control rings preserve signed offsets and accept theme overrides", async ({
   page,
-  browserName,
 }) => {
   await page.setContent("<main data-invalid data-readonly></main>");
   await page.addStyleTag({
-    path: new URL("../../../packages/css/dist/styles.css", import.meta.url).pathname,
+    path: fileURLToPath(new URL("../../../packages/css/dist/styles.css", import.meta.url)),
   });
   await page.keyboard.press("Tab");
-  for (const theme of ["light", "dark", ...(browserName === "chromium" ? ["forced"] : [])]) {
+  for (const theme of ["light", "dark", "forced"]) {
     const forced = theme === "forced";
     await page.emulateMedia({ forcedColors: forced ? "active" : "none" });
+    expect(await page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(forced);
     const failures = await page.evaluate(
       ({ theme, forced }) => {
         const root = document.querySelector("main");

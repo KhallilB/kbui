@@ -32,16 +32,6 @@ test("legacy Input URL and settled recipe height", async ({ page, browserName })
       doc.documentElement.scrollHeight <= frame.clientHeight + 1
     );
   });
-  const dimensions = await page
-    .locator('iframe[data-current="true"]')
-    .evaluate((frame: HTMLIFrameElement) => ({
-      height: frame.clientHeight,
-      content: frame.contentDocument?.documentElement.scrollHeight ?? Infinity,
-    }));
-  assert.ok(
-    dimensions.content <= dimensions.height + 1,
-    `${browserName} recipe retained vertical scrollbar`,
-  );
   console.log(
     `${browserName}567px: Input icons/actions recipe fits settled document height without vertical scrollbar.`,
   );

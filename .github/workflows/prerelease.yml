@@ -16,6 +16,10 @@ on:
       - "!packages/**/*.test.*"
   workflow_dispatch:
     inputs:
+      baseline:
+        description: Prior commit or tag to compare for breaking token changes
+        required: true
+        type: string
       dry_run:
         description: Validate, build, and pack without publishing to npm
         required: false
@@ -67,7 +71,9 @@ jobs:
       # Run repository gates on main before mutating workspace manifests so release-please lockstep checks stay intact.
       - name: Run repository gates
         if: steps.scope.outputs.changed == 'true'
-        run: bun run build && bun run check && bun run check:tokens
+        env:
+          BASELINE: ${{ github.event.before || inputs.baseline }}
+        run: bun run check && bun run check:tokens --base "$BASELINE"
       - name: Allocate a fresh coordinated version
         if: steps.scope.outputs.changed == 'true'
         run: |
@@ -99,7 +105,7 @@ jobs:
           '
       - name: Rebuild and verify prerelease tarballs
         if: steps.scope.outputs.changed == 'true'
-        run: bun run build && bun run test:pack && bun run test:consumer
+        run: bun run build && bun run test:pack && bun run test:consumer --root-only
       - name: Pack prerelease tarballs
         if: steps.scope.outputs.changed == 'true'
         run: |

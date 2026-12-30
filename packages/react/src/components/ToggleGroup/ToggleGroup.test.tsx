@@ -8,6 +8,7 @@ import { ToggleGroup } from "./ToggleGroup";
 
 describe("ToggleGroup", () => {
   test("supports independent pressed choices and skips disabled buttons in a single tab stop", async () => {
+    let cancelHome = true;
     const ref = createRef<HTMLDivElement>();
     const valueChange = vi.fn();
     render(
@@ -19,6 +20,9 @@ describe("ToggleGroup", () => {
           className="custom-group"
           defaultValue={["bold"]}
           onValueChange={valueChange}
+          onKeyDown={(event) => {
+            if (cancelHome && event.key === "Home") event.preventDefault();
+          }}
         >
           <ToggleButton value="bold">Bold</ToggleButton>
           <ToggleButton value="italic" disabled>
@@ -48,6 +52,11 @@ describe("ToggleGroup", () => {
     expect(valueChange).toHaveBeenLastCalledWith(["bold", "underline"], expect.anything());
 
     await user.keyboard("{Home}");
+    expect(underline).toHaveFocus();
+    expect(valueChange).toHaveBeenCalledTimes(1);
+    cancelHome = false;
+    await user.keyboard("{Home}");
+    expect(valueChange).toHaveBeenCalledTimes(1);
     expect(bold).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(bold).toHaveAttribute("aria-pressed", "false");

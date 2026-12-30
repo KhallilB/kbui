@@ -11,14 +11,14 @@ async function open(page: Page, story: string, theme: string) {
   await page.getByRole("switch").waitFor({ state: "attached" });
 }
 
-/** Largest color step between the knob's midline and its mirror image at the empty end of the track. */
+/** Share of the knob face that differs visibly from the opposite end of the track. */
 async function knobContrast(page: Page) {
   const clip = await page.locator(".kb-switch-track").boundingBox();
   const knob = await page.locator(".kb-switch-thumb").boundingBox();
   if (!clip || !knob) throw new Error("Missing switch track or knob");
   const image = (await page.screenshot({ clip, scale: "css" })).toString("base64");
   return page.evaluate(
-    async ({ image, left, right }) => {
+    async ({ image, left, top, diameter }) => {
       const picture = new Image();
       picture.src = `data:image/png;base64,${image}`;
       await picture.decode();
@@ -28,21 +28,35 @@ async function knobContrast(page: Page) {
       const context = canvas.getContext("2d");
       if (!context) throw new Error("Missing 2D context");
       context.drawImage(picture, 0, 0);
-      const line = context.getImageData(0, Math.floor(picture.height / 2), picture.width, 1).data;
-      let contrast = 0;
-      for (let x = Math.ceil(left); x < Math.floor(right); x++)
-        for (let channel = 0; channel < 3; channel++) {
-          const face = line[x * 4 + channel] ?? 0;
-          const track = line[(picture.width - 1 - x) * 4 + channel] ?? 0;
-          contrast = Math.max(contrast, Math.abs(face - track));
+      const pixels = context.getImageData(0, 0, picture.width, picture.height).data;
+      let contrasting = 0;
+      let total = 0;
+      // Include the curved rim of outline-only knobs and exclude the track at the corners.
+      const radius = diameter / 2;
+      for (let y = 0; y < picture.height; y++) {
+        for (let x = 0; x < picture.width; x++) {
+          if (Math.hypot(x + 0.5 - left - radius, y + 0.5 - top - radius) > radius) continue;
+          const face = (y * picture.width + x) * 4;
+          const track = (y * picture.width + picture.width - 1 - x) * 4;
+          if (
+            [0, 1, 2].some(
+              (channel) =>
+                Math.abs((pixels[face + channel] ?? 0) - (pixels[track + channel] ?? 0)) > 12,
+            )
+          )
+            contrasting++;
+          total++;
         }
-      return contrast;
+      }
+      return contrasting / total;
     },
-    { image, left: knob.x - clip.x, right: knob.x + knob.width - clip.x },
+    { image, left: knob.x - clip.x, top: knob.y - clip.y, diameter: knob.width },
   );
 }
 
-const expectKnob = (page: Page) => expect.poll(() => knobContrast(page)).toBeGreaterThan(12);
+const minimumContrastArea = 1 / 6;
+const expectKnob = (page: Page) =>
+  expect.poll(() => knobContrast(page)).toBeGreaterThan(minimumContrastArea);
 
 async function expectKnobOnAndOff(page: Page) {
   const control = page.getByRole("switch");
@@ -125,15 +139,18 @@ for (const theme of ["light", "dark"]) {
     ["reduced motion", (page: Page) => page.emulateMedia({ reducedMotion: "reduce" })],
     ["forced colors", (page: Page) => page.emulateMedia({ forcedColors: "active" })],
   ] as const) {
-    test(`flat knob is visible with ${name} in ${theme}`, async ({ page, browserName }) => {
-      test.skip(
-        name === "forced colors" && browserName === "webkit",
-        "WebKit has no forced colors",
-      );
+    test(`flat knob is visible with ${name} in ${theme}`, async ({ page }) => {
       await open(page, "checked", theme);
       await prepare(page);
+      if (name === "forced colors") {
+        expect(await page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(true);
+      }
       await expect(page.locator(".kb-switch-thumb")).toHaveAttribute("data-kb-resin-mode", "css");
       await expectKnobOnAndOff(page);
+      await page.locator(".kb-switch-thumb").evaluate((node) => {
+        node.style.visibility = "hidden";
+      });
+      await expect.poll(() => knobContrast(page)).toBeLessThan(minimumContrastArea);
     });
   }
 }

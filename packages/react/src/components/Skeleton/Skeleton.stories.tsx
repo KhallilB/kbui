@@ -245,12 +245,15 @@ export const Auto: Story = {
     expectMotion(canvasElement);
 
     await userEvent.click(canvas.getByRole("button", { name: "Finish loading" }));
-    expect(content?.inert).toBe(false);
+    const loaded = canvas.getByRole("button", { name: "Follow" });
+    expect(loaded.closest<HTMLElement>(".kb-skeleton-content")?.inert).toBe(false);
     expect(canvas.queryByRole("status")).toBeNull();
     expect(canvas.getByRole("heading", { name: "Ada Lovelace" })).toBeVisible();
     // Controls ease their color back in.
-    await waitFor(() =>
-      expect(follow && getComputedStyle(follow).color).not.toBe("rgba(0, 0, 0, 0)"),
-    );
+    await waitFor(() => expect(getComputedStyle(loaded).color).not.toBe("rgba(0, 0, 0, 0)"));
+    await userEvent.click(loaded);
+    expect(loaded).toHaveFocus();
+    await userEvent.tab();
+    expect(canvas.getByRole("button", { name: "Message" })).toHaveFocus();
   },
 };

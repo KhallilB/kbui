@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import { placementStory } from "../../protocol/placement-story";
+import { tokenLength } from "../../protocol/story-layout";
 import { Heading } from "../Heading/Heading";
 import { Text } from "../Text/Text";
 import { Card } from "./Card";
@@ -36,7 +37,7 @@ export const PaddingFollowsContainer: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const padding = (name: string) => getComputedStyle(canvas.getByLabelText(name)).paddingTop;
-    expect(padding("Full width")).toBe("24px");
-    expect(padding("Aside")).toBe("20px");
+    expect(padding("Full width")).toBe(tokenLength(canvasElement, "--kb-card-padding"));
+    expect(padding("Aside")).toBe(tokenLength(canvasElement, "--kb-card-padding-compact"));
   },
 };

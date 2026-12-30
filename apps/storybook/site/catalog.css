@@ -1031,6 +1031,7 @@
     box-shadow: none;
   }
   .catalog-style-mode {
+    --kb-radiogroup-selection-bg: var(--kb-color-bg);
     --kb-radiogroup-selection-fg: var(--kb-color-fg);
     --kb-radiogroup-selection-ring: var(--kb-color-ring);
     grid-column: 1;

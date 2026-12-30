@@ -5,11 +5,32 @@ import { loadCatalogSources } from "../catalog/source.ts";
 import type { CodeSample } from "../catalog/types";
 import { previewKind, previewLayout } from "../site/catalog-model.ts";
 import { playgroundKey } from "../site/playground-model.ts";
+import { selectStories } from "./profiles.ts";
 import { siteURL as origin } from "./urls.ts";
 
 // Run against combined static output; shell stories alone cannot prove embedded sizing.
 const catalogTheme = process.env.CATALOG_THEME;
 const storyFilter = process.env.PREVIEW_STORY;
+// Cover each layout and the previews with dedicated interaction checks on pull requests.
+const sample = new Set([
+  "layout-grid--responsive",
+  "layout-stack--narrow",
+  "components-combobox--default",
+  "components-input--with-error",
+  "components-toast--positioned",
+  "components-badge--default",
+  "components-panel--token-overrides",
+  "components-panel--collapsible",
+  "components-popover--controlled",
+  "components-menu--nested-theme",
+  "components-menu--default",
+  "components-dialog--drawer",
+  "components-dialog--confirm",
+  "components-tooltip--on-hover",
+  "components-copyabletext--default",
+  "components-copyabletext--long-value",
+  "components-codeblock--default",
+]);
 if (catalogTheme && !["light", "dark"].includes(catalogTheme))
   throw new Error("CATALOG_THEME must be light or dark");
 const appearance = catalogTheme ? `&theme=${catalogTheme}` : "";
@@ -92,11 +113,23 @@ for (const width of [320, 1280]) {
             `Catalog index theme/focus/overflow mismatch: ${JSON.stringify(gallery)}`,
           );
       }
-      for (const entry of loadCatalogSources()) {
-        for (const story of entry.stories.filter(
-          (story) => !/(?:^|\s)(?:Dark|Light)$/.test(story.name),
-        )) {
-          if (storyFilter && story.id !== storyFilter) continue;
+      const entries = loadCatalogSources();
+      const canonical = entries.map((entry) => ({
+        entry,
+        stories: entry.stories.filter((story) => !/(?:^|\s)(?:Dark|Light)$/.test(story.name)),
+      }));
+      const selected = new Set(
+        selectStories(
+          canonical.flatMap(({ stories }) => stories),
+          storyFilter,
+        ).map((story) => story.id),
+      );
+      const sampling = process.env.PREVIEW_SCOPE === "sample" && !storyFilter;
+      if (sampling) expect([...sample].filter((id) => !selected.has(id))).toEqual([]);
+      for (const { entry, stories } of canonical) {
+        for (const story of stories) {
+          if (!selected.has(story.id)) continue;
+          if (sampling && !sample.has(story.id)) continue;
           const label = `${width}px ${story.id}`;
           try {
             await page.goto(

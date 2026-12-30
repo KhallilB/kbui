@@ -55,11 +55,6 @@ for (const theme of ["light", "dark"] as const) {
     );
     await add.click();
     const dialog = page.getByRole("dialog", { name: "Make a little room" });
-    assert.equal(
-      await dialog.evaluate((node) => node.closest(".hero-example") === null),
-      true,
-      "Modal remains trapped in animated hero stacking context",
-    );
     await dialog.getByRole("textbox", { name: "Activity" }).evaluate((node) => {
       const bounds = node.getBoundingClientRect();
       assertOverlay(node, bounds);

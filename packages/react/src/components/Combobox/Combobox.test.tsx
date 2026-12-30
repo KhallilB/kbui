@@ -63,22 +63,25 @@ describe("Combobox", () => {
   it("filters options by query and selects an option via pointer or keyboard", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    const { container } = render(
-      <Controlled onChange={onChange} placeholder="Search regions..." />,
-    );
+    render(<Controlled onChange={onChange} placeholder="Search regions..." />);
 
     const input = screen.getByRole("combobox", { name: "Region" });
     await user.click(input);
     await user.type(input, "Frank");
 
     const listbox = await screen.findByRole("listbox");
-    expect(container.querySelector(".kb-combobox")).toContainElement(listbox);
+    expect(listbox.id).not.toBe("");
+    expect(input).toHaveAttribute("aria-controls", listbox.id);
     expect(
       within(listbox).getByRole("option", { name: "EU West (Frankfurt)" }),
     ).toBeInTheDocument();
     expect(within(listbox).queryByRole("option", { name: "US East (Virginia)" })).toBeNull();
 
-    await user.keyboard("{ArrowDown}{Enter}");
+    await user.keyboard("{ArrowDown}");
+    const active = within(listbox).getByRole("option", { name: "EU West (Frankfurt)" });
+    expect(active.id).not.toBe("");
+    expect(input).toHaveAttribute("aria-activedescendant", active.id);
+    await user.keyboard("{Enter}");
     expect(onChange).toHaveBeenCalledWith("eu-west");
     expect(input).toHaveValue("EU West (Frankfurt)");
   });

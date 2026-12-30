@@ -105,12 +105,6 @@ describe("form surfaces", () => {
     const { container } = render(element());
     expect(container.querySelector(selector)).toHaveAttribute("data-kb-surface", "recessed");
   });
-
-  test.each(containers)("%s stays a flat container without depth or resin", (_, element) => {
-    const { container } = render(element());
-    expect(container.querySelector("[data-kb-surface]")).toBeNull();
-    expect(container.querySelector("[data-kb-resin-mode]")).toBeNull();
-  });
 });
 
 const flatComponents: [string, () => ReactElement][] = [
@@ -207,11 +201,15 @@ const recessedContentWells: [string, string, () => ReactElement][] = [
 ];
 
 describe("flat, recessed, and progress surfaces", () => {
-  test.each(flatComponents)("%s stays flat with zero resin overhead", (_, element) => {
-    const { container } = render(element());
-    expect(container.querySelector("[data-kb-surface]")).toBeNull();
-    expect(container.querySelector("[data-kb-resin-mode]")).toBeNull();
-  });
+  test.each([...containers, ...flatComponents])(
+    "%s stays flat with zero resin overhead",
+    (_, element) => {
+      const { container } = render(element());
+      expect(container.firstElementChild).toBeInTheDocument();
+      expect(container.querySelector("[data-kb-surface]")).toBeNull();
+      expect(container.querySelector("[data-kb-resin-mode]")).toBeNull();
+    },
+  );
 
   test("Collection shell and table stay flat while its embedded controls keep their surfaces", () => {
     const { container } = render(

@@ -1,9 +1,17 @@
-// Runtime half of the install check; app.tsx covers types.
 import { fileURLToPath } from "node:url";
 import * as kbui from "@kb.ui/react";
 import * as motion from "@kb.ui/react/motion";
+import { tokens } from "@kb.ui/tokens";
 import * as theme from "@kb.ui/tokens/theme";
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+const markup = renderToStaticMarkup(createElement(kbui.Button, { disabled: true }, "Save"));
+if (!markup.includes("<button") || !markup.includes("disabled") || !markup.includes(">Save<"))
+  throw new Error("Disabled Button did not render");
+
+if (!tokens.white) throw new Error("Missing token export");
 const missing = ["Button", "Dialog", "Input", "Status", "Card", "Grid", "kb"].filter(
   (name) => !(name in kbui),
 );
@@ -42,3 +50,21 @@ const styles = fileURLToPath(import.meta.resolve("@kb.ui/react/styles.css"));
 if (!Bun.file(styles).size) throw new Error(`${styles} is empty`);
 
 console.log(`@kb.ui/react and its stylesheet installed on ${process.platform}`);
+
+for (const asset of ["@kb.ui/react/check-versions", "@kb.ui/tokens/tokens.css"]) {
+  if (!Bun.file(fileURLToPath(import.meta.resolve(asset))).size)
+    throw new Error(`Missing ${asset}`);
+}
+await Bun.file(fileURLToPath(import.meta.resolve("@kb.ui/tokens/tokens.json"))).json();
+
+const components = process.argv.slice(2);
+if (components.length) {
+  for (const file of [
+    "styles.css",
+    "reset.css",
+    ...components.map((file) => `components/${file}`),
+  ]) {
+    const path = fileURLToPath(import.meta.resolve(`@kb.ui/css/${file}`));
+    if (!Bun.file(path).size) throw new Error(`${path} is empty`);
+  }
+}

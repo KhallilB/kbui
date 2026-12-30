@@ -34,7 +34,7 @@ export function resolveSwipe(
   const projected = projectSwipe(offset, velocity);
   // A release that flings back across the start is a change of mind.
   if (offset !== 0 && Math.sign(projected) !== Math.sign(offset)) return null;
-  if (Math.abs(projected) < width * COMMIT_RATIO) return null;
+  if (Math.abs(projected) <= width * COMMIT_RATIO) return null;
   const side: ToastSwipeDirection = projected > 0 ? "right" : "left";
   return directions.includes(side) ? side : null;
 }

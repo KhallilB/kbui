@@ -171,7 +171,7 @@ export const Narrow: Story = {
 };
 
 export const ForcedColors: Story = {
-  tags: ["!dev", "!autodocs"],
+  tags: ["forced-colors", "!dev", "!autodocs"],
   render: () => <AvailabilityFilter label={availabilityLabel} />,
   play: async ({ canvasElement }) => {
     if (!matchMedia("(forced-colors: active)").matches) return;

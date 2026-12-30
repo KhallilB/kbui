@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 
 type Step = {
@@ -31,6 +32,7 @@ test("preview sweep runs trusted main-branch code on a schedule, never on PR eve
   const workflow = readWorkflow("sweep-previews");
   expect(Object.keys(workflow.on).sort()).toEqual(["schedule", "workflow_dispatch"]);
   const job = workflow.jobs.sweep;
+  expect(job?.if).toBe("github.ref == 'refs/heads/main'");
   expect(job?.environment).toBe("kbui-preview");
   expect(job?.permissions).toEqual({
     contents: "read",
@@ -38,7 +40,7 @@ test("preview sweep runs trusted main-branch code on a schedule, never on PR eve
     "pull-requests": "read",
   });
   const checkout = job?.steps.find((step) => step.uses === "actions/checkout@v4");
-  expect(checkout?.with?.ref).toBeUndefined();
+  expect(checkout?.with?.ref).toBe("refs/heads/main");
   expect(checkout?.with?.["persist-credentials"]).toBe(false);
   expect(JSON.stringify(job?.steps)).not.toMatch(/npm ci|bun install/);
   const sweep = job?.steps.find((step) => step.with?.script?.includes("sweepPreviews"));
@@ -50,9 +52,13 @@ test("late CI only publishes while PR remains open", async () => {
   const steps = readWorkflow("ci").jobs.preview?.steps ?? [];
   const guard = steps.find((step) => step.id === "preview-state");
   expect(guard?.with?.script).toBeDefined();
-  for (const state of ["open", "closed"]) {
+  for (const [state, sha, expected] of [
+    ["open", "head", true],
+    ["closed", "head", false],
+    ["open", "newer", false],
+  ] as const) {
     const outputs: Record<string, unknown> = {};
-    const github = { rest: { pulls: { get: async () => ({ data: { state } }) } } };
+    const github = { rest: { pulls: { get: async () => ({ data: { state, head: { sha } } }) } } };
     await new Function(
       "github",
       "context",
@@ -60,24 +66,35 @@ test("late CI only publishes while PR remains open", async () => {
       `return (async () => {${guard?.with?.script}})()`,
     )(
       github,
-      { repo: { owner: "example", repo: "ui" }, payload: { number: 59 } },
+      {
+        repo: { owner: "example", repo: "ui" },
+        sha: "merge",
+        payload: { number: 59, pull_request: { head: { sha: "head" } } },
+      },
       {
         setOutput: (key: string, value: unknown) => {
           outputs[key] = value;
         },
       },
     );
-    expect(outputs.open).toBe(state === "open");
+    expect(outputs.open).toBe(expected);
   }
-  for (const step of steps.filter(
-    (step) => step.run?.includes("npm run") || step.with?.script?.includes("const marker"),
-  )) {
-    expect(step.if).toBe("steps.preview-state.outputs.open == 'true'");
-    expect(steps.indexOf(step)).toBeGreaterThan(steps.indexOf(guard as Step));
-  }
+  const deploy = steps.findIndex((step) => step.env?.CLOUDFLARE_API_TOKEN);
+  expect(deploy).toBeGreaterThan(0);
+  expect(steps[deploy - 1]).toBe(guard);
+  expect(steps[deploy]?.if).toBe("steps.preview-state.outputs.open == 'true'");
 });
 
-test("deployment test command includes cleanup behavior tests", () => {
-  const manifest = JSON.parse(readFileSync(`${root}/deployment/site/package.json`, "utf8"));
-  expect(manifest.scripts.test).toBe("node --test *.test.mjs");
+test("deployment test command discovers the cleanup suite in isolation", () => {
+  const cwd = mkdtempSync(resolve(tmpdir(), "kbui-preview-"));
+  try {
+    for (const file of ["package.json", "cleanup-preview.mjs", "cleanup-preview.test.mjs"]) {
+      copyFileSync(resolve(root, "deployment/site", file), resolve(cwd, file));
+    }
+    const result = Bun.spawnSync(["npm", "test", "--silent"], { cwd });
+    expect(result.exitCode, result.stderr.toString() + result.stdout.toString()).toBe(0);
+    expect(result.stdout.toString()).toMatch(/pass [1-9]/);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 });

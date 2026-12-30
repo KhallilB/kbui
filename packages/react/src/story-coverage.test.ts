@@ -4,8 +4,8 @@ import { describe, expect, test } from "vitest";
 
 const components = join(import.meta.dirname, "components");
 
-describe("story coverage", () => {
-  test("every component folder has a story and a test", () => {
+describe("component scaffolding", () => {
+  test("every component folder has story and test files", () => {
     const dirs = readdirSync(components, { withFileTypes: true }).filter((d) => d.isDirectory());
     expect(dirs.length).toBeGreaterThan(0);
     for (const dir of dirs) {
