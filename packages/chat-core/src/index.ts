@@ -6,6 +6,7 @@ export {
   reviewActions,
 } from "./actions";
 export * from "./controllers";
+export { type CoveragePositions, coveragePositions, resolveCoveredRevision } from "./coverage";
 export { assessEvidence } from "./evidence";
 export * from "./receipts";
 export * from "./reducer";

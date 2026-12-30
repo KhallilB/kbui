@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ActivityGroup } from "./ActivityGroup";
 import { Composer } from "./Composer";
+import { CoverageRuler } from "./CoverageRuler";
 import { EvidenceStrip } from "./EvidenceStrip";
 import { ReturnHeader } from "./ReturnHeader";
 import { ReviewCard } from "./ReviewCard";
@@ -41,5 +42,6 @@ export const Chat = Object.assign(ChatBase, {
   ReturnHeader,
   ReviewCard,
   EvidenceStrip,
+  CoverageRuler,
   SentMessage,
 });

@@ -17,6 +17,7 @@
   --kb-chat-pane-min: 20rem;
   --kb-chat-held: 0px;
   --kb-chat-sent: 0;
+  --kb-chat-at: 0;
 
   --kb-chat-fade-duration: 100ms;
   --kb-chat-fade-easing: var(--kb-motion-easing-enter);
@@ -545,7 +546,7 @@
   .kb-chat-review > :is(.kb-chat-ruler, .kb-chat-review-head) {
     grid-column: 1 / -1;
   }
-  .kb-chat-review > .kb-chat-checks {
+  .kb-chat-review > :is(.kb-chat-checks, .kb-chat-evidence) {
     grid-column: 2;
     margin-block: 0;
   }
@@ -644,14 +645,29 @@
 }
 .kb-chat-ruler {
   position: relative;
-  height: 0.75rem;
+  padding-bottom: 1.375rem;
+}
+.kb-chat-ruler[data-labels="false"] {
+  padding-bottom: 0;
+}
+.kb-chat-ruler:not(:has(.kb-chat-ruler-track)) {
+  height: 12px;
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--kb-color-border);
+}
+.kb-chat-ruler-track {
+  position: relative;
+  height: 12px;
+  background:
+    repeating-linear-gradient(90deg, var(--kb-color-border) 0 1px, transparent 1px 8px) 0 100% /
+    100% 5px no-repeat;
   border-bottom: 1px solid var(--kb-color-border);
 }
 .kb-chat-ruler-bar,
 .kb-chat-ruler-gap {
   position: absolute;
-  top: 0.1875rem;
-  height: 0.3125rem;
+  top: 3px;
+  height: 5px;
 }
 .kb-chat-ruler-bar {
   left: 0;
@@ -688,15 +704,50 @@
 .kb-chat-ruler-gap {
   left: calc(var(--kb-chat-covered, 0) * 100%);
   width: calc(max(0, var(--kb-chat-current, 0) - var(--kb-chat-covered, 0)) * 100%);
-  background: repeating-linear-gradient(115deg, var(--kb-color-warning) 0 2px, transparent 2px 6px);
+  background: repeating-linear-gradient(
+    115deg,
+    var(--kb-color-warning) 0 2px,
+    color-mix(in oklab, var(--kb-color-warning) 18%, transparent) 2px 6px
+  );
 }
 .kb-chat-ruler-index {
   position: absolute;
   top: 0;
-  bottom: -0.3125rem;
-  left: calc(var(--kb-chat-current, 0) * 100%);
+  bottom: -5px;
+  left: calc(var(--kb-chat-current, 0) * 100% - 1px);
   width: 2px;
   background: var(--kb-color-fg);
+}
+.kb-chat-ruler-index::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -3px;
+  border: 4px solid transparent;
+  border-top: 5px solid var(--kb-color-fg);
+  border-bottom: 0;
+}
+.kb-chat-ruler-label {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--kb-chat-at, 0) * 100%);
+  translate: -50%;
+  color: var(--kb-color-muted);
+  font-size: var(--kb-text-caption-size);
+  line-height: 1.125rem;
+  white-space: nowrap;
+}
+.kb-chat-ruler-label small {
+  position: absolute;
+  left: calc(100% + 0.35em);
+  font-family: var(--kb-font-sans);
+  font-size: inherit;
+}
+.kb-chat-ruler-label[data-now="true"] {
+  color: var(--kb-color-fg);
+}
+.kb-chat-ruler-label[data-hidden="true"] {
+  visibility: hidden;
 }
 .kb-chat-dock {
   flex: none;
@@ -1092,6 +1143,10 @@
   }
   .kb-chat-ruler-index {
     background: Highlight;
+    forced-color-adjust: none;
+  }
+  .kb-chat-ruler-index::before {
+    border-top-color: Highlight;
     forced-color-adjust: none;
   }
   .kb-chat :where(button, [tabindex], a):focus-visible,

@@ -12,6 +12,7 @@ import {
 } from "@kb.ui/chat-core";
 import { Button } from "@kb.ui/react";
 import * as React from "react";
+import { CoverageRuler } from "./CoverageRuler";
 import { EvidenceMark, EvidenceStrip, summarizeChecks } from "./EvidenceStrip";
 import { buildReviewCopy, resolveReviewRuler } from "./reviewCopy";
 
@@ -176,13 +177,6 @@ export function ReviewCard<R extends Revision = Revision>({
       : receipt === "rejected" || receipt === "superseded"
         ? "failed"
         : "running";
-  const rulerStyle = ruler
-    ? ({
-        "--kb-chat-covered": ruler.covered,
-        "--kb-chat-current": ruler.current,
-      } as React.CSSProperties)
-    : undefined;
-
   return (
     <section
       {...props}
@@ -194,12 +188,13 @@ export function ReviewCard<R extends Revision = Revision>({
       data-overdue={overdue ? "true" : undefined}
       aria-labelledby={titleId}
     >
-      {ruler && (
-        <div className="kb-chat-ruler" data-tone={ruler.tone} aria-hidden="true" style={rulerStyle}>
-          <span className="kb-chat-ruler-gap" />
-          <span className="kb-chat-ruler-bar" />
-          <span className="kb-chat-ruler-index" />
-        </div>
+      {ruler && revisions && (
+        <CoverageRuler
+          revisions={revisions}
+          coveredRevision={ruler.coveredRevision}
+          currentRevision={currentRevision}
+          tone={ruler.tone}
+        />
       )}
       <header className="kb-chat-review-head">
         <h3 id={titleId}>{title}</h3>
