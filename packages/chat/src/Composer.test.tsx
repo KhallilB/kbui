@@ -282,7 +282,11 @@ describe("Composer", () => {
           }}
         />
       );
-      return view ? (view.rerender(ui), view) : render(ui);
+      if (view) {
+        view.rerender(ui);
+        return view;
+      }
+      return render(ui);
     };
 
     const view = renderControlled();
@@ -310,5 +314,38 @@ describe("Composer", () => {
     renderControlled(view);
     expect(value).toBe("");
     expect(field.value).toBe("");
+  });
+
+  test("recalculates overflow when textarea dimensions change via ResizeObserver", () => {
+    const callbacks: ResizeObserverCallback[] = [];
+    const originalRO = globalThis.ResizeObserver;
+    class MockRO implements ResizeObserver {
+      constructor(cb: ResizeObserverCallback) {
+        callbacks.push(cb);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    Object.defineProperty(globalThis, "ResizeObserver", { value: MockRO, configurable: true });
+    try {
+      const view = render(
+        <Composer defaultValue="Long draft that wraps when narrowed" onSend={() => {}} />,
+      );
+      const field = view.getByRole("textbox", { name: "Message" }) as HTMLTextAreaElement;
+      expect(view.queryByRole("button", { name: "Expand message" })).toBeNull();
+
+      Object.defineProperty(field, "scrollHeight", { value: 200, configurable: true });
+      Object.defineProperty(field, "clientHeight", { value: 120, configurable: true });
+      act(() => {
+        for (const cb of callbacks) cb([], {} as ResizeObserver);
+      });
+      expect(view.getByRole("button", { name: "Expand message" })).not.toBeNull();
+    } finally {
+      Object.defineProperty(globalThis, "ResizeObserver", {
+        value: originalRO,
+        configurable: true,
+      });
+    }
   });
 });

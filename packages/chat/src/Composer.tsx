@@ -118,12 +118,19 @@ export function Composer(p: ComposerProps) {
   React.useLayoutEffect(() => {
     const el = fieldRef.current;
     if (!el) return;
-    if (typeof CSS === "undefined" || !CSS.supports?.("field-sizing", "content")) {
-      el.style.height = "auto";
-      if (!tall) el.style.height = `${el.scrollHeight}px`;
-    }
-    if (!tall) setOver(el.scrollHeight > el.clientHeight + 1);
+    const sync = () => {
+      if (typeof CSS === "undefined" || !CSS.supports?.("field-sizing", "content")) {
+        el.style.height = "auto";
+        if (!tall) el.style.height = `${el.scrollHeight}px`;
+      }
+      if (!tall) setOver(el.scrollHeight > el.clientHeight + 1);
+    };
+    sync();
     if (!draftText && tall) setTall(false);
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [draftText, tall]);
 
   React.useEffect(() => {
