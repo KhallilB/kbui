@@ -517,6 +517,20 @@
 .kb-chat-review[data-receipt="conflict"] {
   border-color: color-mix(in oklab, var(--kb-color-warning) 60%, var(--kb-color-border));
 }
+.kb-chat-review[data-receipt="conflict"] {
+  animation: kb-chat-conflict var(--kb-chat-conflict-duration) var(--kb-motion-easing-standard);
+}
+@keyframes kb-chat-conflict {
+  20% {
+    translate: calc(-1 * var(--kb-chat-conflict-travel));
+  }
+  50% {
+    translate: calc(0.6 * var(--kb-chat-conflict-travel));
+  }
+  78% {
+    translate: calc(-0.25 * var(--kb-chat-conflict-travel));
+  }
+}
 .kb-chat-review[data-drift="unknown"] {
   border-style: dashed;
   border-color: var(--kb-color-muted);
@@ -775,9 +789,24 @@
 }
 .kb-chat-receipt {
   display: inline-flex;
+  flex-direction: row-reverse;
   align-items: center;
   gap: var(--kb-space-2);
   font-weight: var(--kb-font-weight-strong);
+  transform-origin: 100% 50%;
+}
+.kb-chat-receipt:is(
+  [data-receipt="applied"],
+  [data-receipt="rejected"],
+  [data-receipt="superseded"]
+) {
+  animation: kb-chat-settle var(--kb-chat-settle-duration) var(--kb-chat-settle-easing);
+}
+@keyframes kb-chat-settle {
+  from {
+    scale: var(--kb-chat-settle-scale);
+    opacity: 0.4;
+  }
 }
 .kb-chat-receipt[data-receipt="unconfirmed"],
 .kb-chat-receipt[data-receipt="received"] {
@@ -860,8 +889,11 @@
   color: var(--kb-color-muted);
 }
 @keyframes kb-chat-sweep {
-  50% {
-    opacity: 0.45;
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
   }
 }
 .kb-chat-ruler {
@@ -919,9 +951,19 @@
 .kb-chat-review[data-receipt="applied"] .kb-chat-ruler-bar {
   background: var(--kb-color-success);
 }
-.kb-chat-review:is([data-receipt="unconfirmed"], [data-receipt="received"]) .kb-chat-ruler-bar {
+.kb-chat-review[data-receipt="unconfirmed"] .kb-chat-ruler-bar {
   background: var(--kb-status-running);
-  animation: kb-chat-sweep var(--kb-motion-duration-slow) var(--kb-motion-easing-standard) infinite;
+}
+.kb-chat-review[data-receipt="received"] .kb-chat-ruler-bar {
+  background:
+    linear-gradient(
+      90deg,
+      transparent 35%,
+      color-mix(in oklab, var(--kb-color-bg) 75%, transparent) 50%,
+      transparent 65%
+    )
+    150% 0 / 300% 100% var(--kb-status-running);
+  animation: kb-chat-sweep var(--kb-chat-sweep-duration) var(--kb-motion-easing-standard) infinite;
 }
 .kb-chat-review[data-overdue="true"] .kb-chat-ruler-bar {
   background: var(--kb-color-muted);
@@ -1315,7 +1357,11 @@
   }
   .kb-chat-word,
   .kb-chat [data-returned=""],
-  .kb-chat-review:is([data-receipt="unconfirmed"], [data-receipt="received"]) .kb-chat-ruler-bar {
+  .kb-chat-review[data-receipt="conflict"] {
+    animation: none;
+  }
+  .kb-chat-review[data-receipt="received"] .kb-chat-ruler-bar {
+    background: var(--kb-status-running);
     animation: none;
   }
   .kb-chat-now {
@@ -1371,6 +1417,19 @@
   }
   .kb-chat-word,
   .kb-chat [data-returned=""] {
+    animation: none;
+  }
+  .kb-chat-review[data-receipt="received"] {
+    border-style: solid;
+    border-color: Highlight;
+  }
+  .kb-chat-review[data-receipt="applied"] {
+    border-style: solid;
+    border-color: CanvasText;
+  }
+  .kb-chat-review[data-receipt="conflict"] {
+    border-style: dashed;
+    border-color: Mark;
     animation: none;
   }
   .kb-chat-now {
