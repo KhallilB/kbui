@@ -591,3 +591,77 @@ function ReviewChangeFixture() {
 export const ReviewChange: StoryObj<typeof ReviewChangeFixture> = {
   render: () => <ReviewChangeFixture />,
 };
+
+const LONG_ANSWER_PARAGRAPHS: readonly string[] = Array.from(
+  { length: 20 },
+  (_, i) =>
+    `Paragraph ${i + 1}: tightening the worker pool timeout to eight seconds isolates stalled upstream reads while keeping checkpointed batch exports on their own queue class with independent retry budgets.`,
+);
+
+const TALL_QUESTION_PARAGRAPHS: readonly string[] = Array.from(
+  { length: 5 },
+  (_, i) =>
+    `Question detail ${i + 1}: audit every queue class sharing the default lease table, check how rolling deploys drain active leases, and verify whether any alert threshold still assumes a single global timeout across all worker pools.`,
+);
+
+function LongAnswerStopFixture({
+  tallQuestion = false,
+}: {
+  readonly tallQuestion?: boolean | undefined;
+}) {
+  const { clockMs } = useScriptClock(() => {});
+  const items = useMemo<readonly ScriptTurn[]>(() => {
+    const turns: ScriptTurn[] = [
+      ...INITIAL_TURNS,
+      {
+        id: "long-q",
+        role: "question",
+        paragraphs: tallQuestion
+          ? TALL_QUESTION_PARAGRAPHS
+          : ["What changes when we tighten the worker timeout budget?"],
+      },
+    ];
+    if (clockMs >= 250) {
+      const count = clockMs >= 1000 ? 20 : clockMs >= 750 ? 16 : clockMs >= 500 ? 12 : 2;
+      turns.push({
+        id: "long-a",
+        role: "answer",
+        paragraphs: LONG_ANSWER_PARAGRAPHS.slice(0, count),
+        busy: clockMs < 1250,
+      });
+    }
+    return turns;
+  }, [clockMs, tallQuestion]);
+
+  return (
+    <main className="kb-chat-script" data-clock-ms={clockMs}>
+      <style>{SHELL_STYLES}</style>
+      <Chat
+        items={items}
+        getKey={(item) => item.id}
+        getRole={(item) => item.role}
+        renderItem={(item) => (
+          <article
+            data-testid={item.id}
+            data-role={item.role}
+            aria-label={item.role === "question" ? "You" : "Assistant"}
+            aria-busy={item.busy ? "true" : undefined}
+          >
+            {item.paragraphs.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+          </article>
+        )}
+      />
+    </main>
+  );
+}
+
+export const LongAnswerStop: StoryObj<typeof LongAnswerStopFixture> = {
+  render: (args) => <LongAnswerStopFixture {...args} />,
+};
+
+export const LongAnswerStopTallQuestion: StoryObj<typeof LongAnswerStopFixture> = {
+  args: { tallQuestion: true },
+  render: (args) => <LongAnswerStopFixture {...args} />,
+};
