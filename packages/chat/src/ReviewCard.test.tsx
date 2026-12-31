@@ -24,10 +24,18 @@ if (typeof globalThis.document === "undefined") {
   })) {
     Object.defineProperty(globalThis, k, { value: v, configurable: true });
   }
+}
+if (typeof globalThis.requestAnimationFrame !== "function") {
   const raf = (cb: FrameRequestCallback) => Number(setTimeout(() => cb(Date.now()), 0));
   const caf = (id: number) => clearTimeout(id);
-  win.requestAnimationFrame = raf;
-  win.cancelAnimationFrame = caf;
+  const win = globalThis.window as unknown as {
+    requestAnimationFrame?: typeof raf;
+    cancelAnimationFrame?: typeof caf;
+  };
+  if (win) {
+    win.requestAnimationFrame = raf;
+    win.cancelAnimationFrame = caf;
+  }
   Object.defineProperty(globalThis, "requestAnimationFrame", { value: raf, configurable: true });
   Object.defineProperty(globalThis, "cancelAnimationFrame", { value: caf, configurable: true });
 }
