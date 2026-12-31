@@ -746,6 +746,7 @@ function DriftMotionFixture() {
           </Button>
         ))}
       </header>
+      <h2 className="kb-chat-sr">Conversation</h2>
       <Chat
         items={[{ id: "rev-drift", role: "other" as const }]}
         getKey={(i) => i.id}

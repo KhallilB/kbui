@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
+import * as React from "react";
 
 const tokenOf = (t: string) =>
   typeof document === "undefined"
@@ -16,11 +16,11 @@ function measure(parent: HTMLElement): Map<string, Spot> {
   return out;
 }
 /** Slides keyed children from their current visual position; fades new/leaving items via tokens. */
-export function useRegroup(row: RefObject<HTMLElement | null>, key: string, beats = 0): void {
-  const spots = useRef(new Map<string, Spot>());
-  const running = useRef(new Map<string, Animation>());
+export function useRegroup(row: React.RefObject<HTMLElement | null>, key: string, beats = 0): void {
+  const spots = React.useRef(new Map<string, Spot>());
+  const running = React.useRef(new Map<string, Animation>());
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-observe when action row remounts.
-  useEffect(() => {
+  React.useEffect(() => {
     const parent = row.current;
     if (!parent || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => {
@@ -29,7 +29,7 @@ export function useRegroup(row: RefObject<HTMLElement | null>, key: string, beat
     ro.observe(parent);
     return () => ro.disconnect();
   }, [row, key]);
-  useEffect(
+  React.useEffect(
     () => () => {
       for (const a of running.current.values()) a.cancel();
     },
@@ -37,7 +37,7 @@ export function useRegroup(row: RefObject<HTMLElement | null>, key: string, beat
   );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` names the arrangement.
-  useLayoutEffect(() => {
+  React.useLayoutEffect(() => {
     const parent = row.current;
     if (!parent) return;
     const [duration, fade, beat] = [
