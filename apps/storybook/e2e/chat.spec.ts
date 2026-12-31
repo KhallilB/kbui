@@ -1150,3 +1150,111 @@ test.describe("composer grow, expand, and editor keys", () => {
     });
   });
 });
+
+test.describe("folded change diff in review card", () => {
+  test("AC-002/AC-004: opened change caps at --kb-chat-most, scrolls sideways in its region, keeps buttons reachable, and sits beside checks >= 41rem or above narrower", async ({
+    page,
+  }) => {
+    // Wide (>= 41rem thread area): change sits beside checks.
+    await page.setViewportSize({ width: 960, height: 720 });
+    await openChatScript(page, "light", "site-chat-script--review-change");
+    await waitForFrames(page, 4);
+
+    const diff = page.getByRole("region", { name: "Proposed change" });
+    const toggle = page.getByRole("button", { name: "Show all 26 lines" });
+    await expect(page.locator(".kb-chat-line")).toHaveCount(12);
+    await expect(toggle).toBeVisible();
+
+    await toggle.click();
+    await expect(page.locator(".kb-chat-line")).toHaveCount(26);
+    await expect(page.getByRole("button", { name: "Show first 12 lines" })).toBeVisible();
+    await waitForFrames(page, 3);
+
+    const wide = await page.evaluate(() => {
+      const chat = document.querySelector<HTMLElement>(".kb-chat");
+      const scroller = document.querySelector<HTMLElement>(".kb-chat-scroll");
+      const card = document.querySelector<HTMLElement>(".kb-chat-review");
+      const change = document.querySelector<HTMLElement>(".kb-chat-change");
+      const diffEl = document.querySelector<HTMLElement>(".kb-chat-diff");
+      const checks = document.querySelector<HTMLElement>(".kb-chat-evidence");
+      const apply = [
+        ...document.querySelectorAll<HTMLButtonElement>(".kb-chat-actions button"),
+      ].find((b) => b.textContent?.trim() === "Apply");
+      if (!chat || !scroller || !card || !change || !diffEl || !checks || !apply)
+        throw new Error("Missing review change elements");
+      diffEl.scrollLeft = 80;
+      const [cr, cardR, chR, dR, evR, aR] = [
+        chat.getBoundingClientRect(),
+        card.getBoundingClientRect(),
+        change.getBoundingClientRect(),
+        diffEl.getBoundingClientRect(),
+        checks.getBoundingClientRect(),
+        apply.getBoundingClientRect(),
+      ];
+      return {
+        chatH: cr.height,
+        threadOverflowX: scroller.scrollWidth - scroller.clientWidth,
+        diffH: dR.height,
+        diffOverflowY: diffEl.scrollHeight - diffEl.clientHeight,
+        diffOverflowX: diffEl.scrollWidth - diffEl.clientWidth,
+        diffScrollLeft: diffEl.scrollLeft,
+        changeRight: chR.right,
+        checksLeft: evR.left,
+        changeTop: chR.top,
+        checksBottom: evR.bottom,
+        applyInsideCard:
+          aR.width > 0 &&
+          aR.height > 0 &&
+          aR.left >= cardR.left - 1 &&
+          aR.right <= cardR.right + 1 &&
+          aR.bottom <= cardR.bottom + 1,
+      };
+    });
+
+    expect(wide.threadOverflowX).toBeLessThanOrEqual(1);
+    expect(wide.diffH).toBeLessThanOrEqual(wide.chatH * 0.5 + 2);
+    expect(wide.diffOverflowY).toBeGreaterThan(0);
+    expect(wide.diffOverflowX).toBeGreaterThan(0);
+    expect(wide.diffScrollLeft).toBeGreaterThan(0);
+    expect(wide.applyInsideCard).toBe(true);
+    // AC-004 wide: change sits left of checks.
+    expect(wide.changeRight).toBeLessThanOrEqual(wide.checksLeft + 1);
+    expect(wide.changeTop).toBeLessThan(wide.checksBottom);
+
+    // Narrow (< 41rem thread area): change sits above checks.
+    await page.setViewportSize({ width: 520, height: 720 });
+    await waitForFrames(page, 4);
+
+    const narrow = await page.evaluate(() => {
+      const chat = document.querySelector<HTMLElement>(".kb-chat");
+      const scroller = document.querySelector<HTMLElement>(".kb-chat-scroll");
+      const change = document.querySelector<HTMLElement>(".kb-chat-change");
+      const diffEl = document.querySelector<HTMLElement>(".kb-chat-diff");
+      const checks = document.querySelector<HTMLElement>(".kb-chat-evidence");
+      if (!chat || !scroller || !change || !diffEl || !checks)
+        throw new Error("Missing narrow review change elements");
+      const [cr, chR, dR, evR] = [
+        chat.getBoundingClientRect(),
+        change.getBoundingClientRect(),
+        diffEl.getBoundingClientRect(),
+        checks.getBoundingClientRect(),
+      ];
+      return {
+        chatH: cr.height,
+        threadOverflowX: scroller.scrollWidth - scroller.clientWidth,
+        diffH: dR.height,
+        changeBottom: chR.bottom,
+        checksTop: evR.top,
+      };
+    });
+
+    expect(narrow.threadOverflowX).toBeLessThanOrEqual(1);
+    expect(narrow.diffH).toBeLessThanOrEqual(narrow.chatH * 0.5 + 2);
+    expect(narrow.changeBottom).toBeLessThanOrEqual(narrow.checksTop + 1);
+
+    // Review button remains reachable and actionable without leaving the card.
+    await expect(diff).toBeVisible();
+    await page.getByRole("button", { name: "Apply" }).click();
+    await expect(page.locator(".kb-chat-receipt")).toHaveText(/Applied/);
+  });
+});
