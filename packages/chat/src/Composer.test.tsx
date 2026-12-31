@@ -160,53 +160,81 @@ describe("Composer", () => {
     const field = view.getByRole("textbox", { name: "Message" }) as HTMLTextAreaElement;
     const dock = view.container.querySelector<HTMLElement>(".kb-chat-dock");
     const well = view.container.querySelector<HTMLElement>(".kb-chat-composer");
+    const dispatchKey = (init: KeyboardEventInit & { keyCode?: number }) => {
+      const ev = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+      if (init.keyCode !== undefined)
+        Object.defineProperty(ev, "keyCode", { value: init.keyCode, configurable: true });
+      act(() => {
+        field.dispatchEvent(ev);
+      });
+      return ev;
+    };
 
     field.focus();
     fireEvent.input(field, { target: { value: "こんにちは" } });
 
-    // IME composing Enter (isComposing or keyCode 229) must never submit.
-    fireEvent.keyDown(field, { key: "Enter", isComposing: true });
-    fireEvent.keyDown(field, { key: "Enter", keyCode: 229 });
+    // IME composing Enter/Cmd+Enter (isComposing or keyCode 229) must never submit or preventDefault.
+    expect(dispatchKey({ key: "Enter", isComposing: true }).defaultPrevented).toBe(false);
+    expect(dispatchKey({ key: "Enter", keyCode: 229 }).defaultPrevented).toBe(false);
+    expect(dispatchKey({ key: "Enter", metaKey: true, isComposing: true }).defaultPrevented).toBe(
+      false,
+    );
     expect(sent).toEqual([]);
 
-    // Shift+Enter never submits.
-    fireEvent.keyDown(field, { key: "Enter", shiftKey: true });
+    // Shift+Enter adds a newline without sending.
+    expect(dispatchKey({ key: "Enter", shiftKey: true }).defaultPrevented).toBe(false);
     expect(sent).toEqual([]);
 
     // Plain Enter submits when collapsed.
-    fireEvent.keyDown(field, { key: "Enter" });
+    expect(dispatchKey({ key: "Enter" }).defaultPrevented).toBe(true);
     expect(sent).toEqual(["こんにちは"]);
 
     // Simulate overflowing multiline draft to reveal Expand button.
     Object.defineProperty(field, "scrollHeight", { value: 220, configurable: true });
     Object.defineProperty(field, "clientHeight", { value: 120, configurable: true });
     fireEvent.input(field, { target: { value: "Line 1\nLine 2\nLine 3\nLine 4" } });
+    field.setSelectionRange(6, 6);
 
     const expandBtn = view.getByRole("button", { name: "Expand message" });
+    expandBtn.focus();
     fireEvent.click(expandBtn);
     expect(dock?.getAttribute("data-tall")).toBe("true");
     expect(well?.getAttribute("data-tall")).toBe("true");
+    expect(view.getByRole("textbox", { name: "Message" }) === field).toBe(true);
+    expect(document.activeElement === field).toBe(true);
+    expect(field.selectionStart).toBe(6);
     expect(Boolean(view.getByRole("button", { name: "Shrink message" }))).toBe(true);
 
-    // Plain Enter in expanded field does NOT submit.
-    field.focus();
-    fireEvent.keyDown(field, { key: "Enter" });
+    // Plain Enter in expanded field adds a line; composing Escape/Cmd+Enter do not act.
+    expect(dispatchKey({ key: "Enter" }).defaultPrevented).toBe(false);
+    dispatchKey({ key: "Escape", isComposing: true });
+    expect(dock?.getAttribute("data-tall")).toBe("true");
+    dispatchKey({ key: "Enter", ctrlKey: true, isComposing: true });
     expect(sent).toEqual(["こんにちは"]);
 
-    // Escape shrinks expanded field while preserving words, cursor, and focus.
-    field.setSelectionRange(6, 6);
+    // Escape shrinks expanded field while keeping same node, words, cursor, and focus.
     fireEvent.keyDown(field, { key: "Escape" });
     expect(dock?.getAttribute("data-tall")).toBe("false");
+    expect(view.getByRole("textbox", { name: "Message" }) === field).toBe(true);
     expect(field.value).toBe("Line 1\nLine 2\nLine 3\nLine 4");
     expect(field.selectionStart).toBe(6);
-    expect(document.activeElement).toBe(field);
+    expect(document.activeElement === field).toBe(true);
 
-    // Re-expand and submit with Ctrl+Enter / Cmd+Enter at any size.
+    // Re-expand and submit with Ctrl+Enter, then again with Cmd+Return.
     fireEvent.click(view.getByRole("button", { name: "Expand message" }));
     expect(dock?.getAttribute("data-tall")).toBe("true");
-    field.focus();
-    fireEvent.keyDown(field, { key: "Enter", ctrlKey: true });
+    expect(dispatchKey({ key: "Enter", ctrlKey: true }).defaultPrevented).toBe(true);
     expect(sent).toEqual(["こんにちは", "Line 1\nLine 2\nLine 3\nLine 4"]);
+
+    fireEvent.input(field, { target: { value: "Second expanded\ndraft" } });
+    fireEvent.click(view.getByRole("button", { name: "Expand message" }));
+    expect(dock?.getAttribute("data-tall")).toBe("true");
+    expect(dispatchKey({ key: "Enter", metaKey: true }).defaultPrevented).toBe(true);
+    expect(sent).toEqual([
+      "こんにちは",
+      "Line 1\nLine 2\nLine 3\nLine 4",
+      "Second expanded\ndraft",
+    ]);
   });
 
   test("handles long paste chips with undo and plain paste, and keeps @ and / as plain text", () => {
