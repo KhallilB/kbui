@@ -813,6 +813,7 @@ function ReceiptStatesFixture() {
           </Button>
         ))}
       </header>
+      <h2 className="kb-chat-sr">Conversation</h2>
       <Chat
         items={items}
         getKey={(i) => i.id}
