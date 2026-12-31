@@ -1,4 +1,10 @@
-import { Chat, type ChatDetail, type Check, type ReturnSnapshot } from "@kb.ui/chat";
+import {
+  type ChangeLine,
+  Chat,
+  type ChatDetail,
+  type Check,
+  type ReturnSnapshot,
+} from "@kb.ui/chat";
 import "@kb.ui/chat/styles.css";
 import { Button } from "@kb.ui/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -519,4 +525,69 @@ export const CoverageRulerFailed: StoryObj<typeof CoverageRulerFixture> = {
 export const CoverageRulerMany: StoryObj<typeof CoverageRulerFixture> = {
   args: { variant: "many" },
   render: (a) => <CoverageRulerFixture {...a} />,
+};
+
+const REVIEW_CHANGE_LINES: readonly ChangeLine[] = Array.from({ length: 26 }, (_, i) =>
+  i === 3
+    ? {
+        sign: "+",
+        text: "const workerTimeoutPolicy = resolvePoolTimeout({ interactiveMs: 8000, batchExportMs: 60000, leaseHeartbeatIntervalMs: 5000, maxRetryAttempts: 3, deadLetterQueueName: 'worker-dlq-primary' });",
+      }
+    : i === 5
+      ? { sign: " ", text: "" }
+      : {
+          sign: i % 3 === 0 ? " " : i % 3 === 1 ? "-" : "+",
+          text: `  step_${i + 1}: enforceWorkerBudget(${8000 + i * 100}),`,
+        },
+);
+
+function ReviewChangeFixture() {
+  useScriptClock(() => {});
+  const checks: readonly Check<string>[] = [
+    {
+      id: "build",
+      name: "Build",
+      source: "ci",
+      outcome: "passed",
+      coveredRevision: "r13",
+      checkedAt: "2026-01-01T00:00:00Z",
+    },
+    {
+      id: "tests",
+      name: "Tests",
+      source: "ci",
+      outcome: "passed",
+      coveredRevision: "r13",
+      checkedAt: "2026-01-01T00:00:00Z",
+    },
+  ];
+  return (
+    <main className="kb-chat-script">
+      <style>{SHELL_STYLES}</style>
+      <Chat
+        items={[{ id: "rev-change", role: "other" as const }]}
+        getKey={(i) => i.id}
+        getRole={(i) => i.role}
+        renderItem={() => (
+          <Chat.ReviewCard
+            title="Tighten worker timeout budget"
+            subject="worker.ts"
+            baseRevision="r13"
+            currentRevision="r13"
+            nextRevision="r14"
+            revisions={["r11", "r12", "r13"]}
+            checks={checks}
+            onApprove={() => ({ status: "applied" as const, actualRevision: "r14" })}
+            onReject={() => ({ status: "rejected" as const })}
+          >
+            <Chat.Change lines={REVIEW_CHANGE_LINES} />
+          </Chat.ReviewCard>
+        )}
+      />
+    </main>
+  );
+}
+
+export const ReviewChange: StoryObj<typeof ReviewChangeFixture> = {
+  render: () => <ReviewChangeFixture />,
 };
