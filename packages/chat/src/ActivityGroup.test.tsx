@@ -206,4 +206,29 @@ describe("ActivityGroup", () => {
     const statusWord = items[1]?.querySelector<HTMLElement>(".kb-chat-step-status");
     expect(statusWord?.textContent).toBe("Failed");
   });
+
+  test("marks only steps appended while running with data-arriving and never initial steps", () => {
+    const initial: readonly ActivityStep[] = [
+      { id: "s1", label: "Read config", outcome: "passed" },
+      { id: "s2", label: "Check queue", outcome: "running" },
+    ];
+    const view = render(<ActivityGroup phase="running" steps={initial} />);
+    const attrs = () =>
+      [...view.container.querySelectorAll<HTMLLIElement>(".kb-chat-activity li")].map((li) =>
+        li.getAttribute("data-arriving"),
+      );
+    expect(attrs()).toEqual([null, null]);
+
+    view.rerender(
+      <ActivityGroup
+        phase="running"
+        steps={[
+          { id: "s1", label: "Read config", outcome: "passed" },
+          { id: "s2", label: "Check queue", outcome: "passed" },
+          { id: "s3", label: "Compare revision", outcome: "running" },
+        ]}
+      />,
+    );
+    expect(attrs()).toEqual([null, null, "true"]);
+  });
 });

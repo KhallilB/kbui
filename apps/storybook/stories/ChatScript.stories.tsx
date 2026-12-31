@@ -665,3 +665,53 @@ export const LongAnswerStopTallQuestion: StoryObj<typeof LongAnswerStopFixture> 
   args: { tallQuestion: true },
   render: (args) => <LongAnswerStopFixture {...args} />,
 };
+
+function HistoryRestoreFixture() {
+  const [earlierLoaded, setEarlierLoaded] = useState(false);
+  const { clockMs } = useScriptClock(() => setEarlierLoaded(false));
+  const restored = clockMs >= 250;
+  const items = useMemo<readonly ScriptTurn[]>(() => {
+    if (!restored) return [];
+    const base: ScriptTurn[] = [
+      ...(earlierLoaded ? EARLIER_TURNS : []),
+      ...INITIAL_TURNS.slice(0, 4),
+    ];
+    if (clockMs >= 500) {
+      base.push({
+        id: "live-turn-1",
+        role: "question",
+        paragraphs: ["Did the worker pool drain cleanly?"],
+      });
+    }
+    return base;
+  }, [clockMs, earlierLoaded, restored]);
+
+  return (
+    <main className="kb-chat-script" data-clock-ms={clockMs}>
+      <style>{SHELL_STYLES}</style>
+      <Chat
+        items={items}
+        getKey={(item) => item.id}
+        getRole={(item) => item.role}
+        historyStatus={restored ? "idle" : "loading"}
+        earlierStatus={restored ? (earlierLoaded ? "none" : "idle") : "none"}
+        onLoadEarlier={() => setEarlierLoaded(true)}
+        renderItem={(item) => (
+          <article
+            data-testid={item.id}
+            data-role={item.role}
+            aria-label={item.role === "question" ? "You" : "Assistant"}
+          >
+            {item.paragraphs.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+          </article>
+        )}
+      />
+    </main>
+  );
+}
+
+export const HistoryRestore: StoryObj<typeof HistoryRestoreFixture> = {
+  render: () => <HistoryRestoreFixture />,
+};
