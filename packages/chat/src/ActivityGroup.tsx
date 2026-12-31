@@ -63,6 +63,29 @@ export function ActivityGroup(p: ActivityGroupProps) {
   const bodyId = React.useId();
   const chat = useChatContext();
   const ref = React.useRef({ phase, seq: 0 });
+  const stepKeys = p.steps.map((s, i) => s.id ?? `${i}-${s.label}`);
+  const seenRef = React.useRef<{ mounted: boolean; known: Set<string>; arrived: Set<string> }>({
+    mounted: false,
+    known: new Set(),
+    arrived: new Set(),
+  });
+  const newlyArriving = new Set<string>();
+  if (seenRef.current.mounted && running) {
+    for (const k of stepKeys) {
+      if (!seenRef.current.known.has(k)) newlyArriving.add(k);
+    }
+  }
+
+  React.useLayoutEffect(() => {
+    const state = seenRef.current;
+    state.mounted = true;
+    for (const k of newlyArriving) state.arrived.add(k);
+    const current = new Set(stepKeys);
+    for (const k of state.arrived) {
+      if (!current.has(k)) state.arrived.delete(k);
+    }
+    state.known = current;
+  });
 
   React.useEffect(() => {
     const prev = ref.current.phase;
@@ -129,9 +152,15 @@ export function ActivityGroup(p: ActivityGroupProps) {
         <div className="kb-chat-fold-clip">
           <ol aria-label={p.label ?? "Activity steps"}>
             {p.steps.map((s, i) => {
+              const key = stepKeys[i] as string;
               const fresh = s.outcome === "passed" || s.outcome === "failed" ? "fresh" : "unknown";
+              const arriving = seenRef.current.arrived.has(key) || newlyArriving.has(key);
               return (
-                <li key={s.id ?? `${i}-${s.label}`} data-outcome={s.outcome}>
+                <li
+                  key={key}
+                  data-outcome={s.outcome}
+                  data-arriving={arriving ? "true" : undefined}
+                >
                   <span
                     className="kb-chat-mark"
                     data-outcome={s.outcome}

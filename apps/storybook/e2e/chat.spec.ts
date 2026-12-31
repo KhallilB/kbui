@@ -1392,3 +1392,112 @@ test.describe("long answer first-line stop", () => {
     expect(metrics.gapToEnd).toBeGreaterThan(80);
   });
 });
+
+test.describe("calm thread motion", () => {
+  test("AC-002: restored history and earlier pages appear without arrival motion while live turns animate", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 640 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await openChatScript(page, "light", "site-chat-script--history-restore");
+
+    // Restored history after loading must not get arrival animation.
+    await advanceChatClock(page, 250);
+    await expect(page.locator(".kb-chat-turn[data-role]")).toHaveCount(4);
+    const restoredState = await page.locator(".kb-chat-turn[data-role]").evaluateAll((els) =>
+      els.map((el) => ({
+        arriving: el.getAttribute("data-arriving"),
+        animation: getComputedStyle(el).animationName,
+      })),
+    );
+    expect(restoredState.every((r) => r.arriving === null && r.animation === "none")).toBe(true);
+
+    // Earlier page prepended above must not get arrival animation.
+    await page.getByRole("button", { name: "Show earlier messages" }).click();
+    await expect(page.locator(".kb-chat-turn[data-role]")).toHaveCount(6);
+    const earlierState = await page.locator(".kb-chat-turn[data-role]").evaluateAll((els) =>
+      els.map((el) => ({
+        arriving: el.getAttribute("data-arriving"),
+        animation: getComputedStyle(el).animationName,
+      })),
+    );
+    expect(earlierState.every((r) => r.arriving === null && r.animation === "none")).toBe(true);
+
+    // Live turn appended at end animates with kb-chat-turn-in while prior turns remain still.
+    await advanceChatClock(page, 250);
+    await expect(page.locator(".kb-chat-turn[data-role]")).toHaveCount(7);
+    const liveState = await page.locator(".kb-chat-turn[data-role]").evaluateAll((els) =>
+      els.map((el) => ({
+        arriving: el.getAttribute("data-arriving"),
+        animation: getComputedStyle(el).animationName,
+      })),
+    );
+    expect(liveState.slice(0, 6).every((r) => r.arriving === null && r.animation === "none")).toBe(
+      true,
+    );
+    expect(liveState[6]).toEqual({ arriving: "true", animation: "kb-chat-turn-in" });
+  });
+
+  test("AC-003: under reduced motion and forced colors nothing travels and the running step's words stay visible", async ({
+    page,
+  }) => {
+    for (const media of [
+      { reducedMotion: "reduce" as const, forcedColors: "none" as const },
+      { reducedMotion: "no-preference" as const, forcedColors: "active" as const },
+    ]) {
+      await page.setViewportSize({ width: 960, height: 640 });
+      await page.emulateMedia(media);
+      await openChatScript(page, "light", "site-chat-script--scroll-hold");
+
+      const running = await page.evaluate(() => {
+        const now = document.querySelector<HTMLElement>(".kb-chat-now");
+        const fold = document.querySelector<HTMLElement>(".kb-chat-fold");
+        const root = document.documentElement;
+        if (!now || !fold) throw new Error("Missing .kb-chat-now or .kb-chat-fold");
+        const rootStyle = getComputedStyle(root);
+        const nowStyle = getComputedStyle(now);
+        const rect = now.getBoundingClientRect();
+        return {
+          turnTravel: Number.parseFloat(rootStyle.getPropertyValue("--kb-chat-turn-travel")),
+          returnTravel: Number.parseFloat(rootStyle.getPropertyValue("--kb-chat-return-travel")),
+          jumpTravel: Number.parseFloat(rootStyle.getPropertyValue("--kb-chat-jump-travel")),
+          foldDuration: Number.parseFloat(rootStyle.getPropertyValue("--kb-chat-fold-duration")),
+          nowText: now.textContent?.trim() ?? "",
+          nowAnimation: nowStyle.animationName,
+          nowColor: nowStyle.color,
+          nowWidth: rect.width,
+          nowHeight: rect.height,
+        };
+      });
+      expect(running.turnTravel).toBe(0);
+      expect(running.returnTravel).toBe(0);
+      expect(running.jumpTravel).toBe(0);
+      expect(running.foldDuration).toBe(0);
+      expect(running.nowText.length).toBeGreaterThan(0);
+      expect(running.nowAnimation).toBe("none");
+      expect(running.nowColor).not.toBe("rgba(0, 0, 0, 0)");
+      expect(running.nowWidth).toBeGreaterThan(0);
+      expect(running.nowHeight).toBeGreaterThan(0);
+
+      // Return header also appears with 0px travel and <= 100ms fade under reduced motion / forced colors.
+      await openChatScript(page, "light", "site-chat-script--default");
+      await advanceChatClock(page, 1000);
+      await expect(chatReturnHeader(page)).toBeVisible();
+      const headerMotion = await chatReturnHeader(page).evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const raw = cs.animationDuration.trim();
+        const durationMs = raw.endsWith("ms")
+          ? Number.parseFloat(raw)
+          : Number.parseFloat(raw) * 1000;
+        return {
+          animationName: cs.animationName,
+          durationMs,
+          returnTravel: Number.parseFloat(cs.getPropertyValue("--kb-chat-return-travel")),
+        };
+      });
+      expect(headerMotion.animationName).toBe("kb-chat-return-in");
+      expect(headerMotion.durationMs).toBeLessThanOrEqual(100);
+      expect(headerMotion.returnTravel).toBe(0);
+    }
+  });
+});

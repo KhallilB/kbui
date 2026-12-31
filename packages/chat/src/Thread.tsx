@@ -59,9 +59,47 @@ export function Thread<T>(p: ThreadProps<T>) {
   const reader = useReader();
   const [showLoading, setShowLoading] = React.useState(false);
 
-  const lastKey =
-    items.length > 0 ? p.getKey(items[items.length - 1] as T, items.length - 1) : null;
+  const keys = items.map((item, i) => p.getKey(item, i));
+  const lastKey = keys.length > 0 ? (keys[keys.length - 1] ?? null) : null;
   const prevLastKey = React.useRef<React.Key | null>(lastKey);
+  const arrivalRef = React.useRef<{
+    mounted: boolean;
+    known: Set<React.Key>;
+    arrived: Set<React.Key>;
+    history: HistoryStatus;
+    count: number;
+  }>({
+    mounted: false,
+    known: new Set(),
+    arrived: new Set(),
+    history: historyStatus,
+    count: keys.length,
+  });
+
+  // Derive live-arriving turns purely from committed state so history and earlier pages never animate.
+  const newlyArriving = new Set<React.Key>();
+  const committed = arrivalRef.current;
+  if (committed.mounted) {
+    const restored = committed.history !== "idle" || (committed.count === 0 && keys.length > 1);
+    if (!restored) {
+      let lastKnown = -1;
+      for (let i = keys.length - 1; i >= 0; i--) {
+        if (committed.known.has(keys[i] as React.Key)) {
+          lastKnown = i;
+          break;
+        }
+      }
+      if (lastKnown >= 0) {
+        for (let i = lastKnown + 1; i < keys.length; i++) {
+          const k = keys[i] as React.Key;
+          if (!committed.known.has(k)) newlyArriving.add(k);
+        }
+      } else if (committed.count === 0 && keys.length === 1) {
+        newlyArriving.add(keys[0] as React.Key);
+      }
+    }
+  }
+
   const syncProsePreFocus = React.useCallback(() => {
     const root = reader.contentRef.current;
     if (!root) return;
@@ -69,6 +107,19 @@ export function Thread<T>(p: ThreadProps<T>) {
       if (!pre.closest("[data-kb-surface], [data-block]")) pre.setAttribute("tabindex", "0");
     }
   }, [reader.contentRef]);
+
+  React.useLayoutEffect(() => {
+    const state = arrivalRef.current;
+    state.mounted = true;
+    for (const k of newlyArriving) state.arrived.add(k);
+    const current = new Set(keys);
+    for (const k of state.arrived) {
+      if (!current.has(k)) state.arrived.delete(k);
+    }
+    state.known = current;
+    state.history = historyStatus;
+    state.count = keys.length;
+  });
 
   React.useLayoutEffect(() => {
     const appended =
@@ -186,16 +237,19 @@ export function Thread<T>(p: ThreadProps<T>) {
               </div>
             )}
             {items.map((item, i) => {
+              const key = keys[i] as React.Key;
               const node = p.renderItem(item, i);
               const role = p.getRole ? normalizeRole(p.getRole(item, i)) : roleOf(node);
               const wrapQuestion =
                 role === "question" &&
                 (!React.isValidElement(node) || node.type === React.Fragment);
+              const arriving = committed.arrived.has(key) || newlyArriving.has(key);
               return (
                 <div
-                  key={p.getKey(item, i)}
+                  key={key}
                   className={role === "answer" ? "kb-chat-turn kb-chat-prose" : "kb-chat-turn"}
                   data-role={role}
+                  data-arriving={arriving ? "true" : undefined}
                 >
                   {wrapQuestion ? <div className="kb-chat-question-sticky">{node}</div> : node}
                 </div>

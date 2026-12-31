@@ -1124,4 +1124,92 @@ describe("Thread", () => {
     );
     expect(view.getByTestId("a2-plain-pre").getAttribute("tabindex")).toBe("0");
   });
+
+  test("AC-002: marks only live-appended turns with data-arriving and never initial, restored history, or earlier pages", () => {
+    const turnAttr = (container: HTMLElement) =>
+      [...container.querySelectorAll<HTMLElement>(".kb-chat-turn[data-role]")].map((el) => [
+        el.textContent,
+        el.getAttribute("data-arriving"),
+      ]);
+
+    // 1. Restored history after historyStatus="loading" must not animate.
+    const view = render(
+      <Thread
+        items={[]}
+        historyStatus="loading"
+        getKey={(m: { id: string; text: string }) => m.id}
+        getRole={() => "answer"}
+        renderItem={(m) => <p>{m.text}</p>}
+      />,
+    );
+    const history = [
+      { id: "h1", text: "History 1" },
+      { id: "h2", text: "History 2" },
+    ];
+    view.rerender(
+      <Thread
+        items={history}
+        historyStatus="idle"
+        getKey={(m) => m.id}
+        getRole={() => "answer"}
+        renderItem={(m) => <p>{m.text}</p>}
+      />,
+    );
+    expect(turnAttr(view.container)).toEqual([
+      ["History 1", null],
+      ["History 2", null],
+    ]);
+
+    // 2. Prepended earlier page must not animate.
+    const withEarlier = [{ id: "e0", text: "Earlier 0" }, ...history];
+    view.rerender(
+      <Thread
+        items={withEarlier}
+        historyStatus="idle"
+        getKey={(m) => m.id}
+        getRole={() => "answer"}
+        renderItem={(m) => <p>{m.text}</p>}
+      />,
+    );
+    expect(turnAttr(view.container)).toEqual([
+      ["Earlier 0", null],
+      ["History 1", null],
+      ["History 2", null],
+    ]);
+
+    // 3. Live-appended turn gets data-arriving="true" and retains it across subsequent updates.
+    const withLive = [...withEarlier, { id: "live-1", text: "Live 1" }];
+    view.rerender(
+      <Thread
+        items={withLive}
+        historyStatus="idle"
+        getKey={(m) => m.id}
+        getRole={() => "answer"}
+        renderItem={(m) => <p>{m.text}</p>}
+      />,
+    );
+    expect(turnAttr(view.container)).toEqual([
+      ["Earlier 0", null],
+      ["History 1", null],
+      ["History 2", null],
+      ["Live 1", "true"],
+    ]);
+
+    // Updating the live turn in place keeps data-arriving="true" without cancelling mid-flight.
+    view.rerender(
+      <Thread
+        items={[...withEarlier, { id: "live-1", text: "Live 1 updated" }]}
+        historyStatus="idle"
+        getKey={(m) => m.id}
+        getRole={() => "answer"}
+        renderItem={(m) => <p>{m.text}</p>}
+      />,
+    );
+    expect(turnAttr(view.container)).toEqual([
+      ["Earlier 0", null],
+      ["History 1", null],
+      ["History 2", null],
+      ["Live 1 updated", "true"],
+    ]);
+  });
 });
