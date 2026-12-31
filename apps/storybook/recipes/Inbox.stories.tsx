@@ -9,6 +9,7 @@ import {
 } from "../stories/list-detail-flow/commit-scenarios";
 import { controls, Harness } from "../stories/list-detail-flow/harness";
 import { type CommitResult, Inbox, type InboxThread } from "./Inbox";
+import { ReviewReading as ReviewReadingDemo } from "./ReviewReading";
 
 const meta = {
   title: "Demos/Inbox",
@@ -476,4 +477,8 @@ export const InsideAppShell: Story = {
     expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     await expect(canvas.getByRole("heading", { name: /^Inbox/ })).toBeVisible();
   },
+};
+
+export const ReviewReading: Story = {
+  render: () => <ReviewReadingDemo />,
 };

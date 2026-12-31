@@ -58,7 +58,7 @@ export const recipeDefinitions: RecipeDefinition[] = [
   {
     id: "inbox",
     name: "Inbox",
-    description: "Read messages, write replies and check sender details.",
+    description: "Read messages, write replies, and ask about a synthetic maintenance reading.",
     storyFile: "apps/storybook/recipes/Inbox.stories.tsx",
     defaultStoryId: "recipes-inbox--correspondence",
     components: [
@@ -70,12 +70,15 @@ export const recipeDefinitions: RecipeDefinition[] = [
       "Input",
       "PageHeader",
       "Panel",
+      "RadioGroup",
       "Split",
+      "Stack",
       "Text",
       "Textarea",
     ],
     files: [
       "apps/storybook/recipes/Inbox.tsx",
+      "apps/storybook/recipes/ReviewReading.tsx",
       "apps/storybook/recipes/flow-router.ts",
       "apps/storybook/recipes/list-detail-controller.ts",
       "apps/storybook/recipes/inbox.css",
