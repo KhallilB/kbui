@@ -404,4 +404,159 @@ describe("useReader", () => {
     expect(scroller.scrollTop).toBe(750);
     expect(typeof useReader).toBe("function");
   });
+
+  test("AC-001/AC-002: stops once at short question or first line for tall streaming answer, holds on growth, and Jump goes to end without re-stopping", () => {
+    const view = render(
+      <ReaderView
+        items={[
+          { id: "q1", text: "Short question", role: "question" as const },
+          { id: "a1", text: "Long streaming answer", role: "answer" as const, busy: true },
+        ]}
+        renderItem={(m) => (
+          <article data-role={m.role} aria-busy={m.busy || undefined}>
+            {m.text}
+          </article>
+        )}
+      />,
+    );
+    const scroller = view.getByRole("region", { name: "Conversation" });
+    const thread = scroller.querySelector<HTMLElement>(".kb-chat-thread") as HTMLElement;
+    const [qTurn, aTurn] = [...thread.children] as HTMLElement[];
+
+    // Short question (80px < 40% of 300px view) directly above a 450px streaming answer.
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 830 });
+    mockBoxMetrics(thread, { offsetHeight: 830 });
+    mockRect(scroller, 0, 300);
+    mockRect(thread, 0, 830);
+    mockRect(qTurn as HTMLElement, 300, 80);
+    mockRect(aTurn as HTMLElement, 380, 450);
+    scroller.scrollTop = 0;
+
+    act(() => {
+      triggerResize(thread);
+    });
+    expect(scroller.scrollTop).toBe(300);
+    expect(view.container.querySelector(".kb-chat-jump")?.getAttribute("data-shown")).toBe("true");
+
+    // More chunks stream into the same answer: reader stays held at 300.
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 1030 });
+    mockBoxMetrics(thread, { offsetHeight: 1030 });
+    mockRect(thread, -300, 1030);
+    mockRect(qTurn as HTMLElement, 0, 80);
+    mockRect(aTurn as HTMLElement, 80, 650);
+    act(() => {
+      triggerResize(thread);
+    });
+    expect(scroller.scrollTop).toBe(300);
+
+    // Jump goes to the end and hides Jump.
+    act(() => {
+      fireEvent.click(view.getByRole("button", { name: "Jump to new replies" }));
+    });
+    expect(scroller.scrollTop).toBe(730);
+    expect(view.container.querySelector(".kb-chat-jump")?.getAttribute("data-shown")).toBe("false");
+
+    // Further streaming on the same answer keeps following and does not stop a second time.
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 1230 });
+    mockBoxMetrics(thread, { offsetHeight: 1230 });
+    mockRect(thread, -730, 1230);
+    mockRect(qTurn as HTMLElement, -430, 80);
+    mockRect(aTurn as HTMLElement, -350, 850);
+    act(() => {
+      triggerResize(thread);
+    });
+    expect(scroller.scrollTop).toBe(930);
+    expect(view.container.querySelector(".kb-chat-jump")?.getAttribute("data-shown")).toBe("false");
+  });
+
+  test("AC-001: tall question (>= 40% of view) stops at the answer's first line instead of the question", () => {
+    const view = render(
+      <ReaderView
+        items={[
+          { id: "q1", text: "Tall question", role: "question" as const },
+          { id: "a1", text: "Long streaming answer", role: "answer" as const, busy: true },
+        ]}
+        renderItem={(m) => (
+          <article data-role={m.role} aria-busy={m.busy || undefined}>
+            {m.text}
+          </article>
+        )}
+      />,
+    );
+    const scroller = view.getByRole("region", { name: "Conversation" });
+    const thread = scroller.querySelector<HTMLElement>(".kb-chat-thread") as HTMLElement;
+    const [qTurn, aTurn] = [...thread.children] as HTMLElement[];
+
+    // Tall question: 150px gap between tops (>= 40% of 300px = 120px).
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 950 });
+    mockBoxMetrics(thread, { offsetHeight: 950 });
+    mockRect(scroller, 0, 300);
+    mockRect(thread, 0, 950);
+    mockRect(qTurn as HTMLElement, 200, 140);
+    mockRect(aTurn as HTMLElement, 350, 600);
+    scroller.scrollTop = 0;
+
+    act(() => {
+      triggerResize(thread);
+    });
+    expect(scroller.scrollTop).toBe(338);
+    expect(view.container.querySelector(".kb-chat-jump")?.getAttribute("data-shown")).toBe("true");
+  });
+
+  test("AC-002: clicking Jump while scrolled up during an already-tall streaming answer goes straight to the end", () => {
+    const view = render(
+      <ReaderView
+        items={[
+          { id: "q1", text: "Short question", role: "question" as const },
+          { id: "a1", text: "Streaming answer", role: "answer" as const, busy: true },
+        ]}
+        renderItem={(m) => (
+          <article data-role={m.role} aria-busy={m.busy || undefined}>
+            {m.text}
+          </article>
+        )}
+      />,
+    );
+    const scroller = view.getByRole("region", { name: "Conversation" });
+    const thread = scroller.querySelector<HTMLElement>(".kb-chat-thread") as HTMLElement;
+    const [qTurn, aTurn] = [...thread.children] as HTMLElement[];
+
+    // Start short while following at bottom.
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 600 });
+    mockBoxMetrics(thread, { offsetHeight: 600 });
+    mockRect(scroller, 0, 300);
+    mockRect(thread, 0, 600);
+    mockRect(qTurn as HTMLElement, 360, 60);
+    mockRect(aTurn as HTMLElement, 420, 180);
+    act(() => {
+      triggerResize(thread);
+    });
+    expect(scroller.scrollTop).toBe(300);
+
+    // Reader wheels up before the answer becomes tall.
+    scroller.scrollTop = 50;
+    act(() => {
+      fireEvent.wheel(scroller, { deltaY: -120 });
+      fireEvent.scroll(scroller);
+    });
+    expect(scroller.scrollTop).toBe(50);
+
+    // Answer grows taller than the viewport while reader is scrolled up.
+    mockBoxMetrics(scroller, { clientHeight: 300, scrollHeight: 1020 });
+    mockBoxMetrics(thread, { offsetHeight: 1020 });
+    mockRect(thread, -50, 1020);
+    mockRect(qTurn as HTMLElement, 310, 60);
+    mockRect(aTurn as HTMLElement, 370, 600);
+    act(() => {
+      triggerResize(thread);
+    });
+    expect(scroller.scrollTop).toBe(50);
+
+    // Clicking Jump must go straight to the end (720), not pause at 360.
+    act(() => {
+      fireEvent.click(view.getByRole("button", { name: "Jump to new replies" }));
+    });
+    expect(scroller.scrollTop).toBe(720);
+    expect(view.container.querySelector(".kb-chat-jump")?.getAttribute("data-shown")).toBe("false");
+  });
 });

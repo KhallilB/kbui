@@ -1265,3 +1265,130 @@ test.describe("folded change diff in review card", () => {
     await expect(page.locator(".kb-chat-receipt")).toHaveText(/Applied/);
   });
 });
+
+test.describe("long answer first-line stop", () => {
+  for (const mode of [
+    { name: "wide", width: 960, height: 560 },
+    { name: "narrow", width: 420, height: 560 },
+  ] as const) {
+    test(`AC-001/AC-002 (${mode.name}): long streaming answer stops with first line and short question visible, holds while streaming, and Jump resumes without re-stopping`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: mode.width, height: mode.height });
+      await openChatScript(page, "light", "site-chat-script--long-answer-stop");
+      const scroller = chatScroller(page);
+      const jumpWrap = chatRoot(page).locator(".kb-chat-jump");
+
+      // Short streaming answer (2 paragraphs) fits the view and keeps following.
+      await advanceChatClock(page, 250);
+      await waitForFrames(page, 4);
+      await expect
+        .poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+        .toBeLessThan(3);
+      await expect(jumpWrap).toHaveAttribute("data-shown", "false");
+
+      // Growing past viewport height stops with the short question and first line visible.
+      await advanceChatClock(page, 250);
+      await waitForFrames(page, 4);
+      await expect(jumpWrap).toHaveAttribute("data-shown", "true");
+
+      const stopped = await scroller.evaluate((box) => {
+        const br = box.getBoundingClientRect();
+        const q = box.querySelector<HTMLElement>('[data-testid="long-q"]');
+        const a = box.querySelector<HTMLElement>('[data-testid="long-a"]');
+        const firstP = a?.querySelector<HTMLElement>("p");
+        if (!q || !a || !firstP) throw new Error("Missing long-q/long-a");
+        const [qr, ar, pr] = [
+          q.getBoundingClientRect(),
+          a.getBoundingClientRect(),
+          firstP.getBoundingClientRect(),
+        ];
+        return {
+          viewH: br.height,
+          qH: qr.height,
+          aH: ar.height,
+          qTop: qr.top - br.top,
+          qBottom: qr.bottom - br.top,
+          firstTop: pr.top - br.top,
+          firstBottom: pr.bottom - br.top,
+          gapToEnd: box.scrollHeight - box.clientHeight - box.scrollTop,
+        };
+      });
+      expect(stopped.aH).toBeGreaterThan(stopped.viewH);
+      expect(stopped.qH).toBeLessThan(stopped.viewH * 0.4);
+      expect(stopped.qTop).toBeGreaterThanOrEqual(-1);
+      expect(stopped.qBottom).toBeLessThan(stopped.viewH * 0.5);
+      expect(stopped.firstTop).toBeGreaterThanOrEqual(0);
+      expect(stopped.firstBottom).toBeLessThan(stopped.viewH * 0.6);
+      expect(stopped.gapToEnd).toBeGreaterThan(80);
+
+      // More paragraphs streaming into the same answer hold the first line within 1px.
+      const holdReport = await sampleFrames(page, '[data-testid="long-a"] p', async () => {
+        await advanceChatClock(page, 250);
+        await expect(page.locator('[data-testid="long-a"] p')).toHaveCount(16);
+        await waitForFrames(page, 8);
+      });
+      expect(holdReport.frames).toBeGreaterThan(4);
+      expect(holdReport.maxDelta).toBeLessThanOrEqual(1);
+      expect(holdReport.shifts).toEqual([]);
+      await expect(jumpWrap).toHaveAttribute("data-shown", "true");
+
+      // AC-002: Jump goes to the end and hides Jump.
+      await chatJumpButton(page).click();
+      await expect
+        .poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+        .toBeLessThan(3);
+      await expect(jumpWrap).toHaveAttribute("data-shown", "false");
+
+      // Further streaming on the same answer does not stop the reader a second time.
+      await advanceChatClock(page, 250);
+      await expect(page.locator('[data-testid="long-a"] p')).toHaveCount(20);
+      await waitForFrames(page, 4);
+      await expect
+        .poll(() => scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+        .toBeLessThan(3);
+      await expect(jumpWrap).toHaveAttribute("data-shown", "false");
+    });
+  }
+
+  test("AC-001 (narrow): a tall question (>= 40% of view) does not stay pinned; scroll stops at the answer's first line", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 420, height: 560 });
+    await openChatScript(page, "light", "site-chat-script--long-answer-stop-tall-question");
+    const scroller = chatScroller(page);
+    const jumpWrap = chatRoot(page).locator(".kb-chat-jump");
+
+    await advanceChatClock(page, 250);
+    await advanceChatClock(page, 250);
+    await waitForFrames(page, 4);
+    await expect(jumpWrap).toHaveAttribute("data-shown", "true");
+
+    const metrics = await scroller.evaluate((box) => {
+      const br = box.getBoundingClientRect();
+      const q = box.querySelector<HTMLElement>('[data-testid="long-q"]');
+      const a = box.querySelector<HTMLElement>('[data-testid="long-a"]');
+      const firstP = a?.querySelector<HTMLElement>("p");
+      if (!q || !a || !firstP) throw new Error("Missing long-q/long-a");
+      const [qr, ar, pr] = [
+        q.getBoundingClientRect(),
+        a.getBoundingClientRect(),
+        firstP.getBoundingClientRect(),
+      ];
+      return {
+        viewH: br.height,
+        qH: qr.height,
+        aH: ar.height,
+        qTop: qr.top - br.top,
+        firstTop: pr.top - br.top,
+        gapToEnd: box.scrollHeight - box.clientHeight - box.scrollTop,
+      };
+    });
+    expect(metrics.qH).toBeGreaterThanOrEqual(metrics.viewH * 0.4);
+    expect(metrics.aH).toBeGreaterThan(metrics.viewH);
+    expect(metrics.qTop).toBeLessThan(0);
+    expect(metrics.firstTop).toBeGreaterThanOrEqual(0);
+    expect(metrics.firstTop).toBeLessThanOrEqual(24);
+    expect(metrics.gapToEnd).toBeGreaterThan(80);
+  });
+});

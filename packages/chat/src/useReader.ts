@@ -87,14 +87,21 @@ export function useReader(): UseReaderResult {
       if (!s.following) reserve(box.scrollTop + box.clientHeight);
       return shift;
     };
+    const tallBusyReply = () => {
+      const last = body.lastElementChild;
+      if (!last?.matches(".kb-chat-turn")) return null;
+      const root = last.firstElementChild;
+      return root?.getAttribute("aria-busy") === "true" &&
+        !CONTROLS.has(root.tagName) &&
+        last.getBoundingClientRect().height > box.clientHeight
+        ? last
+        : null;
+    };
     const sync = () => {
       if (held) reserve(0);
       const endPos = end();
-      const last = body.lastElementChild;
-      const root = last?.matches(".kb-chat-turn") ? last.firstElementChild : null;
-      const reply =
-        root?.getAttribute("aria-busy") === "true" && !CONTROLS.has(root.tagName) ? last : null;
-      if (reply && reply !== s.waited && reply.getBoundingClientRect().height > box.clientHeight) {
+      const reply = tallBusyReply();
+      if (reply && reply !== s.waited) {
         const prev = reply.previousElementSibling;
         const prevQ =
           prev?.matches('[data-role="question"]') || prev?.querySelector('[data-role="question"]');
@@ -118,6 +125,8 @@ export function useReader(): UseReaderResult {
       refreshJump();
     };
     const follow = () => {
+      const reply = tallBusyReply();
+      if (reply) s.waited = reply;
       s.following = true;
       s.unseen = false;
       sync();
