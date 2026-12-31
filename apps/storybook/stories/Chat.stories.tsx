@@ -445,9 +445,12 @@ export const Empty: Story = {
 export const Narrow: Story = {
   args: { state: "narrow" },
   play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
     const root = canvasElement.querySelector<HTMLElement>(".kb-chat");
     await expect(root).not.toBeNull();
     await waitFor(() => expect(root).toHaveAttribute("data-layout", "narrow"));
+    await expect(reviewRegion(canvasElement)).toBeVisible();
+    await expect(canvas.getByRole("textbox", { name: "Message" })).toBeVisible();
     const scroller = canvasElement.querySelector<HTMLElement>(".kb-chat-scroll");
     await expect(scroller).not.toBeNull();
     if (!scroller) return;
@@ -458,11 +461,14 @@ export const Narrow: Story = {
 export const Wide: Story = {
   args: { state: "wide" },
   play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
     const root = canvasElement.querySelector<HTMLElement>(".kb-chat");
     await expect(root).not.toBeNull();
     await waitFor(() => expect(root).toHaveAttribute("data-layout", "wide"));
     await waitFor(() =>
-      expect(within(canvasElement).getByRole("region", { name: "Since you left" })).toBeVisible(),
+      expect(canvas.getByRole("region", { name: "Since you left" })).toBeVisible(),
     );
+    await expect(reviewRegion(canvasElement)).toBeVisible();
+    await expect(canvas.getByRole("textbox", { name: "Message" })).toBeVisible();
   },
 };
