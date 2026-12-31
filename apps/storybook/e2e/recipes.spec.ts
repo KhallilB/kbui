@@ -170,6 +170,105 @@ for (const [width, theme] of [
     });
   });
 }
+test.describe("review reading context and save", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto(`${origin}/recipes/?recipe=inbox&state=recipes-inbox--review-reading`);
+  });
+
+  test("discards stale replies and drafts and reports a removed source", async ({ page }) => {
+    const preview = page.frameLocator("iframe[data-current='true']");
+    const button = (name: string) => preview.getByRole("button", { name, exact: true });
+    const press = (name: string) => button(name).press("Enter");
+    const question = preview.getByRole("textbox", { name: "Question" });
+    const sent = preview.getByRole("article", { name: "Question sent" });
+    const reply = preview.getByRole("article", { name: "Reply" });
+
+    await press("Ask about this reading");
+    await expect(question).toBeFocused();
+    await expect(question).toHaveValue("What does the bearing temperature show?");
+    await question.press("End");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type(" on the test stand?");
+    await page.keyboard.press("Tab");
+    await expect(button("Send question")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(sent).toHaveCount(1);
+    await expect(sent).toBeFocused();
+    await expect(sent).toHaveText("What does the bearing temperature show on the test stand?");
+
+    await press("Pump vibration");
+    await expect(sent).toHaveCount(0);
+    await press("Ask about this reading");
+    await expect(question).toHaveValue("What does the pump vibration show?");
+    await press("Send question");
+    await press("Resolve latest reply");
+    await expect(reply).toContainText("3.2 mm/s");
+    await press("Resolve earlier reply");
+    await expect(button("Resolve latest reply")).toHaveAttribute("aria-disabled", "true");
+    await expect(reply).toContainText("3.2 mm/s");
+    await expect(preview.getByText(/72 °C/)).toHaveCount(0);
+    await expect(preview.getByRole("button", { name: /inspect.*bearing/i })).toHaveCount(0);
+
+    await press("Inspect pump vibration");
+    await expect(preview.getByRole("heading", { name: "Pump vibration source" })).toBeFocused();
+    await expect(preview.getByText("3.2 mm/s", { exact: true })).toBeVisible();
+    await press("Back to conversation");
+    await expect(button("Inspect pump vibration")).toBeFocused();
+    await press("Remove selected source");
+    await press("Inspect pump vibration");
+    await expect(preview.getByRole("heading", { name: "Source unavailable" })).toBeFocused();
+    await expect(preview.getByText("3.2 mm/s", { exact: true })).toHaveCount(0);
+    await press("Back to conversation");
+
+    await press("Ask about this reading");
+    await press("Send question");
+    await press("Ask about this reading");
+    await question.press("End");
+    await page.keyboard.type(" cancelled draft");
+    await press("Cancel reply");
+    await press("Cancel question");
+    await expect(button("Ask about this reading")).toBeFocused();
+    await press("Resolve latest reply");
+    await expect(reply).toHaveCount(0);
+    await press("Ask about this reading");
+    await expect(question).toHaveValue("What does the pump vibration show?");
+    await press("Send question");
+    await press("Ask about this reading");
+    await question.press("End");
+    await page.keyboard.type(" old revision draft");
+    await press("Switch to revision 2");
+    await press("Resolve latest reply");
+    await expect(sent).toHaveCount(0);
+    await expect(reply).toHaveCount(0);
+    await expect(button("Inspect pump vibration")).toHaveCount(0);
+    await press("Ask about this reading");
+    await expect(question).toHaveValue("What does the pump vibration show?");
+  });
+
+  test("retries a failed save after reopening and waits for acknowledgement", async ({ page }) => {
+    const preview = page.frameLocator("iframe[data-current='true']");
+    const button = (name: string) => preview.getByRole("button", { name, exact: true });
+    const saved = preview.getByText("Saved for this session", { exact: true });
+    const failed = preview.getByRole("status").filter({ hasText: "Choice was not saved" });
+    await button("Review choice").press("Enter");
+    await preview.getByRole("radio", { name: "Request a recheck" }).press("Space");
+    await button("Save choice").press("Enter");
+    await expect(saved).toHaveCount(0);
+    await button("Fail save").press("Enter");
+    await expect(failed).toBeFocused();
+    await expect(saved).toHaveCount(0);
+    await button("Review choice").press("Enter");
+    await button("Review choice").press("Enter");
+    await expect(failed).toBeVisible();
+    await button("Save choice").press("Enter");
+    await expect(saved).toHaveCount(0);
+    await button("Acknowledge save").press("Enter");
+    await expect(saved).toBeVisible();
+    await expect(preview.getByRole("status")).toContainText("Request a recheck");
+  });
+});
+
 test.describe("navigation", () => {
   test.use({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
   test("demo navigation, documentation and retained drafts", async ({ page }) => {

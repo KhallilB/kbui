@@ -9,7 +9,7 @@ import {
   Text,
   Textarea,
 } from "@kb.ui/react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 const readings = [
   { name: "Bearing temperature", values: ["72 °C", "74 °C"], instrument: "Bearing sensor T4" },
@@ -114,40 +114,35 @@ export function ReviewReading() {
               >
                 Remove selected source
               </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!replies.length}
-                focusableWhenDisabled
-                onClick={(event) => resolveReply(replies.length - 1, event.currentTarget)}
-              >
-                Resolve latest reply
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!replies.length}
-                focusableWhenDisabled
-                onClick={(event) => resolveReply(0, event.currentTarget)}
-              >
-                Resolve earlier reply
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!save}
-                onClick={() => resolveSave(false)}
-              >
-                Fail save
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!save}
-                onClick={() => resolveSave(true)}
-              >
-                Acknowledge save
-              </Button>
+              {[
+                { label: "Resolve latest reply", index: replies.length - 1 },
+                { label: "Resolve earlier reply", index: 0 },
+              ].map(({ label, index }) => (
+                <Button
+                  key={label}
+                  size="sm"
+                  variant="secondary"
+                  disabled={!replies.length}
+                  focusableWhenDisabled
+                  onClick={(event) => resolveReply(index, event.currentTarget)}
+                >
+                  {label}
+                </Button>
+              ))}
+              {[
+                { label: "Fail save", acknowledged: false },
+                { label: "Acknowledge save", acknowledged: true },
+              ].map(({ label, acknowledged }) => (
+                <Button
+                  key={label}
+                  size="sm"
+                  variant="secondary"
+                  disabled={!save}
+                  onClick={() => resolveSave(acknowledged)}
+                >
+                  {label}
+                </Button>
+              ))}
             </Inline>
           </Stack>
         </Panel.Body>
@@ -178,30 +173,22 @@ function ReadingConversation({
   const [choice, setChoice] = useState(savedChoice);
   const [saveStatus, setSaveStatus] = useState<ChoiceSave>("idle");
   const ask = useRef<HTMLButtonElement>(null);
-  const nextFocus = useRef<"ask" | "sent" | null>(null);
+  const nextFocus = useRef<RefObject<HTMLElement | null> | null>(null);
   const sentQuestion = useRef<HTMLElement>(null);
   const question = useRef<HTMLTextAreaElement>(null);
   const inspect = useRef<HTMLButtonElement>(null);
-  const returningFromSource = useRef(false);
   const source = useRef<HTMLHeadingElement>(null);
   const saveFeedback = useRef<HTMLDivElement>(null);
   const editing = draft !== null;
 
   useLayoutEffect(() => {
     if (editing) question.current?.focus();
-    if (nextFocus.current === "ask") ask.current?.focus();
-    if (nextFocus.current === "sent") sentQuestion.current?.focus();
+    else nextFocus.current?.current?.focus();
     nextFocus.current = null;
   }, [editing]);
 
   useLayoutEffect(() => {
-    if (inspecting) {
-      returningFromSource.current = true;
-      source.current?.focus();
-    } else if (returningFromSource.current) {
-      returningFromSource.current = false;
-      inspect.current?.focus();
-    }
+    (inspecting ? source : inspect).current?.focus();
   }, [inspecting]);
 
   useLayoutEffect(() => {
@@ -214,7 +201,7 @@ function ReadingConversation({
     const sent = { question: text, answered: false };
     setTurn(sent);
     setDraft(null);
-    nextFocus.current = "sent";
+    nextFocus.current = sentQuestion;
     requestReply((focusOnAnswer) => {
       setTurn((current) =>
         current === sent ? { ...sent, answered: true, focusOnAnswer } : current,
@@ -281,7 +268,7 @@ function ReadingConversation({
                     variant="ghost"
                     onClick={() => {
                       setDraft(null);
-                      nextFocus.current = "ask";
+                      nextFocus.current = ask;
                     }}
                   >
                     Cancel question
@@ -295,21 +282,19 @@ function ReadingConversation({
                   <Text>{turn.question}</Text>
                 </article>
                 {turn.answered ? (
-                  <article aria-label="Reply" aria-live="polite">
-                    <Stack gap="sm" align="start">
-                      <Text>
-                        {reading.name} was {value} in the revision {revision} test run.
-                      </Text>
-                      <Button
-                        ref={inspect}
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => setInspecting(true)}
-                      >
-                        Inspect {reading.name.toLowerCase()}
-                      </Button>
-                    </Stack>
-                  </article>
+                  <Stack as="article" gap="sm" align="start" aria-label="Reply" aria-live="polite">
+                    <Text>
+                      {reading.name} was {value} in the revision {revision} test run.
+                    </Text>
+                    <Button
+                      ref={inspect}
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setInspecting(true)}
+                    >
+                      Inspect {reading.name.toLowerCase()}
+                    </Button>
+                  </Stack>
                 ) : (
                   <Inline gap="sm">
                     <Text role="status" size="sm" tone="muted">
