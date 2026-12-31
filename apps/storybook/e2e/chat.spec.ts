@@ -1144,5 +1144,9 @@ test.describe("composer grow, expand, and editor keys", () => {
     const undoKey = process.platform === "darwin" ? "Meta+z" : "Control+z";
     await page.keyboard.press(undoKey);
     await expect.poll(() => field.inputValue()).not.toBe(editedText);
+
+    await page.evaluate(() => {
+      delete (window as unknown as { __kbComposerField?: Element | undefined }).__kbComposerField;
+    });
   });
 });
