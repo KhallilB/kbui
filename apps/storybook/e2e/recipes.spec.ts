@@ -186,9 +186,8 @@ test.describe("review reading context and save", () => {
     await press("Ask about this reading");
     await expect(question).toBeFocused();
     await expect(question).toHaveValue("What does the bearing temperature show?");
-    await question.press("End");
-    await page.keyboard.press("Backspace");
-    await page.keyboard.type(" on the test stand?");
+    await question.press("ControlOrMeta+a");
+    await page.keyboard.type("What does the bearing temperature show on the test stand?");
     await page.keyboard.press("Tab");
     await expect(button("Send question")).toBeFocused();
     await page.keyboard.press("Enter");
