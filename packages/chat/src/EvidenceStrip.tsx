@@ -9,6 +9,7 @@ import {
 } from "@kb.ui/chat-core";
 import * as React from "react";
 import { CoverageRuler, type CoverageRulerTone } from "./CoverageRuler";
+import { Swap } from "./Swap";
 
 const GLYPHS: Record<Outcome, string> = {
   passed: "M4.6 8.3 7 10.6l4.5-5",
@@ -58,20 +59,26 @@ export function summarizeChecks<R extends Revision>(
   return { freshness, outcome };
 }
 
-function formatResult<R extends Revision>({ check, freshness }: AssessedCheck<R>): React.ReactNode {
-  if (freshness === "unknown" || check.coveredRevision === null)
-    return check.outcome === "running" ? "Checking" : "Not known";
+function formatResultOptions<R extends Revision>({ check }: AssessedCheck<R>) {
+  if (check.coveredRevision === null) {
+    const label = check.outcome === "running" ? "Checking" : "Not known";
+    return { fresh: label, stale: label, unknown: label };
+  }
   const rev = <span className="kb-chat-id">{String(check.coveredRevision)}</span>;
   const verb = RESULT_WORDS[check.outcome];
-  return freshness === "stale" ? (
-    <>
-      Stale, {verb.toLowerCase()} {rev}
-    </>
-  ) : (
-    <>
-      {verb} {rev}
-    </>
-  );
+  return {
+    fresh: (
+      <>
+        {verb} {rev}
+      </>
+    ),
+    stale: (
+      <>
+        Stale, {verb.toLowerCase()} {rev}
+      </>
+    ),
+    unknown: check.outcome === "running" ? "Checking" : "Not known",
+  };
 }
 
 const isKnown = <R extends Revision>(v: R | null | undefined): v is R =>
@@ -160,7 +167,7 @@ export function EvidenceStrip<R extends Revision = Revision>({
               data-outcome={check.outcome}
               data-freshness={freshness}
             >
-              {formatResult(item)}
+              <Swap show={freshness} options={formatResultOptions(item)} />
             </span>
             {onInspect && (
               <svg className="kb-chat-icon" viewBox="0 0 16 16" aria-hidden="true">

@@ -54,6 +54,19 @@ const freshChecks: readonly Check<string>[] = [
   },
 ];
 
+const visibleText = (root: Element | null): string => {
+  if (!root) return "";
+  let out = "";
+  for (const node of root.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE) out += node.textContent ?? "";
+    else if (node.nodeType === Node.ELEMENT_NODE) {
+      const el = node as Element;
+      if (el.getAttribute("aria-hidden") !== "true") out += visibleText(el);
+    }
+  }
+  return out;
+};
+
 describe("ReviewCard", () => {
   test("AC-001: renders standalone, delegates drift/actions to chat-core, and honors per-action disabled/reason while keeping stale proposals Comparable and Rejectable", () => {
     const onApprove = mock(() => {});
@@ -211,8 +224,8 @@ describe("ReviewCard", () => {
         onCompare={() => {}}
       />,
     );
-    expect(readOnly.container.textContent).toContain("You’re looking at r13.");
-    expect(readOnly.container.textContent).not.toContain("That’s the one you’re looking at.");
+    expect(visibleText(readOnly.container)).toContain("You’re looking at r13.");
+    expect(visibleText(readOnly.container)).not.toContain("That’s the one you’re looking at.");
 
     const throwing = render(
       <ReviewCard
@@ -304,5 +317,62 @@ describe("ReviewCard", () => {
     );
     expect(card?.textContent).toContain("A newer proposal replaced this one.");
     expect(card?.textContent).toContain("Replaced");
+  });
+
+  test("AC-001 (KBW-051): moving revision while Apply has focus turns it off at once, keeps focus, says why, and ignores activation", () => {
+    const onApprove = mock(() => ({ status: "applied" as const, actualRevision: "r13" }));
+    const view = render(
+      <ReviewCard
+        title="Tighten worker timeout"
+        baseRevision="r12"
+        currentRevision="r12"
+        nextRevision="r13"
+        revisions={["r11", "r12", "r13"]}
+        checks={freshChecks}
+        onApprove={onApprove}
+        onReject={() => {}}
+        onRecheck={() => {}}
+        onCompare={() => {}}
+      />,
+    );
+
+    const applyBtn = view.getByRole("button", { name: "Apply" }) as HTMLButtonElement;
+    applyBtn.focus();
+    expect(document.activeElement).toBe(applyBtn);
+    expect(applyBtn.getAttribute("aria-disabled")).toBe("false");
+
+    view.rerender(
+      <ReviewCard
+        title="Tighten worker timeout"
+        baseRevision="r12"
+        currentRevision="r13"
+        nextRevision="r14"
+        revisions={["r11", "r12", "r13"]}
+        checks={freshChecks}
+        onApprove={onApprove}
+        onReject={() => {}}
+        onRecheck={() => {}}
+        onCompare={() => {}}
+      />,
+    );
+
+    expect(document.activeElement).toBe(applyBtn);
+    expect(applyBtn.getAttribute("aria-disabled")).toBe("true");
+    const describedBy = applyBtn.getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    const reasonEl = describedBy ? document.getElementById(describedBy) : null;
+    expect(reasonEl?.textContent).toBe("Apply is off: nothing has checked revision r13.");
+
+    // Swapped callout holds all versions in one grid cell to keep card height fixed.
+    const swaps = view.container.querySelectorAll(".kb-chat-swap");
+    expect(swaps.length).toBeGreaterThanOrEqual(3);
+    expect(view.container.querySelectorAll("[data-regroup]").length).toBe(4);
+
+    fireEvent.click(applyBtn);
+    fireEvent.keyDown(applyBtn, { key: "Enter" });
+    fireEvent.keyDown(applyBtn, { key: " " });
+    expect(onApprove).not.toHaveBeenCalled();
+    const card = view.container.querySelector<HTMLElement>(".kb-chat-review");
+    expect(card?.getAttribute("data-receipt")).toBeNull();
   });
 });

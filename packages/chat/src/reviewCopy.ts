@@ -153,3 +153,61 @@ export function buildReviewCopy<R extends Revision>(
     };
   return { first: baseFirst, second: "That’s the one you’re looking at.", reason };
 }
+
+export interface ReviewSwapCopy {
+  readonly copy: {
+    readonly first: string;
+    readonly second: string | null;
+    readonly reason: string | null;
+  };
+  readonly firstKey: string;
+  readonly first: Readonly<Record<string, string>>;
+  readonly secondKey: string;
+  readonly second: Readonly<Record<string, string>>;
+  readonly reasonKey: string;
+  readonly reason: Readonly<Record<string, string>>;
+}
+
+export function buildReviewSwap<R extends Revision>(p: ReviewCopyInput<R>): ReviewSwapCopy {
+  const copy = buildReviewCopy(p);
+  const { cmp, blocked, receipt, overdue, noun, next } = p;
+  const { baseRevision: base, currentRevision: cur } = cmp.drift;
+  const refRev = isKnown(cur) ? cur : base;
+  const rev = (r: R | null | undefined) => `${noun} ${String(r)}`;
+  const noChecks = cmp.checksProvided === false;
+  const viewKey = overdue ? "overdue" : (receipt ?? blocked ?? "ready");
+
+  const baseCopy = buildReviewCopy({ ...p, blocked: undefined, receipt: null, overdue: false });
+  const first: Record<string, string> = { ready: baseCopy.first };
+  const second: Record<string, string> = {
+    ready: "That’s the one you’re looking at.",
+    drifted: `You’re looking at ${String(refRev)}.`,
+  };
+  const reason: Record<string, string> = {
+    ready: isKnown(next) ? `Saves as ${rev(next)}.` : "",
+    drifted: noChecks
+      ? `Apply is off: this was made from an older ${noun}.`
+      : `Apply is off: nothing has checked ${rev(refRev)}.`,
+  };
+  if (!noChecks) {
+    first.running = `Checking ${rev(refRev)} now.`;
+    first.unproven = `Some checks haven’t covered ${rev(refRev)}.`;
+    second.running = "Results appear as they land.";
+    second.unproven = "Recheck runs them all.";
+    reason.running = `Apply is off until ${rev(refRev)} is checked.`;
+    reason.unproven = `Apply is off: a check hasn’t covered ${rev(refRev)}.`;
+  }
+
+  const firstKey = copy.first === first.ready ? "ready" : viewKey;
+  if (!(firstKey in first) || first[firstKey] !== copy.first) first[firstKey] = copy.first;
+
+  const secondText = copy.second ?? "";
+  const secondKey = viewKey;
+  if (!(secondKey in second) || second[secondKey] !== secondText) second[secondKey] = secondText;
+
+  const reasonText = copy.reason ?? "";
+  const reasonKey = viewKey;
+  if (!(reasonKey in reason) || reason[reasonKey] !== reasonText) reason[reasonKey] = reasonText;
+
+  return { copy, firstKey, first, secondKey, second, reasonKey, reason };
+}
