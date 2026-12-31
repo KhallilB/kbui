@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent as fileEvents, waitFor, within } from "storybook/test";
+import { ImportReview as ImportReviewDemo } from "./ImportReview";
 import { RequestIntake } from "./RequestIntake";
 
 const meta = {
@@ -318,4 +319,8 @@ export const AttachmentRequirement: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Prepare request" }));
     await expect(canvas.getByRole("heading", { name: "Request prepared" })).toHaveFocus();
   },
+};
+
+export const ImportReview: Story = {
+  render: () => <ImportReviewDemo />,
 };

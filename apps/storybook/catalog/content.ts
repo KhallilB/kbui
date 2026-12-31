@@ -91,7 +91,7 @@ export const recipeDefinitions: RecipeDefinition[] = [
     name: "RequestIntake",
     flow: "intake",
     description:
-      "Describe a request, assign people, set quantity and retain supporting files for local review.",
+      "Prepare a request with attachments or correct a catalog import and save its price mapping.",
     storyFile: "apps/storybook/recipes/RequestIntake.stories.tsx",
     defaultStoryId: "recipes-requestintake--submit-request",
     components: [
@@ -109,10 +109,14 @@ export const recipeDefinitions: RecipeDefinition[] = [
       "MultiSelect",
       "NumberField",
       "PageHeader",
+      "Select",
+      "Stack",
+      "Text",
       "Textarea",
     ],
     files: [
       "apps/storybook/recipes/RequestIntake.tsx",
+      "apps/storybook/recipes/ImportReview.tsx",
       "apps/storybook/recipes/request-intake-model.ts",
       "apps/storybook/recipes/request-intake.css",
     ],
