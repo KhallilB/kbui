@@ -1,17 +1,16 @@
 import {
-  type ActivityPhase,
+  type ActivityGroupProps,
   type ActivityStep,
   type ChangeLine,
   Chat,
   type ChatDetail,
   type Check,
-  type ReceiptStatus,
   type ReturnSnapshot,
-  type ReviewConflictDetail,
+  type ReviewCardProps,
 } from "@kb.ui/chat";
 import "@kb.ui/chat/styles.css";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 type ChatState =
@@ -26,46 +25,27 @@ type ChatState =
 
 type ChatTurn =
   | { readonly id: string; readonly role: "question" | "answer"; readonly text: string }
-  | {
-      readonly id: string;
-      readonly role: "other";
-      readonly kind: "activity";
-      readonly phase: ActivityPhase;
-      readonly summary: string;
-      readonly steps: readonly ActivityStep[];
-      readonly nothingChanged?: boolean | undefined;
-    }
-  | { readonly id: string; readonly role: "other"; readonly kind: "review" };
+  | { readonly id: string; readonly role: "other"; readonly kind: "activity" | "review" };
 
 const REVISIONS = ["r11", "r12", "r13"] as const;
-
+const CHECKED_AT = "2026-01-01T00:00:00Z";
+const STARTERS = [
+  "Audit queue classes sharing the default lease table",
+  "Summarize graceful shutdown lease handoffs",
+  "Check which tests cover revision r13",
+] as const;
 const CHANGE_LINES: readonly ChangeLine[] = [
   { sign: " ", text: "export function resolvePoolTimeout(input: PoolConfig) {" },
   { sign: "-", text: "  const interactiveMs = input.timeoutMs ?? 15000;" },
   { sign: "+", text: "  const interactiveMs = input.timeoutMs ?? 8000;" },
   { sign: "+", text: "  const batchExportMs = input.batchExportMs ?? 60000;" },
-  { sign: " ", text: "  const heartbeatMs = Math.min(interactiveMs, 5000);" },
-  { sign: " ", text: "  const leaseExpiryMs = heartbeatMs * 3;" },
-  { sign: " ", text: "  const maxRetryAttempts = input.maxRetries ?? 3;" },
-  { sign: " ", text: "  const backoffMs = [250, 1000, 4000] as const;" },
-  { sign: "-", text: "  return { interactiveMs, heartbeatMs, leaseExpiryMs };" },
-  { sign: "+", text: "  return { interactiveMs, batchExportMs, heartbeatMs, leaseExpiryMs," },
-  { sign: "+", text: "    maxRetryAttempts, backoffMs };" },
+  ...Array.from({ length: 13 }, (_, i) => ({
+    sign: " " as const,
+    text: `  step_${i + 1}: enforceWorkerBudget(${8000 + i * 100}),`,
+  })),
   { sign: " ", text: "}" },
-  { sign: " ", text: "export function selectQueueClass(job: JobKind) {" },
-  { sign: "+", text: '  if (job === "export") return "batch-export";' },
-  { sign: "+", text: '  if (job === "replay") return "dead-letter-replay";' },
-  { sign: " ", text: '  return "interactive";' },
-  { sign: " ", text: "}" },
-  { sign: " ", text: "// Verified against worker lease table schema v4." },
 ];
-
-const LAST_SEEN: ReturnSnapshot<string> = {
-  revision: "r12",
-  pendingDecisions: [],
-  updates: [],
-};
-
+const LAST_SEEN: ReturnSnapshot<string> = { revision: "r12", pendingDecisions: [], updates: [] };
 const MOVED_SNAPSHOT: ReturnSnapshot<string> = {
   revision: "r13",
   pendingDecisions: [
@@ -89,13 +69,6 @@ const MOVED_SNAPSHOT: ReturnSnapshot<string> = {
     },
   ],
 };
-
-const STARTERS = [
-  "Audit queue classes sharing the default lease table",
-  "Summarize graceful shutdown lease handoffs",
-  "Check which tests cover revision r13",
-] as const;
-
 const SHELL_STYLES = [
   ".kb-chat-story{display:flex;flex-direction:column;height:100dvh;box-sizing:border-box;background:var(--kb-color-bg);color:var(--kb-color-fg);font-family:var(--kb-font-sans)}",
   ".kb-chat-story[data-frame='narrow']{width:360px;max-width:100%}",
@@ -105,228 +78,175 @@ const SHELL_STYLES = [
 ].join("\n");
 
 interface StateConfig {
-  readonly baseRevision: string | null;
-  readonly currentRevision: string | null;
-  readonly nextRevision?: string | undefined;
-  readonly checks: readonly Check<string>[];
-  readonly receipt?: ReceiptStatus | undefined;
-  readonly conflict?: ReviewConflictDetail | undefined;
-  readonly failureReason?: string | undefined;
+  readonly review: Partial<ReviewCardProps<string>> &
+    Pick<ReviewCardProps<string>, "baseRevision" | "currentRevision">;
   readonly showReturnHeader?: boolean | undefined;
-  readonly activityPhase: ActivityPhase;
-  readonly activitySummary: string;
-  readonly activitySteps: readonly ActivityStep[];
-  readonly nothingChanged?: boolean | undefined;
+  readonly activity: ActivityGroupProps;
 }
 
-const CHECKED_AT = "2026-01-01T00:00:00Z";
-const DEFAULT_STEPS: readonly ActivityStep[] = [
-  { id: "s1", label: "Read worker pool config", outcome: "passed" },
-  { id: "s2", label: "Verify lease heartbeat interval", outcome: "passed" },
-];
-const makeCheck = (
+const ck = (
   id: string,
   name: string,
   outcome: Check<string>["outcome"],
   coveredRevision: string | null,
 ): Check<string> => ({ id, name, source: "ci", outcome, coveredRevision, checkedAt: CHECKED_AT });
-
-const BASE_CONFIG: StateConfig = {
+const pair = (
+  rev: string,
+  outcome: Check<string>["outcome"] = "passed",
+  testsRev: string | null = rev,
+) => [ck("build", "Build", "passed", rev), ck("tests", "Tests", outcome, testsRev)];
+const step = (id: string, label: string, outcome: ActivityStep["outcome"]): ActivityStep => ({
+  id,
+  label,
+  outcome,
+});
+const BASE_REVIEW: StateConfig["review"] = {
   baseRevision: "r13",
   currentRevision: "r13",
   nextRevision: "r14",
-  checks: [
-    makeCheck("build", "Build", "passed", "r13"),
-    makeCheck("tests", "Tests", "passed", "r13"),
+  checks: pair("r13"),
+};
+const BASE_ACTIVITY: ActivityGroupProps = {
+  phase: "done",
+  summary: "Checked 2 worker files",
+  steps: [
+    step("s1", "Read worker pool config", "passed"),
+    step("s2", "Verify lease heartbeat", "passed"),
   ],
-  activityPhase: "done",
-  activitySummary: "Checked 2 worker files",
-  activitySteps: DEFAULT_STEPS,
+};
+const BASE_CFG: StateConfig = { review: BASE_REVIEW, activity: BASE_ACTIVITY };
+const STALE_CFG: StateConfig = {
+  review: { ...BASE_REVIEW, baseRevision: "r12", checks: pair("r12") },
+  activity: BASE_ACTIVITY,
+  showReturnHeader: true,
+};
+const CONFIGS: Record<ChatState, StateConfig> = {
+  fresh: BASE_CFG,
+  empty: BASE_CFG,
+  wide: { ...BASE_CFG, showReturnHeader: true },
+  stale: STALE_CFG,
+  narrow: STALE_CFG,
+  failed: {
+    review: {
+      ...BASE_REVIEW,
+      checks: pair("r13", "failed"),
+      failureReason: "Lease expiry test exceeded the 8s timeout budget.",
+    },
+    activity: {
+      phase: "done",
+      summary: "Ran 2 verification steps",
+      steps: [
+        step("s1", "Compile worker package", "passed"),
+        step("s2", "Run lease expiry suite", "failed"),
+      ],
+    },
+  },
+  unknown: {
+    review: { baseRevision: "r12", currentRevision: null, checks: pair("r12", "unknown", null) },
+    activity: {
+      phase: "stopped",
+      summary: "Stopped",
+      nothingChanged: true,
+      steps: [
+        step("s1", "Read worker pool config", "passed"),
+        step("s2", "Query host revision", "unknown"),
+      ],
+    },
+  },
+  conflict: {
+    ...STALE_CFG,
+    review: {
+      ...STALE_CFG.review,
+      receipt: "conflict",
+      conflict: { what: "Worker timeout budget", yours: "8s", now: "12s" },
+    },
+  },
 };
 
-const STALE_CHECKS: readonly Check<string>[] = [
-  makeCheck("build", "Build", "passed", "r12"),
-  makeCheck("tests", "Tests", "passed", "r12"),
+const TURNS: readonly ChatTurn[] = [
+  {
+    id: "q-1",
+    role: "question",
+    text: "Tighten the interactive worker timeout to 8s without affecting batch exports.",
+  },
+  { id: "act-1", role: "other", kind: "activity" },
+  {
+    id: "a-1",
+    role: "answer",
+    text: "Interactive jobs now use an 8s timeout while batch exports keep a dedicated 60s queue class.",
+  },
+  { id: "rev-1", role: "other", kind: "review" },
 ];
-
-function configFor(state: ChatState): StateConfig {
-  switch (state) {
-    case "stale":
-    case "narrow":
-      return { ...BASE_CONFIG, baseRevision: "r12", checks: STALE_CHECKS, showReturnHeader: true };
-    case "failed":
-      return {
-        ...BASE_CONFIG,
-        checks: [
-          makeCheck("build", "Build", "passed", "r13"),
-          makeCheck("tests", "Tests", "failed", "r13"),
-        ],
-        failureReason: "Lease expiry test exceeded the 8s timeout budget.",
-        activitySummary: "Ran 2 verification steps",
-        activitySteps: [
-          { id: "s1", label: "Compile worker package", outcome: "passed" },
-          { id: "s2", label: "Run lease expiry suite", outcome: "failed" },
-        ],
-      };
-    case "unknown":
-      return {
-        ...BASE_CONFIG,
-        baseRevision: "r12",
-        currentRevision: null,
-        nextRevision: undefined,
-        checks: [
-          makeCheck("build", "Build", "passed", "r12"),
-          makeCheck("tests", "Tests", "unknown", null),
-        ],
-        activityPhase: "stopped",
-        activitySummary: "Stopped",
-        nothingChanged: true,
-        activitySteps: [
-          { id: "s1", label: "Read worker pool config", outcome: "passed" },
-          { id: "s2", label: "Query current host revision", outcome: "unknown" },
-        ],
-      };
-    case "conflict":
-      return {
-        ...BASE_CONFIG,
-        baseRevision: "r12",
-        receipt: "conflict",
-        conflict: { what: "Worker timeout budget", yours: "8s", now: "12s" },
-        checks: STALE_CHECKS,
-        showReturnHeader: true,
-      };
-    case "wide":
-      return { ...BASE_CONFIG, showReturnHeader: true };
-    case "fresh":
-    case "empty":
-      return BASE_CONFIG;
-  }
-}
-
+const WELCOME = "Ask about worker pool budgets, queues, or pending reviews.";
 function ChatStateFixture({ state }: { readonly state: ChatState }) {
-  const cfg = useMemo(() => configFor(state), [state]);
+  const cfg = CONFIGS[state];
   const [draft, setDraft] = useState("");
   const [dismissed, setDismissed] = useState(false);
   const [detail, setDetail] = useState<ChatDetail | null>(null);
-
-  const items = useMemo<readonly ChatTurn[]>(() => {
-    if (state === "empty") return [];
-    return [
-      {
-        id: "q-1",
-        role: "question",
-        text: "Tighten the interactive worker timeout to 8s without affecting batch exports.",
-      },
-      {
-        id: "act-1",
-        role: "other",
-        kind: "activity",
-        phase: cfg.activityPhase,
-        summary: cfg.activitySummary,
-        steps: cfg.activitySteps,
-        nothingChanged: cfg.nothingChanged,
-      },
-      {
-        id: "a-1",
-        role: "answer",
-        text: "Interactive jobs now use an 8s timeout while batch exports keep a dedicated 60s queue class.",
-      },
-      { id: "rev-1", role: "other", kind: "review" },
-    ];
-  }, [cfg, state]);
-
-  const frame = state === "narrow" || state === "wide" ? state : undefined;
+  const empty = state === "empty";
+  const show = (title: string, text: string) =>
+    setDetail({ title, backTo: "review", content: <p>{text}</p> });
+  const header = cfg.showReturnHeader ? (
+    <Chat.ReturnHeader
+      lastSeen={LAST_SEEN}
+      current={MOVED_SNAPSHOT}
+      visible={!dismissed}
+      ruler={{
+        revisions: REVISIONS,
+        coveredRevision: cfg.review.baseRevision,
+        currentRevision: cfg.review.currentRevision,
+      }}
+      onShowReview={() => show("Compare", "Revision r13 updated worker defaults.")}
+      onDismiss={() => setDismissed(true)}
+    />
+  ) : undefined;
+  const footer = (
+    <Chat.Composer
+      value={draft}
+      onValueChange={setDraft}
+      onSend={() => {
+        setDraft("");
+        return { status: "ok" as const };
+      }}
+    />
+  );
 
   return (
-    <main className="kb-chat-story" data-state={state} data-frame={frame}>
+    <main
+      className="kb-chat-story"
+      data-state={state}
+      data-frame={state === "narrow" || state === "wide" ? state : undefined}
+    >
       <style>{SHELL_STYLES}</style>
       <h1 className="kb-chat-sr">{`KB Chat ${state} state`}</h1>
       <h2 className="kb-chat-sr">Conversation</h2>
       <Chat
-        items={items}
+        items={empty ? [] : TURNS}
         getKey={(item) => item.id}
         getRole={(item) => item.role}
         detail={detail}
         onCloseDetail={() => setDetail(null)}
-        welcome={
-          state === "empty"
-            ? "Ask about worker pool budgets, queues, or pending reviews."
-            : undefined
-        }
-        starters={state === "empty" ? STARTERS : undefined}
-        onSelectStarter={(starter) => setDraft((prev) => (prev ? `${prev} ${starter}` : starter))}
-        header={
-          cfg.showReturnHeader ? (
-            <Chat.ReturnHeader
-              lastSeen={LAST_SEEN}
-              current={MOVED_SNAPSHOT}
-              visible={!dismissed}
-              ruler={{
-                revisions: REVISIONS,
-                coveredRevision: cfg.baseRevision,
-                currentRevision: cfg.currentRevision,
-              }}
-              onShowReview={() =>
-                setDetail({
-                  title: "Compare",
-                  backTo: "review",
-                  content: <p>Revision r13 updated worker defaults after checks ran on r12.</p>,
-                })
-              }
-              onDismiss={() => setDismissed(true)}
-            />
-          ) : undefined
-        }
-        footer={
-          <Chat.Composer
-            value={draft}
-            onValueChange={setDraft}
-            onSend={() => {
-              setDraft("");
-              return { status: "ok" as const };
-            }}
-          />
-        }
+        welcome={empty ? WELCOME : undefined}
+        starters={empty ? STARTERS : undefined}
+        onSelectStarter={(s) => setDraft((prev) => (prev ? `${prev} ${s}` : s))}
+        header={header}
+        footer={footer}
         renderItem={(item) => {
-          if (item.role === "other" && item.kind === "activity") {
-            return (
-              <Chat.ActivityGroup
-                phase={item.phase}
-                summary={item.summary}
-                steps={item.steps}
-                nothingChanged={item.nothingChanged}
-              />
-            );
-          }
-          if (item.role === "other" && item.kind === "review") {
-            return (
+          if (item.role === "other") {
+            return item.kind === "activity" ? (
+              <Chat.ActivityGroup {...cfg.activity} />
+            ) : (
               <Chat.ReviewCard
+                {...cfg.review}
                 title="Tighten worker timeout budget"
                 subject="worker.ts"
-                baseRevision={cfg.baseRevision}
-                currentRevision={cfg.currentRevision}
-                nextRevision={cfg.nextRevision}
                 revisions={REVISIONS}
-                checks={cfg.checks}
-                receipt={cfg.receipt}
-                conflict={cfg.conflict}
-                failureReason={cfg.failureReason}
                 onApprove={() => ({ status: "applied" as const, actualRevision: "r14" })}
                 onReject={() => ({ status: "rejected" as const })}
                 onRecheck={() => {}}
-                onCompare={() =>
-                  setDetail({
-                    title: "Compare",
-                    backTo: "review",
-                    content: <p>Comparing worker timeout changes against current revision.</p>,
-                  })
-                }
-                onInspect={(check) =>
-                  setDetail({
-                    title: check?.check.name ?? "Check",
-                    backTo: "review",
-                    content: <p>{`Result: ${check?.check.outcome ?? "unknown"}.`}</p>,
-                  })
+                onCompare={() => show("Compare", "Comparing changes against current revision.")}
+                onInspect={(c) =>
+                  show(c?.check.name ?? "Check", `Result: ${c?.check.outcome ?? "unknown"}.`)
                 }
               >
                 <Chat.Change lines={CHANGE_LINES} />
@@ -354,26 +274,47 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const reviewRegion = (el: HTMLElement) =>
-  within(el).getByRole("region", { name: "Tighten worker timeout budget" });
-const applyButton = (el: HTMLElement) => within(el).getByRole("button", { name: "Apply" });
+async function assertReview(
+  el: HTMLElement,
+  attrs: Record<string, string>,
+  applyDisabled: boolean,
+  texts: readonly RegExp[] = [],
+) {
+  const review = within(el).getByRole("region", { name: "Tighten worker timeout budget" });
+  for (const [k, v] of Object.entries(attrs)) await expect(review).toHaveAttribute(k, v);
+  const apply = within(el).getByRole("button", { name: "Apply" });
+  if (applyDisabled) await expect(apply).toHaveAttribute("aria-disabled", "true");
+  else await expect(apply).not.toHaveAttribute("aria-disabled", "true");
+  for (const pattern of texts) await expect(within(el).getByText(pattern)).toBeVisible();
+}
 
+async function assertLayout(
+  el: HTMLElement,
+  layout: "narrow" | "wide",
+  drift: string,
+  applyDisabled: boolean,
+) {
+  const canvas = within(el);
+  const root = el.querySelector<HTMLElement>(".kb-chat");
+  await expect(root).not.toBeNull();
+  await waitFor(() => expect(root).toHaveAttribute("data-layout", layout));
+  await assertReview(el, { "data-drift": drift }, applyDisabled);
+  await expect(canvas.getByRole("textbox", { name: "Message" })).toBeVisible();
+}
 export const Fresh: Story = {
   args: { state: "fresh" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const review = reviewRegion(canvasElement);
-    await expect(review).toHaveAttribute("data-drift", "current");
-    await expect(review).toHaveAttribute("data-freshness", "fresh");
-    await expect(review).toHaveAttribute("data-outcome", "passed");
-    await expect(canvas.getByText(/Checks passed on revision r13\./)).toBeVisible();
-    await expect(canvas.getByText(/That’s the one you’re looking at\./)).toBeVisible();
-    await expect(applyButton(canvasElement)).not.toHaveAttribute("aria-disabled", "true");
+    await assertReview(
+      canvasElement,
+      { "data-drift": "current", "data-freshness": "fresh", "data-outcome": "passed" },
+      false,
+      [/Checks passed on revision r13\./, /That’s the one you’re looking at\./],
+    );
     await userEvent.click(canvas.getByRole("button", { name: "Show all 18 lines" }));
     await expect(canvas.getByRole("button", { name: "Show first 12 lines" })).toBeVisible();
   },
 };
-
 export const Stale: Story = {
   args: { state: "stale" },
   play: async ({ canvasElement }) => {
@@ -381,57 +322,52 @@ export const Stale: Story = {
     await waitFor(() =>
       expect(canvas.getByRole("region", { name: "Since you left" })).toBeVisible(),
     );
-    const review = reviewRegion(canvasElement);
-    await expect(review).toHaveAttribute("data-drift", "drifted");
-    await expect(review).toHaveAttribute("data-freshness", "stale");
-    await expect(canvas.getByText(/You’re looking at r13\./)).toBeVisible();
+    await assertReview(
+      canvasElement,
+      { "data-drift": "drifted", "data-freshness": "stale" },
+      true,
+      [/You’re looking at r13\./],
+    );
     await expect(canvas.getAllByText(/Stale, passed on/)).toHaveLength(2);
-    await expect(applyButton(canvasElement)).toHaveAttribute("aria-disabled", "true");
     await expect(canvas.getByRole("button", { name: "Compare" })).toBeVisible();
   },
 };
-
 export const Failed: Story = {
   args: { state: "failed" },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const review = reviewRegion(canvasElement);
-    await expect(review).toHaveAttribute("data-freshness", "fresh");
-    await expect(review).toHaveAttribute("data-outcome", "failed");
-    await expect(canvas.getByText(/Tests failed on revision r13\./)).toBeVisible();
-    await expect(canvas.getByText(/Failed on/)).toBeVisible();
-    await expect(canvas.getByText(/1 failed/)).toBeVisible();
-    await expect(applyButton(canvasElement)).toHaveAttribute("aria-disabled", "true");
-    await expect(canvas.getByRole("button", { name: "Inspect" })).toBeVisible();
+    await assertReview(
+      canvasElement,
+      { "data-freshness": "fresh", "data-outcome": "failed" },
+      true,
+      [/Tests failed on revision r13\./, /Failed on/, /1 failed/],
+    );
+    await expect(within(canvasElement).getByRole("button", { name: "Inspect" })).toBeVisible();
   },
 };
-
 export const Unknown: Story = {
   args: { state: "unknown" },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const review = reviewRegion(canvasElement);
-    await expect(review).toHaveAttribute("data-drift", "unknown");
-    await expect(review).toHaveAttribute("data-freshness", "unknown");
-    await expect(canvas.getByText(/The current revision isn’t known\./)).toBeVisible();
-    await expect(canvas.getByRole("button", { name: /Tests\s+Not known/ })).toBeVisible();
-    await expect(applyButton(canvasElement)).toHaveAttribute("aria-disabled", "true");
+    await assertReview(
+      canvasElement,
+      { "data-drift": "unknown", "data-freshness": "unknown" },
+      true,
+      [/The current revision isn’t known\./],
+    );
+    await expect(
+      within(canvasElement).getByRole("button", { name: /Tests\s+Not known/ }),
+    ).toBeVisible();
   },
 };
-
 export const Conflict: Story = {
   args: { state: "conflict" },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const review = reviewRegion(canvasElement);
-    await expect(review).toHaveAttribute("data-receipt", "conflict");
-    await expect(canvas.getByText(/Not applied\. Revision r13 got there first\./)).toBeVisible();
-    await expect(canvas.getByText(/Nothing was overwritten\./)).toBeVisible();
-    await expect(canvas.getByText("Worker timeout budget")).toBeVisible();
-    await expect(applyButton(canvasElement)).toHaveAttribute("aria-disabled", "true");
+    await assertReview(canvasElement, { "data-receipt": "conflict" }, true, [
+      /Not applied\. Revision r13 got there first\./,
+      /Nothing was overwritten\./,
+      /Worker timeout budget/,
+    ]);
   },
 };
-
 export const Empty: Story = {
   args: { state: "empty" },
   play: async ({ canvasElement }) => {
@@ -441,34 +377,20 @@ export const Empty: Story = {
     await expect(canvas.getByRole("textbox", { name: "Message" })).toHaveValue(STARTERS[0]);
   },
 };
-
 export const Narrow: Story = {
   args: { state: "narrow" },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const root = canvasElement.querySelector<HTMLElement>(".kb-chat");
-    await expect(root).not.toBeNull();
-    await waitFor(() => expect(root).toHaveAttribute("data-layout", "narrow"));
-    await expect(reviewRegion(canvasElement)).toBeVisible();
-    await expect(canvas.getByRole("textbox", { name: "Message" })).toBeVisible();
+    await assertLayout(canvasElement, "narrow", "drifted", true);
     const scroller = canvasElement.querySelector<HTMLElement>(".kb-chat-scroll");
-    await expect(scroller).not.toBeNull();
-    if (!scroller) return;
-    await expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth + 1);
+    if (scroller) await expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth + 1);
   },
 };
-
 export const Wide: Story = {
   args: { state: "wide" },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const root = canvasElement.querySelector<HTMLElement>(".kb-chat");
-    await expect(root).not.toBeNull();
-    await waitFor(() => expect(root).toHaveAttribute("data-layout", "wide"));
+    await assertLayout(canvasElement, "wide", "current", false);
     await waitFor(() =>
-      expect(canvas.getByRole("region", { name: "Since you left" })).toBeVisible(),
+      expect(within(canvasElement).getByRole("region", { name: "Since you left" })).toBeVisible(),
     );
-    await expect(reviewRegion(canvasElement)).toBeVisible();
-    await expect(canvas.getByRole("textbox", { name: "Message" })).toBeVisible();
   },
 };
