@@ -962,3 +962,191 @@ test.describe("coverage ruler and evidence marks", () => {
     }
   });
 });
+
+const SIXTY_LINE_DRAFT = Array.from(
+  { length: 60 },
+  (_, i) => `Draft line ${i + 1}: keep worker timeouts bounded.`,
+).join("\n");
+
+test.describe("composer grow, expand, and editor keys", () => {
+  for (const mode of [
+    { name: "wide", width: 960, height: 720, textZoom: 1 },
+    { name: "narrow", width: 420, height: 720, textZoom: 1 },
+    { name: "320px wide", width: 320, height: 640, textZoom: 1 },
+    { name: "200% text zoom (wide)", width: 960, height: 720, textZoom: 2 },
+    { name: "200% text zoom (narrow)", width: 420, height: 720, textZoom: 2 },
+  ] as const) {
+    test(`AC-002 (${mode.name}): 60-line draft caps at --kb-chat-most while Send and latest turn stay visible`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: mode.width, height: mode.height });
+      await openChatScript(page, "light", "site-chat-script--scroll-hold");
+      if (mode.textZoom !== 1) {
+        await page.evaluate((z) => {
+          document.documentElement.style.fontSize = `${z * 100}%`;
+        }, mode.textZoom);
+        await waitForFrames(page, 4);
+      }
+
+      const field = page.getByRole("textbox", { name: "Message" });
+      await field.fill(SIXTY_LINE_DRAFT);
+      await waitForFrames(page, 4);
+
+      const measure = () =>
+        page.evaluate(() => {
+          const chat = document.querySelector<HTMLElement>(".kb-chat");
+          const scroller = document.querySelector<HTMLElement>(".kb-chat-scroll");
+          const dock = document.querySelector<HTMLElement>(".kb-chat-dock");
+          const well = document.querySelector<HTMLElement>(".kb-chat-well");
+          const ta = document.querySelector<HTMLTextAreaElement>(".kb-chat-well textarea");
+          const send = document.querySelector<HTMLElement>(".kb-chat-send button");
+          const turns = document.querySelectorAll<HTMLElement>(".kb-chat-turn");
+          const latest = turns[turns.length - 1];
+          if (!chat || !scroller || !dock || !well || !ta || !send || !latest)
+            throw new Error("Missing chat composer elements");
+          const [cr, sr, wr, tr, sendR, lr] = [
+            chat.getBoundingClientRect(),
+            scroller.getBoundingClientRect(),
+            well.getBoundingClientRect(),
+            ta.getBoundingClientRect(),
+            send.getBoundingClientRect(),
+            latest.getBoundingClientRect(),
+          ];
+          return {
+            chatH: cr.height,
+            chatOverflowX: chat.scrollWidth - chat.clientWidth,
+            dockOverflowX: dock.scrollWidth - dock.clientWidth,
+            wellH: wr.height,
+            taH: tr.height,
+            taScrollH: ta.scrollHeight,
+            taClientH: ta.clientHeight,
+            rootFontSize: Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+            sendVisible:
+              sendR.width > 0 &&
+              sendR.height > 0 &&
+              sendR.left >= cr.left - 1 &&
+              sendR.right <= cr.right + 1 &&
+              sendR.top >= cr.top - 1 &&
+              sendR.bottom <= cr.bottom + 1,
+            latestVisible: lr.bottom > sr.top + 1 && lr.top < sr.bottom - 1,
+          };
+        });
+
+      // Collapsed: field caps at min(10rem, 30cqh), scrolls, well <= 50cqh, Send + latest turn visible.
+      const collapsed = await measure();
+      expect(collapsed.chatOverflowX).toBeLessThanOrEqual(1);
+      expect(collapsed.dockOverflowX).toBeLessThanOrEqual(1);
+      expect(collapsed.taH).toBeLessThanOrEqual(
+        Math.min(10 * collapsed.rootFontSize, collapsed.chatH * 0.3) + 2,
+      );
+      expect(collapsed.taScrollH).toBeGreaterThan(collapsed.taClientH);
+      expect(collapsed.wellH).toBeLessThanOrEqual(collapsed.chatH * 0.5 + 2);
+      expect(collapsed.sendVisible).toBe(true);
+      expect(collapsed.latestVisible).toBe(true);
+
+      // Expanded: well is --kb-chat-most (50cqh), Send + latest turn still visible.
+      const expandBtn = page.getByRole("button", { name: "Expand message" });
+      await expect(expandBtn).toBeVisible();
+      await expandBtn.click();
+      await expect(page.locator(".kb-chat-dock")).toHaveAttribute("data-tall", "true");
+      await waitForFrames(page, 4);
+
+      const expanded = await measure();
+      expect(expanded.chatOverflowX).toBeLessThanOrEqual(1);
+      expect(expanded.dockOverflowX).toBeLessThanOrEqual(1);
+      expect(Math.abs(expanded.wellH - expanded.chatH * 0.5)).toBeLessThanOrEqual(2);
+      expect(expanded.sendVisible).toBe(true);
+      expect(expanded.latestVisible).toBe(true);
+    });
+  }
+
+  test("AC-003: expanding and shrinking with Escape keep the same textarea node, text, cursor, undo history, focus, and cursor in view", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await openChatScript(page, "light", "site-chat-script--scroll-hold");
+
+    const field = page.getByRole("textbox", { name: "Message" });
+    await expect(page.getByRole("button", { name: "Expand message" })).toHaveCount(0);
+
+    // Record exact DOM node reference on window so we can prove identity across expand/shrink.
+    await field.evaluate((el) => {
+      (window as unknown as { __kbComposerField?: Element | undefined }).__kbComposerField = el;
+    });
+
+    // Type a 60-line draft with a final typed edit so native undo history exists.
+    await field.fill(SIXTY_LINE_DRAFT);
+    await field.focus();
+    await field.evaluate((el: HTMLTextAreaElement) => {
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+    await page.keyboard.type(" tail");
+    await waitForFrames(page, 3);
+
+    const expandBtn = page.getByRole("button", { name: "Expand message" });
+    await expect(expandBtn).toBeVisible();
+    const expectedText = `${SIXTY_LINE_DRAFT} tail`;
+    const expectedCaret = expectedText.length;
+
+    const readFieldState = () =>
+      field.evaluate((el: HTMLTextAreaElement) => {
+        const well = el.closest(".kb-chat-well");
+        const chat = el.closest(".kb-chat");
+        const lh = Number.parseFloat(getComputedStyle(el).lineHeight) || 24;
+        return {
+          sameNode:
+            el ===
+            (window as unknown as { __kbComposerField?: Element | undefined }).__kbComposerField,
+          focused: document.activeElement === el,
+          value: el.value,
+          caret: el.selectionStart,
+          caretInView: el.scrollTop + el.clientHeight >= el.scrollHeight - lh * 1.5,
+          wellH: well?.getBoundingClientRect().height ?? 0,
+          chatH: chat?.getBoundingClientRect().height ?? 0,
+        };
+      });
+
+    // Expand via button: well becomes 50cqh, same node, focus returns to field, cursor in view.
+    await expandBtn.click();
+    await expect(page.locator(".kb-chat-dock")).toHaveAttribute("data-tall", "true");
+    await waitForFrames(page, 3);
+
+    const afterExpand = await readFieldState();
+    expect(afterExpand.sameNode).toBe(true);
+    expect(afterExpand.focused).toBe(true);
+    expect(afterExpand.value).toBe(expectedText);
+    expect(afterExpand.caret).toBe(expectedCaret);
+    expect(afterExpand.caretInView).toBe(true);
+    expect(Math.abs(afterExpand.wellH - afterExpand.chatH * 0.5)).toBeLessThanOrEqual(2);
+
+    // Expanded Return adds a newline instead of sending; scroll top to 0 then shrink with Escape.
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("extra");
+    const editedText = `${expectedText}\nextra`;
+    await expect(field).toHaveValue(editedText);
+
+    // Scroll textarea away from cursor before shrinking with Escape to prove cursor returns to view.
+    await field.evaluate((el: HTMLTextAreaElement) => {
+      el.scrollTop = 0;
+    });
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".kb-chat-dock")).toHaveAttribute("data-tall", "false");
+    await waitForFrames(page, 3);
+
+    const afterShrink = await readFieldState();
+    expect(afterShrink.sameNode).toBe(true);
+    expect(afterShrink.focused).toBe(true);
+    expect(afterShrink.value).toBe(editedText);
+    expect(afterShrink.caret).toBe(editedText.length);
+    expect(afterShrink.caretInView).toBe(true);
+
+    // Native undo history survived expand + Escape shrink.
+    const undoKey = process.platform === "darwin" ? "Meta+z" : "Control+z";
+    await page.keyboard.press(undoKey);
+    await expect.poll(() => field.inputValue()).not.toBe(editedText);
+
+    await page.evaluate(() => {
+      delete (window as unknown as { __kbComposerField?: Element | undefined }).__kbComposerField;
+    });
+  });
+});

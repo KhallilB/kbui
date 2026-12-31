@@ -198,6 +198,16 @@ export function Composer(p: ComposerProps) {
     return () => ro.disconnect();
   }, [draftText, tall]);
 
+  const sized = React.useRef(tall);
+  React.useLayoutEffect(() => {
+    if (sized.current === tall) return;
+    sized.current = tall;
+    if (!draftText) return;
+    // Re-focusing scrolls the cursor back into view at the new height.
+    fieldRef.current?.blur();
+    fieldRef.current?.focus();
+  }, [tall, draftText]);
+
   React.useEffect(() => {
     const st = r.current;
     if (st.send !== snap.sendStatus) {
