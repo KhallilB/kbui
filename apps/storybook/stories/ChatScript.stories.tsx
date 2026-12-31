@@ -715,3 +715,62 @@ function HistoryRestoreFixture() {
 export const HistoryRestore: StoryObj<typeof HistoryRestoreFixture> = {
   render: () => <HistoryRestoreFixture />,
 };
+
+const DRIFT_BTNS = [
+  ["Drift", "drifted"],
+  ["Revert", "ready"],
+  ["Start recheck", "running"],
+  ["Finish recheck", "rechecked"],
+] as const;
+
+function DriftMotionFixture() {
+  useScriptClock(() => {});
+  const [phase, setPhase] = useState<(typeof DRIFT_BTNS)[number][1]>("ready");
+  const done = phase === "rechecked";
+  const checks: readonly Check<string>[] = ["Build", "Tests", "Lint", "Types"].map((name) => ({
+    id: name.toLowerCase(),
+    name,
+    source: "ci",
+    outcome: phase === "running" ? "running" : "passed",
+    coveredRevision: done ? "r13" : "r12",
+    checkedAt: "2026-01-01T00:00:00Z",
+  }));
+  return (
+    <main className="kb-chat-script" data-phase={phase}>
+      <style>{SHELL_STYLES}</style>
+      <header className="kb-chat-script-bar">
+        <h1>Drift motion</h1>
+        {DRIFT_BTNS.map(([label, next]) => (
+          <Button key={label} size="sm" variant="secondary" onClick={() => setPhase(next)}>
+            {label}
+          </Button>
+        ))}
+      </header>
+      <h2 className="kb-chat-sr">Conversation</h2>
+      <Chat
+        items={[{ id: "rev-drift", role: "other" as const }]}
+        getKey={(i) => i.id}
+        getRole={(i) => i.role}
+        renderItem={() => (
+          <Chat.ReviewCard
+            title="Tighten worker timeout budget"
+            subject="worker.ts"
+            baseRevision={done ? "r13" : "r12"}
+            currentRevision={phase === "ready" ? "r12" : "r13"}
+            nextRevision={done ? "r14" : "r13"}
+            revisions={["r11", "r12", "r13"]}
+            checks={checks}
+            onApprove={() => ({ status: "applied" as const, actualRevision: "r14" })}
+            onReject={() => ({ status: "rejected" as const })}
+            onRecheck={() => setPhase("running")}
+            onCompare={() => {}}
+          />
+        )}
+      />
+    </main>
+  );
+}
+
+export const DriftMotion: StoryObj<typeof DriftMotionFixture> = {
+  render: () => <DriftMotionFixture />,
+};

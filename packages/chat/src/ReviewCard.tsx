@@ -14,7 +14,9 @@ import { Button } from "@kb.ui/react";
 import * as React from "react";
 import { CoverageRuler } from "./CoverageRuler";
 import { EvidenceMark, EvidenceStrip, summarizeChecks } from "./EvidenceStrip";
-import { buildReviewCopy, resolveReviewRuler } from "./reviewCopy";
+import { buildReviewSwap, resolveReviewRuler } from "./reviewCopy";
+import { Swap } from "./Swap";
+import { useRegroup } from "./useRegroup";
 
 export interface ReviewConflictDetail {
   readonly what: string;
@@ -105,6 +107,7 @@ export function ReviewCard<R extends Revision = Revision>({
   ...props
 }: ReviewCardProps<R>) {
   const [titleId, reasonId] = [React.useId(), React.useId()];
+  const actionsRef = React.useRef<HTMLDivElement>(null);
   const [localReceipt, setLocalReceipt] = React.useState<ReceiptUpdate<R> | null>(null);
   React.useEffect(() => {
     if (receiptProp !== undefined) setLocalReceipt(null);
@@ -125,13 +128,14 @@ export function ReviewCard<R extends Revision = Revision>({
     compare: Boolean(onCompare),
     inspect: Boolean(onInspect),
   });
+  useRegroup(actionsRef, actions.map((a) => a.id).join(","), 2);
   const blocked = reviewActions(cmp, { approve: true }).find(
     (a) => a.id === "approve",
   )?.disabledReason;
   const summary = summarizeChecks(cmp.checks);
   const deciding = isSettled(receipt) || receipt === "unconfirmed" || receipt === "received";
   const ruler = resolveReviewRuler(revisions, cmp, currentRevision);
-  const copy = buildReviewCopy({
+  const swap = buildReviewSwap({
     cmp,
     blocked,
     receipt,
@@ -142,6 +146,7 @@ export function ReviewCard<R extends Revision = Revision>({
     applied: appliedRevision ?? receiptObj?.actualRevision ?? localReceipt?.actualRevision,
     failureReason: failureReason ?? receiptObj?.reason ?? localReceipt?.reason,
   });
+  const { copy } = swap;
   const runDecision = (fn: DecisionHandler<R> | undefined) => {
     if (!fn) return;
     // Approval != Applied: void callbacks stay unconfirmed until host sends an execution receipt.
@@ -201,8 +206,10 @@ export function ReviewCard<R extends Revision = Revision>({
         {subject !== undefined && <span>{subject}</span>}
       </header>
       <p className="kb-chat-callout">
-        <span>{copy.first}</span>
-        {copy.second !== null && <strong>{copy.second}</strong>}
+        <Swap show={swap.firstKey} options={swap.first} />
+        <strong>
+          <Swap show={swap.secondKey} options={swap.second} />
+        </strong>
       </p>
       {receipt === "conflict" && conflict && (
         <div className="kb-chat-delta">
@@ -226,11 +233,13 @@ export function ReviewCard<R extends Revision = Revision>({
           onInspect={onInspect}
         />
       )}
-      {copy.reason !== null && (
-        <p className="kb-chat-reason" id={reasonId}>
-          {copy.reason}
-        </p>
-      )}
+      <p className="kb-chat-reason">
+        <Swap
+          show={swap.reasonKey}
+          options={swap.reason}
+          activeId={copy.reason !== null ? reasonId : undefined}
+        />
+      </p>
       <div className="kb-chat-decide" data-deciding={deciding} data-overdue={overdue}>
         {overdue ? (
           <div className="kb-chat-actions">
@@ -247,7 +256,7 @@ export function ReviewCard<R extends Revision = Revision>({
             <span>{RECEIPT_WORDS[receipt]}</span>
           </p>
         ) : (
-          <div className="kb-chat-actions">
+          <div ref={actionsRef} className="kb-chat-actions">
             {actions.map((a) => {
               const ov = actionStates?.[a.id];
               const off = a.disabled || Boolean(ov?.disabled);
@@ -257,19 +266,20 @@ export function ReviewCard<R extends Revision = Revision>({
                   ? "ghost"
                   : "secondary";
               return (
-                <Button
-                  key={a.id}
-                  variant={variant}
-                  disabled={off}
-                  focusableWhenDisabled
-                  title={ov?.reason}
-                  aria-describedby={
-                    a.id === "approve" && copy.reason !== null ? reasonId : undefined
-                  }
-                  onClick={handlers[a.id]}
-                >
-                  {LABELS[a.id]}
-                </Button>
+                <span key={a.id} data-regroup={a.id} data-action={a.id}>
+                  <Button
+                    variant={variant}
+                    disabled={off}
+                    focusableWhenDisabled
+                    title={ov?.reason}
+                    aria-describedby={
+                      a.id === "approve" && copy.reason !== null ? reasonId : undefined
+                    }
+                    onClick={off ? undefined : handlers[a.id]}
+                  >
+                    {LABELS[a.id]}
+                  </Button>
+                </span>
               );
             })}
           </div>

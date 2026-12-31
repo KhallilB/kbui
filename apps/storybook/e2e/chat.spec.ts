@@ -1501,3 +1501,253 @@ test.describe("calm thread motion", () => {
     }
   });
 });
+
+test.describe("drift motion sequence (KBW-051)", () => {
+  test("AC-002: through drift and recheck the card height changes <= 1px in any frame and no button crosses another", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await openChatScript(page, "light", "site-chat-script--drift-motion");
+    await waitForFrames(page, 4);
+
+    const report = await page.evaluate(async () => {
+      const card = document.querySelector<HTMLElement>(".kb-chat-review");
+      const btn = (label: string) =>
+        [...document.querySelectorAll<HTMLButtonElement>(".kb-chat-script-bar button")].find(
+          (b) => b.textContent?.trim() === label,
+        );
+      if (!card) throw new Error("Missing .kb-chat-review");
+      const baseHeight = card.getBoundingClientRect().height;
+      let maxHeightDelta = 0;
+      let crossed = 0;
+      let frames = 0;
+
+      const sample = () => {
+        frames += 1;
+        const dh = Math.abs(card.getBoundingClientRect().height - baseHeight);
+        if (dh > maxHeightDelta) maxHeightDelta = dh;
+
+        const items = [...card.querySelectorAll<HTMLElement>(".kb-chat-actions [data-regroup]")];
+        const visible = items
+          .map((el) => ({
+            id: el.dataset.regroup ?? "",
+            rect: el.getBoundingClientRect(),
+            opacity: Number.parseFloat(getComputedStyle(el).opacity),
+          }))
+          .filter((item) => item.opacity > 0.05);
+
+        for (let i = 1; i < visible.length; i++) {
+          if ((visible[i - 1]?.rect.left ?? 0) >= (visible[i]?.rect.left ?? 0)) crossed += 1;
+        }
+        const reject = items.find((el) => el.dataset.regroup === "reject")?.getBoundingClientRect();
+        const approve = items
+          .find((el) => el.dataset.regroup === "approve")
+          ?.getBoundingClientRect();
+        if (reject && approve && reject.right > approve.left + 1) crossed += 1;
+      };
+
+      const runFrames = async (count: number) => {
+        for (let i = 0; i < count; i++) {
+          await new Promise((r) => requestAnimationFrame(r));
+          sample();
+        }
+      };
+
+      btn("Drift")?.click();
+      await runFrames(45);
+      btn("Start recheck")?.click();
+      await runFrames(30);
+      btn("Finish recheck")?.click();
+      await runFrames(45);
+
+      return { frames, maxHeightDelta, crossed };
+    });
+
+    expect(report.frames).toBeGreaterThan(80);
+    expect(report.maxHeightDelta).toBeLessThanOrEqual(1);
+    expect(report.crossed).toBe(0);
+  });
+
+  test("AC-003: drift reversed halfway continues from where things are with no jump over 2px", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await openChatScript(page, "light", "site-chat-script--drift-motion");
+    await waitForFrames(page, 4);
+
+    const result = await page.evaluate(async () => {
+      const card = document.querySelector<HTMLElement>(".kb-chat-review");
+      const btn = (label: string) =>
+        [...document.querySelectorAll<HTMLButtonElement>(".kb-chat-script-bar button")].find(
+          (b) => b.textContent?.trim() === label,
+        );
+      if (!card) throw new Error("Missing .kb-chat-review");
+      const applyWrap = () =>
+        card.querySelector<HTMLElement>('.kb-chat-actions [data-regroup="approve"]');
+      const indexEl = () => card.querySelector<HTMLElement>(".kb-chat-ruler-index");
+
+      const startApplyLeft = applyWrap()?.getBoundingClientRect().left ?? 0;
+      const startIndexLeft = indexEl()?.getBoundingClientRect().left ?? 0;
+
+      btn("Drift")?.click();
+      // Sample every frame until Apply is genuinely mid-flight, then reverse.
+      let prevApplyLeft = startApplyLeft;
+      let midApplyLeft = startApplyLeft;
+      let midIndexLeft = startIndexLeft;
+      for (let i = 0; i < 40; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+        prevApplyLeft = midApplyLeft;
+        midApplyLeft = applyWrap()?.getBoundingClientRect().left ?? startApplyLeft;
+        midIndexLeft = indexEl()?.getBoundingClientRect().left ?? startIndexLeft;
+        if (Math.abs(midApplyLeft - startApplyLeft) > 20) break;
+      }
+      const prevStep = midApplyLeft - prevApplyLeft;
+
+      btn("Revert")?.click();
+      await new Promise((r) => requestAnimationFrame(r));
+      const atRevertApplyLeft = applyWrap()?.getBoundingClientRect().left ?? 0;
+      await new Promise((r) => requestAnimationFrame(r));
+      const afterRevertApplyLeft = applyWrap()?.getBoundingClientRect().left ?? 0;
+
+      // Wait for return animation to finish.
+      for (let i = 0; i < 45; i++) await new Promise((r) => requestAnimationFrame(r));
+      const endApplyLeft = applyWrap()?.getBoundingClientRect().left ?? 0;
+
+      // Expected bounds at reversal: either held at midApplyLeft or one normal step further along drift.
+      const minExpected = Math.min(midApplyLeft, midApplyLeft + prevStep) - 2;
+      const maxExpected = Math.max(midApplyLeft, midApplyLeft + prevStep) + 2;
+      const jumpOutsideTrajectory =
+        atRevertApplyLeft < minExpected
+          ? minExpected - atRevertApplyLeft
+          : atRevertApplyLeft > maxExpected
+            ? atRevertApplyLeft - maxExpected
+            : 0;
+
+      return {
+        movedBeforeRevert: Math.abs(midApplyLeft - startApplyLeft),
+        jumpOutsideTrajectory,
+        postRevertJump: Math.abs(afterRevertApplyLeft - atRevertApplyLeft),
+        stillMidFlightAtRevert: Math.abs(atRevertApplyLeft - startApplyLeft),
+        indexMovedBeforeRevert: Math.abs(midIndexLeft - startIndexLeft),
+        endDelta: Math.abs(endApplyLeft - startApplyLeft),
+      };
+    });
+
+    expect(result.movedBeforeRevert).toBeGreaterThan(20);
+    expect(result.jumpOutsideTrajectory).toBeLessThanOrEqual(2);
+    expect(result.postRevertJump).toBeLessThanOrEqual(2);
+    expect(result.stillMidFlightAtRevert).toBeGreaterThan(20);
+    expect(result.indexMovedBeforeRevert).toBeGreaterThan(2);
+    expect(result.endDelta).toBeLessThanOrEqual(1);
+  });
+
+  test("AC-004: under reduced motion only opacity animates, and final words and button order match", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openChatScript(page, "light", "site-chat-script--drift-motion");
+    await waitForFrames(page, 4);
+
+    const check = await page.evaluate(async () => {
+      const card = document.querySelector<HTMLElement>(".kb-chat-review");
+      const driftBtn = [
+        ...document.querySelectorAll<HTMLButtonElement>(".kb-chat-script-bar button"),
+      ].find((b) => b.textContent?.trim() === "Drift");
+      if (!card || !driftBtn) throw new Error("Missing card or Drift button");
+
+      driftBtn.click();
+      await new Promise((r) => requestAnimationFrame(r));
+
+      const nonOpacityProps: string[] = [];
+      for (const anim of card.getAnimations({ subtree: true })) {
+        if ("transitionProperty" in anim) {
+          const prop = (anim as CSSTransition).transitionProperty;
+          if (prop !== "opacity" && prop !== "visibility") nonOpacityProps.push(prop);
+        } else if (anim.effect instanceof KeyframeEffect) {
+          for (const kf of anim.effect.getKeyframes()) {
+            for (const key of Object.keys(kf)) {
+              if (
+                key !== "opacity" &&
+                key !== "offset" &&
+                key !== "computedOffset" &&
+                key !== "easing" &&
+                key !== "composite"
+              ) {
+                nonOpacityProps.push(key);
+              }
+            }
+          }
+        }
+      }
+
+      for (let i = 0; i < 15; i++) await new Promise((r) => requestAnimationFrame(r));
+
+      const shownTexts = [
+        ...card.querySelectorAll<HTMLElement>('.kb-chat-swap > span[data-shown="true"]'),
+      ].map((s) => s.textContent?.trim());
+      const buttons = [...card.querySelectorAll<HTMLButtonElement>(".kb-chat-actions button")].map(
+        (b) => b.textContent?.trim(),
+      );
+
+      return { nonOpacityProps, shownTexts, buttons };
+    });
+
+    expect(check.nonOpacityProps).toEqual([]);
+    expect(check.shownTexts).toContain("Checks passed on revision r12.");
+    expect(check.shownTexts).toContain("You’re looking at r13.");
+    expect(check.shownTexts).toContain("Apply is off: nothing has checked revision r13.");
+    expect(check.buttons).toEqual(["Reject", "Apply", "Recheck", "Compare"]);
+  });
+
+  test("just above 41rem breakpoint, drifted actions wrap inside the card without clipping and resize refreshes regroup origins", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await openChatScript(page, "light", "site-chat-script--drift-motion");
+    await waitForFrames(page, 4);
+
+    // Resize to just above 41rem (~656px card width) before drifting.
+    await page.setViewportSize({ width: 720, height: 720 });
+    await waitForFrames(page, 6);
+
+    const beforeRight = await page
+      .locator('.kb-chat-actions [data-regroup="approve"]')
+      .evaluate((el) => el.getBoundingClientRect().right);
+
+    await page.locator(".kb-chat-script-bar").getByRole("button", { name: "Drift" }).click();
+    await waitForFrames(page, 2);
+
+    const firstFrame = await page.evaluate(() => {
+      const card = document.querySelector<HTMLElement>(".kb-chat-review");
+      const apply = document.querySelector<HTMLElement>(
+        '.kb-chat-actions [data-regroup="approve"]',
+      );
+      if (!card || !apply) throw new Error("Missing card or Apply");
+      return {
+        cardRight: card.getBoundingClientRect().right,
+        applyRight: apply.getBoundingClientRect().right,
+      };
+    });
+    // Must not start from stale 960px origin outside the 720px card.
+    expect(firstFrame.applyRight).toBeLessThanOrEqual(beforeRight + 2);
+    expect(firstFrame.applyRight).toBeLessThanOrEqual(firstFrame.cardRight + 1);
+
+    await waitForFrames(page, 45);
+    const settled = await page.evaluate(() => {
+      const card = document.querySelector<HTMLElement>(".kb-chat-review");
+      const btns = [...document.querySelectorAll<HTMLButtonElement>(".kb-chat-actions button")];
+      if (!card) throw new Error("Missing card");
+      const cr = card.getBoundingClientRect();
+      return {
+        cardRight: cr.right,
+        cardLeft: cr.left,
+        maxRight: Math.max(...btns.map((b) => b.getBoundingClientRect().right)),
+        minLeft: Math.min(...btns.map((b) => b.getBoundingClientRect().left)),
+      };
+    });
+    expect(settled.maxRight).toBeLessThanOrEqual(settled.cardRight + 1);
+    expect(settled.minLeft).toBeGreaterThanOrEqual(settled.cardLeft - 1);
+  });
+});

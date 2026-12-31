@@ -24,10 +24,18 @@ if (typeof globalThis.document === "undefined") {
   })) {
     Object.defineProperty(globalThis, k, { value: v, configurable: true });
   }
+}
+if (typeof globalThis.requestAnimationFrame !== "function") {
   const raf = (cb: FrameRequestCallback) => Number(setTimeout(() => cb(Date.now()), 0));
   const caf = (id: number) => clearTimeout(id);
-  win.requestAnimationFrame = raf;
-  win.cancelAnimationFrame = caf;
+  const win = globalThis.window as unknown as {
+    requestAnimationFrame?: typeof raf;
+    cancelAnimationFrame?: typeof caf;
+  };
+  if (win) {
+    win.requestAnimationFrame = raf;
+    win.cancelAnimationFrame = caf;
+  }
   Object.defineProperty(globalThis, "requestAnimationFrame", { value: raf, configurable: true });
   Object.defineProperty(globalThis, "cancelAnimationFrame", { value: caf, configurable: true });
 }
@@ -53,6 +61,19 @@ const freshChecks: readonly Check<string>[] = [
     checkedAt: "2026-01-01T00:00:00Z",
   },
 ];
+
+const visibleText = (root: Element | null): string => {
+  if (!root) return "";
+  let out = "";
+  for (const node of root.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE) out += node.textContent ?? "";
+    else if (node.nodeType === Node.ELEMENT_NODE) {
+      const el = node as Element;
+      if (el.getAttribute("aria-hidden") !== "true") out += visibleText(el);
+    }
+  }
+  return out;
+};
 
 describe("ReviewCard", () => {
   test("AC-001: renders standalone, delegates drift/actions to chat-core, and honors per-action disabled/reason while keeping stale proposals Comparable and Rejectable", () => {
@@ -211,8 +232,8 @@ describe("ReviewCard", () => {
         onCompare={() => {}}
       />,
     );
-    expect(readOnly.container.textContent).toContain("You’re looking at r13.");
-    expect(readOnly.container.textContent).not.toContain("That’s the one you’re looking at.");
+    expect(visibleText(readOnly.container)).toContain("You’re looking at r13.");
+    expect(visibleText(readOnly.container)).not.toContain("That’s the one you’re looking at.");
 
     const throwing = render(
       <ReviewCard
@@ -304,5 +325,166 @@ describe("ReviewCard", () => {
     );
     expect(card?.textContent).toContain("A newer proposal replaced this one.");
     expect(card?.textContent).toContain("Replaced");
+  });
+
+  test("AC-001 (KBW-051): moving revision while Apply has focus turns it off at once, keeps focus, says why, and ignores activation", () => {
+    const onApprove = mock(() => ({ status: "applied" as const, actualRevision: "r13" }));
+    const view = render(
+      <ReviewCard
+        title="Tighten worker timeout"
+        baseRevision="r12"
+        currentRevision="r12"
+        nextRevision="r13"
+        revisions={["r11", "r12", "r13"]}
+        checks={freshChecks}
+        onApprove={onApprove}
+        onReject={() => {}}
+        onRecheck={() => {}}
+        onCompare={() => {}}
+      />,
+    );
+
+    const applyBtn = view.getByRole("button", { name: "Apply" }) as HTMLButtonElement;
+    applyBtn.focus();
+    expect(document.activeElement).toBe(applyBtn);
+    expect(applyBtn.getAttribute("aria-disabled")).toBe("false");
+
+    view.rerender(
+      <ReviewCard
+        title="Tighten worker timeout"
+        baseRevision="r12"
+        currentRevision="r13"
+        nextRevision="r14"
+        revisions={["r11", "r12", "r13"]}
+        checks={freshChecks}
+        onApprove={onApprove}
+        onReject={() => {}}
+        onRecheck={() => {}}
+        onCompare={() => {}}
+      />,
+    );
+
+    expect(document.activeElement).toBe(applyBtn);
+    expect(applyBtn.getAttribute("aria-disabled")).toBe("true");
+    const describedBy = applyBtn.getAttribute("aria-describedby");
+    expect(describedBy).toBeTruthy();
+    const reasonEl = describedBy ? document.getElementById(describedBy) : null;
+    expect(reasonEl?.textContent).toBe("Apply is off: nothing has checked revision r13.");
+
+    // Swapped callout holds all versions in one grid cell to keep card height fixed.
+    const swaps = view.container.querySelectorAll(".kb-chat-swap");
+    expect(swaps.length).toBeGreaterThanOrEqual(3);
+    expect(view.container.querySelectorAll("[data-regroup]").length).toBe(4);
+
+    fireEvent.click(applyBtn);
+    fireEvent.keyDown(applyBtn, { key: "Enter" });
+    fireEvent.keyDown(applyBtn, { key: " " });
+    expect(onApprove).not.toHaveBeenCalled();
+    const card = view.container.querySelector<HTMLElement>(".kb-chat-review");
+    expect(card?.getAttribute("data-receipt")).toBeNull();
+  });
+
+  test("refreshes cached regroup positions on container resize before animating drift", () => {
+    const callbacks = new Set<() => void>();
+    const prevRO = Object.getOwnPropertyDescriptor(globalThis, "ResizeObserver");
+    const prevCS = Object.getOwnPropertyDescriptor(globalThis, "getComputedStyle");
+    class StubRO {
+      private cb: () => void;
+      constructor(cb: () => void) {
+        this.cb = cb;
+      }
+      observe() {
+        callbacks.add(this.cb);
+      }
+      disconnect() {
+        callbacks.delete(this.cb);
+      }
+    }
+    Object.defineProperty(globalThis, "ResizeObserver", {
+      value: StubRO,
+      configurable: true,
+      writable: true,
+    });
+    const baseCS = globalThis.getComputedStyle;
+    Object.defineProperty(globalThis, "getComputedStyle", {
+      value: (el: Element) => {
+        const cs = baseCS(el);
+        return new Proxy(cs, {
+          get(target, prop) {
+            if (prop === "getPropertyValue") {
+              return (name: string) => {
+                if (name === "--kb-chat-regroup-duration") return "360ms";
+                if (name === "--kb-chat-regroup-travel") return "1";
+                if (name === "--kb-chat-fade-duration") return "100ms";
+                if (name === "--kb-chat-beat-duration") return "80ms";
+                return target.getPropertyValue(name);
+              };
+            }
+            return Reflect.get(target, prop);
+          },
+        });
+      },
+      configurable: true,
+    });
+
+    try {
+      const view = render(
+        <ReviewCard
+          title="Resize before drift"
+          baseRevision="r12"
+          currentRevision="r12"
+          revisions={["r11", "r12", "r13"]}
+          checks={freshChecks}
+          onApprove={() => {}}
+          onReject={() => {}}
+          onRecheck={() => {}}
+          onCompare={() => {}}
+        />,
+      );
+
+      const wrap = view.container.querySelector<HTMLElement>('[data-regroup="approve"]');
+      expect(wrap).not.toBeNull();
+      let left = 400;
+      Object.defineProperty(wrap as HTMLElement, "offsetLeft", {
+        get: () => left,
+        configurable: true,
+      });
+      const frames: unknown[] = [];
+      (wrap as HTMLElement).animate = ((kf: unknown) => {
+        frames.push(kf);
+        return { cancel() {}, finished: Promise.resolve() } as unknown as Animation;
+      }) as HTMLElement["animate"];
+
+      // Initial capture at 400, then resize container to 220 and fire ResizeObserver.
+      act(() => {
+        for (const cb of callbacks) cb();
+      });
+      left = 220;
+      act(() => {
+        for (const cb of callbacks) cb();
+      });
+
+      // Drift moves Apply to 100: FLIP origin must be post-resize 220 (dx = 120), not stale 400.
+      left = 100;
+      view.rerender(
+        <ReviewCard
+          title="Resize before drift"
+          baseRevision="r12"
+          currentRevision="r13"
+          revisions={["r11", "r12", "r13"]}
+          checks={freshChecks}
+          onApprove={() => {}}
+          onReject={() => {}}
+          onRecheck={() => {}}
+          onCompare={() => {}}
+        />,
+      );
+
+      expect(frames).toContainEqual({ transform: ["translate(120px, 0px)", "none"] });
+    } finally {
+      if (prevRO) Object.defineProperty(globalThis, "ResizeObserver", prevRO);
+      else Reflect.deleteProperty(globalThis, "ResizeObserver");
+      if (prevCS) Object.defineProperty(globalThis, "getComputedStyle", prevCS);
+    }
   });
 });
