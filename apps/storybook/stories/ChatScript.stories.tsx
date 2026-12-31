@@ -774,3 +774,94 @@ function DriftMotionFixture() {
 export const DriftMotion: StoryObj<typeof DriftMotionFixture> = {
   render: () => <DriftMotionFixture />,
 };
+
+type ReceiptKind = "none" | "unconfirmed" | "received" | "overdue" | "applied" | "conflict";
+
+function ReceiptStatesFixture() {
+  useScriptClock(() => {});
+  const [state, setState] = useState<ReceiptKind>("none");
+  const [sent, setSent] = useState<readonly string[]>([]);
+  const checks: readonly Check<string>[] = ["Build", "Tests"].map((name) => ({
+    id: name.toLowerCase(),
+    name,
+    source: "ci",
+    outcome: "passed" as const,
+    coveredRevision: "r12",
+    checkedAt: "2026-01-01T00:00:00Z",
+  }));
+  const controls: readonly (readonly [string, ReceiptKind])[] = [
+    ["Ready", "none"],
+    ["Unconfirmed", "unconfirmed"],
+    ["Received", "received"],
+    ["Overdue", "overdue"],
+    ["Applied", "applied"],
+    ["Conflict", "conflict"],
+  ];
+  const receipt = state === "none" ? null : state === "overdue" ? "received" : state;
+  const items = [
+    { id: "rev-receipt", role: "other" as const, text: "" },
+    ...sent.map((text, i) => ({ id: `msg-${i}`, role: "question" as const, text })),
+  ];
+  return (
+    <main className="kb-chat-script" data-receipt-demo={state}>
+      <style>{SHELL_STYLES}</style>
+      <header className="kb-chat-script-bar">
+        <h1>Receipt states</h1>
+        {controls.map(([label, next]) => (
+          <Button key={label} size="sm" variant="secondary" onClick={() => setState(next)}>
+            {label}
+          </Button>
+        ))}
+      </header>
+      <Chat
+        items={items}
+        getKey={(i) => i.id}
+        getRole={(i) => i.role}
+        footer={
+          <Chat.Composer
+            onSend={(payload) => {
+              setSent((prev) => [...prev, payload.text]);
+              return { status: "ok" as const };
+            }}
+          />
+        }
+        renderItem={(item) =>
+          item.role === "other" ? (
+            <Chat.ReviewCard
+              title="Tighten worker timeout budget"
+              subject="worker.ts"
+              baseRevision="r12"
+              currentRevision={state === "conflict" || state === "applied" ? "r13" : "r12"}
+              nextRevision="r13"
+              appliedRevision={state === "applied" ? "r13" : undefined}
+              revisions={["r11", "r12", "r13"]}
+              checks={checks}
+              receipt={receipt}
+              overdue={state === "overdue"}
+              conflict={
+                state === "conflict"
+                  ? { what: "Worker timeout", yours: "8s", now: "12s" }
+                  : undefined
+              }
+              appName="Workspace"
+              onApprove={() => setState("unconfirmed")}
+              onReject={() => {}}
+              onCompare={() => {}}
+              onCheckStatus={() => {}}
+            >
+              <Chat.Change lines={REVIEW_CHANGE_LINES.slice(0, 6)} />
+            </Chat.ReviewCard>
+          ) : (
+            <article data-role="question" aria-label="You">
+              <p>{item.text}</p>
+            </article>
+          )
+        }
+      />
+    </main>
+  );
+}
+
+export const ReceiptStates: StoryObj<typeof ReceiptStatesFixture> = {
+  render: () => <ReceiptStatesFixture />,
+};

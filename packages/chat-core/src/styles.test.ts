@@ -467,12 +467,11 @@ describe("@kb.ui/chat-core/styles.css contract", () => {
     expect(css).toMatch(/\.kb-chat-extent\s*\{[^}]*min-height:\s*var\(--kb-chat-held\);/);
     expect(css).not.toMatch(/\.kb-chat-thread\s*\{[^}]*min-height:\s*var\(--kb-chat-held\);/);
 
-    // Running marks keep running style across freshness states; unconfirmed decisions sweep ruler.
+    // Running marks keep running style across freshness states; only received decisions sweep ruler.
     expect(css).toContain('.kb-chat-mark[data-freshness="stale"]:not([data-outcome="running"])');
     expect(css).toContain('.kb-chat-mark[data-freshness="unknown"]:not([data-outcome="running"])');
-    expect(css).toContain(
-      '.kb-chat-review:is([data-receipt="unconfirmed"], [data-receipt="received"]) .kb-chat-ruler-bar',
-    );
+    expect(css).toContain('.kb-chat-review[data-receipt="unconfirmed"] .kb-chat-ruler-bar');
+    expect(css).toContain('.kb-chat-review[data-receipt="received"] .kb-chat-ruler-bar');
 
     // Open evidence pane and its body are shrinkable and vertically scrollable within the chat.
     expect(css).toContain(".kb-chat-pane-body");

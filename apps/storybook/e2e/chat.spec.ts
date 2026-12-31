@@ -1751,3 +1751,153 @@ test.describe("drift motion sequence (KBW-051)", () => {
     expect(settled.minLeft).toBeGreaterThanOrEqual(settled.cardLeft - 1);
   });
 });
+
+test.describe("receipt states (KBW-052)", () => {
+  test("AC-001: sweep runs only while received, stops when overdue or applied, and nothing applied shows even if a message is sent meanwhile", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await openChatScript(page, "light", "site-chat-script--receipt-states");
+    await waitForFrames(page, 4);
+
+    const barAnim = () =>
+      page.locator(".kb-chat-ruler-bar").evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { name: cs.animationName, duration: cs.animationDuration };
+      });
+    const clickBar = (label: string) =>
+      page.locator(".kb-chat-script-bar").getByRole("button", { name: label }).click();
+
+    expect((await barAnim()).name).toBe("none");
+
+    // Unconfirmed: NO sweep, NOT applied.
+    await clickBar("Unconfirmed");
+    await waitForFrames(page, 2);
+    expect((await barAnim()).name).toBe("none");
+    await expect(page.locator(".kb-chat-review")).toHaveAttribute("data-receipt", "unconfirmed");
+    await expect(page.locator(".kb-chat-receipt")).toHaveText(/Sending your decision/);
+
+    // Received: sweep runs at 1100ms, and sending a message keeps it received (not applied).
+    await clickBar("Received");
+    await waitForFrames(page, 2);
+    const recv = await barAnim();
+    expect(recv.name).toBe("kb-chat-sweep");
+    expect(
+      Number.parseFloat(recv.duration) * (recv.duration.endsWith("ms") ? 1 : 1000),
+    ).toBeCloseTo(1100, 0);
+
+    const field = page.getByRole("textbox", { name: "Message" });
+    await field.fill("Keep checking while this saves");
+    await field.press("Enter");
+    await expect(
+      page.locator(".kb-chat-turn", { hasText: "Keep checking while this saves" }),
+    ).toBeVisible();
+    await expect(page.locator(".kb-chat-review")).toHaveAttribute("data-receipt", "received");
+    await expect(page.locator(".kb-chat-receipt")).toHaveText(/Decision received/);
+    await expect(page.locator(".kb-chat-receipt")).not.toHaveText(/Applied/);
+    expect((await barAnim()).name).toBe("kb-chat-sweep");
+
+    // Overdue stops the sweep and offers only Check status.
+    await clickBar("Overdue");
+    await waitForFrames(page, 2);
+    expect((await barAnim()).name).toBe("none");
+    await expect(page.locator(".kb-chat-decide button")).toHaveCount(1);
+    await expect(page.locator(".kb-chat-decide button")).toHaveText("Check status");
+
+    // Applied stops the sweep and settles with the Applied receipt.
+    await clickBar("Applied");
+    await waitForFrames(page, 2);
+    expect((await barAnim()).name).toBe("none");
+    await expect(page.locator(".kb-chat-receipt")).toHaveText(/Applied/);
+  });
+
+  test("AC-002: conflict shakes once by at most 4px while keeping draft and proposed change untouched", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await openChatScript(page, "light", "site-chat-script--receipt-states");
+    await waitForFrames(page, 4);
+
+    const field = page.getByRole("textbox", { name: "Message" });
+    await field.fill("My unsent draft survives conflict");
+    const changeBefore = await page.locator(".kb-chat-change").textContent();
+
+    const shake = await page.evaluate(async () => {
+      const card = document.querySelector<HTMLElement>(".kb-chat-review");
+      const btn = [
+        ...document.querySelectorAll<HTMLButtonElement>(".kb-chat-script-bar button"),
+      ].find((b) => b.textContent?.trim() === "Conflict");
+      if (!card || !btn) throw new Error("Missing card or Conflict button");
+      const baseLeft = card.getBoundingClientRect().left;
+      btn.click();
+      await new Promise((r) => requestAnimationFrame(r));
+      const animName = getComputedStyle(card).animationName;
+      let maxDx = 0;
+      let sawMove = false;
+      for (let i = 0; i < 32; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+        const dx = Math.abs(card.getBoundingClientRect().left - baseLeft);
+        if (dx > 0.2) sawMove = true;
+        if (dx > maxDx) maxDx = dx;
+      }
+      const endDx = Math.abs(card.getBoundingClientRect().left - baseLeft);
+      return { animName, maxDx, sawMove, endDx };
+    });
+
+    expect(shake.animName).toBe("kb-chat-conflict");
+    expect(shake.sawMove).toBe(true);
+    expect(shake.maxDx).toBeLessThanOrEqual(4.5);
+    expect(shake.endDx).toBeLessThanOrEqual(0.5);
+    await expect(field).toHaveValue("My unsent draft survives conflict");
+    expect(await page.locator(".kb-chat-change").textContent()).toBe(changeBefore);
+    await expect(page.locator(".kb-chat-delta")).toBeVisible();
+  });
+
+  test("AC-004: under reduced motion and forced colors, received, applied, and conflict still differ in words and border", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active" });
+    await openChatScript(page, "light", "site-chat-script--receipt-states");
+    await waitForFrames(page, 4);
+
+    const clickBar = (label: string) =>
+      page.locator(".kb-chat-script-bar").getByRole("button", { name: label }).click();
+    const readCard = () =>
+      page.locator(".kb-chat-review").evaluate((card) => {
+        const cs = getComputedStyle(card);
+        const bar = card.querySelector<HTMLElement>(".kb-chat-ruler-bar");
+        const shown = [
+          ...card.querySelectorAll<HTMLElement>('.kb-chat-swap > span[data-shown="true"]'),
+        ]
+          .map((s) => s.textContent?.trim())
+          .filter(Boolean)
+          .join(" ");
+        return {
+          words: shown,
+          border: `${cs.borderTopWidth} ${cs.borderTopStyle} ${cs.borderTopColor}`,
+          cardAnim: cs.animationName,
+          barAnim: bar ? getComputedStyle(bar).animationName : "none",
+        };
+      });
+
+    await clickBar("Received");
+    await waitForFrames(page, 2);
+    const received = await readCard();
+
+    await clickBar("Applied");
+    await waitForFrames(page, 2);
+    const applied = await readCard();
+
+    await clickBar("Conflict");
+    await waitForFrames(page, 2);
+    const conflict = await readCard();
+
+    expect(received.barAnim).toBe("none");
+    expect(conflict.cardAnim).toBe("none");
+    expect(new Set([received.words, applied.words, conflict.words]).size).toBe(3);
+    expect(new Set([received.border, applied.border, conflict.border]).size).toBe(3);
+  });
+});

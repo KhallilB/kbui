@@ -487,4 +487,63 @@ describe("ReviewCard", () => {
       if (prevCS) Object.defineProperty(globalThis, "getComputedStyle", prevCS);
     }
   });
+
+  test("AC-003/AC-005 (KBW-052): received/applied/rejected/superseded replace buttons, conflict/failed restore them, and overdue offers only Check status", () => {
+    const baseProps = {
+      title: "Tighten worker timeout",
+      baseRevision: "r12",
+      currentRevision: "r12",
+      revisions: ["r11", "r12", "r13"],
+      checks: freshChecks,
+      appName: "Workspace",
+      onApprove: () => {},
+      onReject: () => {},
+      onCompare: () => {},
+      onCheckStatus: () => {},
+    };
+    const decideButtons = (container: HTMLElement) =>
+      [...container.querySelectorAll<HTMLButtonElement>(".kb-chat-decide button")].map(
+        (b) => b.textContent,
+      );
+
+    const view = render(<ReviewCard {...baseProps} receipt="received" />);
+    const card = view.container.querySelector<HTMLElement>(".kb-chat-review");
+    expect(decideButtons(view.container)).toEqual([]);
+    expect(card?.getAttribute("data-receipt")).toBe("received");
+    expect(visibleText(card)).toContain("Decision received");
+
+    view.rerender(<ReviewCard {...baseProps} receipt="received" overdue />);
+    expect(card?.getAttribute("data-overdue")).toBe("true");
+    expect(visibleText(card)).toContain("It may have saved. Check before you try again.");
+    expect(decideButtons(view.container)).toEqual(["Check status"]);
+
+    view.rerender(<ReviewCard {...baseProps} receipt="applied" appliedRevision="r13" />);
+    expect(decideButtons(view.container)).toEqual([]);
+    expect(visibleText(card)).toContain("Applied");
+
+    view.rerender(<ReviewCard {...baseProps} receipt="rejected" />);
+    expect(decideButtons(view.container)).toEqual([]);
+    expect(visibleText(card)).toContain("Rejected");
+
+    view.rerender(
+      <ReviewCard
+        {...baseProps}
+        currentRevision="r13"
+        receipt="conflict"
+        conflict={{ what: "Timeout", yours: "8s", now: "12s" }}
+      />,
+    );
+    expect(decideButtons(view.container)).toEqual(["Reject", "Apply", "Compare"]);
+    expect(visibleText(card)).toContain("Not applied. Revision r13 got there first.");
+
+    view.rerender(<ReviewCard {...baseProps} receipt="failed" failureReason="Storage locked." />);
+    expect(visibleText(card)).toContain("Not applied. Workspace couldn’t save it.");
+    expect(visibleText(card)).toContain("Storage locked.");
+    expect(decideButtons(view.container)).toEqual(["Reject", "Apply"]);
+
+    view.rerender(<ReviewCard {...baseProps} receipt="superseded" />);
+    expect(visibleText(card)).toContain("A newer proposal replaced this one.");
+    expect(visibleText(card)).toContain("Replaced");
+    expect(decideButtons(view.container)).toEqual([]);
+  });
 });
