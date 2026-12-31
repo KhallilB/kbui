@@ -716,30 +716,31 @@ export const HistoryRestore: StoryObj<typeof HistoryRestoreFixture> = {
   render: () => <HistoryRestoreFixture />,
 };
 
+const DRIFT_BTNS = [
+  ["Drift", "drifted"],
+  ["Revert", "ready"],
+  ["Start recheck", "running"],
+  ["Finish recheck", "rechecked"],
+] as const;
+
 function DriftMotionFixture() {
   useScriptClock(() => {});
-  const [phase, setPhase] = useState<"ready" | "drifted" | "running" | "rechecked">("ready");
+  const [phase, setPhase] = useState<(typeof DRIFT_BTNS)[number][1]>("ready");
   const done = phase === "rechecked";
   const checks: readonly Check<string>[] = ["Build", "Tests", "Lint", "Types"].map((name) => ({
     id: name.toLowerCase(),
     name,
     source: "ci",
-    outcome: phase === "running" ? ("running" as const) : ("passed" as const),
+    outcome: phase === "running" ? "running" : "passed",
     coveredRevision: done ? "r13" : "r12",
     checkedAt: "2026-01-01T00:00:00Z",
   }));
-  const controls = [
-    ["Drift", "drifted"],
-    ["Revert", "ready"],
-    ["Start recheck", "running"],
-    ["Finish recheck", "rechecked"],
-  ] as const;
   return (
     <main className="kb-chat-script" data-phase={phase}>
       <style>{SHELL_STYLES}</style>
       <header className="kb-chat-script-bar">
         <h1>Drift motion</h1>
-        {controls.map(([label, next]) => (
+        {DRIFT_BTNS.map(([label, next]) => (
           <Button key={label} size="sm" variant="secondary" onClick={() => setPhase(next)}>
             {label}
           </Button>

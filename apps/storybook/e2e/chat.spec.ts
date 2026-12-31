@@ -1700,4 +1700,54 @@ test.describe("drift motion sequence (KBW-051)", () => {
     expect(check.shownTexts).toContain("Apply is off: nothing has checked revision r13.");
     expect(check.buttons).toEqual(["Reject", "Apply", "Recheck", "Compare"]);
   });
+
+  test("just above 41rem breakpoint, drifted actions wrap inside the card without clipping and resize refreshes regroup origins", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await openChatScript(page, "light", "site-chat-script--drift-motion");
+    await waitForFrames(page, 4);
+
+    // Resize to just above 41rem (~656px card width) before drifting.
+    await page.setViewportSize({ width: 720, height: 720 });
+    await waitForFrames(page, 6);
+
+    const beforeRight = await page
+      .locator('.kb-chat-actions [data-regroup="approve"]')
+      .evaluate((el) => el.getBoundingClientRect().right);
+
+    await page.locator(".kb-chat-script-bar").getByRole("button", { name: "Drift" }).click();
+    await waitForFrames(page, 2);
+
+    const firstFrame = await page.evaluate(() => {
+      const card = document.querySelector<HTMLElement>(".kb-chat-review");
+      const apply = document.querySelector<HTMLElement>(
+        '.kb-chat-actions [data-regroup="approve"]',
+      );
+      if (!card || !apply) throw new Error("Missing card or Apply");
+      return {
+        cardRight: card.getBoundingClientRect().right,
+        applyRight: apply.getBoundingClientRect().right,
+      };
+    });
+    // Must not start from stale 960px origin outside the 720px card.
+    expect(firstFrame.applyRight).toBeLessThanOrEqual(beforeRight + 2);
+    expect(firstFrame.applyRight).toBeLessThanOrEqual(firstFrame.cardRight + 1);
+
+    await waitForFrames(page, 45);
+    const settled = await page.evaluate(() => {
+      const card = document.querySelector<HTMLElement>(".kb-chat-review");
+      const btns = [...document.querySelectorAll<HTMLButtonElement>(".kb-chat-actions button")];
+      if (!card) throw new Error("Missing card");
+      const cr = card.getBoundingClientRect();
+      return {
+        cardRight: cr.right,
+        cardLeft: cr.left,
+        maxRight: Math.max(...btns.map((b) => b.getBoundingClientRect().right)),
+        minLeft: Math.min(...btns.map((b) => b.getBoundingClientRect().left)),
+      };
+    });
+    expect(settled.maxRight).toBeLessThanOrEqual(settled.cardRight + 1);
+    expect(settled.minLeft).toBeGreaterThanOrEqual(settled.cardLeft - 1);
+  });
 });

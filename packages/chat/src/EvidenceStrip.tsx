@@ -64,19 +64,17 @@ function formatResultOptions<R extends Revision>({ check }: AssessedCheck<R>) {
   if (check.coveredRevision === null) return { fresh: unknown, stale: unknown, unknown };
   const rev = <span className="kb-chat-id">{String(check.coveredRevision)}</span>;
   const verb = RESULT_WORDS[check.outcome];
-  return {
-    fresh: (
-      <>
-        {verb} {rev}
-      </>
-    ),
-    stale: (
-      <>
-        Stale, {verb.toLowerCase()} {rev}
-      </>
-    ),
-    unknown,
-  };
+  const fresh = (
+    <>
+      {verb} {rev}
+    </>
+  );
+  const stale = (
+    <>
+      Stale, {verb.toLowerCase()} {rev}
+    </>
+  );
+  return { fresh, stale, unknown };
 }
 
 const isKnown = <R extends Revision>(v: R | null | undefined): v is R =>

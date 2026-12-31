@@ -4,38 +4,52 @@ const tokenOf = (t: string) =>
   typeof document === "undefined"
     ? ""
     : getComputedStyle(document.documentElement).getPropertyValue(t).trim();
-
 const durationOf = (t: string) => {
   const v = tokenOf(t);
   return (Number.parseFloat(v) || 0) * (v.endsWith("ms") ? 1 : 1000);
 };
-
 type Spot = { readonly el: HTMLElement; readonly x: number; readonly y: number };
-
+function measure(parent: HTMLElement): Map<string, Spot> {
+  const out = new Map<string, Spot>();
+  for (const el of parent.querySelectorAll<HTMLElement>("[data-regroup]"))
+    out.set(el.dataset.regroup ?? "", { el, x: el.offsetLeft, y: el.offsetTop });
+  return out;
+}
 /** Slides keyed children from their current visual position; fades new/leaving items via tokens. */
 export function useRegroup(row: RefObject<HTMLElement | null>, key: string, beats = 0): void {
   const spots = useRef(new Map<string, Spot>());
   const running = useRef(new Map<string, Animation>());
-
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-observe when action row remounts.
   useEffect(() => {
-    return () => {
+    const parent = row.current;
+    if (!parent || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      spots.current = measure(parent);
+    });
+    ro.observe(parent);
+    return () => ro.disconnect();
+  }, [row, key]);
+  useEffect(
+    () => () => {
       for (const a of running.current.values()) a.cancel();
-    };
-  }, []);
+    },
+    [],
+  );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` names the arrangement.
   useLayoutEffect(() => {
     const parent = row.current;
     if (!parent) return;
-    const duration = durationOf("--kb-chat-regroup-duration");
-    const fade = durationOf("--kb-chat-fade-duration");
-    const beat = durationOf("--kb-chat-beat-duration");
+    const [duration, fade, beat] = [
+      durationOf("--kb-chat-regroup-duration"),
+      durationOf("--kb-chat-fade-duration"),
+      durationOf("--kb-chat-beat-duration"),
+    ];
     const travel = Number.parseFloat(tokenOf("--kb-chat-regroup-travel")) || 0;
     const easing = tokenOf("--kb-chat-regroup-easing") || "ease-out";
     const before = spots.current;
-    const after = new Map<string, Spot>();
-    const here = [...parent.querySelectorAll<HTMLElement>("[data-regroup]")];
-    const leaving = [...before.keys()].some((id) => !here.some((el) => el.dataset.regroup === id));
+    const after = measure(parent);
+    const leaving = [...before.keys()].some((id) => !after.has(id));
     const delay = (beats + (leaving ? 1 : 0)) * beat;
     const track = (id: string, a: Animation) => {
       running.current.set(id, a);
@@ -44,23 +58,18 @@ export function useRegroup(row: RefObject<HTMLElement | null>, key: string, beat
         () => {},
       );
     };
-
-    for (const el of here) {
-      const id = el.dataset.regroup ?? "";
-      const spot: Spot = { el, x: el.offsetLeft, y: el.offsetTop };
-      after.set(id, spot);
+    for (const [id, spot] of after) {
+      const { el } = spot;
       if (!before.size || typeof el.animate !== "function") continue;
       const old = before.get(id);
       if (!old) {
         running.current.get(id)?.cancel();
-        const d = travel ? 1.8 * fade : fade;
-        track(
-          id,
-          el.animate(
-            { opacity: [0, 1] },
-            { duration: d, delay: delay + 0.75 * beat, fill: "backwards" },
-          ),
-        );
+        const opts = {
+          duration: travel ? 1.8 * fade : fade,
+          delay: delay + 0.75 * beat,
+          fill: "backwards" as const,
+        };
+        track(id, el.animate({ opacity: [0, 1] }, opts));
         continue;
       }
       const m =
@@ -78,7 +87,6 @@ export function useRegroup(row: RefObject<HTMLElement | null>, key: string, beat
           ),
         );
     }
-
     if (travel > 0 && fade > 0) {
       for (const [id, old] of before) {
         if (after.has(id) || typeof old.el.animate !== "function") continue;
@@ -89,11 +97,13 @@ export function useRegroup(row: RefObject<HTMLElement | null>, key: string, beat
         delete g.dataset.regroup;
         g.style.cssText = `position:absolute;left:${old.x}px;top:${old.y}px;pointer-events:none`;
         parent.append(g);
-        const rm = () => g.remove();
         g.animate(
           { opacity: [1, 0] },
           { duration: fade, delay: beats * beat, fill: "both" },
-        ).finished.then(rm, rm);
+        ).finished.then(
+          () => g.remove(),
+          () => g.remove(),
+        );
       }
     }
     spots.current = after;

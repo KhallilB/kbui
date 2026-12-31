@@ -157,9 +157,10 @@ export function buildReviewCopy<R extends Revision>(
 export function buildReviewSwap<R extends Revision>(p: ReviewCopyInput<R>) {
   const copy = buildReviewCopy(p);
   const { cmp, blocked, receipt, overdue, noun, next } = p;
-  const { baseRevision: base, currentRevision: cur } = cmp.drift;
-  const refRev = isKnown(cur) ? cur : base;
-  const rev = (r: R | null | undefined) => `${noun} ${String(r)}`;
+  const ref = isKnown(cmp.drift.currentRevision)
+    ? cmp.drift.currentRevision
+    : cmp.drift.baseRevision;
+  const rev = `${noun} ${String(ref)}`;
   const noChecks = cmp.checksProvided === false;
   const viewKey = overdue ? "overdue" : (receipt ?? blocked ?? "ready");
   const baseFirst = buildReviewCopy({
@@ -168,27 +169,25 @@ export function buildReviewSwap<R extends Revision>(p: ReviewCopyInput<R>) {
     receipt: null,
     overdue: false,
   }).first;
-
   const first: Record<string, string> = { ready: baseFirst };
   const second: Record<string, string> = {
     ready: "That’s the one you’re looking at.",
-    drifted: `You’re looking at ${String(refRev)}.`,
+    drifted: `You’re looking at ${String(ref)}.`,
   };
   const reason: Record<string, string> = {
-    ready: isKnown(next) ? `Saves as ${rev(next)}.` : "",
+    ready: isKnown(next) ? `Saves as ${noun} ${String(next)}.` : "",
     drifted: noChecks
       ? `Apply is off: this was made from an older ${noun}.`
-      : `Apply is off: nothing has checked ${rev(refRev)}.`,
+      : `Apply is off: nothing has checked ${rev}.`,
   };
   if (!noChecks) {
-    first.running = `Checking ${rev(refRev)} now.`;
-    first.unproven = `Some checks haven’t covered ${rev(refRev)}.`;
+    first.running = `Checking ${rev} now.`;
+    first.unproven = `Some checks haven’t covered ${rev}.`;
     second.running = "Results appear as they land.";
     second.unproven = "Recheck runs them all.";
-    reason.running = `Apply is off until ${rev(refRev)} is checked.`;
-    reason.unproven = `Apply is off: a check hasn’t covered ${rev(refRev)}.`;
+    reason.running = `Apply is off until ${rev} is checked.`;
+    reason.unproven = `Apply is off: a check hasn’t covered ${rev}.`;
   }
-
   const firstKey = copy.first === first.ready ? "ready" : viewKey;
   first[firstKey] = copy.first;
   second[viewKey] = copy.second ?? "";

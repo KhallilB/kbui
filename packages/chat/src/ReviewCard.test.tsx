@@ -383,4 +383,108 @@ describe("ReviewCard", () => {
     const card = view.container.querySelector<HTMLElement>(".kb-chat-review");
     expect(card?.getAttribute("data-receipt")).toBeNull();
   });
+
+  test("refreshes cached regroup positions on container resize before animating drift", () => {
+    const callbacks = new Set<() => void>();
+    const prevRO = Object.getOwnPropertyDescriptor(globalThis, "ResizeObserver");
+    const prevCS = Object.getOwnPropertyDescriptor(globalThis, "getComputedStyle");
+    class StubRO {
+      private cb: () => void;
+      constructor(cb: () => void) {
+        this.cb = cb;
+      }
+      observe() {
+        callbacks.add(this.cb);
+      }
+      disconnect() {
+        callbacks.delete(this.cb);
+      }
+    }
+    Object.defineProperty(globalThis, "ResizeObserver", {
+      value: StubRO,
+      configurable: true,
+      writable: true,
+    });
+    const baseCS = globalThis.getComputedStyle;
+    Object.defineProperty(globalThis, "getComputedStyle", {
+      value: (el: Element) => {
+        const cs = baseCS(el);
+        return new Proxy(cs, {
+          get(target, prop) {
+            if (prop === "getPropertyValue") {
+              return (name: string) => {
+                if (name === "--kb-chat-regroup-duration") return "360ms";
+                if (name === "--kb-chat-regroup-travel") return "1";
+                if (name === "--kb-chat-fade-duration") return "100ms";
+                if (name === "--kb-chat-beat-duration") return "80ms";
+                return target.getPropertyValue(name);
+              };
+            }
+            return Reflect.get(target, prop);
+          },
+        });
+      },
+      configurable: true,
+    });
+
+    try {
+      const view = render(
+        <ReviewCard
+          title="Resize before drift"
+          baseRevision="r12"
+          currentRevision="r12"
+          revisions={["r11", "r12", "r13"]}
+          checks={freshChecks}
+          onApprove={() => {}}
+          onReject={() => {}}
+          onRecheck={() => {}}
+          onCompare={() => {}}
+        />,
+      );
+
+      const wrap = view.container.querySelector<HTMLElement>('[data-regroup="approve"]');
+      expect(wrap).not.toBeNull();
+      let left = 400;
+      Object.defineProperty(wrap as HTMLElement, "offsetLeft", {
+        get: () => left,
+        configurable: true,
+      });
+      const frames: unknown[] = [];
+      (wrap as HTMLElement).animate = ((kf: unknown) => {
+        frames.push(kf);
+        return { cancel() {}, finished: Promise.resolve() } as unknown as Animation;
+      }) as HTMLElement["animate"];
+
+      // Initial capture at 400, then resize container to 220 and fire ResizeObserver.
+      act(() => {
+        for (const cb of callbacks) cb();
+      });
+      left = 220;
+      act(() => {
+        for (const cb of callbacks) cb();
+      });
+
+      // Drift moves Apply to 100: FLIP origin must be post-resize 220 (dx = 120), not stale 400.
+      left = 100;
+      view.rerender(
+        <ReviewCard
+          title="Resize before drift"
+          baseRevision="r12"
+          currentRevision="r13"
+          revisions={["r11", "r12", "r13"]}
+          checks={freshChecks}
+          onApprove={() => {}}
+          onReject={() => {}}
+          onRecheck={() => {}}
+          onCompare={() => {}}
+        />,
+      );
+
+      expect(frames).toContainEqual({ transform: ["translate(120px, 0px)", "none"] });
+    } finally {
+      if (prevRO) Object.defineProperty(globalThis, "ResizeObserver", prevRO);
+      else Reflect.deleteProperty(globalThis, "ResizeObserver");
+      if (prevCS) Object.defineProperty(globalThis, "getComputedStyle", prevCS);
+    }
+  });
 });

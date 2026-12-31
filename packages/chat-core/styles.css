@@ -772,9 +772,6 @@
     align-self: center;
     margin-top: var(--kb-space-4);
   }
-  .kb-chat-review > .kb-chat-decide .kb-chat-actions {
-    flex-wrap: nowrap;
-  }
 }
 .kb-chat-receipt {
   display: inline-flex;
