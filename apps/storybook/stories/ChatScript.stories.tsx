@@ -533,10 +533,12 @@ const REVIEW_CHANGE_LINES: readonly ChangeLine[] = Array.from({ length: 26 }, (_
         sign: "+",
         text: "const workerTimeoutPolicy = resolvePoolTimeout({ interactiveMs: 8000, batchExportMs: 60000, leaseHeartbeatIntervalMs: 5000, maxRetryAttempts: 3, deadLetterQueueName: 'worker-dlq-primary' });",
       }
-    : {
-        sign: i % 3 === 0 ? " " : i % 3 === 1 ? "-" : "+",
-        text: `  step_${i + 1}: enforceWorkerBudget(${8000 + i * 100}),`,
-      },
+    : i === 5
+      ? { sign: " ", text: "" }
+      : {
+          sign: i % 3 === 0 ? " " : i % 3 === 1 ? "-" : "+",
+          text: `  step_${i + 1}: enforceWorkerBudget(${8000 + i * 100}),`,
+        },
 );
 
 function ReviewChangeFixture() {

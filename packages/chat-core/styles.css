@@ -635,6 +635,7 @@
 }
 .kb-chat-line {
   display: flex;
+  min-height: 1.75em;
   padding-inline-end: var(--kb-space-3);
 }
 .kb-chat-line > span:first-child {

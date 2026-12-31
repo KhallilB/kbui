@@ -1191,10 +1191,15 @@ test.describe("folded change diff in review card", () => {
         checks.getBoundingClientRect(),
         apply.getBoundingClientRect(),
       ];
+      const lines = diffEl.querySelectorAll<HTMLElement>(".kb-chat-line");
+      const nonEmptyLineH = lines[0]?.getBoundingClientRect().height ?? 0;
+      const blankLineH = lines[5]?.getBoundingClientRect().height ?? 0;
       return {
         chatH: cr.height,
         threadOverflowX: scroller.scrollWidth - scroller.clientWidth,
         diffH: dR.height,
+        nonEmptyLineH,
+        blankLineH,
         diffOverflowY: diffEl.scrollHeight - diffEl.clientHeight,
         diffOverflowX: diffEl.scrollWidth - diffEl.clientWidth,
         diffScrollLeft: diffEl.scrollLeft,
@@ -1213,6 +1218,8 @@ test.describe("folded change diff in review card", () => {
 
     expect(wide.threadOverflowX).toBeLessThanOrEqual(1);
     expect(wide.diffH).toBeLessThanOrEqual(wide.chatH * 0.5 + 2);
+    expect(wide.blankLineH).toBeGreaterThan(0);
+    expect(Math.abs(wide.blankLineH - wide.nonEmptyLineH)).toBeLessThanOrEqual(1);
     expect(wide.diffOverflowY).toBeGreaterThan(0);
     expect(wide.diffOverflowX).toBeGreaterThan(0);
     expect(wide.diffScrollLeft).toBeGreaterThan(0);
