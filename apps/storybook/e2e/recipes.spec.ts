@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "playwright/test";
+import { expect, test } from "playwright/test";
 import { loadRecipes } from "../catalog/recipes.ts";
 import { siteURL } from "./urls.ts";
 
@@ -58,6 +58,117 @@ for (const width of [320, 768, 1280]) {
       });
     });
   }
+}
+for (const [width, theme] of [
+  [320, "dark"],
+  [1280, "light"],
+] as const) {
+  test.describe(`review reading at ${width}px in ${theme}`, () => {
+    test.use({ viewport: { width, height: 900 }, colorScheme: theme });
+    test("opens and uses the public preview with a keyboard", async ({ page }) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, "clipboard", {
+          get() {
+            throw new DOMException("Clipboard access denied for this test", "NotAllowedError");
+          },
+        });
+      });
+      await page.goto(`${origin}/recipes/?recipe=inbox&theme=${theme}`);
+      await page.getByRole("link", { name: "Review Reading", exact: true }).press("Enter");
+      await expect(page).toHaveURL(/state=recipes-inbox--review-reading/);
+      const activeFrame = page.frameLocator("iframe[data-current='true']");
+      await expect(activeFrame.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(activeFrame.getByRole("heading", { name: "Review a reading" })).toBeVisible();
+      const requests: string[] = [];
+      await page.route("**/*", (route) => {
+        const request = route.request();
+        if (!["fetch", "xhr"].includes(request.resourceType())) return route.continue();
+        requests.push(request.url());
+        return route.abort();
+      });
+      await activeFrame.getByRole("button", { name: "Ask about this reading" }).press("Enter");
+      const question = activeFrame.getByRole("textbox", { name: "Question" });
+      await expect(question).toBeFocused();
+      const share =
+        "This demo receives your question and Bearing temperature · Revision 1. Everything stays on this page.";
+      await expect.soft(question).toHaveAccessibleDescription(share, { timeout: 1500 });
+      await expect
+        .soft(activeFrame.getByText(share, { exact: true }))
+        .toBeVisible({ timeout: 1500 });
+      await question.press("End");
+      await page.keyboard.type(" Explain this result.");
+      await page.keyboard.press("Tab");
+      await expect(activeFrame.getByRole("button", { name: "Send question" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(activeFrame.getByRole("article", { name: "Question sent" })).toHaveText(
+        /Explain this result\./,
+      );
+      for (let index = 0; index < 5; index++) await page.keyboard.press("Tab");
+      await expect(activeFrame.getByRole("button", { name: "Resolve latest reply" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      const inspect = activeFrame.getByRole("button", { name: "Inspect bearing temperature" });
+      await expect.soft(inspect, "Resolving the reply focuses Inspect").toBeFocused();
+      await inspect.press("Enter");
+      await expect(
+        activeFrame.getByRole("heading", { name: "Bearing temperature source" }),
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(activeFrame.getByRole("button", { name: "Back to conversation" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(inspect).toBeFocused();
+
+      const ask = activeFrame.getByRole("button", { name: "Ask about this reading" });
+      await ask.press("Enter");
+      await question.press("End");
+      await page.keyboard.type(" Discard this follow-up.");
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      await expect(activeFrame.getByRole("button", { name: "Cancel question" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect.soft(inspect, "Canceling a draft preserves the completed reply").toBeVisible();
+      await expect(ask).toBeFocused();
+
+      await page.keyboard.press("Enter");
+      await activeFrame.getByRole("button", { name: "Send question" }).press("Enter");
+      await ask.press("Enter");
+      await question.press("End");
+      await page.keyboard.type(" Keep this follow-up.");
+      for (let index = 0; index < 3; index++) await page.keyboard.press("Tab");
+      await expect(activeFrame.getByRole("button", { name: "Cancel reply" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect
+        .soft(question, "Canceling a pending reply returns focus to the draft")
+        .toBeFocused();
+      await expect(question).toHaveValue(/Keep this follow-up\./);
+      await activeFrame.getByRole("button", { name: "Cancel question" }).press("Enter");
+      await activeFrame.getByRole("button", { name: "Review choice" }).press("Enter");
+      await activeFrame.getByRole("radio", { name: "Request a recheck" }).press("Space");
+      await page.keyboard.press("Tab");
+      const save = activeFrame.getByRole("button", { name: "Save choice" });
+      await expect(save).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect.soft(save, "Saving keeps focus on Save choice while pending").toBeFocused();
+      await activeFrame.getByRole("button", { name: "Acknowledge save" }).press("Enter");
+      const result = activeFrame.getByRole("status").filter({ hasText: "Saved for this session" });
+      await expect(result).toContainText("Request a recheck");
+      await expect.soft(result, "Acknowledging a save focuses the saved choice").toBeFocused();
+      await activeFrame.getByRole("button", { name: "Pump vibration", exact: true }).press("Enter");
+      await activeFrame.getByRole("button", { name: "Switch to revision 2" }).press("Enter");
+      await ask.press("Enter");
+      await expect
+        .soft(question)
+        .toHaveAccessibleDescription(
+          "This demo receives your question and Pump vibration · Revision 2. Everything stays on this page.",
+          { timeout: 1500 },
+        );
+      expect(requests).toEqual([]);
+      expect(
+        await activeFrame
+          .locator("body")
+          .evaluate((body) => body.scrollWidth <= body.clientWidth + 1),
+      ).toBe(true);
+    });
+  });
 }
 test.describe("navigation", () => {
   test.use({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
