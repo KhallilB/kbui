@@ -60,10 +60,8 @@ export function summarizeChecks<R extends Revision>(
 }
 
 function formatResultOptions<R extends Revision>({ check }: AssessedCheck<R>) {
-  if (check.coveredRevision === null) {
-    const label = check.outcome === "running" ? "Checking" : "Not known";
-    return { fresh: label, stale: label, unknown: label };
-  }
+  const unknown = check.outcome === "running" ? "Checking" : "Not known";
+  if (check.coveredRevision === null) return { fresh: unknown, stale: unknown, unknown };
   const rev = <span className="kb-chat-id">{String(check.coveredRevision)}</span>;
   const verb = RESULT_WORDS[check.outcome];
   return {
@@ -77,7 +75,7 @@ function formatResultOptions<R extends Revision>({ check }: AssessedCheck<R>) {
         Stale, {verb.toLowerCase()} {rev}
       </>
     ),
-    unknown: check.outcome === "running" ? "Checking" : "Not known",
+    unknown,
   };
 }
 

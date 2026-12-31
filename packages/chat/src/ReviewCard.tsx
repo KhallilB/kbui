@@ -233,59 +233,57 @@ export function ReviewCard<R extends Revision = Revision>({
           onInspect={onInspect}
         />
       )}
-      <div className="kb-chat-review-foot">
-        <p className="kb-chat-reason">
-          <Swap
-            show={swap.reasonKey}
-            options={swap.reason}
-            activeId={copy.reason !== null ? reasonId : undefined}
-          />
-        </p>
-        <div className="kb-chat-decide" data-deciding={deciding} data-overdue={overdue}>
-          {overdue ? (
-            <div className="kb-chat-actions">
-              <Button variant="primary" onClick={onCheckStatus}>
-                Check status
-              </Button>
-            </div>
-          ) : deciding && receipt ? (
-            <p className="kb-chat-receipt" data-receipt={receipt}>
-              <EvidenceMark
-                outcome={receiptOutcome}
-                freshness={isSettled(receipt) ? "fresh" : "unknown"}
-              />
-              <span>{RECEIPT_WORDS[receipt]}</span>
-            </p>
-          ) : (
-            <div ref={actionsRef} className="kb-chat-actions">
-              {actions.map((a) => {
-                const ov = actionStates?.[a.id];
-                const off = a.disabled || Boolean(ov?.disabled);
-                const variant = a.primary
-                  ? "primary"
-                  : a.id === "reject" || off
-                    ? "ghost"
-                    : "secondary";
-                return (
-                  <span key={a.id} data-regroup={a.id} data-action={a.id}>
-                    <Button
-                      variant={variant}
-                      disabled={off}
-                      focusableWhenDisabled
-                      title={ov?.reason}
-                      aria-describedby={
-                        a.id === "approve" && copy.reason !== null ? reasonId : undefined
-                      }
-                      onClick={off ? undefined : handlers[a.id]}
-                    >
-                      {LABELS[a.id]}
-                    </Button>
-                  </span>
-                );
-              })}
-            </div>
-          )}
-        </div>
+      <p className="kb-chat-reason">
+        <Swap
+          show={swap.reasonKey}
+          options={swap.reason}
+          activeId={copy.reason !== null ? reasonId : undefined}
+        />
+      </p>
+      <div className="kb-chat-decide" data-deciding={deciding} data-overdue={overdue}>
+        {overdue ? (
+          <div className="kb-chat-actions">
+            <Button variant="primary" onClick={onCheckStatus}>
+              Check status
+            </Button>
+          </div>
+        ) : deciding && receipt ? (
+          <p className="kb-chat-receipt" data-receipt={receipt}>
+            <EvidenceMark
+              outcome={receiptOutcome}
+              freshness={isSettled(receipt) ? "fresh" : "unknown"}
+            />
+            <span>{RECEIPT_WORDS[receipt]}</span>
+          </p>
+        ) : (
+          <div ref={actionsRef} className="kb-chat-actions">
+            {actions.map((a) => {
+              const ov = actionStates?.[a.id];
+              const off = a.disabled || Boolean(ov?.disabled);
+              const variant = a.primary
+                ? "primary"
+                : a.id === "reject" || off
+                  ? "ghost"
+                  : "secondary";
+              return (
+                <span key={a.id} data-regroup={a.id} data-action={a.id}>
+                  <Button
+                    variant={variant}
+                    disabled={off}
+                    focusableWhenDisabled
+                    title={ov?.reason}
+                    aria-describedby={
+                      a.id === "approve" && copy.reason !== null ? reasonId : undefined
+                    }
+                    onClick={off ? undefined : handlers[a.id]}
+                  >
+                    {LABELS[a.id]}
+                  </Button>
+                </span>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );
