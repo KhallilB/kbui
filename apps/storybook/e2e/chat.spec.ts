@@ -1901,3 +1901,213 @@ test.describe("receipt states (KBW-052)", () => {
     expect(new Set([received.border, applied.border, conflict.border]).size).toBe(3);
   });
 });
+
+async function openTouchStory(page: Page, theme: "light" | "dark" = "light") {
+  await page.goto(
+    `${storybookOrigin}/iframe.html?id=site-chat--touch&viewMode=story&globals=theme:${theme}`,
+  );
+  await expect(chatRoot(page)).toBeVisible();
+  await page.waitForFunction((mode) => document.documentElement.dataset.theme === mode, theme);
+}
+
+test.describe("touch controls (KBW-060)", () => {
+  test("AC-001: every control in thread, review card, and composer is at least 44x44px at 320, 375, and 430px", async ({
+    page,
+  }) => {
+    for (const viewport of [
+      { width: 320, height: 640 },
+      { width: 375, height: 667 },
+      { width: 430, height: 780 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await openTouchStory(page);
+      await expect(chatRoot(page)).toHaveAttribute("data-touch", "true");
+      await expect(chatRoot(page)).toHaveAttribute("data-layout", "narrow");
+
+      const report = await page.evaluate(() => {
+        const root = document.querySelector<HTMLElement>(".kb-chat");
+        if (!root) throw new Error("Missing .kb-chat");
+        const tooSmall: { desc: string; width: number; height: number }[] = [];
+        let checked = 0;
+        let chipButtons = 0;
+
+        for (const el of root.querySelectorAll<HTMLElement>('button, [role="tab"], textarea')) {
+          if (el.closest("[inert], [hidden]")) continue;
+          const rect = el.getBoundingClientRect();
+          if (rect.width === 0 && rect.height === 0) continue;
+          checked += 1;
+          const desc = `${el.tagName.toLowerCase()}[${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 30) ?? ""}]`;
+
+          if (el.closest(".kb-chat-chip")) {
+            chipButtons += 1;
+            const after = getComputedStyle(el, "::after");
+            const hitW = Number.parseFloat(after.width);
+            const hitH = Number.parseFloat(after.height);
+            if (!(hitW >= 43.5 && hitH >= 43.5)) {
+              tooSmall.push({ desc: `${desc}::after`, width: hitW, height: hitH });
+            }
+            continue;
+          }
+
+          if (rect.width < 43.5 || rect.height < 43.5) {
+            tooSmall.push({
+              desc,
+              width: Math.round(rect.width * 10) / 10,
+              height: Math.round(rect.height * 10) / 10,
+            });
+          }
+        }
+
+        const field = root.querySelector<HTMLTextAreaElement>("textarea");
+        const fieldFontPx = field ? Number.parseFloat(getComputedStyle(field).fontSize) : 0;
+        return { checked, chipButtons, tooSmall, fieldFontPx };
+      });
+
+      expect(report.checked).toBeGreaterThanOrEqual(10);
+      expect(report.chipButtons).toBeGreaterThanOrEqual(1);
+      expect(report.tooSmall).toEqual([]);
+      expect(report.fieldFontPx).toBeGreaterThanOrEqual(16);
+    }
+  });
+
+  test("AC-002: at 320px nothing scrolls sideways except code and change lines, and review buttons share one row", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openTouchStory(page);
+    await waitForFrames(page, 3);
+
+    const layout = await page.evaluate(() => {
+      const root = document.querySelector<HTMLElement>(".kb-chat");
+      const review = document.querySelector<HTMLElement>(".kb-chat-review");
+      const pre = document.querySelector<HTMLElement>(".kb-chat-prose pre");
+      const diff = document.querySelector<HTMLElement>(".kb-chat-diff");
+      if (!root || !review || !pre || !diff) throw new Error("Missing touch fixture elements");
+
+      const overflowCheck = (selector: string) => {
+        const el = document.querySelector<HTMLElement>(selector);
+        if (!el) throw new Error(`Missing ${selector}`);
+        return { selector, overflowX: Math.round((el.scrollWidth - el.clientWidth) * 10) / 10 };
+      };
+
+      const containers = [
+        {
+          selector: "documentElement",
+          overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        },
+        overflowCheck(".kb-chat"),
+        overflowCheck(".kb-chat-scroll"),
+        overflowCheck(".kb-chat-thread"),
+        overflowCheck(".kb-chat-review"),
+        overflowCheck(".kb-chat-dock"),
+        overflowCheck(".kb-chat-well"),
+        overflowCheck(".kb-chat-bar"),
+      ];
+
+      const reviewRect = review.getBoundingClientRect();
+      const actionButtons = [
+        ...review.querySelectorAll<HTMLButtonElement>(".kb-chat-actions button"),
+      ].map((btn) => {
+        const r = btn.getBoundingClientRect();
+        return {
+          text: btn.textContent?.trim() ?? "",
+          top: Math.round(r.top * 10) / 10,
+          bottom: Math.round(r.bottom * 10) / 10,
+          left: Math.round(r.left * 10) / 10,
+          right: Math.round(r.right * 10) / 10,
+          width: Math.round(r.width * 10) / 10,
+          height: Math.round(r.height * 10) / 10,
+        };
+      });
+
+      return {
+        containers,
+        codeOverflowX: pre.scrollWidth - pre.clientWidth,
+        diffOverflowX: diff.scrollWidth - diff.clientWidth,
+        reviewLeft: Math.round(reviewRect.left * 10) / 10,
+        reviewRight: Math.round(reviewRect.right * 10) / 10,
+        actionButtons,
+      };
+    });
+
+    for (const c of layout.containers) {
+      expect(c.overflowX, `${c.selector} overflowed sideways`).toBeLessThanOrEqual(1);
+    }
+    expect(layout.codeOverflowX).toBeGreaterThan(0);
+    expect(layout.diffOverflowX).toBeGreaterThan(0);
+
+    expect(layout.actionButtons).toHaveLength(4);
+    const first = layout.actionButtons[0];
+    if (!first) throw new Error("Missing review action buttons");
+    for (const btn of layout.actionButtons) {
+      expect(
+        Math.abs(btn.top - first.top),
+        `${btn.text} wrapped to another row`,
+      ).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(btn.bottom - first.bottom),
+        `${btn.text} height mismatched row`,
+      ).toBeLessThanOrEqual(1);
+      expect(btn.left).toBeGreaterThanOrEqual(layout.reviewLeft - 1);
+      expect(btn.right).toBeLessThanOrEqual(layout.reviewRight + 1);
+      expect(btn.width).toBeGreaterThanOrEqual(43.5);
+      expect(btn.height).toBeGreaterThanOrEqual(43.5);
+    }
+  });
+
+  test("AC-003: evidence takes the chat's whole space, and Back returns to the same place and button", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await openTouchStory(page);
+    const scroller = chatScroller(page);
+    const compareBtn = page.getByRole("button", { name: "Compare" });
+    await expect(compareBtn).toBeVisible();
+
+    // Position the thread mid-scroll so the Compare button is comfortably in view with scrollTop > 0.
+    const targetScroll = await scroller.evaluate((box) => {
+      const maxScroll = Math.max(0, box.scrollHeight - box.clientHeight);
+      const mid = Math.max(40, Math.round(maxScroll * 0.55));
+      box.scrollTop = Math.min(mid, maxScroll);
+      return box.scrollTop;
+    });
+    await waitForFrames(page, 4);
+    expect(targetScroll).toBeGreaterThan(20);
+
+    await compareBtn.scrollIntoViewIfNeeded();
+    await waitForFrames(page, 4);
+    const beforeScrollTop = await scroller.evaluate((box) => box.scrollTop);
+    expect(beforeScrollTop).toBeGreaterThan(0);
+
+    await compareBtn.click();
+    const pane = chatDetailPane(page);
+    await expect(pane).toBeVisible();
+    await pane.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    await waitForFrames(page, 2);
+
+    const [chatBox, paneBox] = await Promise.all([
+      chatRoot(page).boundingBox(),
+      pane.boundingBox(),
+    ]);
+    if (!chatBox || !paneBox) throw new Error("Missing chat or pane box");
+    expect(Math.abs(paneBox.x - chatBox.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(paneBox.y - chatBox.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(paneBox.width - chatBox.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(paneBox.height - chatBox.height)).toBeLessThanOrEqual(1);
+
+    const backBtn = page.getByRole("button", { name: "Back to review" });
+    await expect(backBtn).toBeVisible();
+    await expect(backBtn).toBeFocused();
+    const backBox = await backBtn.boundingBox();
+    expect(backBox?.width ?? 0).toBeGreaterThanOrEqual(43.5);
+    expect(backBox?.height ?? 0).toBeGreaterThanOrEqual(43.5);
+
+    await backBtn.click();
+    await expect(pane).toBeHidden();
+    await waitForFrames(page, 4);
+    await expect(compareBtn).toBeFocused();
+
+    const afterScrollTop = await scroller.evaluate((box) => box.scrollTop);
+    expect(Math.abs(afterScrollTop - beforeScrollTop)).toBeLessThanOrEqual(1);
+  });
+});

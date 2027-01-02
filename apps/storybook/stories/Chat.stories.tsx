@@ -21,10 +21,16 @@ type ChatState =
   | "conflict"
   | "empty"
   | "narrow"
-  | "wide";
+  | "wide"
+  | "touch";
 
 type ChatTurn =
-  | { readonly id: string; readonly role: "question" | "answer"; readonly text: string }
+  | {
+      readonly id: string;
+      readonly role: "question" | "answer";
+      readonly text: string;
+      readonly code?: string | undefined;
+    }
   | { readonly id: string; readonly role: "other"; readonly kind: "activity" | "review" };
 
 const REVISIONS = ["r11", "r12", "r13"] as const;
@@ -126,6 +132,7 @@ const CONFIGS: Record<ChatState, StateConfig> = {
   wide: { ...BASE_CFG, showReturnHeader: true },
   stale: STALE_CFG,
   narrow: STALE_CFG,
+  touch: STALE_CFG,
   failed: {
     review: {
       ...BASE_REVIEW,
@@ -177,13 +184,32 @@ const TURNS: readonly ChatTurn[] = [
   },
   { id: "rev-1", role: "other", kind: "review" },
 ];
+const TOUCH_TURNS: readonly ChatTurn[] = [
+  {
+    id: "q-0",
+    role: "question",
+    text: "Review the queue worker retry limits, lease heartbeats, and dead-letter replay bounds before we adjust the timeout budget across interactive and batch export pools. Include every timeout default and verify that rolling deploys finish in-flight checkpoints cleanly without duplicating writes.",
+  },
+  {
+    id: "a-0",
+    role: "answer",
+    text: "The worker pool runs up to four concurrent jobs per host with exponential backoff and a dedicated replay queue for failed leases.",
+    code: "export const DEFAULT_WORKER_POOL_TIMEOUT_BUDGET_CONFIG = { interactiveTimeoutMs: 8000, batchExportTimeoutMs: 60000, heartbeatIntervalMs: 5000 };",
+  },
+  ...TURNS,
+];
+const TOUCH_FILES = [{ id: "f-1", name: "worker.ts" }] as const;
 const WELCOME = "Ask about worker pool budgets, queues, or pending reviews.";
 function ChatStateFixture({ state }: { readonly state: ChatState }) {
   const cfg = CONFIGS[state];
   const [draft, setDraft] = useState("");
   const [dismissed, setDismissed] = useState(false);
   const [detail, setDetail] = useState<ChatDetail | null>(null);
+  const [files, setFiles] = useState<readonly { readonly id: string; readonly name: string }[]>(
+    () => (state === "touch" ? TOUCH_FILES : []),
+  );
   const empty = state === "empty";
+  const touch = state === "touch";
   const show = (title: string, text: string) =>
     setDetail({ title, backTo: "review", content: <p>{text}</p> });
   const header = cfg.showReturnHeader ? (
@@ -204,6 +230,8 @@ function ChatStateFixture({ state }: { readonly state: ChatState }) {
     <Chat.Composer
       value={draft}
       onValueChange={setDraft}
+      files={touch ? files : undefined}
+      onRemoveFile={touch ? (id) => setFiles((prev) => prev.filter((f) => f.id !== id)) : undefined}
       onSend={() => {
         setDraft("");
         return { status: "ok" as const };
@@ -221,7 +249,8 @@ function ChatStateFixture({ state }: { readonly state: ChatState }) {
       <h1 className="kb-chat-sr">{`KB Chat ${state} state`}</h1>
       <h2 className="kb-chat-sr">Conversation</h2>
       <Chat
-        items={empty ? [] : TURNS}
+        touch={touch}
+        items={empty ? [] : touch ? TOUCH_TURNS : TURNS}
         getKey={(item) => item.id}
         getRole={(item) => item.role}
         detail={detail}
@@ -253,9 +282,17 @@ function ChatStateFixture({ state }: { readonly state: ChatState }) {
               </Chat.ReviewCard>
             );
           }
+          if (touch && item.role === "question") {
+            return <Chat.SentMessage text={item.text} />;
+          }
           return (
             <article aria-label={item.role === "question" ? "You" : "Assistant"}>
               <p>{item.text}</p>
+              {item.code && (
+                <pre>
+                  <code>{item.code}</code>
+                </pre>
+              )}
             </article>
           );
         }}
@@ -392,5 +429,13 @@ export const Wide: Story = {
     await waitFor(() =>
       expect(within(canvasElement).getByRole("region", { name: "Since you left" })).toBeVisible(),
     );
+  },
+};
+export const Touch: Story = {
+  args: { state: "touch" },
+  play: async ({ canvasElement }) => {
+    await assertLayout(canvasElement, "narrow", "drifted", true);
+    const root = canvasElement.querySelector<HTMLElement>(".kb-chat");
+    await expect(root).toHaveAttribute("data-touch", "true");
   },
 };
