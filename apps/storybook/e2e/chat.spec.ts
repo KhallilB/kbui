@@ -2222,3 +2222,178 @@ test.describe("detail stack (KBW-081)", () => {
     await expect(waitingBtn).toBeFocused();
   });
 });
+
+test.describe("full window layout (KBW-062)", () => {
+  test("AC-001: at 1440 and 1920px the thread is centred, answers keep their line length, and evidence is at most 40rem wide", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 720 });
+    await openWideLayoutStory(page);
+    const baseline = await measureAnswerLines(page, "a-1");
+    expect(baseline.width).toBeCloseTo(480, 0);
+
+    for (const width of [1440, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      await waitForFrames(page, 4);
+
+      const closedMetrics = await page.evaluate(() => {
+        const main = document.querySelector<HTMLElement>(".kb-chat-main");
+        const scroller = document.querySelector<HTMLElement>(".kb-chat-scroll");
+        const thread = document.querySelector<HTMLElement>(".kb-chat-thread");
+        const dock = document.querySelector<HTMLElement>(".kb-chat-dock");
+        if (!main || !scroller || !thread || !dock)
+          throw new Error("Missing main, scroller, thread, or dock");
+        const mr = main.getBoundingClientRect();
+        const sr = scroller.getBoundingClientRect();
+        const tr = thread.getBoundingClientRect();
+        const dr = dock.getBoundingClientRect();
+        const leftGap = tr.left - sr.left;
+        const rightGap = sr.left + scroller.clientWidth - tr.right;
+        return {
+          threadWidth: Math.round(tr.width),
+          centerDiff: Math.abs(leftGap - rightGap),
+          dockCenterDiff: Math.abs(dr.left - mr.left - (mr.right - dr.right)),
+        };
+      });
+      expect(closedMetrics.threadWidth).toBeLessThanOrEqual(929);
+      expect(closedMetrics.centerDiff).toBeLessThanOrEqual(2);
+      expect(closedMetrics.dockCenterDiff).toBeLessThanOrEqual(2);
+
+      const closedLines = await measureAnswerLines(page, "a-1");
+      expect(Math.abs(closedLines.width - baseline.width)).toBeLessThanOrEqual(1);
+      expect(closedLines.lines).toEqual(baseline.lines);
+
+      // Open evidence: pane is at most 40rem (640px), both columns stay side by side, and thread stays centred.
+      const inspectBtn = page.getByRole("button", { name: "Inspect evidence" });
+      await inspectBtn.click();
+      await expect(chatDetailPane(page)).toBeVisible();
+      await waitForFrames(page, 4);
+
+      const openMetrics = await page.evaluate(() => {
+        const scroller = document.querySelector<HTMLElement>(".kb-chat-scroll");
+        const thread = document.querySelector<HTMLElement>(".kb-chat-thread");
+        const pane = document.querySelector<HTMLElement>(".kb-chat-pane");
+        if (!scroller || !thread || !pane) throw new Error("Missing scroller, thread, or pane");
+        const sr = scroller.getBoundingClientRect();
+        const tr = thread.getBoundingClientRect();
+        const pr = pane.getBoundingClientRect();
+        const leftGap = tr.left - sr.left;
+        const rightGap = sr.left + scroller.clientWidth - tr.right;
+        return {
+          paneWidth: Math.round(pr.width),
+          centerDiff: Math.abs(leftGap - rightGap),
+        };
+      });
+      expect(openMetrics.paneWidth).toBeLessThanOrEqual(640);
+      expect(openMetrics.paneWidth).toBeGreaterThanOrEqual(320);
+      expect(openMetrics.centerDiff).toBeLessThanOrEqual(2);
+
+      await chatScroller(page).evaluate((box) => {
+        box.scrollTop = 0;
+      });
+      await waitForFrames(page, 2);
+      const [q1, a1] = await Promise.all([boxOf(page, "q-1"), boxOf(page, "a-1")]);
+      expect(q1.x + q1.width).toBeLessThanOrEqual(a1.x);
+      expect(Math.abs(q1.y - a1.y)).toBeLessThanOrEqual(2);
+
+      const openLines = await measureAnswerLines(page, "a-1");
+      expect(Math.abs(openLines.width - baseline.width)).toBeLessThanOrEqual(1);
+      expect(openLines.lines).toEqual(baseline.lines);
+
+      await page.getByRole("button", { name: "Close Evidence" }).click();
+      await expect(chatDetailPane(page)).toBeHidden();
+    }
+  });
+
+  test("AC-002: going from narrow to full window and back keeps the first visible turn, draft, cursor, open evidence and focus", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 420, height: 720 });
+    await openWideLayoutStory(page);
+    await expect(chatRoot(page)).toHaveAttribute("data-layout", "narrow");
+
+    const scroller = chatScroller(page);
+    const field = page.getByRole("textbox", { name: "Message" });
+
+    // Scroll so q-2 is the first visible turn in narrow layout.
+    await page.getByTestId("q-2").scrollIntoViewIfNeeded();
+    await scroller.evaluate((box) => {
+      const q2 = box.querySelector<HTMLElement>('[data-testid="q-2"]')?.closest(".kb-chat-turn");
+      if (!q2) throw new Error("Missing q-2 turn");
+      box.scrollTop = (q2 as HTMLElement).offsetTop;
+    });
+    await waitForFrames(page, 4);
+
+    const firstVisibleTurnId = () =>
+      scroller.evaluate((box) => {
+        const boxTop = box.getBoundingClientRect().top;
+        const turns = [...box.querySelectorAll<HTMLElement>(".kb-chat-turn")];
+        const first = turns.find((t) => t.getBoundingClientRect().bottom > boxTop + 4);
+        return first?.querySelector<HTMLElement>("[data-testid]")?.dataset.testid ?? null;
+      });
+
+    expect(await firstVisibleTurnId()).toBe("q-2");
+
+    // Type a draft, put the cursor in the middle, and keep focus in the composer.
+    await field.click();
+    await field.fill("Keep this draft and cursor position");
+    await field.evaluate((el: HTMLTextAreaElement) => {
+      el.setSelectionRange(10, 10);
+    });
+    await expect(field).toBeFocused();
+
+    // Expand narrow -> 1440px -> 1920px -> narrow while composer has focus.
+    for (const width of [1440, 1920, 420]) {
+      await page.setViewportSize({ width, height: 720 });
+      await waitForFrames(page, 5);
+      await expect(chatRoot(page)).toHaveAttribute("data-layout", width >= 760 ? "wide" : "narrow");
+      expect(await firstVisibleTurnId()).toBe("q-2");
+      await expect(field).toHaveValue("Keep this draft and cursor position");
+      await expect(field).toBeFocused();
+      const sel = await field.evaluate((el: HTMLTextAreaElement) => ({
+        start: el.selectionStart,
+        end: el.selectionEnd,
+      }));
+      expect(sel).toEqual({ start: 10, end: 10 });
+    }
+
+    // Open evidence in narrow, resize to 1440px, 1920px, and back to narrow: open evidence, focus, first visible turn, draft, and cursor survive.
+    const inspectBtn = page.getByRole("button", { name: "Inspect evidence" });
+    await inspectBtn.scrollIntoViewIfNeeded();
+    await waitForFrames(page, 4);
+    const turnWithEvidence = await firstVisibleTurnId();
+    expect(turnWithEvidence).not.toBeNull();
+
+    await inspectBtn.click();
+    const pane = chatDetailPane(page);
+    await expect(pane).toBeVisible();
+    await expect(pane.getByRole("button", { name: "Back to review" })).toBeFocused();
+
+    for (const width of [1440, 1920]) {
+      await page.setViewportSize({ width, height: 720 });
+      await waitForFrames(page, 5);
+      await expect(chatRoot(page)).toHaveAttribute("data-layout", "wide");
+      await expect(pane).toBeVisible();
+      expect(await pane.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+      await expect(field).toHaveValue("Keep this draft and cursor position");
+    }
+
+    await page.setViewportSize({ width: 420, height: 720 });
+    await waitForFrames(page, 5);
+    await expect(chatRoot(page)).toHaveAttribute("data-layout", "narrow");
+    await expect(pane).toBeVisible();
+    expect(await pane.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+
+    // Closing evidence back in narrow reveals the same turn, draft, cursor, and trigger focus.
+    await pane.getByRole("button", { name: "Back to review" }).click();
+    await expect(pane).toBeHidden();
+    await expect(inspectBtn).toBeFocused();
+    expect(await firstVisibleTurnId()).toBe(turnWithEvidence);
+    await expect(field).toHaveValue("Keep this draft and cursor position");
+    const finalSel = await field.evaluate((el: HTMLTextAreaElement) => ({
+      start: el.selectionStart,
+      end: el.selectionEnd,
+    }));
+    expect(finalSel).toEqual({ start: 10, end: 10 });
+  });
+});
