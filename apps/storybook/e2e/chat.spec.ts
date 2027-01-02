@@ -2306,3 +2306,131 @@ test.describe("long paste chips (KBW-058)", () => {
     await expect(field).toHaveValue(longPaste);
   });
 });
+
+test.describe("paste view sheet and pane (KBW-059)", () => {
+  const longPaste = Array.from({ length: 20 }, (_, i) => `draft line ${i + 1}: verified`).join(
+    "\n",
+  );
+
+  const dispatchPaste = (page: Page, text: string) =>
+    page.getByRole("textbox", { name: "Message" }).evaluate((el, value) => {
+      const data = new DataTransfer();
+      data.setData("text/plain", value);
+      const ev = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(ev, "clipboardData", { value: data });
+      el.dispatchEvent(ev);
+    }, text);
+
+  for (const mode of [
+    { name: "narrow", width: 420, height: 720, story: "site-chat-script--paste-view" },
+    { name: "touch", width: 390, height: 720, story: "site-chat-script--paste-view-touch" },
+  ] as const) {
+    test(`AC-001 (${mode.name}): sheet caps at half chat, keeps owning message visible above it, hides Jump, and Back returns focus to chip`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: mode.width, height: mode.height });
+      await openChatScript(page, "light", mode.story);
+
+      const scroller = chatScroller(page);
+      await scroller.evaluate((box) => {
+        box.scrollTop = 0;
+      });
+      await waitForFrames(page, 4);
+      await expect(chatJumpButton(page)).toBeVisible();
+
+      const sentChip = page.getByRole("button", { name: "Pasted text, 40 lines" });
+      await sentChip.scrollIntoViewIfNeeded();
+      await sentChip.click();
+
+      const root = chatRoot(page);
+      const pane = chatDetailPane(page);
+      await expect(root).toHaveAttribute("data-sheet", "true");
+      await expect(pane).toHaveAttribute("data-sheet", "true");
+      await expect(pane).toBeVisible();
+      await expect(pane.getByText("40 lines. Sent as it is.")).toBeVisible();
+      await expect(pane.getByRole("button", { name: "Remove" })).toHaveCount(0);
+      await expect(pane.getByRole("button", { name: "Put in message" })).toHaveCount(0);
+      await expect(chatJumpButton(page)).toBeHidden();
+
+      await waitForFrames(page, 4);
+      const [rootBox, paneBox, chipBox] = await Promise.all([
+        root.boundingBox(),
+        pane.boundingBox(),
+        sentChip.boundingBox(),
+      ]);
+      expect(rootBox).not.toBeNull();
+      expect(paneBox).not.toBeNull();
+      expect(chipBox).not.toBeNull();
+      if (rootBox && paneBox && chipBox) {
+        expect(paneBox.height).toBeLessThanOrEqual(rootBox.height * 0.5 + 1);
+        expect(chipBox.y).toBeGreaterThanOrEqual(rootBox.y - 1);
+        expect(chipBox.y + chipBox.height).toBeLessThanOrEqual(paneBox.y + 1);
+      }
+
+      await pane.getByRole("button", { name: "Back to message" }).click();
+      await expect(pane).toBeHidden();
+      await expect(sentChip).toBeFocused();
+    });
+  }
+
+  test("AC-001 (wide) & AC-002: wide opens beside thread, Close/Escape return focus to chip, Put in message inserts at cursor, Remove deletes paste and focuses field", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await openChatScript(page, "light", "site-chat-script--paste-view");
+
+    const root = chatRoot(page);
+    const pane = chatDetailPane(page);
+    const main = page.locator(".kb-chat-main");
+    const sentChip = page.getByRole("button", { name: "Pasted text, 40 lines" });
+
+    // Wide opens beside the thread (not as a sheet), and Close returns focus to chip.
+    await sentChip.click();
+    await expect(root).toHaveAttribute("data-layout", "wide");
+    await expect(root).toHaveAttribute("data-sheet", "false");
+    await expect(pane).toBeVisible();
+    await waitForFrames(page, 4);
+    const [mainBox, paneBox] = await Promise.all([main.boundingBox(), pane.boundingBox()]);
+    expect(mainBox).not.toBeNull();
+    expect(paneBox).not.toBeNull();
+    if (mainBox && paneBox) {
+      expect(paneBox.x).toBeGreaterThanOrEqual(mainBox.x + mainBox.width - 1);
+    }
+    await pane.getByRole("button", { name: "Close Pasted text" }).click();
+    await expect(pane).toBeHidden();
+    await expect(sentChip).toBeFocused();
+
+    // Draft paste: Escape returns focus to chip; Put in message inserts at cursor and focuses field.
+    const field = page.getByRole("textbox", { name: "Message" });
+    await field.fill("before after");
+    await field.evaluate((el) => (el as HTMLTextAreaElement).setSelectionRange(7, 7));
+    await dispatchPaste(page, longPaste);
+
+    const draftChip = page
+      .locator(".kb-chat-well .kb-chat-tray")
+      .getByRole("button", { name: "Pasted text, 20 lines" });
+    await expect(draftChip).toBeVisible();
+
+    await draftChip.click();
+    await expect(pane.getByText("20 lines. Goes with your message as it is.")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(pane).toBeHidden();
+    await expect(draftChip).toBeFocused();
+
+    await draftChip.click();
+    await pane.getByRole("button", { name: "Put in message" }).click();
+    await expect(pane).toBeHidden();
+    await expect(draftChip).toHaveCount(0);
+    await expect(field).toHaveValue(`before ${longPaste}after`);
+    await expect(field).toBeFocused();
+
+    // Paste again, open, and click Remove -> removes paste, closes view, focuses field.
+    await dispatchPaste(page, longPaste);
+    await expect(draftChip).toBeVisible();
+    await draftChip.click();
+    await pane.getByRole("button", { name: "Remove" }).click();
+    await expect(pane).toBeHidden();
+    await expect(draftChip).toHaveCount(0);
+    await expect(field).toBeFocused();
+  });
+});

@@ -222,6 +222,17 @@ export function Root(p: RootProps) {
     st.topId = topId;
     bodyRefs.current.length = stack.length;
 
+    const scrollSheetOrigin = () => {
+      if (!sheet) return;
+      const frame = st.frames[0];
+      const origin =
+        resolveOrigin(mainRef.current, frame?.explicit ?? null) ??
+        (frame?.trigger?.isConnected && mainRef.current?.contains(frame.trigger)
+          ? frame.trigger
+          : null);
+      if (origin?.closest(".kb-chat-thread")) origin.scrollIntoView?.({ block: "nearest" });
+    };
+
     if (depth > prevDepth) {
       if (stack.length === 1 && bodyRefs.current[0] && prevDepth > 0) {
         bodyRefs.current[0].scrollTop = 0;
@@ -230,6 +241,7 @@ export function Root(p: RootProps) {
       st.lastPane = null;
       st.ret = false;
       paneRef.current?.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
+      scrollSheetOrigin();
       return;
     }
 
@@ -287,8 +299,9 @@ export function Root(p: RootProps) {
       if (topId !== prevTopId || (!inPane && (drilled || !inMain))) {
         paneRef.current?.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
       }
+      if (topId !== prevTopId) scrollSheetOrigin();
     }
-  }, [depth, topId, showBack, drilled, stack.length]);
+  }, [depth, topId, showBack, drilled, sheet, stack.length]);
 
   const closePane = () => {
     ps.current.ret = true;

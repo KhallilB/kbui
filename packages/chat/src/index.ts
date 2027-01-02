@@ -6,6 +6,7 @@ export * from "./Composer";
 export * from "./CoverageRuler";
 export * from "./EvidenceStrip";
 export * from "./PasteChip";
+export * from "./PasteView";
 export * from "./ReturnHeader";
 export * from "./ReviewCard";
 export * from "./Root";
