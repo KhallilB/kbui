@@ -505,8 +505,10 @@
   animation-name: kb-chat-sheet-in;
 }
 .kb-chat[data-layout="wide"][data-pane="open"] .kb-chat-pane {
+  box-sizing: border-box;
   flex: 0 1 clamp(var(--kb-chat-pane-min), calc(100% - var(--kb-chat-measure)), 40rem);
   min-width: var(--kb-chat-pane-min);
+  max-width: 40rem;
   border-inline-start: 1px solid var(--kb-color-border);
 }
 .kb-chat-review {
