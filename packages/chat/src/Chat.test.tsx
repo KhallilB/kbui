@@ -671,4 +671,127 @@ describe("Chat and Root", () => {
     expect(root.querySelector<HTMLElement>(".kb-chat-pane-body")?.scrollTop).toBe(140);
     expect(document.activeElement).toBe(view.getByRole("button", { name: "Inspect check" }));
   });
+
+  test("opening directly into nested detail or pre-populated stack still returns focus to the main trigger on close", () => {
+    function Harness() {
+      const [detail, setDetail] = useState<ChatDetail | readonly ChatDetail[] | null>(null);
+      return (
+        <Chat
+          items={[{ id: "1", text: "Direct nested" }]}
+          getKey={(m) => m.id}
+          renderItem={() => (
+            <div>
+              <button
+                type="button"
+                onClick={() =>
+                  setDetail({
+                    key: "direct",
+                    title: "Build",
+                    nested: true,
+                    backTo: "review",
+                    content: <p>Direct nested log</p>,
+                  })
+                }
+              >
+                Open direct nested
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setDetail([
+                    { key: "l1", title: "Waiting on you", content: <p>Inbox</p> },
+                    { key: "l2", title: "Build", backTo: "waiting on you", content: <p>Log</p> },
+                  ])
+                }
+              >
+                Open pre-populated stack
+              </button>
+            </div>
+          )}
+          detail={detail}
+          onCloseDetail={() => setDetail(null)}
+          footer={<textarea aria-label="Message" />}
+        />
+      );
+    }
+
+    const view = render(<Harness />);
+    const root = view.getByRole("region", { name: "KB Chat" });
+    act(() => {
+      setContainerWidth(root, 960);
+    });
+
+    const directBtn = view.getByRole("button", { name: "Open direct nested" });
+    directBtn.focus();
+    fireEvent.click(directBtn);
+    fireEvent.click(view.getByRole("button", { name: "Back to review" }));
+    expect(document.activeElement).toBe(directBtn);
+
+    const stackBtn = view.getByRole("button", { name: "Open pre-populated stack" });
+    stackBtn.focus();
+    fireEvent.click(stackBtn);
+    fireEvent.click(view.getByRole("button", { name: "Back to waiting on you" }));
+    expect(document.activeElement).toBe(stackBtn);
+  });
+
+  test("resolves nested returnFocusTo within the restored active body rather than hidden earlier levels", () => {
+    function Harness() {
+      const [depth, setDepth] = useState<0 | 1 | 2 | 3>(0);
+      const levels: readonly ChatDetail[] = [
+        {
+          key: "l1",
+          title: "Level 1",
+          content: (
+            <button type="button" data-origin="shared-row" onClick={() => setDepth(2)}>
+              Level 1 row
+            </button>
+          ),
+        },
+        {
+          key: "l2",
+          title: "Level 2",
+          backTo: "level 1",
+          content: (
+            <button type="button" data-origin="shared-row" onClick={() => setDepth(3)}>
+              Level 2 row
+            </button>
+          ),
+        },
+        {
+          key: "l3",
+          title: "Level 3",
+          backTo: "level 2",
+          returnFocusTo: "shared-row",
+          content: <p>Leaf view</p>,
+        },
+      ];
+      return (
+        <Chat
+          items={[{ id: "1", text: "Open" }]}
+          getKey={(m) => m.id}
+          renderItem={(m) => (
+            <button type="button" onClick={() => setDepth(1)}>
+              {m.text}
+            </button>
+          )}
+          detail={levels.slice(0, depth)}
+          onCloseDetail={() => setDepth((d) => (d > 0 ? ((d - 1) as 0 | 1 | 2) : 0))}
+        />
+      );
+    }
+
+    const view = render(<Harness />);
+    const root = view.getByRole("region", { name: "KB Chat" });
+    act(() => {
+      setContainerWidth(root, 960);
+    });
+
+    fireEvent.click(view.getByRole("button", { name: "Open" }));
+    fireEvent.click(view.getByRole("button", { name: "Level 1 row" }));
+    const l2Btn = view.getByRole("button", { name: "Level 2 row" });
+    fireEvent.click(l2Btn);
+
+    fireEvent.click(view.getByRole("button", { name: "Back to level 2" }));
+    expect(document.activeElement).toBe(l2Btn);
+  });
 });

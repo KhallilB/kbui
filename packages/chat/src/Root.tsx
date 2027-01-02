@@ -182,14 +182,26 @@ export function Root(p: RootProps) {
       ? (bodyRefs.current[Math.max(0, ps.current.depth - 1)] ?? bodyRefs.current[0] ?? null)
       : null;
     // Assign by index so StrictMode double-renders never duplicate frames.
-    ps.current.frames[depth - 1] = {
-      trigger: captureTrigger(
-        fromPane ? prevBody : mainRef.current,
-        fromPane ? ps.current.lastPane : ps.current.lastMain,
-      ),
-      explicit: detail.returnFocusTo ?? null,
-      scrollTop: prevBody?.scrollTop ?? 0,
-    };
+    if (!fromPane) {
+      ps.current.frames[0] = {
+        trigger: captureTrigger(mainRef.current, ps.current.lastMain),
+        explicit: stack[0]?.returnFocusTo ?? detail.returnFocusTo ?? null,
+        scrollTop: 0,
+      };
+      if (depth > 1 && stack.length > 1) {
+        ps.current.frames[depth - 1] = {
+          trigger: null,
+          explicit: detail.returnFocusTo ?? null,
+          scrollTop: 0,
+        };
+      }
+    } else {
+      ps.current.frames[depth - 1] = {
+        trigger: captureTrigger(prevBody, ps.current.lastPane),
+        explicit: detail.returnFocusTo ?? null,
+        scrollTop: prevBody?.scrollTop ?? 0,
+      };
+    }
   } else if (detail && depth === 1 && ps.current.depth === 1 && topId !== ps.current.topId) {
     const nextTrigger = captureTrigger(mainRef.current, ps.current.lastMain);
     if (nextTrigger) {
@@ -231,12 +243,12 @@ export function Root(p: RootProps) {
       const need = st.ret || !inMain;
       st.ret = false;
       if (need) {
-        const scope = paneRef.current;
+        const scope = body ?? paneRef.current;
         let target = resolveOrigin(scope, frame?.explicit ?? null);
         if (!target && frame?.trigger?.isConnected && scope?.contains(frame.trigger)) {
           target = frame.trigger;
         }
-        target ??= scope?.querySelector<HTMLElement>("[data-first]") ?? null;
+        target ??= paneRef.current?.querySelector<HTMLElement>("[data-first]") ?? null;
         landFocus(target);
       }
       return;
