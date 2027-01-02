@@ -3,6 +3,7 @@ import {
   Chat,
   type ChatDetail,
   type Check,
+  type DraftPaste,
   type ReturnSnapshot,
 } from "@kb.ui/chat";
 import "@kb.ui/chat/styles.css";
@@ -975,4 +976,50 @@ export const DetailStack: StoryObj<typeof DetailStackFixture> = {
 
 export const DetailStackTouch: StoryObj<typeof DetailStackFixture> = {
   render: () => <DetailStackFixture touch />,
+};
+
+interface PasteMessageItem {
+  readonly id: string;
+  readonly text: string;
+  readonly pastes: readonly DraftPaste[];
+}
+
+function PasteChipsFixture() {
+  useScriptClock(() => {});
+  const [messages, setMessages] = useState<readonly PasteMessageItem[]>([]);
+  const [openedId, setOpenedId] = useState<string>("");
+
+  return (
+    <main className="kb-chat-script" data-opened-paste={openedId}>
+      <style>{SHELL_STYLES}</style>
+      <Chat
+        items={messages}
+        getKey={(item) => item.id}
+        getRole={() => "question"}
+        footer={
+          <Chat.Composer
+            onOpenPaste={(paste) => setOpenedId(paste.id)}
+            onSend={(payload) => {
+              setMessages((cur) => [
+                ...cur,
+                { id: `msg-${cur.length + 1}`, text: payload.text, pastes: payload.pastes },
+              ]);
+              return { status: "ok" as const };
+            }}
+          />
+        }
+        renderItem={(item) => (
+          <Chat.SentMessage
+            text={item.text}
+            pastes={item.pastes}
+            onOpenPaste={(paste) => setOpenedId(paste.id)}
+          />
+        )}
+      />
+    </main>
+  );
+}
+
+export const PasteChips: StoryObj<typeof PasteChipsFixture> = {
+  render: () => <PasteChipsFixture />,
 };

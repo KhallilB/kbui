@@ -4,6 +4,7 @@ import { Change } from "./Change";
 import { Composer } from "./Composer";
 import { CoverageRuler } from "./CoverageRuler";
 import { EvidenceStrip } from "./EvidenceStrip";
+import { PasteChip } from "./PasteChip";
 import { ReturnHeader } from "./ReturnHeader";
 import { ReviewCard } from "./ReviewCard";
 import { Root, type RootProps } from "./Root";
@@ -45,5 +46,6 @@ export const Chat = Object.assign(ChatBase, {
   Change,
   EvidenceStrip,
   CoverageRuler,
+  PasteChip,
   SentMessage,
 });

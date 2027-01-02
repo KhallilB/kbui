@@ -1,11 +1,14 @@
 import {
   createDraftController,
   type DraftController,
+  type DraftPaste,
   type DraftSendStatus,
+  isLongPaste,
   type NavTarget,
 } from "@kb.ui/chat-core";
 import { Button } from "@kb.ui/react";
 import * as React from "react";
+import { PasteChip } from "./PasteChip";
 import { useChatContext } from "./Root";
 
 export interface ComposerFile {
@@ -14,11 +17,7 @@ export interface ComposerFile {
   readonly file?: File | undefined;
   readonly upload?: number | "failed" | undefined;
 }
-export interface ComposerPaste {
-  readonly id: string;
-  readonly text: string;
-  readonly summary: string;
-}
+export type ComposerPaste = DraftPaste;
 export interface ComposerSendPayload {
   readonly text: string;
   readonly files: readonly ComposerFile[];
@@ -64,14 +63,6 @@ const icon = (d: string) => (
     <path d={d} />
   </svg>
 );
-const linesIn = (s: string) => s.trimEnd().split("\n").length;
-const isLongPaste = (s: string) => linesIn(s) > 12 || s.trimEnd().length > 1200;
-const pasteSummary = (s: string) => {
-  const n = linesIn(s);
-  if (n > 12) return `${n} lines`;
-  const w = s.match(/\S+/g)?.length ?? 0;
-  return `${w} ${w === 1 ? "word" : "words"}`;
-};
 const errStatus = (e: unknown): "failed" | "conflict" => {
   const o = e as { code?: string; status?: string } | null;
   return (o?.code ?? o?.status) === "conflict" ? "conflict" : "failed";
@@ -130,7 +121,6 @@ export function Composer(p: ComposerProps) {
   const [over, setOver] = React.useState(false);
   const [dropping, setDropping] = React.useState(false);
   const [localFiles, setLocalFiles] = React.useState<readonly ComposerFile[]>([]);
-  const [pastes, setPastes] = React.useState<readonly ComposerPaste[]>([]);
   const r = React.useRef({
     drag: 0,
     plain: false,
@@ -142,14 +132,12 @@ export function Composer(p: ComposerProps) {
     value: p.value,
     onValueChange: p.onValueChange,
     files: [] as readonly ComposerFile[],
-    pastes: [] as readonly ComposerPaste[],
     failedIds: new Set<string>(),
   });
-  const [draftText, files] = [p.value ?? snap.text, p.files ?? localFiles];
+  const [draftText, files, pastes] = [p.value ?? snap.text, p.files ?? localFiles, snap.pastes];
   r.current.value = p.value;
   r.current.onValueChange = p.onValueChange;
   r.current.files = files;
-  r.current.pastes = pastes;
   const say = React.useCallback(
     (m: string, tag: string) => chat?.announce(m, `${tag}:${++r.current.seq}`),
     [chat],
@@ -278,7 +266,7 @@ export function Composer(p: ComposerProps) {
       if (ctrl.getSnapshot().sendStatus !== "sending") return;
       const hasRemaining =
         r.current.files.some((f) => !sentFiles.has(f.id)) ||
-        r.current.pastes.some((x) => !sentPastes.has(x.id));
+        ctrl.getSnapshot().pastes.some((x) => !sentPastes.has(x.id));
       const clearedText =
         r.current.value !== undefined
           ? r.current.value === draftText
@@ -287,7 +275,6 @@ export function Composer(p: ComposerProps) {
       ctrl.completeSend(hasRemaining);
       if (r.current.value !== undefined && clearedText) r.current.onValueChange?.("");
       if (p.files === undefined) setLocalFiles((prev) => prev.filter((f) => !sentFiles.has(f.id)));
-      setPastes((prev) => prev.filter((x) => !sentPastes.has(x.id)));
       const keep = (xs: { paste: ComposerPaste; text: string }[]) =>
         xs
           .filter((x) => !sentPastes.has(x.paste.id))
@@ -320,14 +307,19 @@ export function Composer(p: ComposerProps) {
     if (cmd && (key === "z" || key === "y")) {
       const redo = key === "y" || e.shiftKey;
       const src = redo ? r.current.redo : r.current.undo;
-      const top = src[src.length - 1];
-      if (top && top.text === draftText) {
+      while (src.length > 0) {
+        const top = src[src.length - 1];
+        if (!top || top.text !== draftText) break;
+        const present = ctrl.getSnapshot().pastes.some((x) => x.id === top.paste.id);
+        if (redo === present) {
+          src.pop();
+          continue;
+        }
         e.preventDefault();
         src.pop();
         (redo ? r.current.undo : r.current.redo).push(top);
-        setPastes((prev) =>
-          redo ? [...prev, top.paste] : prev.filter((x) => x.id !== top.paste.id),
-        );
+        if (redo) ctrl.addPaste(top.paste.text, top.paste.id);
+        else ctrl.removePaste(top.paste.id);
         return;
       }
     }
@@ -345,13 +337,7 @@ export function Composer(p: ComposerProps) {
     r.current.plain = false;
     if (inline || !isLongPaste(text)) return;
     e.preventDefault();
-    const paste: ComposerPaste = {
-      id: `paste-${++r.current.seq}`,
-      text,
-      summary: pasteSummary(text),
-    };
-    r.current.pastes = [...r.current.pastes, paste];
-    setPastes((prev) => [...prev, paste]);
+    const paste = ctrl.addPaste(text);
     r.current.undo.push({ paste, text: draftText });
     r.current.redo = [];
     say(`Pasted text added, ${paste.summary}.`, "paste-added");
@@ -364,7 +350,7 @@ export function Composer(p: ComposerProps) {
   const removePaste = (id: string) => {
     r.current.undo = r.current.undo.filter((x) => x.paste.id !== id);
     r.current.redo = r.current.redo.filter((x) => x.paste.id !== id);
-    setPastes((prev) => prev.filter((x) => x.id !== id));
+    ctrl.removePaste(id);
     fieldRef.current?.focus();
   };
   const onDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
@@ -469,28 +455,13 @@ export function Composer(p: ComposerProps) {
               );
             })}
             {pastes.map((paste) => (
-              <span key={paste.id} className="kb-chat-chip">
-                {p.onOpenPaste ? (
-                  <button
-                    type="button"
-                    className="kb-chat-chip-open"
-                    aria-label={`Pasted text, ${paste.summary}`}
-                    onClick={() => p.onOpenPaste?.(paste)}
-                  >
-                    Pasted text
-                  </button>
-                ) : (
-                  <span>Pasted text</span>
-                )}
-                <span className="kb-chat-id">{paste.summary}</span>
-                <button
-                  type="button"
-                  aria-label="Remove Pasted text"
-                  onClick={() => removePaste(paste.id)}
-                >
-                  {icon(ICONS.close)}
-                </button>
-              </span>
+              <PasteChip
+                key={paste.id}
+                paste={paste}
+                origin={`paste-${paste.id}`}
+                onOpen={p.onOpenPaste}
+                onRemove={removePaste}
+              />
             ))}
           </div>
         )}
