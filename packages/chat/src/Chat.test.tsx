@@ -609,4 +609,66 @@ describe("Chat and Root", () => {
     fireEvent.click(view.getByRole("button", { name: "Back to chat" }));
     expect(document.activeElement).toBe(openBtn);
   });
+
+  test("single-object nested detail shows Back in wide panes and restores scrollTop and data-origin focus", () => {
+    function Harness() {
+      const [step, setStep] = useState<0 | 1 | 2>(0);
+      const detail: ChatDetail | null =
+        step === 0
+          ? null
+          : step === 1
+            ? {
+                key: "inbox",
+                title: "Waiting on you",
+                backTo: "chat",
+                content: (
+                  <button type="button" data-origin="row-check" onClick={() => setStep(2)}>
+                    Inspect check
+                  </button>
+                ),
+              }
+            : {
+                key: "check",
+                title: "Build",
+                nested: true,
+                backTo: "waiting on you",
+                returnFocusTo: "row-check",
+                content: <p>Build log</p>,
+              };
+      return (
+        <Chat
+          items={[{ id: "1", text: "Open inbox" }]}
+          getKey={(m) => m.id}
+          renderItem={(m) => (
+            <button type="button" onClick={() => setStep((s) => (s > 0 ? 0 : 1))}>
+              {m.text}
+            </button>
+          )}
+          detail={detail}
+          onCloseDetail={() => setStep((s) => (s === 2 ? 1 : 0))}
+        />
+      );
+    }
+
+    const view = render(<Harness />);
+    const root = view.getByRole("region", { name: "KB Chat" });
+    act(() => {
+      setContainerWidth(root, 960);
+    });
+
+    fireEvent.click(view.getByRole("button", { name: "Open inbox" }));
+    expect(view.getByRole("button", { name: "Close Waiting on you" })).not.toBeNull();
+    const body = root.querySelector<HTMLElement>(".kb-chat-pane-body");
+    if (body) body.scrollTop = 140;
+
+    fireEvent.click(view.getByRole("button", { name: "Inspect check" }));
+    const backBtn = view.getByRole("button", { name: "Back to waiting on you" });
+    expect(backBtn).not.toBeNull();
+    expect(view.queryByRole("button", { name: /Close /i })).toBeNull();
+
+    fireEvent.click(backBtn);
+    expect(view.getByRole("button", { name: "Close Waiting on you" })).not.toBeNull();
+    expect(root.querySelector<HTMLElement>(".kb-chat-pane-body")?.scrollTop).toBe(140);
+    expect(document.activeElement).toBe(view.getByRole("button", { name: "Inspect check" }));
+  });
 });
