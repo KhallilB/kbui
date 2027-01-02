@@ -3,6 +3,7 @@ import {
   Chat,
   type ChatDetail,
   type Check,
+  createDraftController,
   type DraftPaste,
   type ReturnSnapshot,
 } from "@kb.ui/chat";
@@ -1022,4 +1023,141 @@ function PasteChipsFixture() {
 
 export const PasteChips: StoryObj<typeof PasteChipsFixture> = {
   render: () => <PasteChipsFixture />,
+};
+
+const SENT_PASTE_TEXT = Array.from(
+  { length: 40 },
+  (_, i) => `log ${i + 1}: worker lease heartbeat verified`,
+).join("\n");
+
+const PASTE_VIEW_ITEMS: readonly (
+  | {
+      readonly id: string;
+      readonly role: "question";
+      readonly text: string;
+      readonly pastes?: readonly DraftPaste[] | undefined;
+    }
+  | { readonly id: string; readonly role: "answer"; readonly text: string }
+)[] = [
+  {
+    id: "pv-q1",
+    role: "question",
+    text: "Summarize the queue retry policy before we adjust timeouts.",
+  },
+  {
+    id: "pv-a1",
+    role: "answer",
+    text: "Interactive workers retry up to three times with exponential backoff while batch jobs stay on the dedicated sixty-second pool. ".repeat(
+      4,
+    ),
+  },
+  { id: "pv-q2", role: "question", text: "Did the lease heartbeat logs show any dropped workers?" },
+  {
+    id: "pv-a2",
+    role: "answer",
+    text: "No leases dropped during rolling deploys; all checkpoints flushed cleanly before worker shutdown completed. ".repeat(
+      4,
+    ),
+  },
+  {
+    id: "pv-q3",
+    role: "question",
+    text: "Here is the captured worker lease trace.",
+    pastes: [{ id: "sent-log-1", text: SENT_PASTE_TEXT, summary: "40 lines" }],
+  },
+  {
+    id: "pv-a3",
+    role: "answer",
+    text: "Every heartbeat in the forty-line trace landed within the five-second window, confirming no stale worker leases remained after restart. ".repeat(
+      6,
+    ),
+  },
+];
+
+function PasteViewFixture({ touch = false }: { readonly touch?: boolean | undefined }) {
+  useScriptClock(() => {});
+  const controller = useMemo(() => createDraftController(), []);
+  const [openPaste, setOpenPaste] = useState<{
+    readonly paste: DraftPaste;
+    readonly sent: boolean;
+  } | null>(null);
+  const rootWrapRef = useRef<HTMLElement>(null);
+
+  const detail: ChatDetail | null = openPaste
+    ? {
+        key: `paste-${openPaste.paste.id}`,
+        title: "Pasted text",
+        backTo: "message",
+        sheet: true,
+        returnFocusTo: `paste-${openPaste.paste.id}`,
+        content: (
+          <Chat.PasteView
+            paste={openPaste.paste}
+            sent={openPaste.sent}
+            onRemove={(id) => {
+              controller.removePaste(id);
+              setOpenPaste(null);
+            }}
+            onPutInMessage={(id) => {
+              const field =
+                rootWrapRef.current?.querySelector<HTMLTextAreaElement>(".kb-chat-well textarea");
+              const nextCursor = controller.inlinePaste(id, field?.selectionStart);
+              setOpenPaste(null);
+              if (nextCursor !== null) {
+                requestAnimationFrame(() => {
+                  const el =
+                    rootWrapRef.current?.querySelector<HTMLTextAreaElement>(
+                      ".kb-chat-well textarea",
+                    );
+                  el?.focus({ preventScroll: true });
+                  el?.setSelectionRange(nextCursor, nextCursor);
+                });
+              }
+            }}
+          />
+        ),
+      }
+    : null;
+
+  return (
+    <main ref={rootWrapRef} className="kb-chat-script">
+      <style>{SHELL_STYLES}</style>
+      <Chat
+        touch={touch}
+        items={PASTE_VIEW_ITEMS}
+        getKey={(item) => item.id}
+        getRole={(item) => item.role}
+        detail={detail}
+        onCloseDetail={() => setOpenPaste(null)}
+        footer={
+          <Chat.Composer
+            controller={controller}
+            onOpenPaste={(paste) => setOpenPaste({ paste, sent: false })}
+            onSend={() => ({ status: "ok" as const })}
+          />
+        }
+        renderItem={(item) =>
+          item.role === "question" ? (
+            <Chat.SentMessage
+              text={item.text}
+              pastes={item.pastes}
+              onOpenPaste={(paste) => setOpenPaste({ paste, sent: true })}
+            />
+          ) : (
+            <article aria-label="Assistant">
+              <p>{item.text}</p>
+            </article>
+          )
+        }
+      />
+    </main>
+  );
+}
+
+export const PasteView: StoryObj<typeof PasteViewFixture> = {
+  render: () => <PasteViewFixture />,
+};
+
+export const PasteViewTouch: StoryObj<typeof PasteViewFixture> = {
+  render: () => <PasteViewFixture touch />,
 };
