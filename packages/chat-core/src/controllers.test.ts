@@ -164,6 +164,66 @@ describe("controllers", () => {
     });
   });
 
+  test("AC-002: carries text, pastes, file references, and target in one serializable payload and restores all four", () => {
+    const controller = createDraftController({ selection: targetA });
+    controller.setText("Review these logs");
+    const paste = controller.addPaste(
+      Array.from({ length: 14 }, (_, i) => `log ${i + 1}`).join("\n"),
+    );
+    controller.setFiles([{ id: "file-1", name: "trace.log", mediaType: "text/plain", size: 4096 }]);
+
+    // Pastes and files count as draft content when host selection changes.
+    controller.setHostSelection(targetB);
+    expect(controller.getSnapshot().selectionPrompt).toEqual({
+      current: targetA,
+      incoming: targetB,
+    });
+    controller.keepSelection();
+
+    // Sending freezes target and exposes one JSON-serializable payload with all four parts.
+    controller.beginSend();
+    controller.setHostSelection(targetB);
+    const payload = controller.toPayload();
+    expect(JSON.parse(JSON.stringify(payload))).toEqual({
+      text: "Review these logs",
+      pastes: [paste],
+      files: [{ id: "file-1", name: "trace.log", mediaType: "text/plain", size: 4096 }],
+      target: targetA,
+    });
+
+    // Adding a new paste while sending survives completeSend while sent items clear.
+    const nextPaste = controller.addPaste("Follow-up\n".repeat(13));
+    controller.completeSend();
+    expect(controller.getSnapshot().text).toBe("");
+    expect(controller.getSnapshot().pastes).toEqual([nextPaste]);
+    expect(controller.getSnapshot().files).toEqual([]);
+
+    // Restoring onto an empty draft brings back all four fields verbatim.
+    controller.removePaste(nextPaste.id);
+    controller.setHostSelection(targetB);
+    controller.restore(payload);
+    expect(controller.getSnapshot().text).toBe("Review these logs");
+    expect(controller.getSnapshot().pastes).toEqual([paste]);
+    expect(controller.getSnapshot().files).toEqual([
+      { id: "file-1", name: "trace.log", mediaType: "text/plain", size: 4096 },
+    ]);
+    expect(controller.getSnapshot().selection).toEqual(targetA);
+    expect(controller.getSnapshot().sendStatus).toBe("idle");
+
+    // Restoring onto an existing draft prepends text, joins pastes/files, and keeps the draft's target.
+    const editController = createDraftController({ text: "Newer note", selection: targetB });
+    const draftPaste = editController.addPaste("Draft paste");
+    editController.setFiles([{ id: "file-2", name: "patch.diff" }]);
+    editController.restore(payload);
+    expect(editController.getSnapshot().text).toBe("Review these logs\nNewer note");
+    expect(editController.getSnapshot().pastes).toEqual([paste, draftPaste]);
+    expect(editController.getSnapshot().files).toEqual([
+      { id: "file-1", name: "trace.log", mediaType: "text/plain", size: 4096 },
+      { id: "file-2", name: "patch.diff" },
+    ]);
+    expect(editController.getSnapshot().selection).toEqual(targetB);
+  });
+
   test("manages decision receipts via subscribe/getSnapshot without synthesizing applied", () => {
     const controller = createReceiptController<string>();
     let notifications = 0;

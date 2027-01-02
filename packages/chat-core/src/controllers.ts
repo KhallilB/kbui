@@ -1,3 +1,4 @@
+import { type DraftPaste, sizeOf } from "./pastes";
 import * as core from "./receipts";
 import type { NavTarget, PendingDecision, Revision } from "./types";
 
@@ -13,8 +14,22 @@ export interface SelectionPrompt {
   readonly current: NavTarget;
   readonly incoming: NavTarget;
 }
+export interface DraftFileRef {
+  readonly id: string;
+  readonly name: string;
+  readonly mediaType?: string | undefined;
+  readonly size?: number | undefined;
+}
+export interface DraftPayload {
+  readonly text: string;
+  readonly pastes: readonly DraftPaste[];
+  readonly files: readonly DraftFileRef[];
+  readonly target: NavTarget | null;
+}
 export interface DraftSnapshot {
   readonly text: string;
+  readonly pastes: readonly DraftPaste[];
+  readonly files: readonly DraftFileRef[];
   readonly selection: NavTarget | null;
   readonly frozenSelection: NavTarget | null;
   readonly selectionPrompt: SelectionPrompt | null;
@@ -58,26 +73,99 @@ function createStore<S>(initial: S) {
 const sameTarget = (a: NavTarget | null, b: NavTarget | null) =>
   a === b || (!!a && !!b && a.kind === b.kind && a.ref === b.ref && a.label === b.label);
 
+const cloneTarget = (t: NavTarget | null): NavTarget | null =>
+  t ? { kind: t.kind, ref: t.ref, label: t.label } : null;
+
+const clonePaste = (p: DraftPaste): DraftPaste => ({ id: p.id, text: p.text, summary: p.summary });
+
+const cloneFileRef = (f: DraftFileRef): DraftFileRef => ({
+  id: f.id,
+  name: f.name,
+  ...(f.mediaType !== undefined ? { mediaType: f.mediaType } : {}),
+  ...(f.size !== undefined ? { size: f.size } : {}),
+});
+
+let globalPasteSeq = 0;
+
+function uniquePasteId(taken: ReadonlySet<string>): string {
+  let id: string;
+  do {
+    id = `paste-${++globalPasteSeq}`;
+  } while (taken.has(id));
+  return id;
+}
+
+const mergeById = <T extends { readonly id: string }>(
+  first: readonly T[],
+  second: readonly T[],
+): readonly T[] => {
+  const seen = new Set(first.map((item) => item.id));
+  return [...first, ...second.filter((item) => !seen.has(item.id))];
+};
+
 export function createDraftController(
-  init: { readonly text?: string; readonly selection?: NavTarget | null } = {},
+  init: {
+    readonly text?: string;
+    readonly pastes?: readonly DraftPaste[];
+    readonly files?: readonly DraftFileRef[];
+    readonly selection?: NavTarget | null;
+  } = {},
 ) {
   const { getSnapshot, subscribe, patch } = createStore<DraftSnapshot>({
     text: init.text ?? "",
-    selection: init.selection ?? null,
+    pastes: (init.pastes ?? []).map(clonePaste),
+    files: (init.files ?? []).map(cloneFileRef),
+    selection: cloneTarget(init.selection ?? null),
     frozenSelection: null,
     selectionPrompt: null,
     sendStatus: "idle",
   });
   let sendingText: string | null = null;
+  let sendingPasteIds: ReadonlySet<string> | null = null;
+  let sendingFileIds: ReadonlySet<string> | null = null;
   let hasAttachments = false;
   const endWithError = (sendStatus: "failed" | "conflict", error?: string) => {
     sendingText = null;
+    sendingPasteIds = null;
+    sendingFileIds = null;
     return patch({ sendStatus, error });
   };
   return {
     subscribe,
     getSnapshot,
     setText: (text: string) => (getSnapshot().text === text ? getSnapshot() : patch({ text })),
+    addPaste(text: string, id?: string): DraftPaste {
+      const cur = getSnapshot();
+      const nextId = id ?? uniquePasteId(new Set(cur.pastes.map((p) => p.id)));
+      const paste: DraftPaste = { id: nextId, text, summary: sizeOf(text) };
+      const pastes = cur.pastes.some((p) => p.id === nextId)
+        ? cur.pastes.map((p) => (p.id === nextId ? paste : p))
+        : [...cur.pastes, paste];
+      patch({ pastes });
+      return paste;
+    },
+    removePaste(id: string) {
+      const cur = getSnapshot();
+      if (!cur.pastes.some((p) => p.id === id)) return cur;
+      return patch({ pastes: cur.pastes.filter((p) => p.id !== id) });
+    },
+    inlinePaste(id: string, cursor?: number): number | null {
+      const cur = getSnapshot();
+      const paste = cur.pastes.find((p) => p.id === id);
+      if (!paste) return null;
+      const pos =
+        cursor === undefined || !Number.isFinite(cursor)
+          ? cur.text.length
+          : Math.max(0, Math.min(cur.text.length, Math.trunc(cursor)));
+      const text = `${cur.text.slice(0, pos)}${paste.text}${cur.text.slice(pos)}`;
+      patch({ text, pastes: cur.pastes.filter((p) => p.id !== id) });
+      return pos + paste.text.length;
+    },
+    setFiles(files: readonly DraftFileRef[]) {
+      const cur = getSnapshot();
+      if (files.length === 0 && cur.files.length === 0) return cur;
+      return patch({ files: files.map(cloneFileRef) });
+    },
     setHasAttachments(has: boolean) {
       hasAttachments = has;
       return getSnapshot();
@@ -86,10 +174,12 @@ export function createDraftController(
       const cur = getSnapshot();
       if (sameTarget(cur.selection, target))
         return cur.selectionPrompt ? patch({ selectionPrompt: null }) : cur;
+      const hasDraft =
+        cur.text.length > 0 || cur.pastes.length > 0 || cur.files.length > 0 || hasAttachments;
       // Mid-draft host selection changes prompt Keep/Switch instead of losing draft target.
-      if ((cur.text.length > 0 || hasAttachments) && cur.selection && target)
+      if (hasDraft && cur.selection && target)
         return patch({ selectionPrompt: { current: cur.selection, incoming: target } });
-      return patch({ selection: target, selectionPrompt: null });
+      return patch({ selection: cloneTarget(target), selectionPrompt: null });
     },
     keepSelection: () =>
       getSnapshot().selectionPrompt ? patch({ selectionPrompt: null }) : getSnapshot(),
@@ -97,11 +187,65 @@ export function createDraftController(
       const p = getSnapshot().selectionPrompt;
       return p ? patch({ selection: p.incoming, selectionPrompt: null }) : getSnapshot();
     },
+    toPayload(): DraftPayload {
+      const cur = getSnapshot();
+      const target = cur.sendStatus === "sending" ? cur.frozenSelection : cur.selection;
+      return {
+        text: cur.text,
+        pastes: cur.pastes.map(clonePaste),
+        files: cur.files.map(cloneFileRef),
+        target: cloneTarget(target),
+      };
+    },
+    restore(payload: DraftPayload) {
+      const cur = getSnapshot();
+      const restoredPastes = payload.pastes.map(clonePaste);
+      const restoredFiles = payload.files.map(cloneFileRef);
+      const restoredTarget = cloneTarget(payload.target);
+      const isEmpty = cur.text.length === 0 && cur.pastes.length === 0 && cur.files.length === 0;
+      const sendStatus = cur.sendStatus === "sending" ? "sending" : "idle";
+      if (isEmpty) {
+        return patch({
+          text: payload.text,
+          pastes: restoredPastes,
+          files: restoredFiles,
+          selection: restoredTarget,
+          selectionPrompt: null,
+          sendStatus,
+          error: undefined,
+        });
+      }
+      const text =
+        payload.text.length > 0 && cur.text.length > 0
+          ? `${payload.text}\n${cur.text}`
+          : payload.text || cur.text;
+      // Re-key colliding restored paste IDs with different text so newer draft pastes are never dropped.
+      const taken = new Set(cur.pastes.map((p) => p.id));
+      const existingById = new Map(cur.pastes.map((p) => [p.id, p]));
+      const incomingPastes: DraftPaste[] = [];
+      for (const raw of restoredPastes) {
+        const existing = existingById.get(raw.id);
+        if (existing && existing.text === raw.text) continue;
+        const id = taken.has(raw.id) ? uniquePasteId(taken) : raw.id;
+        taken.add(id);
+        incomingPastes.push({ ...raw, id });
+      }
+      return patch({
+        text,
+        pastes: [...incomingPastes, ...cur.pastes],
+        files: mergeById(restoredFiles, cur.files),
+        selection: cur.selection ?? restoredTarget,
+        sendStatus,
+        error: undefined,
+      });
+    },
     beginSend() {
       const cur = getSnapshot();
       // Send waits for selection prompt resolution and never re-freezes an in-flight send.
       if (cur.selectionPrompt || cur.sendStatus === "sending") return cur;
       sendingText = cur.text;
+      sendingPasteIds = new Set(cur.pastes.map((p) => p.id));
+      sendingFileIds = new Set(cur.files.map((f) => f.id));
       return patch({ sendStatus: "sending", frozenSelection: cur.selection, error: undefined });
     },
     failSend: (error?: string) => endWithError("failed", error),
@@ -109,10 +253,21 @@ export function createDraftController(
     completeSend(keepDraft?: boolean) {
       const cur = getSnapshot();
       const keepText = sendingText !== null && cur.text !== sendingText;
-      const keepSelection = keepText || Boolean(keepDraft);
+      const remainingPastes = sendingPasteIds
+        ? cur.pastes.filter((p) => !sendingPasteIds?.has(p.id))
+        : cur.pastes;
+      const remainingFiles = sendingFileIds
+        ? cur.files.filter((f) => !sendingFileIds?.has(f.id))
+        : cur.files;
+      const keepSelection =
+        keepText || remainingPastes.length > 0 || remainingFiles.length > 0 || Boolean(keepDraft);
       sendingText = null;
+      sendingPasteIds = null;
+      sendingFileIds = null;
       return patch({
         text: keepText ? cur.text : "",
+        pastes: remainingPastes,
+        files: remainingFiles,
         selection:
           !keepSelection && cur.selectionPrompt ? cur.selectionPrompt.incoming : cur.selection,
         sendStatus: "idle",

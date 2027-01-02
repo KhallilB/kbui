@@ -8,6 +8,7 @@ export {
 export * from "./controllers";
 export { type CoveragePositions, coveragePositions, resolveCoveredRevision } from "./coverage";
 export { assessEvidence } from "./evidence";
+export { type DraftPaste, isLongPaste, sizeOf } from "./pastes";
 export * from "./receipts";
 export * from "./reducer";
 export { summarizeReturn } from "./return";
