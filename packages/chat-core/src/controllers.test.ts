@@ -198,6 +198,14 @@ describe("controllers", () => {
     expect(controller.getSnapshot().pastes).toEqual([nextPaste]);
     expect(controller.getSnapshot().files).toEqual([]);
 
+    // Replacing a paste's content by id while a send is in flight preserves the newer unsent paste.
+    const editInFlight = createDraftController({ selection: targetA });
+    editInFlight.addPaste("sent", "p");
+    editInFlight.beginSend();
+    const updatedPaste = editInFlight.addPaste("newer unsent", "p");
+    editInFlight.completeSend();
+    expect(editInFlight.getSnapshot().pastes).toEqual([updatedPaste]);
+
     // Restoring onto an empty draft brings back all four fields verbatim.
     controller.removePaste(nextPaste.id);
     controller.setHostSelection(targetB);

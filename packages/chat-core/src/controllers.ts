@@ -121,13 +121,13 @@ export function createDraftController(
     sendStatus: "idle",
   });
   let sendingText: string | null = null;
-  let sendingPasteIds: ReadonlySet<string> | null = null;
-  let sendingFileIds: ReadonlySet<string> | null = null;
+  let sendingPastes: ReadonlyMap<string, string> | null = null;
+  let sendingFiles: ReadonlyMap<string, DraftFileRef> | null = null;
   let hasAttachments = false;
   const endWithError = (sendStatus: "failed" | "conflict", error?: string) => {
     sendingText = null;
-    sendingPasteIds = null;
-    sendingFileIds = null;
+    sendingPastes = null;
+    sendingFiles = null;
     return patch({ sendStatus, error });
   };
   return {
@@ -244,8 +244,8 @@ export function createDraftController(
       // Send waits for selection prompt resolution and never re-freezes an in-flight send.
       if (cur.selectionPrompt || cur.sendStatus === "sending") return cur;
       sendingText = cur.text;
-      sendingPasteIds = new Set(cur.pastes.map((p) => p.id));
-      sendingFileIds = new Set(cur.files.map((f) => f.id));
+      sendingPastes = new Map(cur.pastes.map((p) => [p.id, p.text]));
+      sendingFiles = new Map(cur.files.map((f) => [f.id, f]));
       return patch({ sendStatus: "sending", frozenSelection: cur.selection, error: undefined });
     },
     failSend: (error?: string) => endWithError("failed", error),
@@ -253,17 +253,27 @@ export function createDraftController(
     completeSend(keepDraft?: boolean) {
       const cur = getSnapshot();
       const keepText = sendingText !== null && cur.text !== sendingText;
-      const remainingPastes = sendingPasteIds
-        ? cur.pastes.filter((p) => !sendingPasteIds?.has(p.id))
+      const sentPastes = sendingPastes;
+      const sentFiles = sendingFiles;
+      const remainingPastes = sentPastes
+        ? cur.pastes.filter((p) => sentPastes.get(p.id) !== p.text)
         : cur.pastes;
-      const remainingFiles = sendingFileIds
-        ? cur.files.filter((f) => !sendingFileIds?.has(f.id))
+      const remainingFiles = sentFiles
+        ? cur.files.filter((f) => {
+            const sent = sentFiles.get(f.id);
+            return (
+              !sent ||
+              sent.name !== f.name ||
+              sent.mediaType !== f.mediaType ||
+              sent.size !== f.size
+            );
+          })
         : cur.files;
       const keepSelection =
         keepText || remainingPastes.length > 0 || remainingFiles.length > 0 || Boolean(keepDraft);
       sendingText = null;
-      sendingPasteIds = null;
-      sendingFileIds = null;
+      sendingPastes = null;
+      sendingFiles = null;
       return patch({
         text: keepText ? cur.text : "",
         pastes: remainingPastes,
