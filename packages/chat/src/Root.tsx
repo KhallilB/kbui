@@ -6,6 +6,7 @@ export type ChatAnnouncement =
   | string
   | { readonly id?: string | number | undefined; readonly message: string };
 export interface ChatDetail {
+  readonly key?: string | number | undefined;
   readonly title: string;
   readonly content: React.ReactNode;
   readonly backTo?: string | undefined;
@@ -26,7 +27,7 @@ export interface RootProps {
   readonly className?: string | undefined;
   readonly label?: string | undefined;
   readonly touch?: boolean | undefined;
-  readonly detail?: ChatDetail | null | undefined;
+  readonly detail?: ChatDetail | readonly ChatDetail[] | null | undefined;
   readonly onCloseDetail?: (() => void) | undefined;
   readonly announcement?: ChatAnnouncement | null | undefined;
   readonly children?: React.ReactNode | undefined;
@@ -61,12 +62,55 @@ const icon = (d: string) => (
   </svg>
 );
 
+const INTERACTIVE = "button, a, [tabindex]:not([tabindex='-1'])";
+
+interface DetailFrame {
+  trigger: HTMLElement | null;
+  explicit: HTMLElement | string | null;
+  scrollTop: number;
+}
+
+const captureTrigger = (scope: HTMLElement | null, clicked: HTMLElement | null) => {
+  if (!scope || typeof document === "undefined") return null;
+  if (clicked?.isConnected && scope.contains(clicked)) return clicked;
+  const a = document.activeElement;
+  if (a instanceof HTMLElement && scope.contains(a)) return a;
+  return null;
+};
+
+const resolveOrigin = (scope: HTMLElement | null, explicit: HTMLElement | string | null) => {
+  if (explicit instanceof HTMLElement && explicit.isConnected) return explicit;
+  if (typeof explicit === "string" && scope) {
+    return (
+      [...scope.querySelectorAll<HTMLElement>("[data-origin]")].find(
+        (el) => el.dataset.origin === explicit,
+      ) ?? null
+    );
+  }
+  return null;
+};
+
+const landFocus = (target: HTMLElement | null) => {
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView?.({ block: "nearest" });
+  const spot = target.closest<HTMLElement>(".kb-chat-review") ?? target;
+  spot.dataset.returned = "";
+  spot.addEventListener("animationend", () => delete spot.dataset.returned, { once: true });
+};
+
 export function Root(p: RootProps) {
   const touch = p.touch ?? false;
-  const detail = p.detail ?? null;
+  const stack: readonly ChatDetail[] = Array.isArray(p.detail)
+    ? p.detail
+    : p.detail
+      ? [p.detail]
+      : [];
+  const detail = stack.at(-1) ?? null;
   const rootRef = React.useRef<HTMLElement>(null);
   const mainRef = React.useRef<HTMLDivElement>(null);
   const paneRef = React.useRef<HTMLElement>(null);
+  const bodyRefs = React.useRef<(HTMLElement | null)[]>([]);
   const paneTitleId = React.useId();
   const [measured, setMeasured] = React.useState<ChatLayout>("narrow");
   const init = noteOf(p.announcement);
@@ -113,78 +157,149 @@ export function Root(p: RootProps) {
 
   const layout: ChatLayout = touch ? "narrow" : measured;
   const paneOpen = detail !== null;
-  const sheet = layout === "narrow" && Boolean(detail?.sheet);
+  const depth = detail ? Math.max(stack.length, detail.nested ? 2 : 1) : 0;
+  const isNested = depth > 1;
+  const sheet = layout === "narrow" && !isNested && Boolean(detail?.sheet);
   const drilled = layout === "narrow" && paneOpen && !sheet;
-  const showBack = layout === "narrow" || Boolean(detail?.nested);
+  const showBack = layout === "narrow" || isNested;
+  const backTo =
+    detail?.backTo ||
+    (stack.length > 1 ? stack[stack.length - 2]?.title.toLowerCase() : "") ||
+    "chat";
+  const topId = detail ? (detail.key ?? detail.title) : null;
   const ps = React.useRef({
-    open: false,
-    trigger: null as HTMLElement | null,
-    last: null as HTMLElement | null,
-    explicit: null as HTMLElement | string | null,
+    depth: 0,
+    topId: null as string | number | null,
+    frames: [] as DetailFrame[],
+    lastMain: null as HTMLElement | null,
+    lastPane: null as HTMLElement | null,
     ret: false,
   });
 
-  if (paneOpen && !ps.current.open && typeof document !== "undefined") {
-    const a = document.activeElement;
-    const active = a instanceof HTMLElement && mainRef.current?.contains(a) ? a : null;
-    const clicked =
-      ps.current.last?.isConnected && mainRef.current?.contains(ps.current.last)
-        ? ps.current.last
-        : null;
-    ps.current.trigger = active ?? clicked;
-    ps.current.explicit = detail.returnFocusTo ?? null;
+  if (detail && depth > ps.current.depth) {
+    const fromPane = ps.current.depth > 0;
+    const prevBody = fromPane
+      ? (bodyRefs.current[Math.max(0, ps.current.depth - 1)] ?? bodyRefs.current[0] ?? null)
+      : null;
+    // Assign by index so StrictMode double-renders never duplicate frames.
+    if (!fromPane) {
+      ps.current.frames[0] = {
+        trigger: captureTrigger(mainRef.current, ps.current.lastMain),
+        explicit: stack[0]?.returnFocusTo ?? detail.returnFocusTo ?? null,
+        scrollTop: 0,
+      };
+      if (depth > 1 && stack.length > 1) {
+        ps.current.frames[depth - 1] = {
+          trigger: null,
+          explicit: detail.returnFocusTo ?? null,
+          scrollTop: 0,
+        };
+      }
+    } else {
+      ps.current.frames[depth - 1] = {
+        trigger: captureTrigger(prevBody, ps.current.lastPane),
+        explicit: detail.returnFocusTo ?? null,
+        scrollTop: prevBody?.scrollTop ?? 0,
+      };
+    }
+  } else if (detail && depth === 1 && ps.current.depth === 1 && topId !== ps.current.topId) {
+    const nextTrigger = captureTrigger(mainRef.current, ps.current.lastMain);
+    if (nextTrigger) {
+      ps.current.frames[0] = {
+        trigger: nextTrigger,
+        explicit: detail.returnFocusTo ?? null,
+        scrollTop: 0,
+      };
+    }
   }
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-check focus when Back unmounts on layout change.
   React.useLayoutEffect(() => {
     const st = ps.current;
-    const prev = st.open;
-    st.open = paneOpen;
-    if (paneOpen && !prev) {
+    const prevDepth = st.depth;
+    const prevTopId = st.topId;
+    st.depth = depth;
+    st.topId = topId;
+    bodyRefs.current.length = stack.length;
+
+    if (depth > prevDepth) {
+      if (stack.length === 1 && bodyRefs.current[0] && prevDepth > 0) {
+        bodyRefs.current[0].scrollTop = 0;
+      }
+      st.lastMain = null;
+      st.lastPane = null;
+      st.ret = false;
       paneRef.current?.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
       return;
     }
-    if (paneOpen && prev) {
+
+    if (depth > 0 && depth < prevDepth) {
+      const frame = st.frames[depth];
+      st.frames.length = depth;
+      const body = bodyRefs.current[stack.length - 1] ?? bodyRefs.current[0] ?? null;
+      if (body && frame) body.scrollTop = frame.scrollTop;
       const a = typeof document !== "undefined" ? document.activeElement : null;
-      const inPane = a instanceof HTMLElement && Boolean(paneRef.current?.contains(a));
       const inMain = a instanceof HTMLElement && Boolean(mainRef.current?.contains(a));
-      if (!inPane && (drilled || !inMain)) {
-        paneRef.current?.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
+      const need = st.ret || !inMain;
+      st.ret = false;
+      if (need) {
+        const scope = body ?? paneRef.current;
+        let target = resolveOrigin(scope, frame?.explicit ?? null);
+        if (!target && frame?.trigger?.isConnected && scope?.contains(frame.trigger)) {
+          target = frame.trigger;
+        }
+        target ??= paneRef.current?.querySelector<HTMLElement>("[data-first]") ?? null;
+        landFocus(target);
       }
       return;
     }
-    if (!paneOpen && prev) {
+
+    if (depth === 0 && prevDepth > 0) {
+      const frame = st.frames[0];
+      const lastMain = st.lastMain;
       const a = typeof document !== "undefined" ? document.activeElement : null;
-      const root = rootRef.current;
-      const need = st.ret || !(a instanceof HTMLElement) || !mainRef.current?.contains(a);
-      let target: HTMLElement | null = null;
+      const inMain = a instanceof HTMLElement && Boolean(mainRef.current?.contains(a));
+      const need = st.ret || !inMain;
+      const fromPane = st.ret;
+      st.frames = [];
+      st.lastMain = null;
+      st.lastPane = null;
+      st.ret = false;
       if (need) {
-        if (st.explicit instanceof HTMLElement && st.explicit.isConnected) target = st.explicit;
-        else if (typeof st.explicit === "string" && root) {
-          target =
-            [...root.querySelectorAll<HTMLElement>(".kb-chat-main [data-origin]")].find(
-              (el) => el.dataset.origin === st.explicit,
-            ) ?? null;
+        const scope = mainRef.current;
+        let target = resolveOrigin(scope, frame?.explicit ?? null);
+        if (!target && !fromPane && lastMain?.isConnected && scope?.contains(lastMain)) {
+          target = lastMain;
         }
-        target ??= st.trigger?.isConnected
-          ? st.trigger
-          : (root?.querySelector<HTMLElement>(".kb-chat-main textarea") ?? null);
+        if (!target && frame?.trigger?.isConnected && scope?.contains(frame.trigger)) {
+          target = frame.trigger;
+        }
+        target ??= scope?.querySelector<HTMLElement>("textarea") ?? null;
+        landFocus(target);
       }
-      ps.current = { open: false, trigger: null, last: null, explicit: null, ret: false };
-      if (target) {
-        target.focus({ preventScroll: true });
-        target.scrollIntoView?.({ block: "nearest" });
-        const spot = target.closest<HTMLElement>(".kb-chat-review") ?? target;
-        spot.dataset.returned = "";
-        spot.addEventListener("animationend", () => delete spot.dataset.returned, { once: true });
+      return;
+    }
+
+    if (depth > 0) {
+      const a = typeof document !== "undefined" ? document.activeElement : null;
+      const inPane = a instanceof HTMLElement && Boolean(paneRef.current?.contains(a));
+      const inMain = a instanceof HTMLElement && Boolean(mainRef.current?.contains(a));
+      if (topId !== prevTopId || (!inPane && (drilled || !inMain))) {
+        paneRef.current?.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
       }
     }
-  }, [paneOpen, showBack, drilled]);
+  }, [depth, topId, showBack, drilled, stack.length]);
 
   const closePane = () => {
     ps.current.ret = true;
     p.onCloseDetail?.();
   };
+  const remember = (slot: "lastMain" | "lastPane") => (e: React.SyntheticEvent) => {
+    const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(INTERACTIVE);
+    if (el) ps.current[slot] = el;
+  };
+  const rememberMain = remember("lastMain");
+  const rememberPane = remember("lastPane");
   const ctx = React.useMemo(
     () => ({ layout, touch, paneOpen, sheet, announce, notifySent, subscribeSent }),
     [layout, touch, paneOpen, sheet, announce, notifySent, subscribeSent],
@@ -216,11 +331,10 @@ export function Root(p: RootProps) {
           ref={mainRef}
           className="kb-chat-main"
           inert={drilled}
-          onPointerDownCapture={(e) => {
-            const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(
-              "button, a, [tabindex]:not([tabindex='-1'])",
-            );
-            if (el) ps.current.last = el;
+          onPointerDownCapture={rememberMain}
+          onClickCapture={rememberMain}
+          onKeyDownCapture={() => {
+            ps.current.lastMain = null;
           }}
         >
           {p.children}
@@ -236,7 +350,7 @@ export function Root(p: RootProps) {
               {showBack && (
                 <Button data-first="" variant="ghost" onClick={closePane}>
                   {icon("M10 3.5 5.5 8l4.5 4.5")}
-                  {`Back to ${detail.backTo ?? "chat"}`}
+                  {`Back to ${backTo}`}
                 </Button>
               )}
               <h3 id={paneTitleId} data-first={!showBack ? "" : undefined} tabIndex={-1}>
@@ -253,10 +367,29 @@ export function Root(p: RootProps) {
                 </Button>
               )}
             </header>
-            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard reachable. */}
-            <section className="kb-chat-pane-body" aria-labelledby={paneTitleId} tabIndex={0}>
-              {detail.content}
-            </section>
+            {stack.map((item, idx) => {
+              const isCurrent = idx === stack.length - 1;
+              return (
+                <section
+                  key={item.key ?? idx}
+                  ref={(el) => {
+                    bodyRefs.current[idx] = el;
+                  }}
+                  className="kb-chat-pane-body"
+                  aria-labelledby={isCurrent ? paneTitleId : undefined}
+                  tabIndex={isCurrent ? 0 : undefined}
+                  hidden={!isCurrent}
+                  inert={!isCurrent}
+                  onPointerDownCapture={rememberPane}
+                  onClickCapture={rememberPane}
+                  onKeyDownCapture={() => {
+                    ps.current.lastPane = null;
+                  }}
+                >
+                  {item.content}
+                </section>
+              );
+            })}
           </aside>
         )}
         <p className="kb-chat-sr" role="status" aria-live="polite" aria-atomic="true">

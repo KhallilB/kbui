@@ -412,4 +412,386 @@ describe("Chat and Root", () => {
     expect(root.getAttribute("data-pane")).toBe("closed");
     expect(document.activeElement).toBe(trigger);
   });
+
+  test("AC-003: in wide panes Back shows only when there is a view to go back to; otherwise Close does", () => {
+    function InnerList({ onInspect }: { readonly onInspect: () => void }) {
+      const [openRow, setOpenRow] = useState(false);
+      return (
+        <div>
+          <button type="button" aria-expanded={openRow} onClick={() => setOpenRow((v) => !v)}>
+            Row 1
+          </button>
+          {openRow && (
+            <div>
+              <button type="button" onClick={onInspect}>
+                Inspect build
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function Harness() {
+      const [stack, setStack] = useState<readonly ChatDetail[]>([]);
+      const openFirst = () =>
+        setStack((prev) =>
+          prev.length > 0
+            ? []
+            : [
+                {
+                  key: "inbox",
+                  title: "Waiting on you",
+                  backTo: "chat",
+                  content: (
+                    <InnerList
+                      onInspect={() =>
+                        setStack((cur) => [
+                          ...cur,
+                          {
+                            key: "build",
+                            title: "Build",
+                            backTo: "waiting on you",
+                            content: <p>Build log output</p>,
+                          },
+                        ])
+                      }
+                    />
+                  ),
+                },
+              ],
+        );
+
+      return (
+        <Chat
+          items={[{ id: "1", text: "Review ready" }]}
+          getKey={(m) => m.id}
+          renderItem={(m) => (
+            <button type="button" aria-expanded={stack.length > 0} onClick={openFirst}>
+              {m.text}
+            </button>
+          )}
+          detail={stack}
+          onCloseDetail={() => setStack((prev) => prev.slice(0, -1))}
+          footer={<textarea aria-label="Message" />}
+        />
+      );
+    }
+
+    const view = render(<Harness />);
+    const root = view.getByRole("region", { name: "KB Chat" });
+    act(() => {
+      setContainerWidth(root, 960);
+    });
+    expect(root.getAttribute("data-layout")).toBe("wide");
+
+    const composer = view.getByRole("textbox", { name: "Message" }) as HTMLTextAreaElement;
+    fireEvent.change(composer, { target: { value: "Unsent draft" } });
+
+    const openBtn = view.getByRole("button", { name: "Review ready" });
+    openBtn.focus();
+    fireEvent.click(openBtn);
+
+    // Level 1 in wide: Close shows, Back does not.
+    expect(view.getByRole("button", { name: "Close Waiting on you" })).not.toBeNull();
+    expect(view.queryByRole("button", { name: /Back to/i })).toBeNull();
+
+    // Open row inside level 1, record scrollTop, and step into level 2.
+    const body0 = root.querySelector<HTMLElement>(".kb-chat-pane-body");
+    expect(body0).not.toBeNull();
+    if (body0) body0.scrollTop = 180;
+
+    const rowBtn = view.getByRole("button", { name: "Row 1" });
+    fireEvent.click(rowBtn);
+    expect(rowBtn.getAttribute("aria-expanded")).toBe("true");
+
+    const inspectBtn = view.getByRole("button", { name: "Inspect build" });
+    inspectBtn.focus();
+    fireEvent.click(inspectBtn);
+
+    // Level 2 in wide: Back to waiting on you shows, Close does not.
+    const backNested = view.getByRole("button", { name: "Back to waiting on you" });
+    expect(backNested).not.toBeNull();
+    expect(document.activeElement).toBe(backNested);
+    expect(view.queryByRole("button", { name: /Close /i })).toBeNull();
+
+    // Pressing Back returns to level 1, restores Close, keeps open row + scrollTop, and focuses Inspect build.
+    fireEvent.click(backNested);
+    expect(view.getByRole("button", { name: "Close Waiting on you" })).not.toBeNull();
+    expect(view.queryByRole("button", { name: /Back to/i })).toBeNull();
+    expect(view.getByRole("button", { name: "Row 1" }).getAttribute("aria-expanded")).toBe("true");
+    expect(body0?.scrollTop).toBe(180);
+    expect(document.activeElement).toBe(inspectBtn);
+    expect(inspectBtn.hasAttribute("data-returned")).toBe(true);
+
+    // Pressing Escape at level 1 closes pane, returns focus to chat trigger, and preserves draft.
+    const pane = root.querySelector<HTMLElement>("aside.kb-chat-pane");
+    expect(pane).not.toBeNull();
+    if (pane) fireEvent.keyDown(pane, { key: "Escape" });
+    expect(root.getAttribute("data-pane")).toBe("closed");
+    expect(document.activeElement).toBe(openBtn);
+    expect(composer.value).toBe("Unsent draft");
+  });
+
+  test("in touch mode, pointer-tapping a nested trigger returns focus to that button even when header Back kept focus", () => {
+    function Harness() {
+      const [stack, setStack] = useState<readonly ChatDetail[]>([]);
+      return (
+        <Chat
+          touch
+          items={[{ id: "1", text: "Waiting on you" }]}
+          getKey={(m) => m.id}
+          renderItem={(m) => (
+            <button
+              type="button"
+              onClick={() =>
+                setStack([
+                  {
+                    key: "inbox",
+                    title: "Waiting on you",
+                    backTo: "chat",
+                    content: (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setStack((cur) => [
+                            ...cur,
+                            {
+                              key: "build",
+                              title: "Build",
+                              backTo: "waiting on you",
+                              content: <p>Log</p>,
+                            },
+                          ])
+                        }
+                      >
+                        Inspect build
+                      </button>
+                    ),
+                  },
+                ])
+              }
+            >
+              {m.text}
+            </button>
+          )}
+          detail={stack}
+          onCloseDetail={() => setStack((cur) => cur.slice(0, -1))}
+          footer={<textarea aria-label="Message" />}
+        />
+      );
+    }
+
+    const view = render(<Harness />);
+    const composer = view.getByRole("textbox", { name: "Message" });
+    const openBtn = view.getByRole("button", { name: "Waiting on you" });
+
+    // Composer holds focus while user taps Waiting on you (touch prevents mousedown focus shift).
+    composer.focus();
+    fireEvent.pointerDown(openBtn);
+    fireEvent.click(openBtn);
+
+    const backToChat = view.getByRole("button", { name: "Back to chat" });
+    expect(document.activeElement).toBe(backToChat);
+
+    // Back to chat holds focus while user taps Inspect build inside pane body.
+    const inspectBtn = view.getByRole("button", { name: "Inspect build" });
+    fireEvent.pointerDown(inspectBtn);
+    fireEvent.click(inspectBtn);
+
+    const backNested = view.getByRole("button", { name: "Back to waiting on you" });
+    expect(document.activeElement).toBe(backNested);
+
+    // Back returns to Inspect build, then Back to chat returns to Waiting on you (not composer).
+    fireEvent.click(backNested);
+    expect(document.activeElement).toBe(inspectBtn);
+
+    fireEvent.click(view.getByRole("button", { name: "Back to chat" }));
+    expect(document.activeElement).toBe(openBtn);
+  });
+
+  test("single-object nested detail shows Back in wide panes and restores scrollTop and data-origin focus", () => {
+    function Harness() {
+      const [step, setStep] = useState<0 | 1 | 2>(0);
+      const detail: ChatDetail | null =
+        step === 0
+          ? null
+          : step === 1
+            ? {
+                key: "inbox",
+                title: "Waiting on you",
+                backTo: "chat",
+                content: (
+                  <button type="button" data-origin="row-check" onClick={() => setStep(2)}>
+                    Inspect check
+                  </button>
+                ),
+              }
+            : {
+                key: "check",
+                title: "Build",
+                nested: true,
+                backTo: "waiting on you",
+                returnFocusTo: "row-check",
+                content: <p>Build log</p>,
+              };
+      return (
+        <Chat
+          items={[{ id: "1", text: "Open inbox" }]}
+          getKey={(m) => m.id}
+          renderItem={(m) => (
+            <button type="button" onClick={() => setStep((s) => (s > 0 ? 0 : 1))}>
+              {m.text}
+            </button>
+          )}
+          detail={detail}
+          onCloseDetail={() => setStep((s) => (s === 2 ? 1 : 0))}
+        />
+      );
+    }
+
+    const view = render(<Harness />);
+    const root = view.getByRole("region", { name: "KB Chat" });
+    act(() => {
+      setContainerWidth(root, 960);
+    });
+
+    fireEvent.click(view.getByRole("button", { name: "Open inbox" }));
+    expect(view.getByRole("button", { name: "Close Waiting on you" })).not.toBeNull();
+    const body = root.querySelector<HTMLElement>(".kb-chat-pane-body");
+    if (body) body.scrollTop = 140;
+
+    fireEvent.click(view.getByRole("button", { name: "Inspect check" }));
+    const backBtn = view.getByRole("button", { name: "Back to waiting on you" });
+    expect(backBtn).not.toBeNull();
+    expect(view.queryByRole("button", { name: /Close /i })).toBeNull();
+
+    fireEvent.click(backBtn);
+    expect(view.getByRole("button", { name: "Close Waiting on you" })).not.toBeNull();
+    expect(root.querySelector<HTMLElement>(".kb-chat-pane-body")?.scrollTop).toBe(140);
+    expect(document.activeElement).toBe(view.getByRole("button", { name: "Inspect check" }));
+  });
+
+  test("opening directly into nested detail or pre-populated stack still returns focus to the main trigger on close", () => {
+    function Harness() {
+      const [detail, setDetail] = useState<ChatDetail | readonly ChatDetail[] | null>(null);
+      return (
+        <Chat
+          items={[{ id: "1", text: "Direct nested" }]}
+          getKey={(m) => m.id}
+          renderItem={() => (
+            <div>
+              <button
+                type="button"
+                onClick={() =>
+                  setDetail({
+                    key: "direct",
+                    title: "Build",
+                    nested: true,
+                    backTo: "review",
+                    content: <p>Direct nested log</p>,
+                  })
+                }
+              >
+                Open direct nested
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setDetail([
+                    { key: "l1", title: "Waiting on you", content: <p>Inbox</p> },
+                    { key: "l2", title: "Build", backTo: "waiting on you", content: <p>Log</p> },
+                  ])
+                }
+              >
+                Open pre-populated stack
+              </button>
+            </div>
+          )}
+          detail={detail}
+          onCloseDetail={() => setDetail(null)}
+          footer={<textarea aria-label="Message" />}
+        />
+      );
+    }
+
+    const view = render(<Harness />);
+    const root = view.getByRole("region", { name: "KB Chat" });
+    act(() => {
+      setContainerWidth(root, 960);
+    });
+
+    const directBtn = view.getByRole("button", { name: "Open direct nested" });
+    directBtn.focus();
+    fireEvent.click(directBtn);
+    fireEvent.click(view.getByRole("button", { name: "Back to review" }));
+    expect(document.activeElement).toBe(directBtn);
+
+    const stackBtn = view.getByRole("button", { name: "Open pre-populated stack" });
+    stackBtn.focus();
+    fireEvent.click(stackBtn);
+    fireEvent.click(view.getByRole("button", { name: "Back to waiting on you" }));
+    expect(document.activeElement).toBe(stackBtn);
+  });
+
+  test("resolves nested returnFocusTo within the restored active body rather than hidden earlier levels", () => {
+    function Harness() {
+      const [depth, setDepth] = useState<0 | 1 | 2 | 3>(0);
+      const levels: readonly ChatDetail[] = [
+        {
+          key: "l1",
+          title: "Level 1",
+          content: (
+            <button type="button" data-origin="shared-row" onClick={() => setDepth(2)}>
+              Level 1 row
+            </button>
+          ),
+        },
+        {
+          key: "l2",
+          title: "Level 2",
+          backTo: "level 1",
+          content: (
+            <button type="button" data-origin="shared-row" onClick={() => setDepth(3)}>
+              Level 2 row
+            </button>
+          ),
+        },
+        {
+          key: "l3",
+          title: "Level 3",
+          backTo: "level 2",
+          returnFocusTo: "shared-row",
+          content: <p>Leaf view</p>,
+        },
+      ];
+      return (
+        <Chat
+          items={[{ id: "1", text: "Open" }]}
+          getKey={(m) => m.id}
+          renderItem={(m) => (
+            <button type="button" onClick={() => setDepth(1)}>
+              {m.text}
+            </button>
+          )}
+          detail={levels.slice(0, depth)}
+          onCloseDetail={() => setDepth((d) => (d > 0 ? ((d - 1) as 0 | 1 | 2) : 0))}
+        />
+      );
+    }
+
+    const view = render(<Harness />);
+    const root = view.getByRole("region", { name: "KB Chat" });
+    act(() => {
+      setContainerWidth(root, 960);
+    });
+
+    fireEvent.click(view.getByRole("button", { name: "Open" }));
+    fireEvent.click(view.getByRole("button", { name: "Level 1 row" }));
+    const l2Btn = view.getByRole("button", { name: "Level 2 row" });
+    fireEvent.click(l2Btn);
+
+    fireEvent.click(view.getByRole("button", { name: "Back to level 2" }));
+    expect(document.activeElement).toBe(l2Btn);
+  });
 });

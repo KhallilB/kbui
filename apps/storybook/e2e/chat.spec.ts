@@ -2111,3 +2111,114 @@ test.describe("touch controls (KBW-060)", () => {
     expect(Math.abs(afterScrollTop - beforeScrollTop)).toBeLessThanOrEqual(1);
   });
 });
+
+test.describe("detail stack (KBW-081)", () => {
+  for (const mode of [
+    { name: "wide", width: 960, height: 720, story: "site-chat-script--detail-stack" },
+    { name: "narrow", width: 420, height: 720, story: "site-chat-script--detail-stack" },
+    { name: "touch", width: 390, height: 720, story: "site-chat-script--detail-stack-touch" },
+  ] as const) {
+    test(`AC-001/AC-002 (${mode.name}): Back and Escape return to the exact control, keep scroll place and open row, then return to chat`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: mode.width, height: mode.height });
+      await openChatScript(page, "light", mode.story);
+
+      const field = page.getByRole("textbox", { name: "Message" });
+      await field.fill("Keep unsent draft through detail stack");
+
+      const waitingBtn = page.getByRole("button", { name: "Waiting on you", exact: true });
+      await waitingBtn.click();
+      const pane = chatDetailPane(page);
+      await expect(pane).toBeVisible();
+      await expect(pane.locator("header h3")).toHaveText("Waiting on you");
+
+      if (mode.name === "wide") {
+        await expect(pane.getByRole("button", { name: "Close Waiting on you" })).toBeVisible();
+        await expect(pane.getByRole("button", { name: /Back to/i })).toHaveCount(0);
+      } else {
+        await expect(pane.getByRole("button", { name: "Back to chat" })).toBeVisible();
+      }
+
+      const activeBody = pane.locator(".kb-chat-pane-body:not([hidden])");
+      await activeBody.evaluate((el) => {
+        el.scrollTop = 220;
+      });
+      await waitForFrames(page, 2);
+
+      const row8 = pane.getByRole("button", { name: "Row 8" });
+      await row8.click();
+      await expect(row8).toHaveAttribute("aria-expanded", "true");
+
+      const inspect8 = pane.getByRole("button", { name: "Inspect check 8" });
+      await inspect8.scrollIntoViewIfNeeded();
+      await waitForFrames(page, 2);
+      const savedScrollTop = await activeBody.evaluate((el) => el.scrollTop);
+      expect(savedScrollTop).toBeGreaterThan(100);
+
+      // Step into level 2 via Inspect check 8.
+      await inspect8.click();
+      await expect(pane.locator("header h3")).toHaveText("Build 8");
+      const backNested = pane.getByRole("button", { name: "Back to waiting on you" });
+      await expect(backNested).toBeVisible();
+      await expect(backNested).toBeFocused();
+      await expect(pane.getByRole("button", { name: /Close /i })).toHaveCount(0);
+
+      // Back returns to level 1 with exact control focused, row still open, and scroll place kept.
+      await backNested.click();
+      await expect(pane.locator("header h3")).toHaveText("Waiting on you");
+      await expect(row8).toHaveAttribute("aria-expanded", "true");
+      await expect(inspect8).toBeFocused();
+      const afterBackScroll = await activeBody.evaluate((el) => el.scrollTop);
+      expect(Math.abs(afterBackScroll - savedScrollTop)).toBeLessThanOrEqual(1);
+
+      // Step into level 2 again and return via Escape.
+      await inspect8.click();
+      await expect(pane.locator("header h3")).toHaveText("Build 8");
+      await page.keyboard.press("Escape");
+      await expect(pane.locator("header h3")).toHaveText("Waiting on you");
+      await expect(row8).toHaveAttribute("aria-expanded", "true");
+      await expect(inspect8).toBeFocused();
+      const afterEscScroll = await activeBody.evaluate((el) => el.scrollTop);
+      expect(Math.abs(afterEscScroll - savedScrollTop)).toBeLessThanOrEqual(1);
+
+      // Escape at level 1 returns to chat trigger and keeps unsent draft intact.
+      await page.keyboard.press("Escape");
+      await expect(pane).toBeHidden();
+      await expect(waitingBtn).toBeFocused();
+      await expect(field).toHaveValue("Keep unsent draft through detail stack");
+    });
+  }
+
+  test("AC-004: in wide panes the button that opened a view closes it, updates aria-expanded, and keeps focus", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await openChatScript(page, "light", "site-chat-script--detail-stack");
+
+    const waitingBtn = page.getByRole("button", { name: "Waiting on you", exact: true });
+    const pane = chatDetailPane(page);
+
+    await expect(waitingBtn).toHaveAttribute("aria-expanded", "false");
+    await waitingBtn.click();
+    await expect(pane).toBeVisible();
+    await expect(waitingBtn).toHaveAttribute("aria-expanded", "true");
+
+    // Pressing the opening button again closes the pane and keeps focus on it.
+    await waitingBtn.click();
+    await expect(pane).toBeHidden();
+    await expect(waitingBtn).toHaveAttribute("aria-expanded", "false");
+    await expect(waitingBtn).toBeFocused();
+
+    // Also works when toggling closed from a nested level.
+    await waitingBtn.click();
+    await expect(pane).toBeVisible();
+    await pane.getByRole("button", { name: "Row 1", exact: true }).click();
+    await pane.getByRole("button", { name: "Inspect check 1", exact: true }).click();
+    await expect(pane.locator("header h3")).toHaveText("Build 1");
+    await waitingBtn.click();
+    await expect(pane).toBeHidden();
+    await expect(waitingBtn).toHaveAttribute("aria-expanded", "false");
+    await expect(waitingBtn).toBeFocused();
+  });
+});
