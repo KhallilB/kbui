@@ -2397,3 +2397,49 @@ test.describe("full window layout (KBW-062)", () => {
     expect(finalSel).toEqual({ start: 10, end: 10 });
   });
 });
+
+test.describe("new chat marker (KBW-080)", () => {
+  test("AC-002: opening a new chat and going back leave focus somewhere useful and announce via the single polite live region", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 720 });
+    await openChatScript(page, "light", "site-chat-script--new-chat-marker");
+
+    const status = chatRoot(page).locator('[role="status"]');
+    await expect(status).toHaveCount(1);
+    const field = page.getByRole("textbox", { name: "Message" });
+
+    // Open new chat from answer.
+    await page.getByRole("button", { name: "New chat from here" }).click();
+    const marker = page.locator(".kb-chat-break");
+    await expect(marker).toBeVisible();
+    await expect(marker).toContainText("New chat from this answer. The first one is unchanged.");
+    await expect(status).toHaveText("New chat from this answer.");
+    await expect(field).toBeFocused();
+
+    // Marker spans both columns in wide layout and suppresses any second hairline above the next question.
+    const [q1, a1, markerBox, q2Border] = await Promise.all([
+      boxOf(page, "q-1"),
+      boxOf(page, "a-1"),
+      marker.boundingBox(),
+      page.getByTestId("q-2").evaluate((el) => {
+        const turn = el.closest<HTMLElement>(".kb-chat-turn");
+        if (!turn) return null;
+        return {
+          borderTopWidth: getComputedStyle(turn).borderTopWidth,
+          beforeDisplay: getComputedStyle(turn, "::before").display,
+        };
+      }),
+    ]);
+    if (!markerBox) throw new Error("Missing marker box");
+    expect(markerBox.x).toBeLessThanOrEqual(q1.x + 1);
+    expect(markerBox.x + markerBox.width).toBeGreaterThanOrEqual(a1.x + a1.width - 1);
+    expect(q2Border).toEqual({ borderTopWidth: "0px", beforeDisplay: "none" });
+
+    // Going back returns to the first chat, announces it, and leaves focus on the message field.
+    await marker.getByRole("button", { name: "Go back" }).click();
+    await expect(marker).toBeHidden();
+    await expect(status).toHaveText("Back in the first chat.");
+    await expect(field).toBeFocused();
+  });
+});

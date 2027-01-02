@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ActivityGroup } from "./ActivityGroup";
 import { Change } from "./Change";
+import { ChatMarker } from "./ChatMarker";
 import { Composer } from "./Composer";
 import { CoverageRuler } from "./CoverageRuler";
 import { EvidenceStrip } from "./EvidenceStrip";
@@ -46,4 +47,5 @@ export const Chat = Object.assign(ChatBase, {
   EvidenceStrip,
   CoverageRuler,
   SentMessage,
+  Marker: ChatMarker,
 });
