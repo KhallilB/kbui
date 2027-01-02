@@ -8,6 +8,21 @@ export {
 export * from "./controllers";
 export { type CoveragePositions, coveragePositions, resolveCoveredRevision } from "./coverage";
 export { assessEvidence } from "./evidence";
+export {
+  type GroupedInbox,
+  groupInbox,
+  type InboxEntry,
+  type InboxNewsRow,
+} from "./inbox";
+export {
+  type MenuEntry,
+  type MenuKind,
+  type MenuMatch,
+  menuAt,
+  menuMatches,
+  type PickMenuResult,
+  pickMenu,
+} from "./menu";
 export { type DraftPaste, isLongPaste, sizeOf } from "./pastes";
 export * from "./receipts";
 export * from "./reducer";
