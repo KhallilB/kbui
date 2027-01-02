@@ -216,7 +216,7 @@ export function createDraftController(
         });
       }
       const text =
-        payload.text.length > 0 && cur.text.length > 0
+        payload.text.length > 0 && cur.text.length > 0 && cur.text !== payload.text
           ? `${payload.text}\n${cur.text}`
           : payload.text || cur.text;
       // Re-key colliding restored paste IDs with different text so newer draft pastes are never dropped.

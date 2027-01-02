@@ -240,6 +240,15 @@ describe("controllers", () => {
     expect(fileConflict.getSnapshot().files).toEqual([
       { id: "file-1", name: "trace-v2.log", mediaType: "text/plain", size: 8192 },
     ]);
+
+    // Restoring the same payload after failSend retains the draft text once without duplicating it.
+    const failedSend = createDraftController({ text: "Review logs", selection: targetA });
+    failedSend.beginSend();
+    const failedPayload = failedSend.toPayload();
+    failedSend.failSend("Network error");
+    failedSend.restore(failedPayload);
+    expect(failedSend.getSnapshot().text).toBe("Review logs");
+    expect(failedSend.getSnapshot().sendStatus).toBe("idle");
   });
 
   test("manages decision receipts via subscribe/getSnapshot without synthesizing applied", () => {
