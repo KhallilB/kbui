@@ -230,6 +230,16 @@ describe("controllers", () => {
       { id: "file-2", name: "patch.diff" },
     ]);
     expect(editController.getSnapshot().selection).toEqual(targetB);
+
+    // Restoring a payload with a colliding file id must preserve the draft's newer file reference.
+    const fileConflict = createDraftController({ text: "Updated draft", selection: targetB });
+    fileConflict.setFiles([
+      { id: "file-1", name: "trace-v2.log", mediaType: "text/plain", size: 8192 },
+    ]);
+    fileConflict.restore(payload);
+    expect(fileConflict.getSnapshot().files).toEqual([
+      { id: "file-1", name: "trace-v2.log", mediaType: "text/plain", size: 8192 },
+    ]);
   });
 
   test("manages decision receipts via subscribe/getSnapshot without synthesizing applied", () => {

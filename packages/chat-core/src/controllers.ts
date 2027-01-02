@@ -96,11 +96,11 @@ function uniquePasteId(taken: ReadonlySet<string>): string {
 }
 
 const mergeById = <T extends { readonly id: string }>(
-  first: readonly T[],
-  second: readonly T[],
+  restored: readonly T[],
+  current: readonly T[],
 ): readonly T[] => {
-  const seen = new Set(first.map((item) => item.id));
-  return [...first, ...second.filter((item) => !seen.has(item.id))];
+  const currentIds = new Set(current.map((item) => item.id));
+  return [...restored.filter((item) => !currentIds.has(item.id)), ...current];
 };
 
 export function createDraftController(
