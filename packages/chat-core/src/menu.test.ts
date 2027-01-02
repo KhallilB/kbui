@@ -84,5 +84,24 @@ describe("menu", () => {
         cursor: 8,
       });
     }
+
+    // Mid-token cursor keeps query before cursor while replacing the full token suffix.
+    const midCmd = menuAt("/recheck on r12", 4);
+    expect(midCmd).toEqual({ kind: "/", query: "rec", from: 0, to: 8 });
+    if (midCmd) {
+      expect(pickMenu("/recheck on r12", midCmd, { label: "recheck" })).toEqual({
+        text: "/recheck on r12",
+        cursor: 8,
+      });
+    }
+
+    const midMention = menuAt("Check @review later", 10);
+    expect(midMention).toEqual({ kind: "@", query: "rev", from: 6, to: 13 });
+    if (midMention) {
+      expect(pickMenu("Check @review later", midMention, { label: "Review Card" })).toEqual({
+        text: "Check Review Card later",
+        cursor: 17,
+      });
+    }
   });
 });

@@ -23,14 +23,18 @@ const MAX_MENU_MATCHES = 6;
 const clamp = (value: number, max: number): number =>
   Number.isFinite(value) ? Math.max(0, Math.min(max, Math.trunc(value))) : max;
 
+const isSpace = (ch: string): boolean => /\s/.test(ch);
+
 /** Detects an active @ mention (at start or after whitespace) or / command (index 0 only). */
 export function menuAt(text: string, cursor: number): MenuMatch | null {
-  const to = clamp(cursor, text.length);
-  const token = text.slice(0, to).match(/\S*$/)?.[0] ?? "";
-  const from = to - token.length;
-  const kind = token[0];
+  const pos = clamp(cursor, text.length);
+  let from = pos;
+  while (from > 0 && !isSpace(text[from - 1] ?? "")) from -= 1;
+  const kind = text[from];
   if (kind === "@" || (kind === "/" && from === 0)) {
-    return { kind, query: token.slice(1), from, to };
+    let to = pos;
+    while (to < text.length && !isSpace(text[to] ?? "")) to += 1;
+    return { kind, query: text.slice(from + 1, pos), from, to };
   }
   return null;
 }
