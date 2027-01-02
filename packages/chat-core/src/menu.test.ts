@@ -14,7 +14,10 @@ describe("menu", () => {
     expect(menuAt("/recheck", 8)).toEqual({ kind: "/", query: "recheck", from: 0, to: 8 });
     expect(menuAt("/rec on r12", 4)).toEqual({ kind: "/", query: "rec", from: 0, to: 4 });
 
-    // Emails, leading spaces before /, paths, and dates must never open a menu.
+    // Emails, leading spaces before /, cursor before trigger, paths, and dates must never open a menu.
+    expect(menuAt("@rev", 0)).toBeNull();
+    expect(menuAt("Check @rev", 6)).toBeNull();
+    expect(menuAt("/recheck", 0)).toBeNull();
     expect(menuAt("user@example.com", 16)).toBeNull();
     expect(menuAt(" /recheck", 9)).toBeNull();
     expect(menuAt("open src/menu.ts", 16)).toBeNull();

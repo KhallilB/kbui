@@ -30,6 +30,7 @@ export function menuAt(text: string, cursor: number): MenuMatch | null {
   const pos = clamp(cursor, text.length);
   let from = pos;
   while (from > 0 && !isSpace(text[from - 1] ?? "")) from -= 1;
+  if (from === pos) return null;
   const kind = text[from];
   if (kind === "@" || (kind === "/" && from === 0)) {
     let to = pos;
