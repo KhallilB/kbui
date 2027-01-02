@@ -164,6 +164,93 @@ describe("controllers", () => {
     });
   });
 
+  test("AC-002: carries text, pastes, file references, and target in one serializable payload and restores all four", () => {
+    const controller = createDraftController({ selection: targetA });
+    controller.setText("Review these logs");
+    const paste = controller.addPaste(
+      Array.from({ length: 14 }, (_, i) => `log ${i + 1}`).join("\n"),
+    );
+    controller.setFiles([{ id: "file-1", name: "trace.log", mediaType: "text/plain", size: 4096 }]);
+
+    // Pastes and files count as draft content when host selection changes.
+    controller.setHostSelection(targetB);
+    expect(controller.getSnapshot().selectionPrompt).toEqual({
+      current: targetA,
+      incoming: targetB,
+    });
+    controller.keepSelection();
+
+    // Sending freezes target and exposes one JSON-serializable payload with all four parts.
+    controller.beginSend();
+    controller.setHostSelection(targetB);
+    const payload = controller.toPayload();
+    expect(JSON.parse(JSON.stringify(payload))).toEqual({
+      text: "Review these logs",
+      pastes: [paste],
+      files: [{ id: "file-1", name: "trace.log", mediaType: "text/plain", size: 4096 }],
+      target: targetA,
+    });
+
+    // Adding a new paste while sending survives completeSend while sent items clear.
+    const nextPaste = controller.addPaste("Follow-up\n".repeat(13));
+    controller.completeSend();
+    expect(controller.getSnapshot().text).toBe("");
+    expect(controller.getSnapshot().pastes).toEqual([nextPaste]);
+    expect(controller.getSnapshot().files).toEqual([]);
+
+    // Replacing a paste's content by id while a send is in flight preserves the newer unsent paste.
+    const editInFlight = createDraftController({ selection: targetA });
+    editInFlight.addPaste("sent", "p");
+    editInFlight.beginSend();
+    const updatedPaste = editInFlight.addPaste("newer unsent", "p");
+    editInFlight.completeSend();
+    expect(editInFlight.getSnapshot().pastes).toEqual([updatedPaste]);
+
+    // Restoring onto an empty draft brings back all four fields verbatim.
+    controller.removePaste(nextPaste.id);
+    controller.setHostSelection(targetB);
+    controller.restore(payload);
+    expect(controller.getSnapshot().text).toBe("Review these logs");
+    expect(controller.getSnapshot().pastes).toEqual([paste]);
+    expect(controller.getSnapshot().files).toEqual([
+      { id: "file-1", name: "trace.log", mediaType: "text/plain", size: 4096 },
+    ]);
+    expect(controller.getSnapshot().selection).toEqual(targetA);
+    expect(controller.getSnapshot().sendStatus).toBe("idle");
+
+    // Restoring onto an existing draft prepends text, joins pastes/files, and keeps the draft's target.
+    const editController = createDraftController({ text: "Newer note", selection: targetB });
+    const draftPaste = editController.addPaste("Draft paste");
+    editController.setFiles([{ id: "file-2", name: "patch.diff" }]);
+    editController.restore(payload);
+    expect(editController.getSnapshot().text).toBe("Review these logs\nNewer note");
+    expect(editController.getSnapshot().pastes).toEqual([paste, draftPaste]);
+    expect(editController.getSnapshot().files).toEqual([
+      { id: "file-1", name: "trace.log", mediaType: "text/plain", size: 4096 },
+      { id: "file-2", name: "patch.diff" },
+    ]);
+    expect(editController.getSnapshot().selection).toEqual(targetB);
+
+    // Restoring a payload with a colliding file id must preserve the draft's newer file reference.
+    const fileConflict = createDraftController({ text: "Updated draft", selection: targetB });
+    fileConflict.setFiles([
+      { id: "file-1", name: "trace-v2.log", mediaType: "text/plain", size: 8192 },
+    ]);
+    fileConflict.restore(payload);
+    expect(fileConflict.getSnapshot().files).toEqual([
+      { id: "file-1", name: "trace-v2.log", mediaType: "text/plain", size: 8192 },
+    ]);
+
+    // Restoring the same payload after failSend retains the draft text once without duplicating it.
+    const failedSend = createDraftController({ text: "Review logs", selection: targetA });
+    failedSend.beginSend();
+    const failedPayload = failedSend.toPayload();
+    failedSend.failSend("Network error");
+    failedSend.restore(failedPayload);
+    expect(failedSend.getSnapshot().text).toBe("Review logs");
+    expect(failedSend.getSnapshot().sendStatus).toBe("idle");
+  });
+
   test("manages decision receipts via subscribe/getSnapshot without synthesizing applied", () => {
     const controller = createReceiptController<string>();
     let notifications = 0;

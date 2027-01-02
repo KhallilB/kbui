@@ -69,6 +69,8 @@ test("@kb.ui/chat-core built dist/index.js exports working runtime functions", a
     "createDraftController",
     "createReceiptController",
     "createRunController",
+    "isLongPaste",
+    "sizeOf",
     "createEventReducerState",
     "getStreamState",
     "reduceEvent",
