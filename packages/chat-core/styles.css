@@ -440,8 +440,17 @@
   font-size: var(--kb-text-small-size);
   font-weight: var(--kb-font-weight-regular);
 }
+.kb-chat-pane > header:has(> h3:last-child) {
+  padding-inline: var(--kb-space-2) var(--kb-space-5);
+}
+.kb-chat[data-layout="narrow"] .kb-chat-pane > header:has(> h3:last-child) {
+  padding-inline: var(--kb-space-1) var(--kb-space-4);
+}
 .kb-chat-pane-body {
   padding: var(--kb-space-4) var(--kb-space-5) var(--kb-space-8);
+}
+.kb-chat-pane-body[hidden] {
+  display: none;
 }
 .kb-chat[data-layout="narrow"] .kb-chat-pane-body {
   padding-inline: var(--kb-space-4);

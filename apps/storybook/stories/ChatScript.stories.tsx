@@ -866,3 +866,113 @@ function ReceiptStatesFixture() {
 export const ReceiptStates: StoryObj<typeof ReceiptStatesFixture> = {
   render: () => <ReceiptStatesFixture />,
 };
+
+function DetailStackList({ onInspect }: { readonly onInspect: (row: number) => void }) {
+  const [openRow, setOpenRow] = useState<number | null>(null);
+  return (
+    <div style={{ display: "grid", gap: "var(--kb-space-2)" }}>
+      {Array.from({ length: 12 }, (_, idx) => {
+        const row = idx + 1;
+        const open = openRow === row;
+        return (
+          <div
+            key={row}
+            style={{
+              padding: "var(--kb-space-3)",
+              border: "1px solid var(--kb-color-border)",
+              borderRadius: "var(--kb-radius-md)",
+            }}
+          >
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded={open}
+              onClick={() => setOpenRow(open ? null : row)}
+            >
+              {`Row ${row}`}
+            </Button>
+            <p style={{ margin: "var(--kb-space-1) 0 0", color: "var(--kb-color-muted)" }}>
+              {`Pending check summary for revision r${row}.`}
+            </p>
+            {open && (
+              <div style={{ marginTop: "var(--kb-space-2)" }}>
+                <Button variant="secondary" size="sm" onClick={() => onInspect(row)}>
+                  {`Inspect check ${row}`}
+                </Button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function DetailStackFixture({ touch = false }: { readonly touch?: boolean | undefined }) {
+  useScriptClock(() => {});
+  const [stack, setStack] = useState<readonly ChatDetail[]>([]);
+  const [draft, setDraft] = useState("");
+
+  const pushCheck = (row: number) =>
+    setStack((cur) => [
+      ...cur,
+      {
+        key: `build-${row}`,
+        title: `Build ${row}`,
+        backTo: "waiting on you",
+        content: <p>{`Detailed build output for row ${row} on revision r${row}.`}</p>,
+      },
+    ]);
+
+  const toggleInbox = () =>
+    setStack((cur) =>
+      cur.length > 0
+        ? []
+        : [
+            {
+              key: "waiting",
+              title: "Waiting on you",
+              backTo: "chat",
+              content: <DetailStackList onInspect={pushCheck} />,
+            },
+          ],
+    );
+
+  return (
+    <main className="kb-chat-script">
+      <style>{SHELL_STYLES}</style>
+      <Chat
+        touch={touch}
+        items={[{ id: "turn-1", role: "other" as const }]}
+        getKey={(i) => i.id}
+        getRole={(i) => i.role}
+        detail={stack}
+        onCloseDetail={() => setStack((cur) => cur.slice(0, -1))}
+        footer={
+          <Chat.Composer value={draft} onValueChange={setDraft} onSend={() => setDraft("")} />
+        }
+        renderItem={() => (
+          <div>
+            <p>12 items are waiting on you.</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-expanded={stack.length > 0}
+              onClick={toggleInbox}
+            >
+              Waiting on you
+            </Button>
+          </div>
+        )}
+      />
+    </main>
+  );
+}
+
+export const DetailStack: StoryObj<typeof DetailStackFixture> = {
+  render: () => <DetailStackFixture />,
+};
+
+export const DetailStackTouch: StoryObj<typeof DetailStackFixture> = {
+  render: () => <DetailStackFixture touch />,
+};
