@@ -2222,3 +2222,87 @@ test.describe("detail stack (KBW-081)", () => {
     await expect(waitingBtn).toBeFocused();
   });
 });
+
+test.describe("long paste chips (KBW-058)", () => {
+  const longPaste = Array.from(
+    { length: 20 },
+    (_, i) => `line ${i + 1}: worker lease heartbeat verified`,
+  ).join("\n");
+
+  const dispatchPaste = (page: Page, text: string) =>
+    page.getByRole("textbox", { name: "Message" }).evaluate((el, value) => {
+      const data = new DataTransfer();
+      data.setData("text/plain", value);
+      const ev = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(ev, "clipboardData", { value: data });
+      const allowed = el.dispatchEvent(ev);
+      if (allowed && !ev.defaultPrevented) {
+        (el as HTMLTextAreaElement).focus();
+        document.execCommand("insertText", false, value);
+      }
+      return { defaultPrevented: ev.defaultPrevented };
+    }, text);
+
+  test("AC-002: undo removes the paste chip and redo restores it without losing a typed word", async ({
+    page,
+  }) => {
+    await openChatScript(page, "light", "site-chat-script--paste-chips");
+    const field = page.getByRole("textbox", { name: "Message" });
+    const tray = page.locator(".kb-chat-well .kb-chat-tray");
+
+    await field.click();
+    await page.keyboard.type("Check this log");
+    await expect(field).toHaveValue("Check this log");
+
+    const pasted = await dispatchPaste(page, longPaste);
+    expect(pasted.defaultPrevented).toBe(true);
+    await expect(tray.getByRole("button", { name: "Pasted text, 20 lines" })).toBeVisible();
+    await expect(field).toHaveValue("Check this log");
+
+    // Undo removes the paste chip while keeping the typed words intact.
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(tray.getByRole("button", { name: "Pasted text, 20 lines" })).toHaveCount(0);
+    await expect(field).toHaveValue("Check this log");
+
+    // Redo restores the paste chip without losing the typed words.
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect(tray.getByRole("button", { name: "Pasted text, 20 lines" })).toBeVisible();
+    await expect(field).toHaveValue("Check this log");
+
+    // Sending carries the paste into the sent message as a read-only chip (no Remove button).
+    await page.getByRole("button", { name: "Send" }).click();
+    const sent = page.getByRole("article", { name: "You" }).last();
+    await expect(sent.getByRole("button", { name: "Pasted text, 20 lines" })).toBeVisible();
+    await expect(sent.getByRole("button", { name: /Remove/i })).toHaveCount(0);
+  });
+
+  test("AC-003: Shift+Meta+V / Ctrl+Shift+V keeps long text inline in the field without folding into a chip", async ({
+    page,
+  }) => {
+    await openChatScript(page, "light", "site-chat-script--paste-chips");
+    const field = page.getByRole("textbox", { name: "Message" });
+    const tray = page.locator(".kb-chat-well .kb-chat-tray");
+
+    await field.click();
+    await field.evaluate((el) =>
+      el.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "v", metaKey: true, shiftKey: true, bubbles: true }),
+      ),
+    );
+    const metaResult = await dispatchPaste(page, longPaste);
+    expect(metaResult.defaultPrevented).toBe(false);
+    await expect(tray.getByRole("button", { name: /^Pasted text/ })).toHaveCount(0);
+    await expect(field).toHaveValue(longPaste);
+
+    await field.fill("");
+    await field.evaluate((el) =>
+      el.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "v", ctrlKey: true, shiftKey: true, bubbles: true }),
+      ),
+    );
+    const ctrlResult = await dispatchPaste(page, longPaste);
+    expect(ctrlResult.defaultPrevented).toBe(false);
+    await expect(tray.getByRole("button", { name: /^Pasted text/ })).toHaveCount(0);
+    await expect(field).toHaveValue(longPaste);
+  });
+});

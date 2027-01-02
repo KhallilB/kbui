@@ -1,4 +1,6 @@
+import type { DraftPaste } from "@kb.ui/chat-core";
 import * as React from "react";
+import { PasteChip } from "./PasteChip";
 
 export interface SentMessageLabels {
   readonly messageLabel?: string | undefined;
@@ -15,6 +17,8 @@ export interface SentMessageProps
   readonly open?: boolean | undefined;
   readonly defaultOpen?: boolean | undefined;
   readonly onOpenChange?: ((open: boolean) => void) | undefined;
+  readonly pastes?: readonly DraftPaste[] | undefined;
+  readonly onOpenPaste?: ((paste: DraftPaste) => void) | undefined;
   readonly children?: React.ReactNode | undefined;
 }
 
@@ -34,6 +38,8 @@ export function SentMessage({
   open,
   defaultOpen = false,
   onOpenChange,
+  pastes,
+  onOpenPaste,
   className,
   children,
   ...rest
@@ -132,6 +138,18 @@ export function SentMessage({
             </button>
           )}
         </>
+      )}
+      {pastes && pastes.length > 0 && (
+        <div className="kb-chat-tray">
+          {pastes.map((paste) => (
+            <PasteChip
+              key={paste.id}
+              paste={paste}
+              origin={`paste-${paste.id}`}
+              onOpen={onOpenPaste}
+            />
+          ))}
+        </div>
       )}
       {children}
     </article>

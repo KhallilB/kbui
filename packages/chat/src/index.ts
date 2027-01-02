@@ -5,6 +5,7 @@ export * from "./Chat";
 export * from "./Composer";
 export * from "./CoverageRuler";
 export * from "./EvidenceStrip";
+export * from "./PasteChip";
 export * from "./ReturnHeader";
 export * from "./ReviewCard";
 export * from "./Root";
