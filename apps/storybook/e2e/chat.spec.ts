@@ -2238,14 +2238,17 @@ test.describe("full window layout (KBW-062)", () => {
 
       const closedMetrics = await page.evaluate(() => {
         const main = document.querySelector<HTMLElement>(".kb-chat-main");
+        const scroller = document.querySelector<HTMLElement>(".kb-chat-scroll");
         const thread = document.querySelector<HTMLElement>(".kb-chat-thread");
         const dock = document.querySelector<HTMLElement>(".kb-chat-dock");
-        if (!main || !thread || !dock) throw new Error("Missing main, thread, or dock");
+        if (!main || !scroller || !thread || !dock)
+          throw new Error("Missing main, scroller, thread, or dock");
         const mr = main.getBoundingClientRect();
+        const sr = scroller.getBoundingClientRect();
         const tr = thread.getBoundingClientRect();
         const dr = dock.getBoundingClientRect();
-        const leftGap = tr.left - mr.left;
-        const rightGap = mr.right - tr.right;
+        const leftGap = tr.left - sr.left;
+        const rightGap = sr.left + scroller.clientWidth - tr.right;
         return {
           threadWidth: Math.round(tr.width),
           centerDiff: Math.abs(leftGap - rightGap),
@@ -2267,16 +2270,18 @@ test.describe("full window layout (KBW-062)", () => {
       await waitForFrames(page, 4);
 
       const openMetrics = await page.evaluate(() => {
-        const main = document.querySelector<HTMLElement>(".kb-chat-main");
+        const scroller = document.querySelector<HTMLElement>(".kb-chat-scroll");
         const thread = document.querySelector<HTMLElement>(".kb-chat-thread");
         const pane = document.querySelector<HTMLElement>(".kb-chat-pane");
-        if (!main || !thread || !pane) throw new Error("Missing main, thread, or pane");
-        const mr = main.getBoundingClientRect();
+        if (!scroller || !thread || !pane) throw new Error("Missing scroller, thread, or pane");
+        const sr = scroller.getBoundingClientRect();
         const tr = thread.getBoundingClientRect();
         const pr = pane.getBoundingClientRect();
+        const leftGap = tr.left - sr.left;
+        const rightGap = sr.left + scroller.clientWidth - tr.right;
         return {
           paneWidth: Math.round(pr.width),
-          centerDiff: Math.abs(tr.left - mr.left - (mr.right - tr.right)),
+          centerDiff: Math.abs(leftGap - rightGap),
         };
       });
       expect(openMetrics.paneWidth).toBeLessThanOrEqual(640);
