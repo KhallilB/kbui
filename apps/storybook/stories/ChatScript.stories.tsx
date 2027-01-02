@@ -976,3 +976,79 @@ export const DetailStack: StoryObj<typeof DetailStackFixture> = {
 export const DetailStackTouch: StoryObj<typeof DetailStackFixture> = {
   render: () => <DetailStackFixture touch />,
 };
+
+type MarkerTurn =
+  | { readonly id: string; readonly role: "question" | "answer"; readonly text: string }
+  | { readonly id: string; readonly role: "other"; readonly kind: "marker" };
+
+function NewChatMarkerFixture() {
+  useScriptClock(() => {});
+  const [branched, setBranched] = useState(false);
+  const [draft, setDraft] = useState("");
+  const rootRef = useRef<HTMLElement>(null);
+
+  const items: readonly MarkerTurn[] = branched
+    ? [
+        { id: "q-1", role: "question", text: "What changed in the worker pool timeout?" },
+        {
+          id: "a-1",
+          role: "answer",
+          text: "Interactive jobs moved from 15s to 8s while batch exports kept 60s.",
+        },
+        { id: "m-1", role: "other", kind: "marker" },
+        { id: "q-2", role: "question", text: "Explore a separate retry schedule for batch jobs." },
+      ]
+    : [
+        { id: "q-1", role: "question", text: "What changed in the worker pool timeout?" },
+        {
+          id: "a-1",
+          role: "answer",
+          text: "Interactive jobs moved from 15s to 8s while batch exports kept 60s.",
+        },
+      ];
+
+  const openBranch = () => {
+    setBranched(true);
+    requestAnimationFrame(() => {
+      rootRef.current?.querySelector<HTMLTextAreaElement>(".kb-chat-main textarea")?.focus();
+    });
+  };
+
+  return (
+    <main ref={rootRef} className="kb-chat-script">
+      <style>{SHELL_STYLES}</style>
+      <Chat
+        items={items}
+        getKey={(i) => i.id}
+        getRole={(i) => i.role}
+        footer={
+          <Chat.Composer value={draft} onValueChange={setDraft} onSend={() => setDraft("")} />
+        }
+        renderItem={(item) =>
+          item.role === "other" ? (
+            <Chat.Marker onBack={() => setBranched(false)} />
+          ) : item.role === "answer" ? (
+            <article data-testid={item.id} aria-label="Assistant">
+              <p>{item.text}</p>
+              {!branched && (
+                <div style={{ marginTop: "var(--kb-space-2)" }}>
+                  <Button variant="ghost" size="sm" onClick={openBranch}>
+                    New chat from here
+                  </Button>
+                </div>
+              )}
+            </article>
+          ) : (
+            <article data-testid={item.id} aria-label="You">
+              <p>{item.text}</p>
+            </article>
+          )
+        }
+      />
+    </main>
+  );
+}
+
+export const NewChatMarker: StoryObj<typeof NewChatMarkerFixture> = {
+  render: () => <NewChatMarkerFixture />,
+};
